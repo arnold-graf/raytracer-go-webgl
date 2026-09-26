@@ -654,6 +654,69 @@ the disocclusion check are all wrong for those pixels. The fix is to store the
 `depth` has to stay, since the penumbra and reflection filters use it, so this
 is additive: one more vec3 in `ShadowAux`.
 
+#### Attempted, measured, reverted: a held-out secondary gather
+
+*(a)* was built on 2026-09-26 and taken out again the same day. It is recorded
+here because the numbers looked good and were not.
+
+The shape: gather at diffuse hits with `depth > 0`, gated on branch throughput.
+Adding the result inline to `lit` puts one unfiltered sample inside a reflection
+where nothing will filter it -- the reflection filter's width comes from surface
+roughness, so on flat glass it is zero by construction. So the term was held out
+in a new `ShadowAux.bounce_sec`, blurred by a 5×5 gather of its own, and added
+back in `bounce_resolve`. The reasoning was that a reflected *image* must stay
+sharp but reflected *indirect light* need not, being the same low-frequency
+quantity it is anywhere else.
+
+What it measured, atrium colonnade, 1024×640, frame 48, linear radiance:
+
+| | |
+|---|---|
+| pixels the term touches | 53.6% of frame |
+| those pixels, mean radiance | 0.2061 → 0.2571 (+24.8%) |
+| every other pixel | 0.4362 → 0.4362 (+0.0%) |
+| 1px residual on the glass | 0.12547 → 0.12719 (+1.4%) |
+| GPU, interleaved ×3 | 71.5 → 93.4 ms (+31%) |
+
+**In motion it crawls and flickers, and it is too noisy to ship even standing
+still.** Every number above is from a static dump, and the metric -- 1px
+residual, the spatial high-frequency energy of a single frame -- cannot see the
+defect by construction. A term that is smooth *within* each frame and different
+*between* frames scores perfectly on it.
+
+The mechanism, which the design had backwards:
+
+- **A spatial blur is not a substitute for temporal accumulation.** Blurring one
+  sample per pixel does not remove the variance, it moves it from per-pixel to
+  per-blob. A low-frequency blob that changes every frame is *more* visible than
+  the high-frequency noise it replaced, not less. The primary bounce survives at
+  1--2 rays because it has a dozen frames of history behind it, not because of
+  its à-trous passes.
+- **Half rate made it worse.** The gathered tiles alternate every frame and this
+  term had no history, so the blur's entire input set was replaced frame to
+  frame. That is the crawl.
+
+The comment written into `bounce_sec_blur` at the time stated the problem and
+then talked past it: *"the variance reduction this term cannot get temporally,
+because a reflection is view-dependent and reprojecting it is wrong."* That is
+correct, and it is a reason the feature is hard, not a reason 25 spatial taps
+will do instead.
+
+So the real prerequisite is temporal accumulation for the secondary term, which
+lands on *(b)* below: reprojecting a reflection needs the **reflected** point's
+own motion, not the reflecting surface's, and that needs its world position
+stored -- the same `vec3` *(b)* already wants. *(a)* without *(b)* is not worth
+rebuilding.
+
+Two process notes, both of which this file already knew:
+
+- *"A fixed camera hides every temporal artifact"* is written 150 lines up, next
+  to the `-cam-vel` harness built for exactly this. The feature was never run
+  through it.
+- The feature was left **on by default** in `internal/app/app.go` while being
+  described as opt-in, which is how it was found -- by the user, in the app,
+  rather than by a measurement.
+
 ### Ghosting under motion
 
 Characterised above: backing away disoccludes 12.1% of pixels per frame against
