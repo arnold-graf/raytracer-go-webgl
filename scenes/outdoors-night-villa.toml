@@ -264,7 +264,7 @@ file = "objects/campfire.toml"
 at = [-9.0, 0, 5.0]
 [include.props]
 brightness = 1.4
-range = 70.0
+range = 170.0
 flicker = 0.25
 speed = 1.0
 flame_ember = [3.0, 0.2, 0.0]
