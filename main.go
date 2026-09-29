@@ -41,7 +41,7 @@ var defaultPlayerTOML []byte
 
 func main() {
 	scenePath := flag.String("scene", "", "path to a TOML scene file (default: built-in scene)")
-	backend := flag.String("backend", "auto", "renderer: auto, webgpu, or metal (Apple ray-tracing acceleration structures)")
+	backend := flag.String("backend", "auto", "renderer: auto, webgpu, metal (Apple ray-tracing acceleration structures), or puremetal (hand-written MSL)")
 	playerPath := flag.String("player", "", "path to a TOML player-movement config (default: built-in)")
 	dumpPoses := flag.String("dump-npc-poses", "", "write JSONL NPC pose dump to path and exit")
 	dumpFrames := flag.Int("dump-npc-frames", 120, "frames for -dump-npc-poses")
@@ -136,13 +136,25 @@ func newRenderer(backend string) (render.Renderer, error) {
 		if err != nil {
 			return nil, fmt.Errorf("metal renderer unavailable: %w", err)
 		}
+		r.SetPipelined(true)
 		log.Printf("renderer: metal (ray-tracing acceleration structures)")
+		return r, nil
+	case "puremetal":
+		r, err := metal.NewPure(renderW, renderH)
+		if err != nil {
+			return nil, fmt.Errorf("puremetal renderer unavailable: %w", err)
+		}
+		// One frame in flight, as the WebGPU path runs: the GPU renders while
+		// the game updates and draws. See docs/metal-pure.md.
+		r.SetPipelined(true)
+		log.Printf("renderer: puremetal (hand-written MSL, bindless)")
 		return r, nil
 	case "webgpu":
 		return newWebGPU()
 	case "auto":
 		if metal.Supported() {
 			if r, err := metal.New(renderW, renderH); err == nil {
+				r.SetPipelined(true)
 				log.Printf("renderer: metal (ray-tracing acceleration structures)")
 				return r, nil
 			} else {
@@ -151,7 +163,7 @@ func newRenderer(backend string) (render.Renderer, error) {
 		}
 		return newWebGPU()
 	default:
-		return nil, fmt.Errorf("unknown -backend %q: want auto, webgpu or metal", backend)
+		return nil, fmt.Errorf("unknown -backend %q: want auto, webgpu, metal or puremetal", backend)
 	}
 }
 

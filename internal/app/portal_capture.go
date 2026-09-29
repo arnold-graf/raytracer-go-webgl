@@ -53,6 +53,13 @@ func (g *Game) capturePortalViews() texture.PortalCapture {
 	cap := texture.PortalCapture{Width: size, Height: size}
 	buf := make([]byte, size*size*4)
 	square, ok := g.ren.(render.SquareCapturer)
+	// The capture camera jumps between shots; interpolating across those cuts
+	// would be garbage, and would leave one in the history. Turning it back on
+	// afterwards restarts that history.
+	if fi, ok := g.ren.(render.FrameInterpolator); ok {
+		fi.SetFrameInterpolation(false)
+		defer fi.SetFrameInterpolation(g.fiActive)
+	}
 	view := g.view()
 	deg := math.Pi / 180
 	origin := portalCaptureOrigin(saved, portalCapturePullback)

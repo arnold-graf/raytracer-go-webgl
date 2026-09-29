@@ -50,11 +50,21 @@ func main() {
 	camY := flag.Float64("cam-y", 0, "override camera Y (0 = scene default)")
 	camZ := flag.Float64("cam-z", 0, "override camera Z (0 = scene default)")
 	useMetal := flag.Bool("metal", false, "render with internal/metal (Apple ray-tracing acceleration structures)")
+	usePure := flag.Bool("puremetal", false, "render with the pure-Metal backend (hand-written MSL, bindless)")
+	cpuMs := flag.Float64("cpu-ms", 0, "with -metal/-puremetal: simulated game-loop CPU time between frames, ms")
+	pipelined := flag.Bool("pipelined", false, "with -metal/-puremetal: one frame in flight, as the game runs")
+	metalFX := flag.Bool("metalfx", false, "with -puremetal: denoise and antialias with MetalFX instead of the bounce filters (adaptive AA off unless -aa is given)")
+	metalFXBounce := flag.Bool("metalfx-bounce", false, "with -puremetal: MetalFX's denoiser on the bounce alone, in place of its filters; nothing else changes")
+	metalFXQuarter := flag.Bool("metalfx-bounce-quarter", false, "with -puremetal: -metalfx-bounce with the bounce gathered at quarter resolution and upscaled 2x by MetalFX")
+	temporalAA := flag.Bool("taa", false, "with -puremetal: MetalFX temporal AA; the bounce keeps its filters; combines with -aa (spatial)")
 	warmup := flag.Int("warmup", 3, "frames to discard before measuring")
 	frames := flag.Int("frames", 20, "measured frames per configuration")
 	ablate := flag.Bool("ablate", true, "run the feature ablation matrix after the baseline")
 	profile := flag.Bool("profile", false, "collect GPU shader workload counters (one profiled frame)")
 	dump := flag.String("dump", "", "write the final RGBA frame buffer to this file (for A/B pixel diffs)")
+	flag.Float64Var(&timeStep, "time-step", 0, "with -metal/-puremetal: advance the animation clock by this many seconds per frame (drifting clouds, flames), as the app does")
+	flag.BoolVar(&fiDump, "fi", false, "with -puremetal: MetalFX frame interpolation on; -dump also writes <dump>-fi.rgba (halfway between the last two frames), and -dump-seq <dump>-NN-fi.rgba before each frame")
+	flag.IntVar(&dumpSeq, "dump-seq", 0, "with -metal/-puremetal and -dump: also write the last N frames as <dump>-NN.rgba (frame-to-frame flicker is invisible in one frame)")
 	camVel := flag.String("cam-vel", "", "camera translation per frame as x,y,z (world units); the -cam-* pose is the END of the path")
 	camYawVel := flag.Float64("cam-yaw-vel", 0, "camera yaw per frame in degrees; the -yaw-deg pose is the END of the path")
 	mountains := flag.Bool("mountains", false, "use mountain-view camera preset (yaw=0°, villa valley view)")
@@ -170,8 +180,19 @@ func main() {
 
 	buf := make([]byte, renderW*renderH*4)
 
-	if *useMetal {
-		runMetal(renderW, renderH, cam, view, buf, *dump, *warmup, *frames)
+	if *useMetal || *usePure {
+		view.MetalFX = *metalFX
+		view.TemporalAA = *temporalAA
+		view.MetalFXBounce = *metalFXBounce
+		view.MetalFXBounceQuarter = *metalFXQuarter
+		// The denoiser has always run without the spatial pass; keep that the
+		// default so earlier -metalfx measurements reproduce, and let an
+		// explicit -aa turn it back on.
+		if *metalFX && !flagPassed("aa") {
+			view.AdaptiveAA = false
+		}
+		runMetal(renderW, renderH, cam, view, buf, *dump, *warmup, *frames, *usePure,
+			parseMotion(*camVel, *camYawVel), *pipelined, time.Duration(*cpuMs*float64(time.Millisecond)))
 		return
 	}
 
@@ -411,34 +432,101 @@ func printNotes() {
 // runMetal renders the same view through internal/metal. It exists so the two
 // backends can be compared on one command line: same scene, same camera, same
 // packer, and only the traversal differs.
-func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int) {
-	mr, err := metal.New(renderW, renderH)
+// dumpSeq is -dump-seq: how many trailing frames runMetal writes one by one.
+var dumpSeq int
+
+// fiDump is -fi: frame interpolation on, and its frames dumped too.
+var fiDump bool
+
+// timeStep is -time-step: seconds the animation clock advances per frame.
+var timeStep float64
+
+func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int, pure bool, motion camMotion, pipelined bool, cpu time.Duration) {
+	newR, label := metal.New, "metal"
+	if pure {
+		newR, label = metal.NewPure, "puremetal"
+	}
+	mr, err := newR(renderW, renderH)
 	if err != nil {
 		log.Fatalf("metal unavailable: %v", err)
 	}
 	defer mr.Release()
+	if fiDump && !mr.SetFrameInterpolation(true) {
+		log.Fatalf("-fi: frame interpolation unavailable (needs -puremetal and MetalFX)")
+	}
+	fiBuf := make([]byte, len(buf))
+	writeFI := func(name string) {
+		if !fiDump {
+			return
+		}
+		if !mr.InterpolatedFrame(fiBuf) {
+			log.Printf("-fi: no interpolated frame for %s", name)
+			return
+		}
+		if err := os.WriteFile(name, fiBuf, 0o644); err != nil {
+			log.Fatalf("-fi: %v", err)
+		}
+	}
 
+	// Same walk as bench: with -cam-vel the camera moves every frame and
+	// arrives at the -cam pose on the last one, which is the frame dumped.
+	step, restore := motion.rewind(cam, warmup+frames)
+	defer restore()
 	for i := 0; i < warmup; i++ {
 		mr.Render(buf, cam, view, 1)
+		view.Time += timeStep
+		step()
 	}
+	mr.SetPipelined(pipelined)
 	best := time.Duration(0)
+	loopStart := time.Now()
 	for i := 0; i < frames; i++ {
 		t0 := time.Now()
 		mr.Render(buf, cam, view, 1)
+		view.Time += timeStep
 		d := time.Since(t0)
 		if best == 0 || d < best {
 			best = d
 		}
+		if cpu > 0 {
+			// Stands in for the game's update and draw. Sleeping is enough:
+			// the question is only whether the GPU works through it.
+			time.Sleep(cpu)
+		}
+		// Pipelined, buf holds the previous frame: the sequence is one frame
+		// late, which is what the app shows too.
+		if dump != "" && dumpSeq > 0 && i >= frames-dumpSeq {
+			name := fmt.Sprintf("%s-%02d.rgba", strings.TrimSuffix(dump, ".rgba"), i-(frames-dumpSeq))
+			if err := os.WriteFile(name, buf, 0o644); err != nil {
+				log.Fatalf("dump-seq: %v", err)
+			}
+			writeFI(strings.TrimSuffix(name, ".rgba") + "-fi.rgba")
+		}
+		if i < frames-1 {
+			step()
+		}
+	}
+	perFrame := time.Since(loopStart) / time.Duration(frames)
+	// A pipelined Render returns the previous frame; drain so the dump is
+	// this pose's.
+	mr.SetPipelined(false)
+	if pipelined {
+		mr.Render(buf, cam, view, 1)
 	}
 	if err := mr.Err(); err != nil {
 		log.Fatalf("metal render: %v", err)
 	}
-	fmt.Printf("metal    %5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
-		float64(best.Microseconds())/1000.0, frames)
+	fmt.Printf("%-9s%5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
+		label, float64(best.Microseconds())/1000.0, frames)
+	if cpu > 0 || pipelined {
+		fmt.Printf("loop     %5.1f ms per frame with %.1f ms of CPU work between frames, pipelined=%v\n",
+			float64(perFrame.Microseconds())/1000.0, float64(cpu.Microseconds())/1000.0, pipelined)
+	}
 	if dump != "" {
 		if err := os.WriteFile(dump, buf, 0o644); err != nil {
 			log.Fatalf("dump: %v", err)
 		}
 		fmt.Printf("wrote %s\n", dump)
+		writeFI(strings.TrimSuffix(dump, ".rgba") + "-fi.rgba")
 	}
 }

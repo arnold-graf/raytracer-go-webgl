@@ -157,10 +157,10 @@ snow_hi = 10.5
     [90, 110],
   ]
   albedo = [0.85, 0.83, 0.76]
-  reflect = 0.1
-  reflect_blur = 0.01
-  rough = 0.02
-  shininess = 100
+  # reflect = 0.1
+  # reflect_blur = 0.01
+  # rough = 0.02
+  shininess = 59
   specular = 1
 
 [[terrain.feature]]
@@ -212,6 +212,11 @@ transform_origin = [0.0, 0.0, 0.0]
 file = "objects/art-nouveau-villa.toml"
 at = [48.586, 0.0, -8.586]
 rotate_y = -45.0
+transform_origin = [0.0, 0.0, 0.0]
+
+[[include]]
+file = "objects/building.toml"
+at = [65.586, 0.0, -20]
 transform_origin = [0.0, 0.0, 0.0]
 
 # ========================================================= VIENNA APARTMENT ====

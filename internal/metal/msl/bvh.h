@@ -1,0 +1,118 @@
+// bvh.h -- ported from internal/webgpu/shaders/modules/bvh.wesl.
+// Member functions of struct Tracer: included inside its body by
+// tracer.metal, so they call each other in any order and reach the scene
+// and the per-invocation state as members.
+
+// rt_nearest is the finite-geometry half of nearest_hit: the static geometry
+// and the instances, both in the acceleration structures, and nothing else.
+// nearest_hit adds infinite planes, terrain and water, none of which live in
+// them -- the split that let the naga backend splice traversal without losing
+// those three, kept because it is still the right seam.
+//
+// In the WGSL this walks a software BVH. Here, as in the naga backend, it is
+// Apple's intersector; the per-primitive test is still intersect(), called from
+// prim_isect in tracer.metal, so both backends test primitives with one code
+// path.
+Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
+    // Apple's intersector over the instance structure built from the same packed
+    // BVH (internal/webgpu/accelpack.go). The result is folded into the incoming
+    // hit rather than replacing it, as the software walk did.
+    Hit out = h_in;
+    raytracing::ray r;
+    r.origin = ro;
+    r.direction = rd;
+    r.min_distance = 1e-4f;
+    r.max_distance = out.t;
+    raytracing::intersector<raytracing::instancing> isect;
+    isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
+    auto res = isect.intersect(r, S.geom_accel, rt->geom_table);
+    if (res.type != raytracing::intersection_type::none && res.distance < out.t) {
+        out.t = res.distance;
+        out.idx = *(const device uint*)res.primitive_data;
+        out.kind = 0u;
+        // Instance 0 is the static geometry at identity; instance k is
+        // placement k-1, the numbering inst_records uses.
+        out.inst_idx = res.instance_id == 0u ? HIT_NO_INSTANCE : res.instance_id - 1u;
+    }
+    return out;
+}
+
+Hit nearest_hit(float3 ro, float3 rd) {
+    Hit h = {};
+    h.t = T_MISS;
+    h.idx = 0xffffffffu;
+    h.kind = 0u;
+    h.inst_idx = HIT_NO_INSTANCE;
+
+    h = rt_nearest(ro, rd, h);
+
+    // Infinite planes are not part of the finite BVH; walk the precomputed plane
+    // index list instead of scanning every primitive.
+    for (auto i = 0u; i < params.plane_count; i = i + 1u) {
+        const auto pi = S.idx_tables[i];
+        const auto t = intersect(pi, ro, rd);
+        if (t < h.t) {
+            h.t = t;
+            h.idx = pi;
+            h.kind = 0u;
+        }
+    }
+
+    for (auto i = 0u; i < params.terrain_count; i = i + 1u) {
+        const auto t = hit_terrain(i, ro, rd, h.t, true, false);
+        if (t < h.t) {
+            h.t = t;
+            h.idx = i;
+            h.kind = 1u;
+        }
+    }
+
+    for (auto i = 0u; i < params.water_count; i = i + 1u) {
+        const auto t = hit_water(i, ro, rd);
+        if (t < h.t) {
+            h.t = t;
+            h.idx = i;
+            h.kind = 2u;
+        }
+    }
+    return h;
+}
+
+// Returns (t_block, transmittance). t_block is the blocker distance the penumbra
+// width is built from, negative when nothing is in the way; transmittance is the
+// share of the light that still gets through, 1 when clear and 0 behind anything
+// opaque.
+//
+// Transmittance exists for glass that opts into casting (`shadow = true`). A
+// blocker is otherwise binary, so such a pane threw the same solid shadow a wall
+// would; GLASS_SHADOW_TRANSMIT lets it through at a fraction instead.
+//
+// **A glass hit does not end the search.** Any-hit may stop at the first blocker
+// because one blocker is as opaque as ten, and that stops being true the moment
+// a blocker is partly transparent: returning at a pane would report "half lit"
+// for a point that also has a wall in the way. So glass accumulates and the loop
+// carries on looking for something opaque, and only an opaque hit takes the
+// early exit. Rays that meet no glass — every ray in a scene that never sets the
+// key — traverse and cost exactly what they did before.
+float2 blocker_bvh_any_hit(float3 ro, float3 rd, float max_t) {
+    if (params.blocker_bvh_node_count == 0u && params.blocker_inst_count == 0u) {
+        return float2(-1.0, 1.0);
+    }
+    raytracing::ray r;
+    r.origin = ro;
+    r.direction = rd;
+    r.min_distance = 1e-4f;
+    r.max_distance = max_t - 0.05f;
+    ShadowPayload pl;
+    pl.trans = 1.0f;
+    pl.nearest = -1.0f;
+    raytracing::intersector<raytracing::instancing> isect;
+    isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
+    // Glass does not end the walk, so blocker_isect decides what terminates:
+    // it accepts only an opaque blocker, and accept_any_intersection makes that
+    // acceptance stop traversal at once -- the early-out the software walk took.
+    isect.accept_any_intersection(true);
+    isect.intersect(r, S.blocker_accel, rt->blocker_table, pl);
+    return float2(pl.nearest, pl.trans);
+}
+

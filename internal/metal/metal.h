@@ -39,6 +39,34 @@ int mtl_kernel(MTLBackend *b, const char *name, const int *map, int nmap,
 
 // Runs the whole chain once and blocks until it completes.
 // enabled[i] gates kernel i for this frame; NULL runs them all.
-int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, char *err, int errn);
+int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, int wait, char *err, int errn);
+
+// Bindless mode, for pure.metallib (see msl/scene.h). Kernels take the scene
+// argument buffer at index 0 and, when traces is set, their RTTables at 1.
+int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirect,
+                    int traces, int fx_variant, char *err, int errn);
+// wait=0 commits without waiting (pipelining); mtl_wait collects that frame
+// and must run before anything the frame reads is written again.
+int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
+                   int wait, char *err, int errn);
+int mtl_wait(MTLBackend *b, char *err, int errn);
+
+// MetalFX denoising at 1:1 (pure mode). fx_after is the kernel index after which
+// the scaler is encoded. mtl_fx_frame sets this frame's jitter (pixels) and the
+// column-major world->view and view->clip matrices; on=0 renders without it.
+int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn);
+void mtl_fx_frame(MTLBackend *b, int on, float jx, float jy, float told_x, float told_y,
+                  const float *w2v, const float *v2c, uint32_t frame, const float *prev,
+                  int after, int reset);
+
+// MetalFX frame interpolation (pure mode). mtl_fi_frame turns it on for the
+// next frame, with the time since the last one; mtl_fi_read copies out the
+// frame halfway between the last collected frame and the one before it, and
+// returns 0 when there is none (off, or the first frame after turning on).
+int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, char *err, int errn);
+void mtl_fi_frame(MTLBackend *b, int on, float dt);
+int mtl_fi_read(MTLBackend *b, void *dst, size_t n);
+// GPU time of the last completed frame, milliseconds.
+double mtl_gpu_ms(MTLBackend *b);
 
 #endif

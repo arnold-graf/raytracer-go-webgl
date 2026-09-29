@@ -7,8 +7,10 @@
 // pool is CFRetain'd and released in mtl_free.
 
 #import <Metal/Metal.h>
+#import <MetalFX/MetalFX.h>
 #import <Foundation/Foundation.h>
 #include <string.h>
+#include <stdlib.h>
 #include "metal.h"
 
 #define MAX_BUFFERS 40
@@ -16,7 +18,7 @@
 // One slot per entry in kernels.go's chain, which is now 16: main_, the three
 // reflection passes, the six bounce passes, the four penumbra passes and the
 // two AA passes.
-#define MAX_KERNELS 20
+#define MAX_KERNELS 32
 
 // naga numbers a kernel's arguments in signature order, so the same buffer sits
 // at a different index in main_ than in aa_resolve; each kernel carries its own
@@ -34,6 +36,14 @@ typedef struct {
     id<MTLIntersectionFunctionTable> geom_table, block_table;
     id<MTLBuffer> handle;
     int rt_handle_idx;
+    // Bindless (pure Metal) kernels take the scene argument buffer at index 0
+    // and, if they trace, their RTTables at index 1 -- held in handle.
+    int pure;
+    // The MetalFX-mode variant (function constant 0 set), used while
+    // fx_active. Only trace_main has one.
+    id<MTLComputePipelineState> pipe_fx;
+    id<MTLIntersectionFunctionTable> geom_table_fx, block_table_fx;
+    id<MTLBuffer> handle_fx;
 } Kernel;
 
 typedef struct {
@@ -57,6 +67,57 @@ struct MTLBackend {
     id<MTLAccelerationStructure> geom_tlas, block_tlas;
     id<MTLBuffer> refit_scratch;
     size_t refit_scratch_len;
+
+    // The frame the GPU is still rendering when pipelined (mtl_wait).
+    id<MTLCommandBuffer> inflight;
+
+    // struct Scene from msl/scene.h: every binding's GPU address, then the
+    // acceleration structures. Written each frame by mtl_pure_frame.
+    id<MTLBuffer> scene;
+
+    // MetalFX (pure mode only). fx_tex follows struct Scene's order: color,
+    // depth, motion, normal, diffuse, specular, roughness, the output, and the
+    // transparency overlay (which sits after the previous camera in Scene).
+    id<MTLFXTemporalDenoisedScaler> fx_scaler;
+    // Temporal AA: the plain temporal scaler on fx_tex[0..2] and [7]. The bounce
+    // keeps its own filters in this mode.
+    id<MTLFXTemporalScaler> fx_taa;
+    // Quarter-resolution bounce (mode 5): a second denoiser, (w/2 x h/2) in,
+    // (w x h) out, on its own low-resolution inputs in Scene's colour..roughness
+    // order. Its output is fx_tex[7], shared with the other modes.
+    id<MTLFXTemporalDenoisedScaler> fx_quarter;
+    id<MTLTexture> fx_q[8];
+    id<MTLTexture> fx_q_reactive;  // Scene.fx_reactive: new-to-view pixels
+    uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
+    int fx_mode;         // Scene.fx_on's values: 1, 3, 4 or 5
+    id<MTLTexture> fx_tex[9];
+    int fx_active;       // this frame goes through MetalFX
+    int fx_after;        // index of the kernel after which the scaler is encoded
+    int fx_reset;
+    float fx_jitter[2];   // what the shader jitters the primary ray by
+    float fx_told[2];     // what the scaler is told; differs only in sign, when testing
+    simd_float4x4 fx_w2v, fx_v2c;
+    uint32_t fx_frame;
+    float fx_prev[16];   // previous camera: pos, fwd, right, up as float4s
+
+    // MetalFX frame interpolation (pure mode). Encoded at the end of every
+    // frame it is on for: the finished output buffer is copied into
+    // fi_color[fi_cur], the interpolator builds the frame halfway between it
+    // and fi_color[fi_cur ^ 1] (last frame's copy), and the result is copied
+    // into fi_read for the host.
+    id<MTLFXFrameInterpolator> fi;
+    id<MTLTexture> fi_color[2];
+    id<MTLTexture> fi_depth, fi_motion, fi_out; // Scene.fi_depth, Scene.fi_motion
+    id<MTLBuffer> fi_read;
+    int fi_output;       // binding index of the frame's RGBA8 output buffer
+    int fi_w, fi_h;
+    int fi_cur;
+    int fi_on;           // this frame is interpolated against the last
+    int fi_have_prev;    // fi_color[fi_cur ^ 1] holds last frame
+    int fi_reset;
+    int fi_valid;        // fi_read holds the frame the last commit produces
+    float fi_dt;
+    double gpu_ms;       // the last completed frame's GPU time
 };
 
 static void set_err(char *err, int errn, NSString *s) {
@@ -99,6 +160,7 @@ MTLBackend *mtl_new(const void *lib, size_t lib_len, char *err, int errn) {
 
 void mtl_free(MTLBackend *b) {
     if (!b) return;
+    mtl_wait(b, NULL, 0);
     @autoreleasepool {
         for (int i = 0; i < MAX_BUFFERS; i++)
             if (b->buffers[i]) CFRelease((__bridge CFTypeRef)b->buffers[i]);
@@ -108,6 +170,10 @@ void mtl_free(MTLBackend *b) {
             if (k->geom_table) CFRelease((__bridge CFTypeRef)k->geom_table);
             if (k->block_table) CFRelease((__bridge CFTypeRef)k->block_table);
             if (k->handle) CFRelease((__bridge CFTypeRef)k->handle);
+            if (k->pipe_fx) CFRelease((__bridge CFTypeRef)k->pipe_fx);
+            if (k->geom_table_fx) CFRelease((__bridge CFTypeRef)k->geom_table_fx);
+            if (k->block_table_fx) CFRelease((__bridge CFTypeRef)k->block_table_fx);
+            if (k->handle_fx) CFRelease((__bridge CFTypeRef)k->handle_fx);
         }
         for (int i = 0; i < b->n_geom; i++) {
             if (b->geom[i].as) CFRelease((__bridge CFTypeRef)b->geom[i].as);
@@ -123,6 +189,22 @@ void mtl_free(MTLBackend *b) {
         if (b->geom_tlas) CFRelease((__bridge CFTypeRef)b->geom_tlas);
         if (b->block_tlas) CFRelease((__bridge CFTypeRef)b->block_tlas);
         if (b->refit_scratch) CFRelease((__bridge CFTypeRef)b->refit_scratch);
+        if (b->scene) CFRelease((__bridge CFTypeRef)b->scene);
+        if (b->fx_scaler) CFRelease((__bridge CFTypeRef)b->fx_scaler);
+        if (b->fx_taa) CFRelease((__bridge CFTypeRef)b->fx_taa);
+        if (b->fx_quarter) CFRelease((__bridge CFTypeRef)b->fx_quarter);
+        for (int i = 0; i < 8; i++)
+            if (b->fx_q[i]) CFRelease((__bridge CFTypeRef)b->fx_q[i]);
+        if (b->fx_q_reactive) CFRelease((__bridge CFTypeRef)b->fx_q_reactive);
+        if (b->fi) CFRelease((__bridge CFTypeRef)b->fi);
+        for (int i = 0; i < 2; i++)
+            if (b->fi_color[i]) CFRelease((__bridge CFTypeRef)b->fi_color[i]);
+        if (b->fi_depth) CFRelease((__bridge CFTypeRef)b->fi_depth);
+        if (b->fi_motion) CFRelease((__bridge CFTypeRef)b->fi_motion);
+        if (b->fi_out) CFRelease((__bridge CFTypeRef)b->fi_out);
+        if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
+        for (int i = 0; i < 9; i++)
+            if (b->fx_tex[i]) CFRelease((__bridge CFTypeRef)b->fx_tex[i]);
         if (b->lib) CFRelease((__bridge CFTypeRef)b->lib);
         if (b->queue) CFRelease((__bridge CFTypeRef)b->queue);
         if (b->dev) CFRelease((__bridge CFTypeRef)b->dev);
@@ -486,6 +568,17 @@ static void refresh_handles(MTLBackend *b) {
 
 static void bind_kernel(MTLBackend *b, id<MTLComputeCommandEncoder> enc, Kernel *k) {
     [enc setComputePipelineState:k->pipe];
+    if (k->pure) {
+        // Bounce-only MetalFX (mode 4) builds its G-buffer in fx_bounce_in and
+        // runs the ordinary trace_main; only the modes that reconstruct the
+        // whole frame need the jittered, G-buffer-writing variant.
+        int fx = b->fx_active && b->fx_mode != 4 && b->fx_mode != 5 && k->pipe_fx;
+        if (fx) [enc setComputePipelineState:k->pipe_fx];
+        [enc setBuffer:b->scene offset:0 atIndex:0];
+        id<MTLBuffer> h = fx ? k->handle_fx : k->handle;
+        if (h) [enc setBuffer:h offset:0 atIndex:1];
+        return;
+    }
     for (int i = 0; i < k->nmap; i++) {
         int bi = k->map[i];
         if (bi >= 0 && bi < MAX_BUFFERS && b->buffers[bi])
@@ -504,6 +597,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     for (int i = 0; i < b->n_kernels; i++) {
         if (b->kernels[i].geom_table) [enc useResource:b->kernels[i].geom_table usage:MTLResourceUsageRead];
         if (b->kernels[i].block_table) [enc useResource:b->kernels[i].block_table usage:MTLResourceUsageRead];
+        if (b->kernels[i].geom_table_fx) [enc useResource:b->kernels[i].geom_table_fx usage:MTLResourceUsageRead];
+        if (b->kernels[i].block_table_fx) [enc useResource:b->kernels[i].block_table_fx usage:MTLResourceUsageRead];
     }
     for (int i = 0; i < b->n_geom; i++) {
         [enc useResource:b->geom[i].as usage:MTLResourceUsageRead];
@@ -516,6 +611,66 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     for (int i = 0; i < MAX_BUFFERS; i++)
         if (b->buffers[i])
             [enc useResource:b->buffers[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    // Reached only through the scene argument buffer, so never bound directly.
+    for (int i = 0; i < 9; i++)
+        if (b->fx_tex[i])
+            [enc useResource:b->fx_tex[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fx_q_reactive)
+        [enc useResource:b->fx_q_reactive usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    for (int i = 0; i < 8; i++)
+        if (b->fx_q[i])
+            [enc useResource:b->fx_q[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fi_depth)
+        [enc useResource:b->fi_depth usage:MTLResourceUsageWrite];
+    if (b->fi_motion)
+        [enc useResource:b->fi_motion usage:MTLResourceUsageWrite];
+}
+
+// encode_fi interpolates between last frame and this one, after the chain has
+// finished writing this one's output buffer.
+static void encode_fi(MTLBackend *b, id<MTLCommandBuffer> cb) {
+    const int w = b->fi_w, h = b->fi_h;
+    id<MTLTexture> cur = b->fi_color[b->fi_cur];
+    id<MTLBlitCommandEncoder> bl = [cb blitCommandEncoder];
+    [bl copyFromBuffer:b->buffers[b->fi_output] sourceOffset:0 sourceBytesPerRow:w * 4
+        sourceBytesPerImage:(NSUInteger)w * h * 4 sourceSize:MTLSizeMake(w, h, 1)
+                 toTexture:cur destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
+    [bl endEncoding];
+    b->fi_valid = 0;
+    if (b->fi_have_prev) {
+        id<MTLFXFrameInterpolator> f = b->fi;
+        f.colorTexture = cur;
+        f.prevColorTexture = b->fi_color[b->fi_cur ^ 1];
+        f.depthTexture = b->fi_depth;
+        f.motionTexture = b->fi_motion;
+        f.outputTexture = b->fi_out;
+        f.motionVectorScaleX = 1.0f;
+        f.motionVectorScaleY = 1.0f;
+        f.deltaTime = b->fi_dt;
+        f.nearPlane = 0.05f;   // FX_NEAR / FX_FAR in msl/scene.h
+        f.farPlane = 4000.0f;
+        f.fieldOfView = 60.0f; // the packer's: tan(30 deg) half-height
+        f.aspectRatio = (float)w / (float)h;
+        f.jitterOffsetX = 0.0f;
+        f.jitterOffsetY = 0.0f;
+        f.depthReversed = YES;
+        f.shouldResetHistory = b->fi_reset ? YES : NO;
+        [f encodeToCommandBuffer:cb];
+        b->fi_reset = 0;
+        id<MTLBlitCommandEncoder> rb = [cb blitCommandEncoder];
+        [rb copyFromTexture:b->fi_out sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                 sourceSize:MTLSizeMake(w, h, 1) toBuffer:b->fi_read destinationOffset:0
+        destinationBytesPerRow:w * 4 destinationBytesPerImage:(NSUInteger)w * h * 4];
+        [rb endEncoding];
+        b->fi_valid = 1;
+    }
+    b->fi_have_prev = 1;
+    b->fi_cur ^= 1;
+}
+
+static void note_gpu_time(MTLBackend *b, id<MTLCommandBuffer> cb) {
+    const CFTimeInterval t = cb.GPUEndTime - cb.GPUStartTime;
+    if (t > 0) b->gpu_ms = t * 1000.0;
 }
 
 // enabled[i] gates kernel i for this frame, mirroring the conditionals in
@@ -523,9 +678,42 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
 // the reflection filter, and a view with AA off must not classify or resolve.
 // Running them anyway is not just wasted time -- a pass that writes pixels when
 // the portable backend would not have run it changes the frame.
-int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, char *err, int errn) {
+static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait,
+                     char *err, int errn);
+
+static void encode_fx(MTLBackend *b, id<MTLCommandBuffer> cb) {
+    if (b->fx_mode == 3) {
+        id<MTLFXTemporalScaler> t = b->fx_taa;
+        t.jitterOffsetX = b->fx_told[0];
+        t.jitterOffsetY = b->fx_told[1];
+        t.motionVectorScaleX = 1.0f;
+        t.motionVectorScaleY = 1.0f;
+        t.reset = b->fx_reset ? YES : NO;
+        [t encodeToCommandBuffer:cb];
+        b->fx_reset = 0;
+        return;
+    }
+    id<MTLFXTemporalDenoisedScaler> s = b->fx_mode == 5 ? b->fx_quarter : b->fx_scaler;
+    s.jitterOffsetX = b->fx_told[0];
+    s.jitterOffsetY = b->fx_told[1];
+    // Motion is written in pixels, current to previous; see fx_gbuffer.
+    s.motionVectorScaleX = 1.0f;
+    s.motionVectorScaleY = 1.0f;
+    s.shouldResetHistory = b->fx_reset ? YES : NO;
+    s.worldToViewMatrix = b->fx_w2v;
+    s.viewToClipMatrix = b->fx_v2c;
+    [s encodeToCommandBuffer:cb];
+    b->fx_reset = 0;
+}
+
+int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, int wait, char *err, int errn) {
+    refresh_handles(b);
+    return run_chain(b, gx, gy, enabled, wait, err, errn);
+}
+
+static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait,
+                     char *err, int errn) {
     @autoreleasepool {
-        refresh_handles(b);
         id<MTLCommandBuffer> cb = [b->queue commandBuffer];
         id<MTLComputeCommandEncoder> enc = nil;
         for (int i = 0; i < b->n_kernels; i++) {
@@ -546,11 +734,25 @@ int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, char *err, int 
             bind_kernel(b, enc, k);
             [enc dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
                 threadsPerThreadgroup:MTLSizeMake(k->tx, k->ty, 1)];
-            [enc memoryBarrierWithScope:MTLBarrierScopeBuffers];
+            [enc memoryBarrierWithScope:MTLBarrierScopeBuffers | MTLBarrierScopeTextures];
+            if (b->fx_active && i == b->fx_after && !getenv("RT_FX_BYPASS")) {
+                // MetalFX encodes into the command buffer itself, so the
+                // compute encoder has to be closed around it.
+                [enc endEncoding]; enc = nil;
+                encode_fx(b, cb);
+            }
         }
         if (enc) [enc endEncoding];
+        if (b->fi_on && b->fi) encode_fi(b, cb);
         [cb commit];
+        if (!wait) {
+            // Pipelined: the caller collects it with mtl_wait before touching
+            // any buffer this frame reads.
+            b->inflight = keep(cb);
+            return 1;
+        }
         [cb waitUntilCompleted];
+        note_gpu_time(b, cb);
         if ([cb error]) {
             set_err(err, errn, [NSString stringWithFormat:@"frame: %@", [cb error]]);
             return 0;
@@ -558,3 +760,447 @@ int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, char *err, int 
         return 1;
     }
 }
+
+// --- bindless (pure Metal) mode -----------------------------------------------
+//
+// The kernels in pure.metallib take one argument buffer instead of 30 bound
+// buffers. Its layout is struct Scene in msl/scene.h: binding b's GPU address
+// at 8*b, then the two acceleration structures, then aa_list_len. The buffers
+// themselves are the same MTLBuffers the naga path binds, allocated by
+// mtl_alloc and filled by mtl_write, so both modes share every upload and the
+// acceleration-structure code.
+
+#define SCENE_BINDINGS 30
+#define SCENE_GEOM_ACCEL (SCENE_BINDINGS * 8)
+#define SCENE_BLOCK_ACCEL (SCENE_GEOM_ACCEL + 8)
+#define SCENE_AA_LIST_LEN (SCENE_BLOCK_ACCEL + 8)
+#define SCENE_FX_ON (SCENE_AA_LIST_LEN + 4)
+#define SCENE_FX_JITTER (SCENE_AA_LIST_LEN + 8)
+#define SCENE_FX_TEX (SCENE_AA_LIST_LEN + 16)
+// sizeof(Scene), asserted in msl/scene.h.
+#define SCENE_FX_FRAME 336
+#define SCENE_FX_PREV 352
+#define SCENE_FX_OVERLAY 416
+#define SCENE_FX_REACTIVE 424
+#define SCENE_FI_DEPTH 432
+#define SCENE_FI_MOTION 440
+#define SCENE_FXQ_NOISE 448
+#define SCENE_FX_GUARD 452
+#define SCENE_BYTES 464
+
+// A pipeline and, if it traces, its own intersection function tables and the
+// RTTables buffer that names them. Tables are valid only for the pipeline that
+// made them, so every variant needs its own.
+static int build_pure_pipe(MTLBackend *b, const char *name, int traces, int fx_mode,
+                           id<MTLComputePipelineState> *pipe, id<MTLIntersectionFunctionTable> *gt,
+                           id<MTLIntersectionFunctionTable> *bt, id<MTLBuffer> *handle,
+                           char *err, int errn) {
+    NSError *e = nil;
+    NSString *fname = [NSString stringWithUTF8String:name];
+    // FX_MODE_SET in msl/scene.h. Unset, the constant compiles the MetalFX code
+    // out of the ordinary pipeline entirely. Every kernel is specialized, even
+    // with nothing set: Metal refuses to build a pipeline from any function
+    // that references a function constant without it, and ray_color's callers
+    // all do.
+    MTLFunctionConstantValues *cv = [MTLFunctionConstantValues new];
+    if (fx_mode) {
+        bool yes = true;
+        [cv setConstantValue:&yes type:MTLDataTypeBool atIndex:0];
+    }
+    id<MTLFunction> kf = [b->lib newFunctionWithName:fname constantValues:cv error:&e];
+    if (!kf) { set_err(err, errn, [NSString stringWithFormat:@"no kernel %s: %@", name, e]); return 0; }
+    // A library still carrying the software BVH has no intersection
+    // functions; its tracing kernels get an empty RTTables and never read it.
+    id<MTLFunction> pf = traces ? [b->lib newFunctionWithName:@"prim_isect"] : nil;
+    id<MTLFunction> bf = traces ? [b->lib newFunctionWithName:@"blocker_isect"] : nil;
+
+    MTLComputePipelineDescriptor *pd = [[MTLComputePipelineDescriptor alloc] init];
+    pd.computeFunction = kf;
+    if (pf && bf) {
+        MTLLinkedFunctions *lf = [MTLLinkedFunctions linkedFunctions];
+        lf.functions = @[pf, bf];
+        pd.linkedFunctions = lf;
+    }
+    id<MTLComputePipelineState> ps =
+        [b->dev newComputePipelineStateWithDescriptor:pd options:MTLPipelineOptionNone
+                                           reflection:nil error:&e];
+    if (!ps) { set_err(err, errn, [NSString stringWithFormat:@"pipeline %s: %@", name, e]); return 0; }
+    *pipe = keep(ps);
+    if (!traces) return 1;
+
+    *handle = keep([b->dev newBufferWithLength:16 options:MTLResourceStorageModeShared]);
+    memset([*handle contents], 0, 16);
+    if (pf && bf) {
+        MTLIntersectionFunctionTableDescriptor *td =
+            [MTLIntersectionFunctionTableDescriptor intersectionFunctionTableDescriptor];
+        td.functionCount = 1;
+        *gt = keep([ps newIntersectionFunctionTableWithDescriptor:td]);
+        *bt = keep([ps newIntersectionFunctionTableWithDescriptor:td]);
+        id<MTLFunctionHandle> ph = [ps functionHandleWithFunction:pf];
+        id<MTLFunctionHandle> bh = [ps functionHandleWithFunction:bf];
+        if (!ph || !bh) { set_err(err, errn, @"intersection function not linked"); return 0; }
+        [*gt setFunction:ph atIndex:0];
+        [*bt setFunction:bh atIndex:0];
+        // An intersection function sees only its table's buffers, so each
+        // table is handed the whole scene rather than the three buffers the
+        // naga path picks out.
+        [*gt setBuffer:b->scene offset:0 atIndex:0];
+        [*bt setBuffer:b->scene offset:0 atIndex:0];
+        // struct RTTables. Tables live as long as the pipeline, so this is
+        // written once, unlike the scene's acceleration structures.
+        uint64_t *h = (uint64_t *)[*handle contents];
+        MTLResourceID g = [*gt gpuResourceID];
+        MTLResourceID bl = [*bt gpuResourceID];
+        memcpy(&h[0], &g, 8);
+        memcpy(&h[1], &bl, 8);
+    }
+    return 1;
+}
+
+int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirect,
+                    int traces, int fx_variant, char *err, int errn) {
+    @autoreleasepool {
+        if (b->n_kernels >= MAX_KERNELS) { set_err(err, errn, @"too many kernels"); return 0; }
+        if (!b->scene) {
+            b->scene = keep([b->dev newBufferWithLength:SCENE_BYTES
+                                                options:MTLResourceStorageModeShared]);
+            memset([b->scene contents], 0, SCENE_BYTES);
+        }
+        Kernel *k = &b->kernels[b->n_kernels];
+        memset(k, 0, sizeof(*k));
+        k->tx = tx; k->ty = ty; k->indirect = indirect; k->pure = 1;
+        if (!build_pure_pipe(b, name, traces, 0, &k->pipe, &k->geom_table, &k->block_table,
+                             &k->handle, err, errn))
+            return 0;
+        if (fx_variant &&
+            !build_pure_pipe(b, name, traces, 1, &k->pipe_fx, &k->geom_table_fx,
+                             &k->block_table_fx, &k->handle_fx, err, errn))
+            return 0;
+        b->n_kernels++;
+        return 1;
+    }
+}
+
+int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
+                   int wait, char *err, int errn) {
+    @autoreleasepool {
+        // Rewritten every frame: a rebuild replaces the acceleration
+        // structures, and the whole thing is a few hundred bytes.
+        uint8_t *sc = (uint8_t *)[b->scene contents];
+        for (int i = 0; i < SCENE_BINDINGS; i++) {
+            uint64_t a = b->buffers[i] ? [b->buffers[i] gpuAddress] : 0;
+            memcpy(sc + 8 * i, &a, 8);
+        }
+        if (b->geom_tlas) {
+            MTLResourceID g = [b->geom_tlas gpuResourceID];
+            memcpy(sc + SCENE_GEOM_ACCEL, &g, 8);
+        }
+        if (b->block_tlas) {
+            MTLResourceID bl = [b->block_tlas gpuResourceID];
+            memcpy(sc + SCENE_BLOCK_ACCEL, &bl, 8);
+        }
+        memcpy(sc + SCENE_AA_LIST_LEN, &aa_list_len, 4);
+        uint32_t fx_on = b->fx_active ? (getenv("RT_FX_BYPASS") ? 2u : (uint32_t)b->fx_mode) : 0u;
+        float jit[2] = { fx_on ? b->fx_jitter[0] : 0.0f, fx_on ? b->fx_jitter[1] : 0.0f };
+        memcpy(sc + SCENE_FX_ON, &fx_on, 4);
+        memcpy(sc + SCENE_FX_JITTER, jit, 8);
+        for (int i = 0; i < 8; i++) {
+            // Mode 5 points the input and output slots at the quarter-resolution
+            // set, so bounce_quarter writes the low-resolution G-buffer, and
+            // bounce_resolve reads the denoised result, through the same fields.
+            id<MTLTexture> t = (b->fx_mode == 5 && i < 8) ? b->fx_q[i] : b->fx_tex[i];
+            MTLResourceID id = t ? [t gpuResourceID] : (MTLResourceID){0};
+            memcpy(sc + SCENE_FX_TEX + 8 * i, &id, 8);
+        }
+        {
+            MTLResourceID id = b->fx_tex[8] ? [b->fx_tex[8] gpuResourceID] : (MTLResourceID){0};
+            memcpy(sc + SCENE_FX_OVERLAY, &id, 8);
+            MTLResourceID rid = b->fx_q_reactive ? [b->fx_q_reactive gpuResourceID] : (MTLResourceID){0};
+            memcpy(sc + SCENE_FX_REACTIVE, &rid, 8);
+            MTLResourceID did = b->fi_depth ? [b->fi_depth gpuResourceID] : (MTLResourceID){0};
+            memcpy(sc + SCENE_FI_DEPTH, &did, 8);
+            MTLResourceID mid = b->fi_motion ? [b->fi_motion gpuResourceID] : (MTLResourceID){0};
+            memcpy(sc + SCENE_FI_MOTION, &mid, 8);
+        }
+        {
+            // Quarter-resolution bounce's noise target (bounce_quarter).
+            const char *nz = getenv("RT_FXQ_NOISE");
+            float noise = nz ? (float)atof(nz) : 0.0f;
+            memcpy(sc + SCENE_FXQ_NOISE, &noise, 4);
+            memcpy(sc + SCENE_FX_GUARD, &b->fx_guard, 4);
+        }
+        memcpy(sc + SCENE_FX_FRAME, &b->fx_frame, 4);
+        memcpy(sc + SCENE_FX_PREV, b->fx_prev, sizeof(b->fx_prev));
+    }
+    return run_chain(b, gx, gy, enabled, wait, err, errn);
+}
+
+int mtl_wait(MTLBackend *b, char *err, int errn) {
+    if (!b->inflight) return 1;
+    @autoreleasepool {
+        id<MTLCommandBuffer> cb = b->inflight;
+        b->inflight = nil;
+        [cb waitUntilCompleted];
+        note_gpu_time(b, cb);
+        NSError *e = [cb error];
+        int ok = e == nil;
+        if (!ok) set_err(err, errn, [NSString stringWithFormat:@"frame: %@", e]);
+        CFRelease((__bridge CFTypeRef)cb);
+        return ok;
+    }
+}
+
+// --- MetalFX ----------------------------------------------------------------------
+
+int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) {
+    @autoreleasepool {
+        if (![MTLFXTemporalDenoisedScalerDescriptor supportsDevice:b->dev]) {
+            set_err(err, errn, @"MetalFX denoised scaler unsupported on this device");
+            return 0;
+        }
+        const MTLPixelFormat fmt[9] = {
+            MTLPixelFormatRGBA16Float, MTLPixelFormatR32Float, MTLPixelFormatRG16Float,
+            MTLPixelFormatRGBA16Float, MTLPixelFormatRGBA16Float, MTLPixelFormatRGBA16Float,
+            MTLPixelFormatR16Float, MTLPixelFormatRGBA16Float, MTLPixelFormatRGBA16Float,
+        };
+        MTLFXTemporalDenoisedScalerDescriptor *d = [MTLFXTemporalDenoisedScalerDescriptor new];
+        d.inputWidth = w; d.inputHeight = h;
+        // 1:1. Upscaling is a separate decision (metal-transition.md).
+        d.outputWidth = w; d.outputHeight = h;
+        d.colorTextureFormat = fmt[0];
+        d.depthTextureFormat = fmt[1];
+        d.motionTextureFormat = fmt[2];
+        d.normalTextureFormat = fmt[3];
+        d.diffuseAlbedoTextureFormat = fmt[4];
+        d.specularAlbedoTextureFormat = fmt[5];
+        d.roughnessTextureFormat = fmt[6];
+        d.outputTextureFormat = fmt[7];
+        // Glass reflections: deterministic, and a second surface the one-slot
+        // G-buffer cannot describe, so they bypass the denoiser.
+        d.transparencyOverlayTextureEnabled = YES;
+        d.transparencyOverlayTextureFormat = fmt[8];
+        // Linear radiance straight from the tracer, tonemapped afterwards.
+        // RT_FX_EXPOSURE=<v> replaces auto exposure with a fixed value (a
+        // diagnostic for the energy the denoiser loses; see metal-pure.md).
+        const char *fixed_exposure = getenv("RT_FX_EXPOSURE");
+        d.autoExposureEnabled = fixed_exposure ? NO : YES;
+        id<MTLFXTemporalDenoisedScaler> s = [d newTemporalDenoisedScalerWithDevice:b->dev];
+        if (!s) { set_err(err, errn, @"create MetalFX denoised scaler"); return 0; }
+        b->fx_scaler = keep(s);
+        s.depthReversed = YES;
+
+        // Temporal AA: the plain temporal scaler, no denoiser, on the same colour,
+        // depth, motion and output textures. Created before them so they can be
+        // made with the usage both scalers ask for.
+        MTLFXTemporalScalerDescriptor *tsd = [MTLFXTemporalScalerDescriptor new];
+        tsd.inputWidth = w; tsd.inputHeight = h;
+        tsd.outputWidth = w; tsd.outputHeight = h;
+        tsd.colorTextureFormat = fmt[0];
+        tsd.depthTextureFormat = fmt[1];
+        tsd.motionTextureFormat = fmt[2];
+        tsd.outputTextureFormat = fmt[7];
+        tsd.autoExposureEnabled = fixed_exposure ? NO : YES;
+        id<MTLFXTemporalScaler> taa = [MTLFXTemporalScalerDescriptor supportsDevice:b->dev]
+            ? [tsd newTemporalScalerWithDevice:b->dev] : nil;
+        if (taa) {
+            b->fx_taa = keep(taa);
+            taa.depthReversed = YES;
+        }
+        MTLTextureUsage taa_need[9] = {0};
+        if (taa) {
+            taa_need[0] = taa.colorTextureUsage;
+            taa_need[1] = taa.depthTextureUsage;
+            taa_need[2] = taa.motionTextureUsage;
+            taa_need[7] = taa.outputTextureUsage;
+        }
+
+        // Quarter-resolution bounce: the same denoiser, 1:1 at quarter
+        // resolution. The 2x upsample is bounce_resolve's, guided by
+        // full-resolution depth and normals (see bounce_quarter). No overlay --
+        // it only ever sees the bounce.
+        // Plus a margin on every side, so what enters the screen already has
+        // history (bounce_quarter). RT_FXQ_GUARD=<n> sets it in quarter-
+        // resolution pixels; 0 turns it off.
+        const char *gs = getenv("RT_FXQ_GUARD");
+        b->fx_guard = gs ? (uint32_t)atoi(gs) : 16u;
+        const int qw = (w + 1) / 2 + 2 * (int)b->fx_guard, qh = (h + 1) / 2 + 2 * (int)b->fx_guard;
+        MTLFXTemporalDenoisedScalerDescriptor *qd = [MTLFXTemporalDenoisedScalerDescriptor new];
+        qd.inputWidth = qw; qd.inputHeight = qh;
+        qd.outputWidth = qw; qd.outputHeight = qh;
+        qd.colorTextureFormat = fmt[0];
+        qd.depthTextureFormat = fmt[1];
+        qd.motionTextureFormat = fmt[2];
+        qd.normalTextureFormat = fmt[3];
+        qd.diffuseAlbedoTextureFormat = fmt[4];
+        qd.specularAlbedoTextureFormat = fmt[5];
+        qd.roughnessTextureFormat = fmt[6];
+        qd.outputTextureFormat = fmt[7];
+        qd.autoExposureEnabled = fixed_exposure ? NO : YES;
+        // New-to-view pixels (bounce_quarter): history MetalFX does not have.
+        qd.reactiveMaskTextureEnabled = YES;
+        qd.reactiveMaskTextureFormat = MTLPixelFormatR16Float;
+        id<MTLFXTemporalDenoisedScaler> q = [qd newTemporalDenoisedScalerWithDevice:b->dev];
+        if (q) {
+            b->fx_quarter = keep(q);
+            q.depthReversed = YES;
+            const MTLTextureUsage qneed[8] = {
+                q.colorTextureUsage, q.depthTextureUsage, q.motionTextureUsage, q.normalTextureUsage,
+                q.diffuseAlbedoTextureUsage, q.specularAlbedoTextureUsage, q.roughnessTextureUsage,
+                q.outputTextureUsage,
+            };
+            for (int i = 0; i < 8; i++) {
+                MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt[i]
+                                                                                               width:qw height:qh mipmapped:NO];
+                td.storageMode = MTLStorageModePrivate;
+                td.usage = qneed[i] | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+                b->fx_q[i] = keep([b->dev newTextureWithDescriptor:td]);
+                if (!b->fx_q[i]) { set_err(err, errn, @"create MetalFX quarter texture"); return 0; }
+            }
+            q.colorTexture = b->fx_q[0];
+            q.depthTexture = b->fx_q[1];
+            q.motionTexture = b->fx_q[2];
+            q.normalTexture = b->fx_q[3];
+            q.diffuseAlbedoTexture = b->fx_q[4];
+            q.specularAlbedoTexture = b->fx_q[5];
+            q.roughnessTexture = b->fx_q[6];
+            q.outputTexture = b->fx_q[7];
+            MTLTextureDescriptor *rd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
+                                                                                           width:qw height:qh mipmapped:NO];
+            rd.storageMode = MTLStorageModePrivate;
+            rd.usage = q.reactiveTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            b->fx_q_reactive = keep([b->dev newTextureWithDescriptor:rd]);
+            if (!b->fx_q_reactive) { set_err(err, errn, @"create MetalFX reactive texture"); return 0; }
+            q.reactiveMaskTexture = b->fx_q_reactive;
+        }
+
+        const MTLTextureUsage need[9] = {
+            s.colorTextureUsage, s.depthTextureUsage, s.motionTextureUsage, s.normalTextureUsage,
+            s.diffuseAlbedoTextureUsage, s.specularAlbedoTextureUsage, s.roughnessTextureUsage,
+            s.outputTextureUsage, s.transparencyOverlayTextureUsage,
+        };
+        for (int i = 0; i < 9; i++) {
+            MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt[i]
+                                                                                           width:w height:h mipmapped:NO];
+            td.storageMode = MTLStorageModePrivate;
+            td.usage = need[i] | taa_need[i] | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            b->fx_tex[i] = keep([b->dev newTextureWithDescriptor:td]);
+            if (!b->fx_tex[i]) { set_err(err, errn, @"create MetalFX texture"); return 0; }
+        }
+        s.colorTexture = b->fx_tex[0];
+        s.depthTexture = b->fx_tex[1];
+        s.motionTexture = b->fx_tex[2];
+        s.normalTexture = b->fx_tex[3];
+        s.diffuseAlbedoTexture = b->fx_tex[4];
+        s.specularAlbedoTexture = b->fx_tex[5];
+        s.roughnessTexture = b->fx_tex[6];
+        s.outputTexture = b->fx_tex[7];
+        if (fixed_exposure) {
+            MTLTextureDescriptor *ed = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
+                                                                                          width:1 height:1 mipmapped:NO];
+            ed.storageMode = MTLStorageModeShared;
+            ed.usage = MTLTextureUsageShaderRead;
+            id<MTLTexture> et = [b->dev newTextureWithDescriptor:ed];
+            __fp16 v = (__fp16)atof(fixed_exposure);
+            [et replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&v bytesPerRow:2];
+            s.exposureTexture = keep(et);
+            if (taa) taa.exposureTexture = et;
+        }
+        s.transparencyOverlayTexture = b->fx_tex[8];
+        if (taa) {
+            taa.colorTexture = b->fx_tex[0];
+            taa.depthTexture = b->fx_tex[1];
+            taa.motionTexture = b->fx_tex[2];
+            taa.outputTexture = b->fx_tex[7];
+        }
+        if (q) {
+            if (fixed_exposure) q.exposureTexture = s.exposureTexture;
+        }
+        b->fx_after = fx_after;
+        b->fx_reset = 1;
+        return 1;
+    }
+}
+
+void mtl_fx_frame(MTLBackend *b, int on, float jx, float jy, float told_x, float told_y,
+                  const float *w2v, const float *v2c, uint32_t frame, const float *prev,
+                  int after, int reset) {
+    b->fx_frame = frame;
+    memcpy(b->fx_prev, prev, sizeof(b->fx_prev));
+    // on is the mode, msl/scene.h's values: 1 the denoiser on the whole frame,
+    // 3 temporal AA, 4 the denoiser on the bounce alone.
+    b->fx_active = ((on == 1 || on == 4) && b->fx_scaler) || (on == 3 && b->fx_taa) ||
+                   (on == 5 && b->fx_quarter);
+    b->fx_mode = on;
+    // Where in the chain the scaler is encoded: after fx_color for the modes
+    // that reconstruct the finished frame, after fx_bounce_in for mode 4, which
+    // sits where the bounce filters would have run.
+    b->fx_after = after;
+    b->fx_jitter[0] = jx;
+    b->fx_jitter[1] = jy;
+    b->fx_told[0] = told_x;
+    b->fx_told[1] = told_y;
+    memcpy(&b->fx_w2v, w2v, sizeof(simd_float4x4));
+    memcpy(&b->fx_v2c, v2c, sizeof(simd_float4x4));
+    if (reset) b->fx_reset = 1;
+}
+
+
+// --- MetalFX frame interpolation ---------------------------------------------------
+
+int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, char *err, int errn) {
+    @autoreleasepool {
+        if (![MTLFXFrameInterpolatorDescriptor supportsDevice:b->dev]) {
+            set_err(err, errn, @"MetalFX frame interpolation unsupported on this device");
+            return 0;
+        }
+        // The finished frame as the host sees it: RGBA8, tonemapped, dithered.
+        MTLFXFrameInterpolatorDescriptor *d = [MTLFXFrameInterpolatorDescriptor new];
+        d.inputWidth = w; d.inputHeight = h;
+        d.outputWidth = w; d.outputHeight = h;
+        d.colorTextureFormat = MTLPixelFormatRGBA8Unorm;
+        d.outputTextureFormat = MTLPixelFormatRGBA8Unorm;
+        d.depthTextureFormat = MTLPixelFormatR32Float;
+        d.motionTextureFormat = MTLPixelFormatRG16Float;
+        id<MTLFXFrameInterpolator> f = [d newFrameInterpolatorWithDevice:b->dev];
+        if (!f) { set_err(err, errn, @"create MetalFX frame interpolator"); return 0; }
+        b->fi = keep(f);
+        struct { MTLPixelFormat fmt; MTLTextureUsage use; id<MTLTexture> *dst; } tex[] = {
+            { MTLPixelFormatRGBA8Unorm, f.colorTextureUsage, &b->fi_color[0] },
+            { MTLPixelFormatRGBA8Unorm, f.colorTextureUsage, &b->fi_color[1] },
+            { MTLPixelFormatR32Float, f.depthTextureUsage, &b->fi_depth },
+            { MTLPixelFormatRG16Float, f.motionTextureUsage, &b->fi_motion },
+            { MTLPixelFormatRGBA8Unorm, f.outputTextureUsage, &b->fi_out },
+        };
+        for (int i = 0; i < 5; i++) {
+            MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:tex[i].fmt
+                                                                                           width:w height:h mipmapped:NO];
+            td.storageMode = MTLStorageModePrivate;
+            td.usage = tex[i].use | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            *tex[i].dst = keep([b->dev newTextureWithDescriptor:td]);
+            if (!*tex[i].dst) { set_err(err, errn, @"create frame interpolation texture"); return 0; }
+        }
+        b->fi_read = keep([b->dev newBufferWithLength:(NSUInteger)w * h * 4 options:MTLResourceStorageModeShared]);
+        if (!b->fi_read) { set_err(err, errn, @"create frame interpolation readback"); return 0; }
+        b->fi_output = output_binding;
+        b->fi_w = w; b->fi_h = h;
+        return 1;
+    }
+}
+
+void mtl_fi_frame(MTLBackend *b, int on, float dt) {
+    if (on && !b->fi_on) {
+        // Last frame's copy is stale or missing: this frame only primes it.
+        b->fi_have_prev = 0;
+        b->fi_reset = 1;
+    }
+    b->fi_on = on && b->fi;
+    b->fi_dt = dt;
+}
+
+int mtl_fi_read(MTLBackend *b, void *dst, size_t n) {
+    if (!b->fi_on || !b->fi_valid || !b->fi_read) return 0;
+    memcpy(dst, [b->fi_read contents], n);
+    return 1;
+}
+
+double mtl_gpu_ms(MTLBackend *b) { return b->gpu_ms; }

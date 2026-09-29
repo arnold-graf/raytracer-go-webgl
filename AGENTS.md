@@ -48,7 +48,7 @@ scripts, in which case you should put them directly in ./tmp. We’re using zsh,
 and it doesn't word-split unquoted variables, so keep that in mind when writing
 shell scripts or commands. When you produce .rgba files to check images, also
 produce a .png for me to view. There’s a rgba2png program in
-tmp/rgba2png/main.go.
+cmd/rgba2png/main.go.
 
 ### Tests
 

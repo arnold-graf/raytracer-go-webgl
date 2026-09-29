@@ -1,0 +1,17 @@
+// texture_decl.h -- ported from internal/webgpu/shaders/modules/texture.wesl.
+// Structs and constants. Namespace scope, ahead of struct Tracer, because a
+// type or constant named in a member's signature must be declared first.
+
+#pragma once
+
+constant float PARQUET_PLANK_LEN = 0.40;
+
+constant float PARQUET_PLANK_WID = 0.10;
+
+constant float PARQUET_MORTAR = 0.004;
+
+constant float PARQUET_SQRT2_HALF = 0.7071067811865476;
+
+constant float PRIM_TEXTURE_BUMP_DEFAULT = 1.0;
+
+constant float PRIM_COBBLE_CELL_DEFAULT = 0.34;

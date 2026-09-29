@@ -1,0 +1,714 @@
+# The pure-Metal backend
+
+**Status:** built, at parity with the naga Metal backend, **~5% faster** on an
+identical image, pipelined in the game. `-backend puremetal` in the game,
+`-puremetal` in `gpuprof`. Not the default: `-backend auto` still picks the naga
+backend.
+
+MetalFX denoising was built on it and **failed its gate** (below); it stays
+behind a flag, off.
+
+**Audience:** whoever edits shaders next, and whoever decides when to flip the
+default.
+
+---
+
+## What it is
+
+The same megakernel and filter chain as [metal-backend.md](metal-backend.md),
+with the shader written in MSL instead of generated from WGSL:
+
+| | naga backend (`-metal`) | pure backend (`-puremetal`) |
+|---|---|---|
+| shader source | `shaders/modules/*.wesl` | `internal/metal/msl/*.{h,metal}` |
+| build | link.sh → naga → mslpatch → mslbind | `internal/metal/genpure.sh`: `xcrun metal`, nothing else |
+| buffers | 30 bind slots per kernel, at the 31 limit | one argument buffer, `struct Scene` |
+| traversal | Apple's intersector, spliced in | Apple's intersector, written in place |
+| packer, buffers, acceleration structures, refit | shared | shared |
+
+Everything outside the shader is the same code: `webgpu.Packer`, `mtl_alloc`
+and `mtl_write`, the acceleration-structure build and refit in `metal.m`. The
+backend is a second mode of `internal/metal`, not a second package, so the refit
+lessons in [metal-backend.md](metal-backend.md) apply unchanged.
+
+**The msl/ files are the source now.** Editing a `.wesl` changes the WGSL and
+naga backends and not this one. Until the default flips, a shader change is made
+twice.
+
+## Parity
+
+Against the naga Metal backend, through the same `gpuprof` path so frame
+sequencing is identical:
+
+| | pixels differing by ≥8 | max |
+|---|---|---|
+| office-sunset colonnade | 0 | 0 |
+| colonnade, `-bounce 2` | 0 | 0 |
+| outdoors-night-villa | 1 | 8 |
+| villa, `-bounce 2` | 3 | 9 |
+| default.toml | 0 | 0 |
+| server room, `-bounce 2` | 0 | 0 |
+
+Before the intersector went in, the port ran the software BVH and was compared
+against the **WGSL** backend instead -- same algorithm on both sides, so any
+difference had to be a porting bug. The colonnade came out bit-exact. That
+two-step order is what made the porting bugs findable: each comparison had one
+variable.
+
+A trap in that comparison, worth knowing before reusing it: `gpuprof`'s WGSL
+path renders one more frame before dumping than the Metal path does. With the
+temporal bounce on, the two dumps are a frame of history apart and differ by
+~5%. Pass the Metal side one more `-frames` to line them up.
+
+## Cost
+
+Interleaved, three rounds, 512×320, `pack + accel + dispatch + readback`:
+
+| | naga | pure, straight port | pure, now |
+|---|---|---|---|
+| colonnade | 15.7–15.9 ms | 14.7–14.8 ms | 14.9–15.1 ms |
+| villa | 12.2–12.4 ms | 11.3–11.4 ms | |
+
+On a bit-identical frame, so this is not a smaller frame. The straight port was
+7% faster; carrying the MetalFX code, even compiled out, it is 5%. Neither
+figure is attributed further. The candidates for the first are what the pure
+build does not carry: naga threads every buffer and every private global through
+every call as a parameter, and backs each runtime array with a bounds check
+against a size table. The ~2% residual since is unexplained: the function
+constant below removes the MetalFX code from the ordinary pipeline, and gating
+the tag inheritance as well changed nothing measurable. The pre-FX sources were
+not snapshotted, so it has not been A/B'd.
+
+## Pipelining
+
+`SetPipelined(true)`, the WebGPU backend's scheme: `Render` submits this frame
+and returns the previous one, so the GPU renders while the game updates and
+draws. Enabled in `main.go` for both Metal backends; off for tests, `gpuprof`
+and preview, which want same-frame results.
+
+The ordering is the safety argument. `Render` **collects frame N−1 before
+packing frame N**: the buffers are shared storage written in place, and a refit
+updates acceleration structures in place, so nothing may be written while the
+previous frame can still read it. The overlap this buys is the GPU against the
+rest of the game loop, not against packing -- packing overlapping too would need
+double-buffered uploads.
+
+`gpuprof -pipelined -cpu-ms N` stands in for the game loop with a sleep:
+
+| CPU between frames | synchronous | pipelined |
+|---|---|---|
+| 5 ms | 21.5 ms | **15.1 ms** |
+| 10 ms | 26.9 ms | **15.1 ms** |
+
+The saving is min(CPU time, GPU time) per frame. What the game actually spends
+on the CPU per frame has not been measured, so the in-game number is not known.
+A drained pipelined frame is bit-identical to a synchronous one.
+
+## MetalFX denoising: built, measured, failed its gate
+
+[metal-transition.md](metal-transition.md) milestone 0: replace the bounce's
+temporal and a-trous filters and adaptive AA with `MTLFXTemporalDenoisedScaler`
+at 1:1, and keep it only if it beats them **in motion** at a cost worth paying.
+
+    gpuprof -puremetal -metalfx -bounce 4 [-cam-vel 0.06,0,0]
+    RAYTRACER_METALFX=1 go run . -backend puremetal      # in the game; press 8 for the bounce
+
+### Result
+
+Colonnade view, backing away at walking pace, 16×16 low-frequency RMS in linear
+radiance (`tmp/ghost_stat.py`), against a **pipeline-neutral ground truth**: 64
+raw, jittered, unfiltered frames averaged -- a supersampled render that favours
+no reconstruction method.
+
+| | still | moving | ghosting | cost |
+|---|---|---|---|---|
+| today (SVGF + adaptive AA), 2 rays | **0.90** | **1.01** | +12% | 17.7 ms |
+| MetalFX, 2 rays | 4.11 | 4.08 | −1% | 16.2 ms |
+| MetalFX, 4 rays | 3.09 | 3.21 | +4% | 18.5 ms |
+
+MetalFX has essentially **no ghosting** -- the moving error equals the still
+error -- and loses on fidelity by 3× at equal cost. It fails the gate.
+
+The ground truth matters to that verdict. Measured against a reference rendered
+by today's own pipeline, MetalFX looked 7× worse; that reference shares today's
+supersampled AA and is biased toward it on every edge in the frame.
+
+### Why it loses
+
+- **It removes energy at the ray counts this renderer can afford.** On the
+  floor, its input is unbiased (−0.19%) and its output 4.3% dark. The loss tracks
+  noise exactly -- no stochastic bounce −0.2%, 2 rays −4.3%, 8 rays −0.3% -- so
+  it is outlier rejection clamping the 2-ray bounce's bright tail, which is real
+  light. Fixed exposure and describing the floor as pure diffuse both leave it.
+- **It darkens small bright features and silhouettes.** The worst blocks are the
+  sunlit opening (29 levels dark) and the column bases against the floor. A
+  fixed exposure of 0.3 helps (highlight −20, RMS 2.69), but a fixed value would
+  be wrong at night, so auto stays.
+- **It processes the whole frame, and only one term is noisy.** This explains
+  the *blur*, and only the blur -- see the next section. It was first written
+  down as the structural reason for the whole loss, and the bounce-only
+  experiment showed that was wrong: the error is the denoiser on the bounce.
+
+### Bounce only: the scope was not the problem
+
+Tried 2026-09-28: the denoiser on the diffuse bounce alone, in place of its
+SVGF filters (`RAYTRACER_METALFX=2`, `gpuprof -metalfx-bounce`). `fx_bounce_in`
+hands it the held-out raw bounce with its own albedo and normal where the
+temporal kernel would have run, and `bounce_resolve` adds its output back. No
+jitter, so everything else is the ordinary frame: with the bounce off it is
+bit-identical to the normal path.
+
+Colonnade against a ground truth built in the same batch; errors are the usual
+low-frequency RMS, light is mean radiance against the ground truth:
+
+| | still | backing | turning | light, frame / floor | sharpness | cost |
+|---|---|---|---|---|---|---|
+| 1 ray, SVGF | **1.02** | **2.71** | **3.35** | −0.3% / −1.3% | 1.36 | **16.8 ms** |
+| 1 ray, MetalFX | 7.22 | 7.77 | 7.31 | −4.6% / **−11.2%** | 1.26 | 18.9 ms |
+| 2 rays, SVGF | **0.90** | **1.01** | 3.10 | −0.1% / −0.5% | 1.36 | **17.5 ms** |
+| 2 rays, MetalFX | 3.25 | 3.54 | 3.13 | −1.8% / −4.7% | 1.34 | 20.1 ms |
+
+Scope fixed the blur: sharpness came back to within 1.5% of SVGF at 2 rays,
+against 1.13 when the denoiser filtered the whole frame. It did not fix the
+error, which barely moved (3.25 against 4.11 whole-frame at 2 rays). The error
+belongs to the denoiser on a low-sample signal: its outlier rejection removes
+real light, **11% of the floor at 1 ray**, the game's default. And it is
+slower, because it needs every pixel gathered -- half rate would feed it zeros
+-- and its passes cost more than the SVGF kernels they replace.
+
+**That table was first read as "SVGF wins on every measure except turning", and
+the reading was wrong.** Played, this mode has almost no motion artifacts with
+the bounce on, where the SVGF bounce ghosts, at about the same perceived
+quality. The table says so too, once the error motion *adds* is separated from
+the constant bias every MetalFX column carries (its light loss):
+
+| error added by motion | backing | turning |
+|---|---|---|
+| 1 ray, SVGF | +1.69 | +2.33 |
+| 1 ray, MetalFX | +0.55 | **+0.09** |
+| 2 rays, SVGF | +0.11 | +2.20 |
+| 2 rays, MetalFX | +0.29 | **−0.12** |
+
+So the trade is: **no ghosting**, against a static light loss (4.7% on the floor
+at 2 rays, 11% at 1) and cost. Absolute error against a ground truth mixes the
+two and hides the one that matters most in play -- worth remembering for any
+temporal method.
+
+Cost, split (colonnade, interleaved):
+
+| | SVGF half-rate (today) | SVGF, every pixel | MetalFX |
+|---|---|---|---|
+| 1 ray | 16.7 ms | 17.6 ms (+0.9) | 18.9 ms (+1.3 more) |
+| 2 rays | 17.4 ms | 18.8 ms (+1.4) | 20.1 ms (+1.3 more) |
+
+Half of it is gathering every pixel: MetalFX cannot take half-rate input,
+because skipped tiles would reach it as zeros. Part of the rest was running the
+MetalFX variant of `trace_main`, built for whole-frame reconstruction (jitter,
+surface replacement, a full G-buffer). The mode now runs the ordinary
+`trace_main` and `fx_bounce_in` builds depth and motion from `ShadowAux` --
+without jitter the hit is `cam + dir × depth` exactly. Same quality, **+1.8 /
++2.4 ms** over today at 1 / 2 rays instead of +2.2 / +2.7.
+
+The structural way to close the rest: gather the bounce at quarter resolution
+with a rotating 2×2 sample position, and let MetalFX upscale it 2× -- the
+rotation is exactly the jitter its temporal upscaling expects, the scaler costs
+0.62 ms at 256×160 against 1.12 at 512×320, and irradiance is the one term
+that is low-frequency enough to live at quarter resolution. Remodulating with
+full-resolution albedo keeps texture detail sharp. The risk is light bleeding
+about a pixel across silhouettes, since the upscaler sees only low-resolution
+edges.
+
+### Quarter resolution: ghost-free at today's cost
+
+Built 2026-09-28 (`RAYTRACER_METALFX=3`, `gpuprof -metalfx-bounce-quarter`).
+
+- **The gather moved out of `trace_main`** into `bounce_quarter`, one thread per
+  2×2 block. Gathering one pixel in four inside `trace_main` would leave every
+  SIMD group waiting on its gathering lanes (per-pixel half rate saved 13% where
+  per-tile saved 37%, [diffuse-bounce.md](diffuse-bounce.md)). It rebuilds the
+  hit from `ShadowAux` -- `cam + dir × depth`, shading normal, albedo -- and
+  writes the low-resolution G-buffer in the same pass.
+- **The sampled pixel rotated** through (0,0), (1,1), (1,0), (0,1) by frame; its
+  offset from the low-resolution pixel's centre, ±0.25, is what MetalFX was told
+  as jitter. The camera ray is not jittered. (Replaced; see the revision below.)
+- **Colour is irradiance, albedo white**; `bounce_resolve` remodulates with
+  full-resolution albedo.
+- A second denoiser instance, 256×160 → 512×320, on its own quarter-resolution
+  inputs, which the host swaps into the scene's G-buffer slots in this mode.
+- `bounce_quarter` traces, so it is a tracing kernel with intersection tables.
+  Declared as a plain one, `rt` was null, every bounce ray missed, and the whole
+  bounce rendered as sky -- with no error anywhere.
+
+Colonnade, ground truth from the same session, scene checked unchanged:
+
+| | still | motion adds: backing / turning | floor light | sharpness | cost |
+|---|---|---|---|---|---|
+| 1 ray, SVGF (today) | **1.02** | +1.69 / +2.33 | −1.3% | 1.36 | 16.5 ms |
+| 1 ray, MetalFX full-res | 7.37 | +0.61 / +0.11 | −11.2% | 1.24 | 18.5 ms |
+| 1 ray, MetalFX quarter | 4.56 | **+0.21 / −0.27** | −3.2% | 1.39 | 16.7 ms |
+| 2 rays, SVGF | **0.90** | +0.11 / +2.20 | −0.5% | 1.36 | 17.3 ms |
+| 2 rays, MetalFX full-res | 3.31 | +0.40 / −0.04 | −4.7% | 1.32 | 19.7 ms |
+| 2 rays, MetalFX quarter | 4.16 | **+0.18 / −0.14** | −1.2% | 1.44 | **17.1 ms** |
+
+**Cost is at parity with today** (+0.2 / −0.2 ms), against +2.0 / +2.4 for full
+resolution, and the motion penalty stays near zero. It also **loses far less
+light** than full resolution -- 3% of the floor at 1 ray against 11%: denoising
+irradiance under white albedo evidently triggers less outlier rejection than
+denoising albedo-weighted radiance.
+
+The still error is higher than both, and it is **all at contact edges**: the
+eight worst blocks sit around the column bases, up to 32 levels dark; SVGF's
+worst block anywhere is 3.8. That is the predicted bleed. Where a column meets
+the floor, irradiance changes sharply, and the upscaler reconstructs it from
+quarter-resolution edges, so the plinths come out duller and flatter than the
+ground truth -- visible at 3× zoom, subtle at native size.
+
+In the app it read worse than the numbers: contact detail reappeared up close
+but **fuzzed constantly**, and walking back and forth in the office (45.8,
+201.4, 10.9, yaw 2.4) drew artifacts along the top and bottom of the frame.
+
+### Quarter resolution, revised: denoise 1:1, upsample per surface
+
+Both of those, and the contact-edge loss, came from asking MetalFX to
+*upscale* from a sparse rotating sample. Each output pixel got a fresh sample
+one frame in four. At a contact edge the rotating sample alternated between
+plinth and floor and the accumulator never settled (the fuzz). Under fast
+parallax three quarters of every pixel had to come from history. Two changes:
+
+- **Fixed sample, 1:1 denoise, our own upsample.** `bounce_quarter` always
+  gathers the top-left pixel of its block (told jitter +0.25, constant), and
+  the quarter scaler now runs 256×160 → 256×160. `fx_quarter_upsample` in
+  `bounce_resolve` does the 2×: a tent over the 3×3 nearest block samples, each
+  admitted only if `shadow_same_surface` -- the penumbra filter's plane
+  prediction -- puts it on this pixel's surface. Every block sample is a real
+  full-resolution pixel, so its `ShadowAux` record is its geometry exactly; no
+  extra G-buffer. A floor pixel only ever takes floor samples. With nothing
+  admitted (a sliver narrower than a block), it falls back to the plain tent.
+- **Stand-in surfaces for holes.** The top-of-frame artifact in the office was
+  not an edge effect: it was a **dark rim round every ceiling light** in motion.
+  Emissive panels (and glass, mirrors) have no bounce, so the quarter image had
+  zero colour and far depth there, and MetalFX's history resampling bled the
+  zeros into the ceiling whenever the camera moved. `bounce_quarter` now traces
+  such samples' primary ray itself and gathers irradiance at that surface, so the
+  hole is just more ceiling. Nothing reads it back (`bounce_resolve` adds no
+  bounce to those pixels, and the upsample skips samples without a record).
+  Only sky stays a hole.
+
+Office walk at that pose, 1 ray, mean |moving − still at the same pose| in
+levels (top 24 rows / bottom 24 rows / whole frame):
+
+| | backing | forwards |
+|---|---|---|
+| SVGF | 2.23 / 3.36 / 1.31 | 1.44 / 1.28 / 1.12 |
+| quarter, rotating (before) | 2.09 / 0.99 / 1.23 | 1.97 / 0.80 / 1.27 |
+| quarter, revised | **1.37 / 1.38 / 0.77** | **0.94 / 1.00 / 0.72** |
+
+Still-camera flicker at the colonnade (per-pixel std over 8 frames, levels):
+SVGF mean 0.28, worst 16-px block 2.92; revised quarter **0.20 / 1.57**. Cost:
+16.95 ms against SVGF's 16.63 (three interleaved runs each), so +0.3 ms, where
+the rotating version was at parity. The stand-in rays and the nine-tap upsample
+are the difference.
+
+### What building it established, which stays useful
+
+Most of this is how to feed MetalFX at all, and each item cost a wrong result to
+find:
+
+- **It needs its own temporal bookkeeping.** Borrowing the bounce filter's froze
+  the sampler -- identical samples every frame, which no temporal accumulator can
+  average -- and zeroed the previous camera the motion vectors reproject
+  through: the packer writes both only while that filter is on.
+- **The jitter MetalFX is told is the negative of the ray's offset.** The header
+  is ambiguous and a still frame cannot tell; in motion the positive sign left the
+  worst block 57 levels off against 14.
+- **Glass needs surface replacement and the transparency overlay together.**
+  Replacement alone ("store what the viewer sees": the most visible surface down
+  the transmission chain, at its virtual distance) sharpened everything behind
+  the panes but erased their reflections -- a second surface the one-slot G-buffer
+  cannot hold. Reflections of glass anywhere on that chain (`RAYSEG_FXOVER`) are
+  deterministic, so they go to the overlay and bypass the denoiser. Depth-1-only
+  rules missed the curtain wall, which is glass seen through glass.
+- **Adaptive sampling still matters**: with FX's own previous camera, it took
+  moving error 6.08 → 4.71.
+
+### Spatial and temporal AA, separately
+
+Two independent switches (pure-Metal backend for the temporal one):
+
+| | game | gpuprof |
+|---|---|---|
+| spatial: adaptive supersampling (`aa_classify` / `aa_resolve`) | `RAYTRACER_AA_SPATIAL=0\|1`, key 7 at runtime | `-aa` |
+| temporal: MetalFX's plain temporal scaler, no denoiser | `RAYTRACER_AA_TEMPORAL=0\|1` | `-taa` |
+
+Spatial defaults on, except under the denoiser (`RAYTRACER_METALFX=1` /
+`-metalfx`), which has always run without it; setting it explicitly overrides
+that. The denoiser does its own temporal AA and wins over `-taa`. The HUD shows
+`AA[7]` and `TAA` (on / off / denoiser).
+
+In temporal mode the bounce keeps its own filters and sampling; only the primary
+ray is jittered. With **both** on, `aa_resolve` also writes its supersampled
+edge to `hdr_pixels`, which is what MetalFX reads -- before this it wrote only
+the display buffer, and the spatial pass would have been silently discarded
+(race-free: each task is its own pixel, and `supersample_edge` reads only its
+own pixel's HDR). The taps are shifted by the frame's jitter so the supersample
+stays centred on the jittered sample; the jitter is zero with MetalFX off, which
+keeps that path bit-identical.
+
+Colonnade, 512×320, `-bounce 2`, interleaved:
+
+| none | spatial | temporal | both |
+|---|---|---|---|
+| 13.8 ms | 17.3 ms | 14.4–14.7 ms | 18.2 ms |
+
+MetalFX off is still bit-exact against the naga backend, spatial-only is
+bit-exact against the default, and the denoiser renders exactly as before.
+
+### Function constants
+
+MetalFX mode is `FX_MODE`, a function constant (`msl/scene.h`), and `trace_main`
+gets a second pipeline with it set (with its own intersection tables, which are
+per pipeline). Branching on `fx_on` alone removed the work but not the cost --
+the overlay accumulator and replacement state stayed live across `ray_color`'s
+segment loop and took the ordinary frame from 14.7 to 15.2 ms. This is Metal's
+native form of the `FEAT_*` compile-out in
+[shader-specialization.md](shader-specialization.md), done at pipeline creation
+from one source. Metal refuses to build a pipeline from any function that
+references a function constant without specializing it, so every kernel is
+created through `newFunctionWithName:constantValues:`.
+
+Diagnostics kept: `RT_FX_BYPASS=1` presents MetalFX's input unfiltered (the
+ground truth is 64 of these averaged); `RT_FX_EXPOSURE=<v>` replaces auto
+exposure.
+
+### Quarter resolution: bounce hot spots, swim, and our own accumulator
+
+Reported in the app (2026-09-29, `RAYTRACER_BOUNCE_RAYS=2`):
+- **Hot spots:** direct bounce light reads weaker than in WebGPU (villa door,
+  inside).
+- **Swim:** bright bounce-lit areas never settle when standing still (office
+  colonnade, 45.6, 201.3, 27.5, yaw −182.5).
+- **Floor:** walking over an indirectly lit floor looks worse than WebGPU
+  (45, 201.4, 14.0, yaw −359.8).
+
+`tmp/fxq_ab.py` measures all three at those poses.
+
+**Hot spots: confirmed, and caused by MetalFX's outlier rejection.** At the
+villa door, the bounce's brightest 10% of pixels keep 32% of a converged
+reference, against 45% under WebGPU. 8 rays instead of 2 changes nothing
+(32%), so the loss is not noise but rejection.
+
+**Swim: not reproduced offline.** Not with pipelining, frame interpolation,
+the animation clock advancing (the sunset sky's clouds drift), or sub-pixel
+camera drift. At the colonnade, over 48 still frames, quarter mode's
+low-frequency swim is *below* SVGF's everywhere: 0.47 vs 0.67 levels in the
+brightest 2%.
+
+**Floor: offline, the interior is cleaner than SVGF**, which shows streaks
+even standing still. The remaining error is a band along the edges nearest
+the camera (bottom and right at that pose), in any direction of motion. The
+jitter MetalFX is told (+0.25, −0.25, 0) makes no difference, so it is
+large-parallax and new-to-view edge behaviour, not an offset.
+
+**Our own accumulator in front of MetalFX (removed).**
+SVGF's reprojection on the quarter lattice (`fx_quarter_history`), with the
+history kept in the sample pixels' ShadowAux records.
+- **Hot spots:** restored to WebGPU's level (44% vs 45%).
+- **Swim:** lower in the bright areas (0.43 vs 0.55).
+- **Grain:** per-pixel shimmer *rises* (0.42 → 0.66 levels).
+- **Floor:** the walking penalty rises (0.45 → 0.72), as a diagonal smear.
+
+Handed a quieter input, MetalFX evidently filters less, and a 32-frame running
+mean is noisier per pixel than what MetalFX reaches alone. Fetching history
+from the nearest sample instead of bilinearly was worse (1.13), so the smear
+is lag, not resampling blur. In the app it calmed the column tops a little,
+but added swim on the floor and ghosting on moving objects: MetalFX was being
+handed old light. Removed.
+
+### Quarter resolution: rays where the bounce is noisy
+
+In the app the swim was on the column shafts just under the capitals, and the
+ceiling beside them (45.6–46.3, 201.3, 27.5–35.2). The capital shades that spot
+from the sun and the sky, so it is lit only by the rare bounce ray that reaches
+the sunlit floor: each sample is mostly luck. The per-pixel swim map shows it
+there and nowhere else; frame interpolation has no effect on it.
+
+The accumulator's history is kept, but only to *measure*. Per quarter sample,
+reprojected like SVGF's, we keep the running mean and per-ray variance of the
+bounce luminance (in the sample pixel's `bounce_hist`).
+- **Ray count:** each frame the sample gets enough rays for its relative noise
+  to be about `RT_FXQ_NOISE` (opt-in, e.g. 0.2; see the cost correction
+  below). That is between the base count and 4× it, capped at
+  `BOUNCE_MAX_RAYS`.
+- **No ghosting:** MetalFX still gets a fresh sample every frame, so nothing
+  old reaches it.
+- **Where it doesn't apply:** new-to-view samples, stand-ins and the margin
+  keep their own counts.
+
+At the capitals (46.3, 201.3, 35.2, yaw −169.3, pitch 15.13), detrended swim
+over 48 still frames with the clock running, in the 2% of pixels that swim
+most with the target off:
+
+| | column tops | whole frame |
+|---|---|---|
+| SVGF | 0.46 | 0.17 |
+| quarter, off | 1.32 | 0.17 |
+| target 0.5 | 1.07 | 0.21 |
+| target 0.3 | 0.84 | 0.19 |
+| target 0.2 | 0.75 | 0.13 |
+| target 0.1 | 0.68 | 0.13 |
+
+At the colonnade and floor poses, target 0.2 against off:
+- swim 0.24 → 0.16
+- per-pixel grain 0.39 → 0.27
+- walking-floor penalty 0.26 → 0.22, so no ghosting
+
+Villa hot spots are unchanged (31% vs 32%), as expected: that loss was never
+noise.
+
+**The target has a floor** (`FXQ_NOISE_FLOOR`, 0.1 linear irradiance). Judged
+purely relative to the sample's own level, almost everything in a dark scene is
+noisy, and the night villa paid +0.6–1.1 ms for noise a few display levels
+deep. With the floor: +0.5–1.0 ms there (about 19 ms, against WebGPU's 27.1),
+and the column tops are unchanged (0.74).
+
+**Cost correction: those timings were wrong, and the target is now off by
+default.** They were gpuprof's "best of N". For an adaptive feature, that is
+an early frame from before the history has four frames and the target starts
+adding rays. The steady-state loop average (`-cpu-ms 0.001` prints it) tells
+another story, with `RAYTRACER_BOUNCE_TILE=2` and bounce 2:
+
+| | villa door | office capitals |
+|---|---|---|
+| SVGF (pure Metal) | 24.7 ms | 16.0 ms |
+| quarter, no guard, no target | 18.0 | 15.6 |
+| quarter + guard 16 | 19.0 | 15.9 |
+| quarter + guard + target 0.2 | **33.0** | **18.8** |
+
+The night villa's bounce is noisy nearly everywhere: many small lights, and
+shadow rays that roulette skips. So nearly every sample ran at 4× rays. A
+per-sample target has no notion of a frame budget. To come back, it needs one:
+scale every sample's extra rays so that last frame's total demand fits a fixed
+share of the base cost.
+
+### Quarter resolution: a guard band
+
+The edge band above was what entered the view with no MetalFX history. The
+quarter image is now wider than the screen by `RT_FXQ_GUARD` blocks per side
+(default 16 quarter pixels, 32 full-resolution pixels; 0 turns it off).
+- **Margin blocks** have no ShadowAux record, so `bounce_quarter` traces their
+  primary ray itself, as it does for stand-ins.
+- **Margin gather:** one ray and no new-to-view boost. The margin is never
+  shown; it only has to have been averaging by the time it crosses in.
+- **New-to-view is now "outside last frame's image, margin included"**, so the
+  reactive mask and the boost apply only to what the margin could not catch.
+
+Office floor pose (45, 201.4, 14.0), bounce 2, mean |moving − still| in the
+8 pixels along each edge:
+
+| | bottom | right | top | left | interior |
+|---|---|---|---|---|---|
+| backing, no guard | 2.01 | 1.68 | 0.45 | 0.48 | 0.64 |
+| backing, guard 8 | 1.45 | 0.93 | 0.34 | 0.36 | 0.66 |
+| backing, guard 16 | **0.33** | **0.56** | 0.36 | 0.45 | 0.66 |
+| strafing, no guard | 1.01 | 1.84 | 0.28 | 0.45 | 0.64 |
+| strafing, guard 16 | **0.17** | **0.71** | 0.24 | 0.18 | 0.68 |
+| forwards, no guard | 1.28 | 1.35 | 0.40 | 0.36 | 0.68 |
+| forwards, guard 16 | **0.37** | **0.40** | 0.23 | 0.26 | 0.69 |
+
+The edges now match or beat the interior. Cost: +0.6 ms (17.7 against 17.1,
+interleaved). The margin gathered at the full ray count with the boost cost
++1.5 ms.
+
+## Frame interpolation
+
+Built 2026-09-28. Key **3** in the app (it used to toggle AO, which now stays
+on); `gpuprof -fi` dumps the interpolated frames as `<dump>-fi.rgba` /
+`<dump>-NN-fi.rgba`. Pure backend only, since it needs the rest of MetalFX.
+
+- **Auto by default.** It turns itself on when the smoothed GPU time per
+  traced frame goes above 28 ms and off below 24 ms. It was first set to
+  16/13.5 ms, which was wrong. While FI is on, every other `Draw` presents the
+  held frame instead of tracing, so the GPU idles for that vsync and the
+  traced rate is capped at 30. At 18 ms that turned about 50 real frames into
+  30 real plus 30 interpolated ones: worse to play, and the HUD's traced-fps
+  number halved. The gap keeps a frame
+  rate that hovers at the threshold from flipping it every few frames. The HUD
+  shows `FI[3]:auto` or `auto(on)`. The Metal backends now report GPU time
+  (command-buffer timestamps), which also fills in the HUD's GPU readout.
+- **Pacing:** a `Draw` that traces presents the frame halfway between the last
+  two real ones and holds the real one for the next `Draw`. That makes two
+  presented frames per traced one, and costs half a traced frame of latency.
+  With pipelining, a 25 ms frame traces at 30 fps and presents at an even 60.
+  A frame much slower than 33 ms alternates one-vsync and two-vsync intervals.
+- **What it interpolates:** the finished RGBA8 frame, after tonemap and dither,
+  so it works under every MetalFX mode and AA setting. At the end of the
+  command buffer, the output buffer is blitted into one of two colour
+  textures, and the interpolator runs against last frame's copy. The result
+  is blitted to a shared buffer that the host collects along with the frame.
+- **Depth and motion:** `fi_gbuffer` traces the primary ray once more per pixel.
+  Nothing else has depth for every pixel: `ShadowAux` records only diffuse
+  hits, and the MetalFX G-buffer exists only in trace_main's FX variant.
+  Glass and mirrors therefore move with their surface, not with what they
+  reflect.
+
+Office, walking forwards at 0.3 units per frame, 1 ray with quarter bounce.
+Mean error against a render at the midpoint pose: the interpolated frame 3.32
+levels (p99 31), the real frames either side 7.15 and 6.96 (p99 134 and 130).
+What remains is thin outlines at silhouettes and colour fringing on the
+vertical slats. Cost: +0.9 ms per traced frame (17.7 against 16.8,
+interleaved).
+
+## Optimization avenues only Metal offers
+
+Recorded 2026-09-28, when the question was whether the pure backend is worth
+keeping. Alone, its ~5% over the naga backend is not visible in play (63 vs
+66 fps at the skyway, and under the default 60 fps cap, nothing at all), and
+not worth a second shader codebase. These are what could make it worth it,
+ordered by evidence.
+
+"Only Metal" means only Metal *in this project*: the wgpu Go binding
+(v0.17.1) was checked for the features each one needs.
+
+### 1. Per-scene specialization via function constants -- measured, −10 to −13%
+
+The WGSL backend already compiles out features a scene does not use
+(`internal/webgpu/shaders/specialize.go`,
+[shader-specialization.md](shader-specialization.md): terrain, water and
+campfire −9%, unused primitive kinds −3%, "skyway views ~12% faster,
+bit-identical"). **Both Metal backends ship with every `FEAT_*` compiled in**,
+so they forgo that win. The naga backend cannot recover it -- its library is
+precompiled. The pure backend can, with function constants set at pipeline
+creation, the mechanism `FX_MODE` already uses.
+
+Sized by setting `FEAT_TERRAIN`, `FEAT_WATER` and `FEAT_CAMPFIRE` false by hand
+for office-sunset, which has none of them. Interleaved, three rounds, bounce 1,
+bit-identical on both views:
+
+| | naga + MetalRT | pure | pure, specialized |
+|---|---|---|---|
+| colonnade | 17.7 ms | 16.8 ms | **14.6 ms** (−18% vs naga) |
+| skyway | 15.9 ms | 15.1 ms | **13.6 ms** (−14% vs naga) |
+
+The primitive-kind flags were not included and are worth ~3% more on the WGSL
+side. Doing it properly: `FEAT_*` as function constants, set from the same
+scene analysis `specialize.go` performs, pipelines cached per feature set and
+rebuilt when a reload changes it. The WGSL lesson carries over: gate at call
+sites, never inside the callee (+84% there, from register allocation).
+
+### 2. SIMD-group intrinsics -- untried
+
+`simd_ballot`, `simd_shuffle`, `simd_prefix_exclusive_sum` (all compile; see
+[metal-transition.md](metal-transition.md)). The binding exposes no subgroup
+feature, so WGSL cannot reach them here. The target with evidence behind it:
+an AA tap costs ~4x a primary ray, and ~3.5x of that is lanes in one SIMD group
+doing unequal work ([aa-tap-tuning.md](aa-tap-tuning.md)). Also: filter passes
+exchanging neighbour taps through shuffles instead of memory.
+
+### 3. Per-kernel occupancy control -- untried, minutes to test
+
+`[[max_total_threads_per_threadgroup(N)]]` lets the compiler be told to fit N
+threads, trading spills for occupancy per kernel. The megakernel is pinned at
+384 threads by a register peak nobody has located
+([metal-backend.md](metal-backend.md)); WGSL has no equivalent. Scratch, not
+registers, is what has moved this renderer before, so this can go either way.
+
+### 4. The Xcode GPU shader profiler -- tooling
+
+Per-line cost and the compiler's register and spill figures per kernel, from a
+programmatic GPU capture (`MTLCaptureManager`). Aimed directly at the peak in 3,
+which ablation has not found. Nothing comparable exists for wgpu.
+
+### 5. Concurrent dispatch with precise barriers -- untried, small
+
+`run_chain` puts a full buffer barrier after every one of up to 16 kernels.
+A concurrent compute encoder with barriers only where a pass reads another's
+output would let independent passes overlap. Expect a few percent at most: the
+passes are short, and most do depend on their predecessor.
+
+### 6. Plain boxes as triangle geometry -- speculative
+
+Every candidate a ray meets calls a custom bounding-box intersection function.
+Boxes without holes could instead be 12 triangles, which Metal's intersector
+tests natively without a function call, in hardware from M3 on. Unknown on M2,
+and the shading would need the box face from the triangle index.
+
+### Not Metal-only, for the record
+
+- **Half precision.** Apple GPUs run `half` at twice the rate and it halves
+  register use, which matters under a register-bound occupancy -- but the
+  binding exposes `FeatureName_ShaderF16`, so the WGSL path could use `f16` too.
+- **Threadgroup-memory tiling** of the filter passes (the 61-tap penumbra
+  filter reads global memory per tap). WGSL has workgroup memory.
+- **Wavefront / ray sorting.** Possible in both; see
+  [bounce-kernel.md](bounce-kernel.md) for why it has not paid at this scale.
+
+## How the port was made, and the bugs it found
+
+A one-shot transliterator (`tmp/wgsl2msl.py`, not kept) produced the first cut,
+matched to naga's lowering where WGSL and MSL disagree. After that the files were
+edited by hand, and they are not regenerated.
+
+**Program-scope state.** MSL has no mutable globals; WGSL has 30 buffer globals
+and 19 `var<private>` ones. naga threads them through every signature, which is
+why its output is unreadable. Here every function is a member of `struct Tracer`
+(`tracer.metal` includes each module's functions inside its body), private
+globals are members (`tracer_state.h`), and buffers are reached as `S.name`
+through the scene argument buffer. Function bodies read almost exactly as the
+WGSL did, and members call each other in any order.
+
+Each module is two headers: `<module>_decl.h` for structs and constants at
+namespace scope, which the scene argument buffer and member signatures need
+declared first, and `<module>.h` for functions.
+
+**Semantics matched to naga, not to MSL defaults:**
+
+- WGSL float→int conversion saturates; a plain MSL cast of a negative float to
+  `uint` is undefined. `to_u32` / `to_i32` in `scene.h` clamp at naga's bounds,
+  including the one vector case, `bounce_seed`'s spatial hash.
+- WGSL `round` is round-half-to-even: `rint`, not `round`.
+- `vec3` followed by a scalar shares its 16-byte slot in WGSL; plain MSL
+  `float3` is 16 bytes. Those fields are `packed_float3`, and every host-shared
+  struct has a `static_assert` on its WGSL size (`Params` 544, `Prim` 160,
+  `ShadowAux` 288).
+- `x % n` with a runtime `n` is zero-safe (`umod`), as naga lowers it.
+- Same compiler flags as `gen.sh`: `metal3.0`, default fast-math.
+
+**Two bugs the first parity run caught, both of which compiled cleanly:**
+
+- **`switch` fell through.** WGSL `case` blocks do not; C's do. The one switch
+  picks the sky by `params.sky`, so every case fell into `default: clear_sky` and
+  a sunset scene rendered a clear blue sky everywhere a ray reached one -- 44% of
+  the colonnade, all of it seen through glass.
+- **A parameter was rewritten into a buffer.** `bvh_nearest_subtree` takes
+  `blockers: bool`; the rewrite of buffer names to `S.name` turned its test into
+  `S.blockers`, a non-null pointer, always true.
+
+## Known divergence carried over
+
+`blocker_isect` keeps the **nearest** candidate blocker distance, as the naga
+backend's does. The WGSL walk, with `SHADOW_WIDEST_BLOCKER = true`, keeps the
+**farthest** and returns the first opaque hit in far-first order. So both Metal
+backends already size penumbrae slightly differently from WGSL where occluders
+overlap. Kept for parity; left alone by request until the soft-shadow work.
+
+## The binding model
+
+`struct Scene` (`msl/scene.h`) holds binding *b*'s GPU address at offset
+`8*b`, then the two acceleration structures, then `aa_list_len` -- what
+`arrayLength(&aa_list)` returned, since a pointer carries no length and that
+bound is semantic. `mtl_pure_frame` rewrites it each frame (a rebuild replaces
+the structures). Tracing kernels also take `struct RTTables` at index 1: an
+intersection function table is valid only for the pipeline that made it.
+
+`aa_resolve` went from 31 bindings to 2. Adding a buffer is now a field, not a
+bind slot, which is what [metal-transition.md](metal-transition.md) milestone 2
+asked for.
+
+## Rebuilding
+
+    sh internal/metal/genpure.sh      # after editing internal/metal/msl/
+    go build -o tmp/gpuprof-g ./cmd/gpuprof
+
+The library is embedded. As with the naga backend, an edit does nothing until
+the script runs and the binary is rebuilt, and `pure.sha256` turns that into a
+startup warning.

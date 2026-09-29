@@ -82,7 +82,22 @@ readback`):
 | 724×452 | 327,248 px | 27.3 ms |
 | 1024×640 | 655,360 px | 48.3 ms |
 
-Close to linear: about **5 ms fixed** and **66 ms per megapixel**.
+Pinning the intercept at resolutions small enough that tracing nearly vanishes:
+
+| | | |
+|---|---|---|
+| 64×40 | 2,560 px | 2.4 ms |
+| 128×80 | 10,240 px | 2.5 ms |
+| 181×113 | 20,453 px | 3.0 ms |
+
+So roughly **2.3 ms fixed** — pack, acceleration build, readback, dispatch
+overhead — and **55–60 ms per megapixel** on top, mildly superlinear.
+
+**That fixed cost is a floor, and upscaling runs into it fast.** At 256×160 the
+frame is 4.4 ms of which 2.3 ms is fixed: only 2.1 ms is tracing. Halving the
+internal resolution again would save about 1 ms. The 3.08× row below is already
+near the bottom of what this lever can reach, and the way past it is cutting
+fixed cost, not pixels.
 
 **And adaptive AA is a quarter of the frame**, which is the part that is easy to
 miss. Interleaved, Metal, `-aa` on against off:
@@ -141,8 +156,8 @@ So, honestly:
 
 The summary a decision needs: **1.2× with no visual compromise at all, ~2× if a
 2× upscale holds up.** On top of that, MetalFX lets the renderer stop
-approximating — real area lights, stochastic reflections, glass that integrates
-— at roughly the frame time it has now. Both halves are real; the speed half is
+approximating where approximating is what hurts — glossy roughness above 0.16,
+glass that integrates — at roughly the frame time it has now. Both halves are real; the speed half is
 the one that can be banked without an argument about how it looks.
 
 **The aesthetic risk is TAA, and it is not small.** Temporal AA softens, and
@@ -192,13 +207,16 @@ in [metal-backend.md](metal-backend.md): *"a filter can only widen what one
 sample knows, while real sampling resolves overlapping occluders the filter has
 to approximate."*
 
-A production denoiser built for 1-spp path tracing inverts that trade. Apple's
-own framing for MetalFX Denoising is the live viewport at one sample per pixel.
-With it, the move is to **delete filters and sample instead**: area lights
-sampled with a real ray rather than `SHADOW_SOFTEN_TAPS = 61`, stochastic
-reflections rather than a roughness-driven blur, the diffuse bounce at its
-natural rate. That raises a quality ceiling. Tuning constants only moves cost
-around.
+A production denoiser built for 1-spp path tracing inverts that trade for
+*some* of them. Apple's own framing for MetalFX Denoising is the live viewport
+at one sample per pixel. Where the filter exists because one sample of a wide
+lobe is unusable, sampling and denoising instead raises the ceiling: the glossy
+lobes, and the diffuse bounce at its natural rate.
+
+**Shadows are the exception, and the exception is well measured. See
+[Shadows stay filtered](#shadows-stay-filtered) below** -- the penumbra filter
+beat sampled area lights on cost *and* on looks, and a denoiser only answers one
+of the two objections.
 
 **The input fit is unreasonably good.** What the descriptor wants, against what
 `ShadowAux` already holds:
@@ -255,33 +273,215 @@ bytes exists to feed hand-rolled filters that win 1 deletes. Those two changes
 compound: fewer filters to feed, and no longer forced to pack what remains into
 one struct to dodge a binding limit.
 
-### 3. Stop round-tripping the frame through the CPU
+### 3. Recover CPU/GPU overlap, and keep the round trip
 
 `Renderer.Render(buf []byte, …)` writes RGBA8 into a Go slice, and
 `app.go:1024` hands it to `ebiten.Image.WritePixels`. The Metal path also blocks
 on `waitUntilCompleted` every frame — listed as open under *Pipelining* in
 [metal-backend.md](metal-backend.md).
 
-MetalFX consumes and produces GPU textures. Reading back, then uploading again
-through ebiten, wastes the output and forces quantisation to RGBA8 before the
-frame leaves the GPU — where MetalFX wants linear HDR.
+MetalFX consumes and produces GPU textures, so the instinct is to stop reading
+back. On inspection that instinct is wrong here: MetalFX runs *before* tonemap
+and quantisation either way, so the round trip costs only the copy — about
+0.1 ms — and the frame was always going to leave as RGBA8 for the retro pass.
+What actually costs something is the stall, and the stall is separable from the
+copy.
 
-This is the item with a real cost attached, because ebiten supplies window,
-input, audio and HUD. Options, in preference order:
+Ebiten supplies window, input, audio and HUD. **Decided: keep ebiten.** That
+rules out (c) below, and checking (b) against the actual dependency rules it out
+too, which leaves a single path — a good outcome, since it is also the cheapest.
 
-- **(a) Keep ebiten, move MetalFX before the readback.** Trace → G-buffer →
-  MetalFX → tonemap/quantise → readback → `WritePixels`. Captures all of win 1,
-  keeps the round trip, readback grows with output resolution. **Do this
-  first**: it is the cheap path to a measured number.
-- **(b) Present through `CAMetalLayer`, keep ebiten for input/audio/HUD**, with
-  the HUD composited as MetalFX's `uiTexture` (the frame interpolator has an
-  explicit UI input) or drawn over the layer. Removes the round trip and the
-  stall.
-- **(c) Drop ebiten.** Only if (b) proves unworkable. It is a lot of
-  non-rendering functionality to re-own.
+- **(a) Keep ebiten, move MetalFX before the readback. This is the plan.**
+  Trace → G-buffer → MetalFX → tonemap/quantise → readback → `WritePixels`.
+  Captures **all** of win 1: MetalFX runs on the GPU, and the frame is only
+  quantised to RGBA8 on the way out, which the retro pass was going to do
+  anyway. Readback is sized by *output* resolution, so upscaling does not grow
+  it.
+- **(b) Present through `CAMetalLayer`, keeping ebiten for input/audio/HUD.**
+  **Not available.** Ebiten's Metal driver lives in
+  `internal/graphicsdriver/metal`, and Go's import rules put everything under
+  `internal/` out of reach. v2.9.9 exposes no `MTLDevice`, no `CAMetalLayer` and
+  no native texture handle anywhere in its public API. Reaching the layer means
+  forking ebiten or grabbing the `NSWindow` behind its back and fighting its
+  presentation. Neither is worth it.
+- **(c) Drop ebiten. Rejected.** Window, input, audio and HUD is a great deal of
+  working non-rendering functionality to re-own for a readback that costs
+  ~0.1 ms.
+
+**The stall is separable from the readback, and that is what makes (a)
+sufficient.** The concern with (a) was never the copy, it was
+`waitUntilCompleted` blocking CPU/GPU overlap. That does not need
+`CAMetalLayer`: submit frame N without waiting and read back frame N−1. The
+precedent is already in this repo — `internal/webgpu`'s `SetPipelined` is
+described as *"one-frame-deep CPU/GPU pipelining"*, is enabled in `main.go`, and
+is deliberately off for single-shot callers. The Metal path can adopt the same
+pattern behind the same method. It costs one frame of latency, which the WGSL
+path already pays.
 
 Frame interpolation is deliberately last. It needs a stable pipeline and it
 raises latency; it is a finishing move, not a foundation.
+
+## Materials: what survives, and what improves
+
+The worry worth answering directly is whether adopting a denoiser costs the
+glass look. It does not. Two of the three effects are untouched, and the third
+is the one this whole plan most helps.
+
+**Fresnel — untouched.** It is Schlick plus total internal reflection evaluated
+inline at the glass hit in `ray_color`:
+
+```wgsl
+var r0 = (1.0 - ior) / (1.0 + ior);
+r0 = r0 * r0;
+let fres = r0 + (1.0 - r0) * pow(1.0 - cosi, 5.0);
+let reflectance = fres + (1.0 - fres) * (1.0 - transmit);
+```
+
+That is shading at trace time, not a screen-space filter. MetalFX has no opinion
+about it. The same goes for `ior`, TIR, the thin-versus-thick fork and the
+separate reflection and transmission throughputs.
+
+**The thin-glass ghost — untouched, and it gains a proper home.** The second-pane
+offset (`thin_glass_ghost_slide`, `shade_ghost`) is deterministic: a traced
+segment, not a Monte Carlo estimate, so it is noise-free by construction. That
+makes it an exact fit for `transparencyOverlayTexture`, which Apple documents
+for precisely this — noise-free layers composited *after* denoising. The ghost
+then cannot be smeared by the denoiser, and does not have to pretend to be a
+surface in the G-buffer.
+
+**`reflect_blur` / `transmit_blur` — this is the part that improves, and
+[lobe-blur.md](lobe-blur.md) already says why.** That doc states the constraint
+the screen-space blur exists to dodge:
+
+> The screen-space blur buys something no number of traced samples per pixel
+> could pay for at this frame budget: a genuinely wide, smooth lobe. One
+> jittered ray per pixel gives one sample of that lobe, which is why a wide
+> `rough` reads as a dashed hash rather than a blur.
+
+**A 1-spp wide lobe resolved into a smooth one is the exact job of a specular
+denoiser.** MetalFX takes `roughnessTexture` and `specularHitDistanceTexture` —
+lobe width and hit distance are how a specular denoiser sizes its kernel, and
+`ShadowAux.lobe_depth` already holds the second.
+
+The prize is named in that doc too, and it is bigger than the effect itself:
+
+> every scene in `scenes/` uses `rough` between 0.005 and 0.16, with most at
+> 0.01: above that the feature looked broken, so nobody used it.
+
+The usable roughness range of the whole art direction is currently set by a
+sampling defect. And the defect is not even variance — `jitter_dir` perturbs by
+`sin(p.x * 73.1 + p.y * 17.3)`, a world-space sinusoid with a ~7px screen
+period, so neighbouring pixels sample the lobe *correlated* and it breaks into
+dashes. **The fix for that is already written in this repo**: the R2 plus
+interleaved-gradient-noise sampler built for the bounce, including the
+correlation bug found and fixed there (+0.29 down to +0.0001). Point it at the
+glossy lobe, then let the denoiser resolve it.
+
+So the order is: decorrelate the lobe sampler, then denoise, and stochastic
+roughness becomes usable across its whole range instead of below 0.16.
+
+### Do not delete the screen-space blur
+
+Two reasons, and the second is the one that will actually bite.
+
+It is **art direction, not an approximation to be retired**. `reflect_blur` is
+documented as a deliberate look — soft reflection on polished stone, frosted
+glass — explicitly *not* a replacement for `rough`. It costs +1.0% on a scene
+that uses it and is byte-identical on one that does not. Stochastic-and-denoised
+gives *physical* frosting, where spread grows with distance behind the pane;
+screen-space gives *stylised* frosting that is stable and controllable. Those
+are different tools.
+
+And **rough transmission is the hardest case for any denoiser**. Surface
+replacement resolves smooth glass: there is one surface behind it, so write
+that. Through a *frosted* pane there is no single surface seen through —
+it is a blurred integral over many — and the G-buffer has one slot. Expect
+`reflect_blur` to move to stochastic cleanly and `transmit_blur` to stay
+screen-space, possibly permanently. `denoiseStrengthMaskTexture` is how the two
+coexist: dial denoising down where the screen-space path still owns the pixel.
+
+## Shadows: port as-is, revisit deliberately
+
+**Decision: straight port of the current soft shadows to Metal. Stochastic area
+shadows stay on the list as a future experiment, not a rejected idea.**
+
+An earlier draft of this plan said area-light sampling should replace the
+penumbra filter, on general "sample instead of filter" grounds. That was too
+glib -- [soft-shadows.md](soft-shadows.md) measured the comparison and the
+filter won:
+
+| | villa | office |
+|---|---|---|
+| sampled penumbra, up to 4 extra rays per light | +3.7% | **+58%** |
+| screen-space filter, 0 extra rays | +0.9% | +1.8% |
+
+Two objections were recorded. **`n` samples give only `n+1` visibility levels**,
+so a wide penumbra steps and the dither hatches it. And **jittered shadow rays
+cost about 3.5× a coherent one** -- 3 ns/ray against ~10.7 ns/ray -- because
+neighbouring pixels aiming at one light trace nearly parallel rays that hit the
+same blocker immediately, while jittered ones diverge and those that slip past
+the occluder traverse the whole BVH.
+
+### Why that measurement is conditional, not permanent
+
+A denoiser answers objection 1 outright: temporal accumulation dissolves the
+banding. Objection 2 is divergence, and **divergence is exactly what this
+transition changes**, for three separate reasons.
+
+**The hardware sorts rays, from M3 on.** Apple's own description of the
+Apple9 intersector is that it executes rays independently and is therefore free
+to group intersection function calls *from separate SIMD groups* through a
+reorder stage, forming coherent groups and "reducing or even completely
+eliminating execution divergence overhead". That is the mechanism the 3.5×
+depends on, removed in hardware. This machine is Apple8 and gets none of it, so
+the penalty is a **property of M2**, not of the technique.
+
+**The primitives to do it by hand exist and are verified.** Probed by
+compilation (`tmp/serprobe.metal`): `simd_ballot`, `simd_prefix_exclusive_sum`,
+`simd_shuffle`, `simd_vote` and threadgroup memory all compile at
+`-std=metal3.2`, which is everything a compaction pass or a shared traversal
+stack needs, and Metal 4 adds GPU-driven `dispatchThreadsWithIndirectBuffer`.
+One negative worth recording: **MSL has no shader-execution-reordering
+intrinsic** -- `metal::raytracing::reorder_thread` does not exist, and nothing
+named reorder, coherency or sort appears in the raytracing namespace. So on
+Apple8 the regrouping is hand-built compute, which is the "weeks of queue code"
+[bounce-kernel.md](bounce-kernel.md) priced, not a one-line call.
+
+**This renderer's own tripwire names this exact case.** `bounce-kernel.md`'s
+*"conditions that would change the answer"* lists, second, *"more rays per pixel
+-- multiple samples, deeper paths, **multi-tap soft shadows**"*, and third,
+*"much heavier per-hit shading (many more lights per cluster, **area lights**)"*,
+noting that this is the one case where the memory-versus-registers trade
+genuinely reverses. The wavefront verdict and the jittered-shadow verdict rest
+on the same measurement, and the doc already flagged what would flip them.
+
+### And the filter is not unambiguously better
+
+The +58% comparison is real, but "the filter is the better-looking one" holds
+against *four jittered samples*, not against a converged estimate. A
+screen-space filter has structural limits a sampled one does not, and
+[soft-shadows.md](soft-shadows.md) is candid about them across whole sections:
+*a fully occluded light can still kill another light's penumbra*, *light leaking
+through geometry*, *the bright halo around a light pool*, *width is compressed,
+never clipped*, plus a standing *Limitations* section. It cannot know about an
+occluder that is off screen. Overlapping penumbrae from several occluders are
+approximated by construction -- widest wins.
+
+So the quality question is genuinely open. What is not open is that the port
+should not wait on it.
+
+### The cheap test, which already exists
+
+Before any queue code: `bounce-kernel.md` specifies re-running the glossy split
+at 1920×1080 (`gpuprof -w 1920 -h 1080`, patch in `tmp/perf/`). It won 13% at
+yaw 0 and roughly nothing at yaw 270 at 512×320. **If that win grows with
+resolution, the economics have shifted** and compaction is worth prototyping; if
+it stays flat, the question is closed for any resolution this ships at. Its own
+estimate: *"fifteen minutes against weeks."*
+
+Add one more cheap measurement while there: re-run the jittered-shadow A/B on
+the Metal backend. The 3.5× was measured on the WGSL path, and a ray now costs
+roughly half what it did.
 
 ## The target architecture
 
@@ -367,6 +567,12 @@ not decide it up front.** Milestone 2 will make it obvious.
 Each milestone ends in a measurement, and the measurement is allowed to stop the
 plan.
 
+**Where it stands (2026-09-27).** The pure-Metal backend exists
+([metal-pure.md](metal-pure.md)): a straight port at parity with the naga
+backend and 5% faster. On it, milestone 2 is done, 4 is done, and **milestone 0
+failed its gate**, which by this plan's own rule stops 1 and 3 as written.
+Numbers in metal-pure.md.
+
 **0 — Prove MetalFX on this frame. One week, throwaway.**
 Hard-code a `MTLFXTemporalDenoisedScaler` behind the existing Metal backend with
 whatever G-buffer channels are cheapest to fake. Render the bounce at 1 ray with
@@ -374,30 +580,60 @@ whatever G-buffer channels are cheapest to fake. Render the bounce at 1 ray with
 output **in motion**, via `gpuprof -cam-vel`, not static dumps.
 *Gate:* better than the SVGF chain in motion, at a frame cost worth paying. If
 not, stop — wins 2 and 3 do not justify the work on their own.
+**Failed.** Against a pipeline-neutral ground truth: today 0.90 still / 1.01
+moving, MetalFX 3.09 / 3.21 at 4 rays and equal cost. It wins outright on
+ghosting and loses 3× on fidelity: its outlier rejection removes 4% of the
+light at 2 rays, and it treats the whole frame where only the bounce is noisy.
+Kept behind `-metalfx` / `RAYTRACER_METALFX=1` for judging the TAA look by eye.
+(Wins 2 and 3 did turn out to be worth doing on their own -- they came with the
+port, see below.)
 
 **1 — The G-buffer, properly.**
 Real motion vectors with jitter subtracted, real normals, roughness, split
 albedo, specular hit distance. Surface replacement for glass and mirrors.
 *Gate:* glass integrates without a special case; ghosting under backward motion
 beats the 0.789 recorded in [diffuse-bounce.md](diffuse-bounce.md).
+**Mostly built during 0**, because 0 could not be judged without it: motion
+vectors from MetalFX's own previous camera, split albedo, surface replacement
+down the transmission chain, and glass reflections through the transparency
+overlay. Not built: per-object motion for dynamic bodies, specular hit distance.
 
 **2 — Bindless.**
 One root argument buffer plus a residency set. Mechanical, and independently
 valuable.
 *Gate:* `aa_resolve` under five bindings; the guard band becomes buildable.
+**Done**, as part of the port: one `constant Scene&` argument buffer of GPU
+addresses, and `aa_resolve` went from 31 bindings to 2. No residency set yet --
+`useResource` per encoder, as before.
 
-**3 — Delete filters, sample instead.**
-Area-light sampling replacing the penumbra filter. Stochastic reflections
-replacing the lobe blur. Adaptive AA retires into MetalFX's temporal AA. This is
-where the quality ceiling actually moves, and it is only safe once 0 and 1 have
-held up.
-*Gate:* shadow and reflection quality up; `ShadowAux` materially smaller.
+**3 — Sample where sampling wins.**
+Stochastic glossy lobes replacing `jitter_dir`'s correlated hash, with the
+screen-space blur kept alongside. Adaptive AA retires into MetalFX's temporal
+AA. **Soft shadows port unchanged**; stochastic shadows are milestone 6, gated
+on the fifteen-minute test above. Only safe once 0 and 1 have held up.
+*Gate:* usable `rough` above 0.16; `ShadowAux` smaller by whatever the bounce
+filters were holding.
 
 **4 — Presentation.**
-Option (a) at first, then (b) if the readback and the `waitUntilCompleted` stall
-show up in a profile.
+Option (a), which is now the only option. Separately, port `SetPipelined`'s
+one-frame-deep scheme to the Metal path if the `waitUntilCompleted` stall shows
+up in a game-loop profile — note it will not show in `gpuprof`, which is
+single-shot and deliberately unpipelined.
+**Pipelining done**, for both Metal backends, on in the game. With 5 ms of
+simulated game work per frame, 21.5 → 15.1 ms; the saving is min(CPU, GPU) per
+frame, and the game's real CPU time per frame is unmeasured.
 
 **5 — Frame interpolation.** Last, or never.
+
+**Not in the original list: function constants.** Shader specialization at
+pipeline creation, from one source -- Metal's native form of the `FEAT_*`
+compile-out. Needed the moment an optional mode touched `ray_color`; see
+metal-pure.md.
+
+**6 — Stochastic shadows, if the tripwire trips.** Only after the glossy-split
+test at 1920×1080 shows the wavefront economics moving, and after the jittered
+A/B is re-measured on Metal. On Apple9 hardware, re-measure before assuming
+anything in this document about divergence still applies.
 
 ## What will bite
 

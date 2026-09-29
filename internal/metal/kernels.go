@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strings"
 	"unsafe"
 
 	"raytracer/internal/webgpu"
@@ -24,12 +25,17 @@ import (
 //
 // Only main_ and aa_resolve traverse, so only they need the intersection
 // functions linked and an rt_handle argument buffer.
-var chain = []struct {
+// kernelSpec is one entry in a dispatch chain. indirect is the binding holding
+// indirect dispatch arguments, or -1; traces marks the kernels that need the
+// intersection functions linked.
+type kernelSpec struct {
 	name     string
 	tx, ty   int
 	indirect int
 	traces   bool
-}{
+}
+
+var chain = []kernelSpec{
 	{"main_", 8, 8, -1, true},
 	{"refl_fill", 8, 8, -1, false},
 	{"refl_blur_h", 8, 8, -1, false},
@@ -140,11 +146,13 @@ func (r *Renderer) addKernels() error {
 // penumbra filter only with soft shadows, and AA only when the view wants it.
 // Each of these writes pixels, so running one the portable backend would have
 // skipped does not just cost time -- it changes the frame.
-func enabledChain(f *webgpu.Frame) []C.int {
-	on := make([]C.int, len(chain))
-	for i, k := range chain {
+func enabledChain(ks []kernelSpec, f *webgpu.Frame) []C.int {
+	on := make([]C.int, len(ks))
+	for i, k := range ks {
 		v := true
-		switch k.name {
+		// naga's names carry a trailing underscore the pure library's do not;
+		// the gating is the same kernel either way.
+		switch strings.TrimSuffix(k.name, "_") {
 		case "refl_fill":
 			v = f.ReflFilter && f.ReflHalf
 		case "refl_blur_h", "refl_blur_v":
@@ -155,14 +163,18 @@ func enabledChain(f *webgpu.Frame) []C.int {
 			v = f.AdaptiveAA
 		case "bounce_temporal":
 			v = f.BounceFilter && f.BounceTemporal
-		case "bounce_atrous_0_":
+		case "bounce_atrous_0":
 			v = f.BounceFilter && f.BounceAtrous > 0
-		case "bounce_atrous_1_":
+		case "bounce_atrous_1":
 			v = f.BounceFilter && f.BounceAtrous > 1
-		case "bounce_atrous_2_":
+		case "bounce_atrous_2":
 			v = f.BounceFilter && f.BounceAtrous > 2
-		case "bounce_atrous_3_":
+		case "bounce_atrous_3":
 			v = f.BounceFilter && f.BounceAtrous > 3
+		case "fx_color", "fx_present", "fx_bounce_in", "bounce_quarter", "fi_gbuffer":
+			// Set per frame by the pure backend (fxFrame), which alone knows
+			// whether MetalFX is running.
+			v = false
 		case "bounce_resolve":
 			// Not optional once anything was held out: without it the pixel
 			// keeps the ambient term this frame already subtracted and never

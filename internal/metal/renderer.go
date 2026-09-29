@@ -9,7 +9,7 @@ package metal
 
 /*
 #cgo CFLAGS: -x objective-c -fmodules -Wno-unused-command-line-argument
-#cgo LDFLAGS: -framework Metal -framework Foundation
+#cgo LDFLAGS: -framework Metal -framework MetalFX -framework Foundation
 #include "metal.h"
 #include <stdlib.h>
 */
@@ -22,6 +22,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"time"
 	"unsafe"
 
 	"raytracer/internal/camera"
@@ -106,13 +107,41 @@ type Renderer struct {
 	w, h   int
 	maxDim int
 
-	built    bool
-	builds   int
-	refits   int
-	lastAcc  *webgpu.AccelPack
-	aaReset  []byte
-	errBuf   []byte
-	frameErr error
+	built   bool
+	builds  int
+	refits  int
+	lastAcc *webgpu.AccelPack
+
+	// pure selects the hand-written MSL library and its bindless binding
+	// model (pure.go); chain is the dispatch order for whichever is loaded.
+	pure      bool
+	chain     []kernelSpec
+	aaListLen uint32
+
+	// Pipelining (SetPipelined): a frame is in flight between Render calls.
+	pipelined bool
+	inflight  bool
+	presented bool
+
+	// MetalFX state (pure only).
+	fxOK       bool
+	fxWasMode  int
+	fxFrameNo  int
+	fxPrevCam  [16]float32
+	fxHavePrev bool
+	aaReset    []byte
+
+	// Frame interpolation (pure only; SetFrameInterpolation). fiBuf holds the
+	// frame halfway between the one Render last returned and the one before;
+	// fiReady says it is current.
+	fiOK     bool
+	fiOn     bool
+	fiReady  bool
+	fiBuf    []byte
+	fiLastAt time.Time
+
+	errBuf     []byte
+	frameErr   error
 }
 
 // New creates the backend and uploads nothing; the first Render packs the scene
@@ -130,6 +159,7 @@ func New(w, h int) (*Renderer, error) {
 		packer: webgpu.NewPacker(maxDim),
 		w:      w, h: h, maxDim: maxDim,
 		errBuf: make([]byte, 1024),
+		chain:  chain,
 	}
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
 	r.b = C.mtl_new(unsafe.Pointer(&traceLib[0]), C.size_t(len(traceLib)),
@@ -153,12 +183,18 @@ func New(w, h int) (*Renderer, error) {
 		r.Release()
 		return nil, err
 	}
-	// The AA task list starts empty each frame or the previous frame's work is
-	// redispatched.
-	r.aaReset = make([]byte, 16)
-	binary.LittleEndian.PutUint32(r.aaReset[4:], 1)
-	binary.LittleEndian.PutUint32(r.aaReset[8:], 1)
+	r.aaReset = aaResetBytes()
 	return r, nil
+}
+
+// aaResetBytes is the indirect header aa_classify starts from each frame: zero
+// threadgroups, and y = z = 1. The task list must start empty or the previous
+// frame's work is redispatched.
+func aaResetBytes() []byte {
+	b := make([]byte, 16)
+	binary.LittleEndian.PutUint32(b[4:], 1)
+	binary.LittleEndian.PutUint32(b[8:], 1)
+	return b
 }
 
 func (r *Renderer) Release() {
@@ -174,7 +210,24 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	if r.b == nil || cam == nil || len(buf) < r.w*r.h*4 {
 		return
 	}
-	f := r.packer.Pack(cam, v, r.w, r.h)
+	n := r.w * r.h * 4
+	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
+	// Pipelined: finish the frame the GPU was rendering while the game ran its
+	// update and draw, and hand it back. This has to happen before packing:
+	// the buffers are shared-storage and written in place, and so are the
+	// acceleration structures a refit updates, so nothing below may run while
+	// that frame can still read them.
+	if r.inflight {
+		r.inflight = false
+		if C.mtl_wait(r.b, errp, C.int(len(r.errBuf))) == 0 {
+			r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
+			return
+		}
+		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
+		r.readInterpolated()
+	}
+	fv := r.fxView(v)
+	f := r.packer.Pack(cam, fv, r.w, r.h)
 	for b, data := range f.Bindings {
 		if C.mtl_write(r.b, C.int(b), unsafe.Pointer(&data[0]), C.size_t(len(data))) == 0 {
 			r.fail(buf, fmt.Errorf("write binding %d", b))
@@ -188,15 +241,104 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	C.mtl_write(r.b, C.int(aaDispatchBinding), unsafe.Pointer(&r.aaReset[0]), C.size_t(len(r.aaReset)))
 
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
-	enabled := enabledChain(f)
-	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
-	if C.mtl_frame(r.b, gx, gy, &enabled[0], errp, C.int(len(r.errBuf))) == 0 {
+	enabled := enabledChain(r.chain, f)
+	r.fxFrame(cam, fv, enabled)
+	r.fiFrame(enabled)
+	// The first pipelined frame still waits, or it would present black.
+	wait := C.int(1)
+	if r.pipelined && r.presented {
+		wait = 0
+	}
+	var ok C.int
+	if r.pure {
+		ok = C.mtl_pure_frame(r.b, gx, gy, &enabled[0], C.uint32_t(r.aaListLen), wait, errp, C.int(len(r.errBuf)))
+	} else {
+		ok = C.mtl_frame(r.b, gx, gy, &enabled[0], wait, errp, C.int(len(r.errBuf)))
+	}
+	if ok == 0 {
 		r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
 		return
 	}
-	n := r.w * r.h * 4
-	C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
+	if wait == 0 {
+		// buf keeps the previous frame, read above; this one is collected
+		// next call.
+		r.inflight = true
+	} else {
+		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
+		r.readInterpolated()
+	}
+	r.presented = true
 	r.frameErr = nil
+}
+
+// SetPipelined enables one-frame-deep CPU/GPU pipelining, as the WebGPU
+// backend's does: Render submits this frame and returns the previous one, so
+// the GPU renders while the game runs everything else. Off by default, so
+// single-shot callers -- tests, gpuprof, preview -- keep same-frame results.
+func (r *Renderer) SetPipelined(on bool) {
+	if !on && r.inflight {
+		// Draining keeps a synchronous caller from reading a stale output.
+		r.inflight = false
+		C.mtl_wait(r.b, nil, 0)
+	}
+	r.pipelined = on
+}
+
+// SetFrameInterpolation turns MetalFX frame interpolation on or off for the
+// frames Render submits from now on. It reports whether it is available (pure
+// backend, MetalFX present).
+func (r *Renderer) SetFrameInterpolation(on bool) bool {
+	r.fiOn = on && r.fiOK && r.pure && r.fxOK
+	return r.fiOK && r.pure && r.fxOK
+}
+
+// InterpolatedFrame copies into buf the frame halfway between the one the last
+// Render returned and the one before it. False when there is none: off, or the
+// first frame after turning it on.
+func (r *Renderer) InterpolatedFrame(buf []byte) bool {
+	if !r.fiReady || len(buf) < len(r.fiBuf) {
+		return false
+	}
+	copy(buf, r.fiBuf)
+	return true
+}
+
+// LastPhaseTimings reports the last completed frame's GPU time; the Metal
+// backends time nothing else.
+func (r *Renderer) LastPhaseTimings() render.PhaseTimings {
+	if r.b == nil {
+		return render.PhaseTimings{}
+	}
+	return render.PhaseTimings{GPU: float64(C.mtl_gpu_ms(r.b))}
+}
+
+// readInterpolated collects the interpolated frame belonging to the frame just
+// read back. Before the next submit: the next frame overwrites it.
+func (r *Renderer) readInterpolated() {
+	r.fiReady = false
+	if r.fiOK {
+		r.fiReady = C.mtl_fi_read(r.b, unsafe.Pointer(&r.fiBuf[0]), C.size_t(len(r.fiBuf))) == 1
+	}
+}
+
+// fiFrame arms interpolation for the frame about to be submitted, with the
+// real time since the last one (what the interpolator's deltaTime means).
+func (r *Renderer) fiFrame(enabled []C.int) {
+	if !r.fiOK {
+		return
+	}
+	now := time.Now()
+	dt := float32(1.0 / 60)
+	if !r.fiLastAt.IsZero() {
+		dt = float32(now.Sub(r.fiLastAt).Seconds())
+	}
+	r.fiLastAt = now
+	on := C.int(0)
+	if r.fiOn {
+		on = 1
+		enabled[chainIndex(chainPure, "fi_gbuffer")] = 1
+	}
+	C.mtl_fi_frame(r.b, on, C.float(dt))
 }
 
 // syncAccel builds the structures the first time and afterwards refits them
