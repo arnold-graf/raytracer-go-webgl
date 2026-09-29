@@ -496,12 +496,13 @@ rotate_y = -45
 
 [[include]]
 at = [-1.5, 4.681, 2.0]
-file = "otto-wagner-sphere-lamp.toml"
+file = "indirect-ceiling-lamp.toml"
 # migrated-center-at
-props = { stem_len = 2.1, orb_radius = 0.5 }
+props = { stem_len = 2.1, brightness = 0.25 }
 
 [[include]]
 at = [1.5, 4.481, 0.0]
-file = "otto-wagner-sphere-lamp.toml"
+file = "indirect-ceiling-lamp.toml"
 # migrated-center-at
-props = { orb_radius = 0.5 }
+rotate_y = -90
+props = { orb_radius = 0.5, brightness = 0.25 }

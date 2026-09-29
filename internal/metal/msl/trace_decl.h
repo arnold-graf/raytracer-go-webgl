@@ -455,6 +455,16 @@ struct BounceHistory {
     float w;
 };
 
+// fx_quarter_history's result: quarter-resolution mode's two running means,
+// of the raw samples and of MetalFX's output, their length, and the weight of
+// the taps that passed.
+struct FxqHistory {
+    float3 raw;
+    float3 fx;
+    float len;
+    float w;
+};
+
 // --- spatial reuse on disocclusion ---
 //
 // A pixel whose reprojection failed has nothing to average: it shows its raw

@@ -192,7 +192,16 @@ bool fx_own_sampling() {
     return FX_MODE && (S.fx_on == 1u || S.fx_on == 2u);
 }
 
+// The animation clock: campfire sub-lights, sky clouds, water, flames. Read
+// through here so fxq_grad can replay a sample at the time it was traced.
+float scene_time() {
+    return time_replay_on ? time_replay : params.time;
+}
+
 uint bounce_frame() {
+    if (bounce_frame_replay != 0xffffffffu) {
+        return bounce_frame_replay;
+    }
     if (fx_own_sampling()) {
         return S.fx_frame;
     }
@@ -486,7 +495,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         if (depth == 0u) {
             const auto pre = nearest_hit(ro, rd);
             const auto occluded = pre.idx != 0xffffffffu;
-            const auto rd_new = heat_shimmer_dir(ro, rd, params.time, pre.t, occluded);
+            const auto rd_new = heat_shimmer_dir(ro, rd, scene_time(), pre.t, occluded);
             if (dot(rd_new, rd) < 0.99999) {
                 rd = rd_new;
                 hit = nearest_hit(ro, rd);
@@ -510,7 +519,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             got_primary = true;
         }
         if (seg_tag != RAYSEG_GHOST) {
-            const auto c_flame = tw * accumulate_flame(ro, rd, hit.t, params.time);
+            const auto c_flame = tw * accumulate_flame(ro, rd, hit.t, scene_time());
             accum = accum + c_flame;
             refl_acc = refl_acc + c_flame * rmask;
             if (FX_MODE) { fx_over = fx_over + c_flame * omask; }
@@ -2256,11 +2265,15 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
             if (w <= 0.0f) {
                 continue;
             }
-            const auto irr = S.fx_out.read(uint2(b + to_i32(S.fx_guard))).xyz;
+            auto irr = S.fx_out.read(uint2(b + to_i32(S.fx_guard))).xyz;
             any_sum = any_sum + irr * w;
             any_w = any_w + w;
             const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
             if (t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0)) {
+                // fxq_blend's result, where it ran.
+                if (S.fxq_band > 0.0f) {
+                    irr = float3(t.bounce_h);
+                }
                 sum = sum + irr * w;
                 wsum = wsum + w;
             }
@@ -2963,14 +2976,27 @@ void fx_bounce_in(uint3 gid) {
     S.fx_normal.write(float4(select(float3(0.0), aux.normal, has), 0.0f), gid.xy);
 }
 
-// fx_quarter_history fetches last frame's noise history for a quarter-
-// resolution sample (bounce_quarter): bilinear over the four block samples around the
-// reprojected position, each admitted only if last frame's geometry there
+// fxq_partner is where a quarter-resolution sample keeps its second running
+// mean: the next pixel of its 2x2 block, whose own history slot nothing else
+// uses. Only the history fields survive from one frame to the next (trace_main
+// carries them over, bounce_resolve rolls them), so a second value per sample
+// has to live in a second record. Past an odd right edge, the pixel below.
+uint2 fxq_partner(uint2 p) {
+    if (p.x + 1u < params.width) {
+        return uint2(p.x + 1u, p.y);
+    }
+    return uint2(p.x, min(p.y + 1u, params.height - 1u));
+}
+
+// fx_quarter_history fetches last frame's two running means for a quarter-
+// resolution sample (fxq_blend): bilinear over the four block samples around
+// the reprojected position, each admitted only if last frame's geometry there
 // matches (bounce_history's tests). Block samples are always the top-left
 // pixel of their block, so the lattice is every second full-resolution pixel,
-// and their ShadowAux records hold both the history (bounce_hist, rolled by
-// bounce_resolve) and the geometry it was taken on (bounce_prev_*).
-BounceHistory fx_quarter_history(float3 pr, float3 n) {
+// and their ShadowAux records hold the raw mean (bounce_hist, rolled by
+// bounce_resolve) and the geometry it was taken on (bounce_prev_*); the
+// MetalFX mean sits in the partner's record.
+FxqHistory fx_quarter_history(float3 pr, float3 n) {
     const auto qw = to_i32((params.width + 1u) / 2u);
     const auto qh = to_i32((params.height + 1u) / 2u);
     // Sample b sits at full-resolution pixel centre 2b + 0.5.
@@ -2981,6 +3007,7 @@ BounceHistory fx_quarter_history(float3 pr, float3 n) {
     const auto tx = fx - float(ix);
     const auto ty = fy - float(iy);
     auto acc = float3(0.0);
+    auto acc_fx = float3(0.0);
     auto acc_len = 0.0;
     auto wsum = 0.0;
     for (auto k = 0u; k < 4u; k = k + 1u) {
@@ -3004,14 +3031,16 @@ BounceHistory fx_quarter_history(float3 pr, float3 n) {
         if (dot(t.bounce_prev_n, n) <= BOUNCE_REPROJ_MIN_DOT) {
             continue;
         }
+        const auto pp = fxq_partner(uint2(px, py));
         acc = acc + t.bounce_hist * w;
+        acc_fx = acc_fx + S.shadow_aux[pixel_index(pp.x, pp.y)].bounce_hist * w;
         acc_len = acc_len + t.bounce_hist_len * w;
         wsum = wsum + w;
     }
     if (wsum <= 0.0) {
-        return BounceHistory{float3(0.0), 0.0, 0.0};
+        return FxqHistory{float3(0.0), float3(0.0), 0.0, 0.0};
     }
-    return BounceHistory{acc / wsum, acc_len / wsum, wsum};
+    return FxqHistory{acc / wsum, acc_fx / wsum, acc_len / wsum, wsum};
 }
 
 // bounce_quarter is the quarter-resolution MetalFX bounce (fx_on == 5): one
@@ -3098,10 +3127,6 @@ void bounce_quarter(uint3 gid) {
     const auto hp = ro + dir * select(1.0e5f, depth, has);
 
     auto irr = float3(0.0f);
-    // The noise history's running mean, per-ray variance and length (below).
-    auto q_mean = 0.0;
-    auto q_var = 0.0;
-    auto q_len = 0.0;
     // New to view: outside the previous frame's quarter image, margin
     // included, so MetalFX has no history for it. Said so through the reactive
     // mask -- left unsaid, its motion vector points off the image and the
@@ -3132,50 +3157,21 @@ void bounce_quarter(uint3 gid) {
             rays = 1u;
         }
 
-        // Rays where the bounce is noisy. Some spots are lit only by the rare
-        // ray that finds a small bright source -- under a column capital,
-        // only the sunlit floor far below -- so each sample there is mostly
-        // luck, and MetalFX's short history never averages it out: it swims.
-        // Averaging it ourselves before MetalFX (tried, docs/metal-pure.md)
-        // calmed it but ghosted, because MetalFX then saw old light. Here the
-        // history only *measures* the noise -- a running mean and per-ray
-        // variance of this sample's luminance, reprojected like SVGF's -- and
-        // sets how many rays this frame gets, so the relative noise of what
-        // MetalFX receives is about S.fxq_noise. It still gets a fresh sample
-        // every frame; there is nothing old in it to ghost.
-        if (S.fxq_noise > 0.0f && in_screen && aux.depth > 0.0 && !fresh) {
-            const auto pr = bounce_reproject(hp);
-            if (pr.z > 0.0 && (params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u) {
-                const auto h = fx_quarter_history(pr, n);
-                if (h.w > 0.0) {
-                    q_mean = h.color.x;
-                    q_var = h.color.y;
-                    q_len = min(h.len, FXQ_NOISE_HISTORY);
-                }
-            }
-            // A few frames before the variance means anything.
-            if (q_len >= 4.0) {
-                // Relative to the brightness, but never below a floor: in a
-                // dark scene nearly everything is noisy *relative* to its
-                // tiny level, while the noise is a few display levels at
-                // most, and a scale-free target spent 4x rays on all of it.
-                const auto level = max(q_mean, FXQ_NOISE_FLOOR);
-                const auto want = q_var / max(S.fxq_noise * S.fxq_noise * level * level, 1e-8);
-                rays = clamp(uint(ceil(min(want, 64.0))), rays, min(rays * FXQ_NOISE_MAX_MUL, BOUNCE_MAX_RAYS));
-            }
-        }
         irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
-        if (S.fxq_noise > 0.0f && in_screen && aux.depth > 0.0) {
-            // This frame's estimate averaged `rays` rays, so its squared
-            // deviation from the mean is the per-ray variance over rays.
-            const auto l = dot(irr, float3(0.2126, 0.7152, 0.0722));
-            const auto alpha = 1.0 / (q_len + 1.0);
-            const auto d = l - q_mean;
-            const auto mean = select(l, q_mean + alpha * d, q_len > 0.0);
-            const auto var = select(0.0, mix(q_var, float(rays) * d * d, alpha), q_len > 0.0);
-            // bounce_resolve rolls these into bounce_hist for next frame.
-            S.shadow_aux[pixel_index(uint(p.x), uint(p.y))].bounce_hist_w = float3(mean, var, 0.0);
-            S.shadow_aux[pixel_index(uint(p.x), uint(p.y))].bounce_hist_len_w = q_len + 1.0;
+        if (in_screen && aux.depth > 0.0) {
+            // This frame's raw sample, for fxq_blend after MetalFX has run.
+            S.shadow_aux[pixel_index(uint(p.x), uint(p.y))].bounce_h = irr;
+            // One sample per tile is kept whole, so fxq_grad can replay it
+            // next frame; which one rotates by frame.
+            const auto tile = uint2(blk) / FXQ_GRAD_TILE;
+            const auto local = uint2(blk) % FXQ_GRAD_TILE;
+            if (fxq_grad_pick(tile) == local.y * FXQ_GRAD_TILE + local.x) {
+                const auto t = fxq_grad_slot(tile, bounce_frame());
+                S.fxq_grad[t + 0u] = float4(hp, dot(irr, float3(0.2126, 0.7152, 0.0722)));
+                S.fxq_grad[t + 1u] = float4(n, as_type<float>(bounce_frame()));
+                S.fxq_grad[t + 2u] = float4(alb, as_type<float>(uint(p.x) | (uint(p.y) << 16u)));
+                S.fxq_grad[t + 3u] = float4(0.0f, 1.0f, as_type<float>(rays), scene_time());
+            }
         }
     }
 
@@ -3196,6 +3192,243 @@ void bounce_quarter(uint3 gid) {
     S.fx_rough.write(float4(1.0f), q);
     S.fx_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
     S.fx_reactive.write(float4(select(0.0f, 1.0f, fresh)), q);
+}
+
+// --- temporal gradients -------------------------------------------------------
+//
+// The running means in fxq_blend lagged whenever the light itself changed -- a
+// door opening, the torch -- because nothing told them it had: a band around
+// MetalFX's answer only trips on a large change, and a noise-based test cannot
+// tell a small real change from two rays' worth of noise. So measure it.
+// A-SVGF's temporal gradient: each 4x4 tile of samples keeps one sample whole
+// (point, normal, albedo, the pixel and frame that seeded its directions, its
+// value), and next frame fxq_grad traces exactly that sample again -- same
+// point, same random numbers. With nothing changed the result is bit for bit
+// the same, whatever the camera did in between; any difference is the light.
+
+uint fxq_grad_tiles_x() {
+    return (((params.width + 1u) / 2u) + FXQ_GRAD_TILE - 1u) / FXQ_GRAD_TILE;
+}
+
+uint fxq_grad_tiles_y() {
+    return (((params.height + 1u) / 2u) + FXQ_GRAD_TILE - 1u) / FXQ_GRAD_TILE;
+}
+
+// Slot of a tile in the set for frame f: two sets, by frame parity, so this
+// frame's kept samples and last frame's replay never touch the same slot.
+uint fxq_grad_slot(uint2 tile, uint f) {
+    return ((f & 1u) * fxq_grad_tiles_x() * fxq_grad_tiles_y() + tile.y * fxq_grad_tiles_x() + tile.x) *
+           FXQ_GRAD_SLOT;
+}
+
+// Which sample of the tile is kept this frame, in 0..15.
+uint fxq_grad_pick(uint2 tile) {
+    return bounce_hash((tile.x * 73856093u) ^ (tile.y * 19349663u) ^ (bounce_frame() * 83492791u)) &
+           (FXQ_GRAD_TILE * FXQ_GRAD_TILE - 1u);
+}
+
+// How much of the history to replace, 0..1: the largest measured change in
+// this tile and its eight neighbours, ramped from FXQ_GRAD_LO to FXQ_GRAD_HI.
+// The neighbours, because a tile's one sample can miss a change beside it.
+float fxq_grad_change(uint2 tile) {
+    const auto tx = to_i32(fxq_grad_tiles_x());
+    const auto ty = to_i32(fxq_grad_tiles_y());
+    auto m = 0.0f;
+    for (auto dy = -1; dy <= 1; dy = dy + 1) {
+        for (auto dx = -1; dx <= 1; dx = dx + 1) {
+            const auto t = int2(tile) + int2(dx, dy);
+            if (t.x < 0 || t.y < 0 || t.x >= tx || t.y >= ty) {
+                continue;
+            }
+            // fxq_grad left last frame's set holding this frame's measurement.
+            m = max(m, S.fxq_grad[fxq_grad_slot(uint2(t), bounce_frame() + 1u) + 3u].x);
+        }
+    }
+    return saturate((m - FXQ_GRAD_LO) / (FXQ_GRAD_HI - FXQ_GRAD_LO));
+}
+
+// fxq_grad replays last frame's kept sample of each tile and records the
+// relative change. Before bounce_quarter, which then keeps this frame's.
+void fxq_grad(uint3 gid) {
+    if (S.fxq_band <= 0.0f || gid.x >= fxq_grad_tiles_x() || gid.y >= fxq_grad_tiles_y()) {
+        return;
+    }
+    // Last frame's set; bounce_quarter is filling this frame's alongside.
+    const auto t = fxq_grad_slot(gid.xy, bounce_frame() + 1u);
+    const auto meta = S.fxq_grad[t + 3u];
+    auto chg = 0.0f;
+    if (meta.y > 0.0f && (params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u) {
+        const auto a = S.fxq_grad[t + 0u];
+        const auto b = S.fxq_grad[t + 1u];
+        const auto c = S.fxq_grad[t + 2u];
+        const auto pix = as_type<uint>(c.w);
+        const auto p = uint2(pix & 0xffffu, pix >> 16u);
+        bounce_pixel = float2(p);
+        bounce_gid = p;
+        bounce_frame_replay = as_type<uint>(b.w);
+        // At the clock it was traced at: the fire's flicker and the clouds'
+        // drift are the animation, not a change to respond to -- replayed at
+        // the new time, the fire read as change every frame, history was cut
+        // beside every hearth, and the raw samples sparkled through. A door,
+        // the torch, a light switched on are changes to the scene itself and
+        // still show.
+        time_replay_on = true;
+        time_replay = meta.w;
+        const auto hp = a.xyz;
+        const auto n = b.xyz;
+        const auto irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, c.xyz, float3(1.0f), as_type<uint>(meta.z));
+        const auto l = dot(irr, float3(0.2126, 0.7152, 0.0722));
+        chg = abs(l - a.w) / max(max(l, a.w), FXQ_BLEND_FLOOR);
+    }
+    S.fxq_grad[t + 3u] = float4(chg, 0.0f, meta.z, meta.w);
+}
+
+// fxq_blend is quarter-resolution mode's anchored accumulation, run after
+// MetalFX. Each on-screen sample has two estimates of its irradiance:
+//
+//   MetalFX's, from this frame's raw sample: quick to follow motion, lighting
+//   changes and disocclusion, but short-memoried -- it swims where samples are
+//   rare and bright (under a column capital) and its outlier rejection drops
+//   exactly those samples, so bounce hot spots come out dim;
+//
+//   a long running mean of the raw samples, reprojected with a geometry check
+//   (SVGF's temporal pass on the quarter lattice): steady and energy-
+//   preserving, but blind to anything the camera-only reprojection does not
+//   explain.
+//
+// The mean is kept honest by the first: it is clamped into a band around
+// MetalFX's answer, so when the light really changes the history is pulled to
+// where MetalFX already is instead of ghosting, and a large correction also
+// cuts the history's length so it re-converges quickly. Within the band it is
+// free to hold the energy MetalFX discards. The two are blended by how long the
+// history is: a fresh or disoccluded sample shows MetalFX, a settled one the
+// mean. A fresh history starts from MetalFX's answer, not the raw sample, so
+// the ramp starts from a denoised value.
+//
+// Feeding the mean *into* MetalFX was tried first and ghosted: MetalFX then
+// accumulated old light on top of old light. Here MetalFX only ever sees raw
+// samples, so what it does in motion is unchanged.
+void fxq_blend(uint3 gid) {
+    const auto qw = (params.width + 1u) / 2u;
+    const auto qh = (params.height + 1u) / 2u;
+    if (S.fxq_band <= 0.0f || gid.x >= qw || gid.y >= qh) {
+        return;
+    }
+    const auto p = min(gid.xy * 2u, uint2(params.width - 1u, params.height - 1u));
+    const auto idx = pixel_index(p.x, p.y);
+    const auto aux = S.shadow_aux[idx];
+    if (aux.depth <= 0.0) {
+        return;
+    }
+    const auto raw = float3(aux.bounce_h);
+    const auto anchor = max(S.fx_out.read(gid.xy + S.fx_guard).xyz, float3(0.0f));
+    const auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5);
+    const auto hp = params.cam_pos.xyz + dir * aux.depth;
+
+    auto len = 0.0;
+    auto acc = anchor;
+    auto acc_fx = anchor;
+    const auto pr = bounce_reproject(hp);
+    if ((params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u && pr.z > 0.0) {
+        auto h = fx_quarter_history(pr, aux.normal);
+        if (h.w > 0.0) {
+            // Measured change, not guessed: where the replayed samples say the
+            // light moved, history is pulled to MetalFX's current answer in
+            // proportion, and shortened with it.
+            const auto chg = fxq_grad_change(uint2(gid.xy) / FXQ_GRAD_TILE);
+            h.raw = mix(h.raw, anchor, chg);
+            h.fx = mix(h.fx, anchor, chg);
+            // Shorter, but never short enough for a raw two-ray sample to
+            // carry the mean: the pull to MetalFX above is the response; the
+            // length only sets how fast raw samples take over again.
+            h.len = max(h.len * (1.0 - chg), min(h.len, FXQ_GRAD_MIN_LEN));
+            // No motion shortening, unlike SVGF's pass: irradiance on a surface
+            // does not change because the camera moved, the geometry check
+            // already drops what did not reproject, and a history cut short
+            // while walking left the mean a few frames deep -- raw noise,
+            // blended straight into the picture as speckle.
+            len = min(h.len, FXQ_BLEND_HISTORY);
+            acc = mix(h.raw, raw, 1.0 / (len + 1.0));
+            acc_fx = mix(h.fx, anchor, 1.0 / (len + 1.0));
+        }
+    }
+    // The band: a factor of (1 + band) either side of MetalFX, plus a floor so
+    // near-black samples are not pinned to exactly MetalFX's noise.
+    const auto k = 1.0f + S.fxq_band;
+    const auto lo = anchor / k - FXQ_BLEND_FLOOR;
+    const auto hi = anchor * k + FXQ_BLEND_FLOOR;
+    const auto clamped = clamp(acc, lo, hi);
+    const auto clamped_fx = clamp(acc_fx, lo, hi);
+    if (any(abs(clamped - acc) > 1e-4 + 0.05 * acc) || any(abs(clamped_fx - acc_fx) > 1e-4 + 0.05 * acc_fx)) {
+        // History and the present disagree beyond the band: this is a change,
+        // not noise, so stop trusting the old frames.
+        len = len * FXQ_BLEND_BITE;
+    }
+    S.shadow_aux[idx].bounce_hist_w = clamped;
+    S.shadow_aux[idx].bounce_hist_len_w = len + 1.0;
+    const auto pp = fxq_partner(p);
+    S.shadow_aux[pixel_index(pp.x, pp.y)].bounce_hist_w = clamped_fx;
+}
+
+// fxq_split combines fxq_blend's running mean with MetalFX by frequency: the
+// low frequencies from the mean, the high ones from MetalFX,
+//
+//     out = MetalFX * blur(mean) / blur(MetalFX)
+//
+// over a 7x7 neighbourhood of samples on this sample's own surface. Showing
+// the mean directly was steady and bright enough but grainy: 64 frames of two
+// rays still leave each sample its own residual noise, fixed while standing
+// still and reshuffled by every step. MetalFX is spatially clean, and it is
+// its *low* frequencies that are wrong -- the swim is a slow wobble a few
+// samples wide, and the energy it rejects is lost over whole patches. The
+// ratio of the two blurs is where they disagree at that scale: MetalFX's
+// wobble appears in its own blur and cancels, and the patch-scale energy comes
+// from the mean.
+void fxq_split(uint3 gid) {
+    const auto qw = to_i32((params.width + 1u) / 2u);
+    const auto qh = to_i32((params.height + 1u) / 2u);
+    if (S.fxq_band <= 0.0f || to_i32(gid.x) >= qw || to_i32(gid.y) >= qh) {
+        return;
+    }
+    const auto p = min(gid.xy * 2u, uint2(params.width - 1u, params.height - 1u));
+    const auto idx = pixel_index(p.x, p.y);
+    const auto me = S.shadow_aux[idx];
+    if (me.depth <= 0.0) {
+        return;
+    }
+    const auto pp0 = fxq_partner(p);
+    const auto anchor = float3(S.shadow_aux[pixel_index(pp0.x, pp0.y)].bounce_hist_w);
+    auto sm = float3(0.0);
+    auto sa = float3(0.0);
+    for (auto dy = -FXQ_SPLIT_R; dy <= FXQ_SPLIT_R; dy = dy + 1) {
+        for (auto dx = -FXQ_SPLIT_R; dx <= FXQ_SPLIT_R; dx = dx + 1) {
+            const auto b = int2(gid.xy) + int2(dx, dy);
+            if (b.x < 0 || b.y < 0 || b.x >= qw || b.y >= qh) {
+                continue;
+            }
+            const auto tp = min(b * 2, int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+            const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
+            // Looser than the plane test the upsample uses: this blur only has
+            // to stay off other objects, and a plane test finds almost no
+            // neighbours on a curved surface -- a column, a capital -- so the
+            // blur there averaged nothing and the swim came straight through.
+            if (t.depth <= 0.0 || dot(t.normal, me.normal) < FXQ_SPLIT_MIN_DOT ||
+                abs(t.depth - me.depth) > FXQ_SPLIT_DEPTH_REL * me.depth) {
+                continue;
+            }
+            // Separable tent, heaviest at the centre.
+            const auto w = float(FXQ_SPLIT_R + 1 - abs(dx)) * float(FXQ_SPLIT_R + 1 - abs(dy));
+            const auto pp = fxq_partner(uint2(tp));
+            sm = sm + float3(t.bounce_hist_w) * w;
+            sa = sa + float3(S.shadow_aux[pixel_index(pp.x, pp.y)].bounce_hist_w) * w;
+        }
+    }
+    // Per channel, bounded by the same band fxq_blend clamps the mean to. The
+    // floor keeps a near-black blur from dividing noise by noise.
+    const auto k = 1.0f + S.fxq_band;
+    const auto gain = clamp((sm + FXQ_BLEND_FLOOR) / (sa + FXQ_BLEND_FLOOR), float3(1.0f / k), float3(k));
+    // What fx_quarter_upsample shows.
+    S.shadow_aux[idx].bounce_h = anchor * gain;
 }
 
 // fi_gbuffer feeds MetalFX frame interpolation: depth and motion for every

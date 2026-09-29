@@ -923,10 +923,10 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
         if (cd2 > cull.x) {
             continue;
         }
-        // Each sub-light shadows itself. Positions are driven by params.time, so
+        // Each sub-light shadows itself. Positions are driven by scene_time(), so
         // these rays animate the campfire's cast shadows. There is no separate
         // static core light — cf.core is only the cluster anchor for culling.
-        const auto ts = params.time * cf.param.w;
+        const auto ts = scene_time() * cf.param.w;
         const auto nlights = campfire_light_count(cf);
         for (auto j = 0u; j < nlights; j = j + 1u) {
             const auto sl = campfire_sublight(cf, j, ts);
@@ -984,7 +984,7 @@ float3 shade_specular(float3 hp, float3 n, float3 ep, float3 tw, float3 rd, floa
         if (cd2 > cull.x) {
             continue;
         }
-        const auto ts = params.time * cf.param.w;
+        const auto ts = scene_time() * cf.param.w;
         const auto nlights = campfire_light_count(cf);
         for (auto j = 0u; j < nlights; j = j + 1u) {
             const auto sl = campfire_sublight(cf, j, ts);

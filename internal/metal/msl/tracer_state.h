@@ -77,6 +77,13 @@
     // which does not gather a hemisphere at all.
     float2 bounce_pixel = float2(0.0, 0.0);
     uint2 bounce_gid = uint2(0u, 0u);
+    // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier
+    // frame's sample with that frame's random numbers.
+    uint bounce_frame_replay = 0xffffffffu;
+    // ... and scene_time() returns time_replay, the animation clock that
+    // sample saw, so flicker and drift cancel out of the comparison.
+    bool time_replay_on = false;
+    float time_replay = 0.0f;
     // Cleared by aa_resolve before it re-enters ray_color. An AA tap must not
     // gather its own hemisphere: it would pay a second full bounce on the most
     // expensive pixels in the frame and get back an unfiltered, single-sample

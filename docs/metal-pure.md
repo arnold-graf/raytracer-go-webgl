@@ -519,6 +519,184 @@ The edges now match or beat the interior. Cost: +0.6 ms (17.7 against 17.1,
 interleaved). The margin gathered at the full ray count with the boost cost
 +1.5 ms.
 
+### Quarter resolution: two running means, split by frequency
+
+The noise-driven ray target is removed; its slots in ShadowAux now hold this.
+The goal: match the WebGPU (SVGF) bounce, still and in motion, at a lower cost.
+`tmp/bq_bench.py` measures that at three poses:
+- the villa door (−0.0, 5.6, −5.8)
+- the office capitals (46.3, 201.3, 35.2)
+- the office floor (45, 201.4, 14.0)
+
+All runs at bounce 2, tile 2, times as steady-state pipelined averages. Pure
+SVGF stands in for WebGPU (parity).
+
+MetalFX is good in motion and bad at two things: rare bright samples (the
+capitals swim, and outlier rejection dims the villa's bounce hot spots), and
+long accumulation. A reprojected running mean is the reverse. Feeding the mean
+*into* MetalFX ghosted, so the two now run side by side, both from the same
+raw samples:
+
+- `fxq_blend` (after MetalFX) keeps two 64-frame means per quarter sample,
+  reprojected with SVGF's geometry test (`fx_quarter_history`): one of the raw
+  samples, one of MetalFX's output.
+  - **Band:** both are clamped into a band around this frame's MetalFX answer
+    (`RT_FXQ_BAND`, factor 1 + band, default 1).
+  - **Bite:** a clamp that bites cuts the history to a quarter, so a real
+    lighting change re-converges instead of ghosting.
+  - **Storage:** only ShadowAux's history fields survive from frame to frame.
+    The raw mean lives in the sample pixel's record; the MetalFX mean lives in
+    its block partner's (`fxq_partner`).
+- `fxq_split` combines them by frequency:
+  `out = mean(MetalFX) × blur(mean(raw)) / blur(mean(MetalFX))`, with a 7×7
+  tent over samples on the same surface (normals within ~35°, depth within
+  10%).
+  - **Detail:** fine detail comes from the averaged MetalFX output, which is
+    spatially clean.
+  - **Energy:** patch-scale brightness comes from the raw mean, which keeps
+    what MetalFX rejects.
+  - **Swim:** it cancels, because MetalFX's own wobble appears in both.
+
+The steps that did not work, in order:
+
+| | ms villa / caps / floor | villa hot | swim / tops | motion back (whole/edge) | motion fwd |
+|---|---|---|---|---|---|
+| SVGF (WebGPU parity) | 25.0 / 16.0 / 20.9 | 0.48 | 0.10 / 0.29 | 0.86 / 3.77 | 0.55 / 0.32 |
+| quarter, MetalFX only | 19.2 / 16.2 / 18.7 | 0.32 | 0.24 / 1.69 | 0.52 / 0.31 | 0.56 / 0.42 |
+| raw mean shown, blended by history length | 19.1 / 16.2 / 18.6 | 0.49 | 0.25 / 0.67 | 1.34 / 1.14 | 1.20 / 0.98 |
+| split on this frame's MetalFX (7×7) | 19.4 / 16.2 / 18.6 | 0.48 | 0.15 / 0.93 | 0.79 / 0.90 | 0.63 / 0.44 |
+| **split on MetalFX's mean (current)** | **19.8 / 16.4 / 18.6** | **0.47** | **0.10 / 0.39** | **0.76 / 0.89** | 0.60 / 0.41 |
+
+Why each step failed:
+- **Raw mean shown directly:** grainy. 64 frames of 2 rays still leave each
+  sample its own residual noise, reshuffled by every step.
+- **Split on this frame's MetalFX:** kept MetalFX's swim below the blur scale.
+  Shrinking the blur traded that for grain (radius 1: tops 0.74, motion back
+  1.07).
+- **Other knobs that changed nothing:** a wider band, and a looser surface test
+  for the blur.
+
+"Hot" is the share of a converged reference's brightest 10% of bounce light
+that survives. Swim is the detrended std over 48 still frames with the clock
+running. Motion is |walking − still at that pose|.
+
+Against SVGF, the current version:
+- **Matches:** bounce energy and whole-frame swim.
+- **Beats:** walking backwards (SVGF's edge band is gone).
+- **Is slightly behind:** the column tops (0.39 vs 0.29) and walking forwards.
+- **Speed:** 21% faster at the villa, 11% on the floor, even at the capitals.
+
+In the app: "the villa looks good and is very fast, and very few PT artefacts."
+
+### Temporal gradients: history that knows when the light changed
+
+In the app the two means lagged when the lighting changed: a door opening, the
+torch. `RT_FXQ_BAND=0` (MetalFX alone) removed the lag and brought back
+MetalFX's own artifacts (flicker while walking, speckle beside the hearth).
+- **Why the means lagged:** they only dropped history when they left a
+  factor-2 band around MetalFX. A band cannot tell a moderate real change from
+  noise.
+- **The fix, A-SVGF's temporal gradient on the quarter lattice:**
+  - **Keep one sample per tile:** in each 4×4 tile of samples,
+    `bounce_quarter` keeps one sample whole, rotating by frame: its point,
+    normal and albedo, the pixel and frame that seeded its directions, its ray
+    count, and its luminance.
+  - **Replay it:** next frame, `fxq_grad` traces exactly that sample again
+    (`bounce_frame_replay`).
+  - **Why that is exact:** with nothing changed the result is bit for bit the
+    same, whatever the camera did, so the difference is pure lighting change
+    with no noise in it.
+  - **Response:** `fxq_blend` takes the largest relative change in the tile
+    and its 8 neighbours, ramps it from 5% to 30%, and pulls both means toward
+    MetalFX's current answer by that much, shortening their history with it.
+
+Lag after a sudden change (shadows toggled at frame 60, `-step-shadow`; mean
+|frame − the method's own converged frame|, capitals, `tmp/lag_test.py`):
+
+| | 1 frame | 6 | 24 | 39 |
+|---|---|---|---|---|
+| SVGF | 5.51 | 4.87 | 3.10 | 2.11 |
+| two means, no gradients | 6.15 | 5.69 | 4.29 | 3.40 |
+| **two means + gradients** | **2.31** | **1.49** | **0.88** | **0.62** |
+| MetalFX only | 3.86 | 2.04 | 0.44 | 0.14 |
+
+**Everything else is unchanged:** stills, swim and walking are identical,
+because static light measures exactly zero. At the capitals, a sprint-speed
+walk is 0.62 against MetalFX-only's 0.80, so camera motion alone does not lag.
+`RT_FXQ_GRAD=0` turns the gradients off.
+
+**First version sparkled beside every fire.** Campfire flicker (and the sky's
+clouds) are driven by the animation clock, so replayed at the new time they
+measured as change every frame. History was cut to almost nothing, and the
+raw two-ray samples showed through as sparkle.
+
+Two fixes:
+- **Replay at the traced clock.** Every clock read now goes through
+  `scene_time()`, and the replay passes the traced sample's time. Animation
+  cancels out; a door, the torch or a light switched on still register,
+  because they change the scene itself.
+- **A floor on history.** A measured change pulls the means to MetalFX's
+  answer but leaves at least 8 frames of history
+  (`FXQ_GRAD_MIN_LEN`), so a real change cannot sparkle either.
+
+With animation out of the measurement, the ramp could be made steep: full
+response at a 10% change (`FXQ_GRAD_LO`/`HI` 0.02/0.1, from 0.05/0.3).
+
+Beside the villa hearth (−4.4, 5.6, −3.8, yaw 90.9), 48 frames with the clock
+running:
+
+| | per-pixel std | swim |
+|---|---|---|
+| MetalFX only | 2.40 | 2.20 |
+| two means, no gradients | 1.53 | 1.37 |
+| two means + gradients | 1.53 | 1.37 |
+
+The gradient version now matches the no-gradient version exactly beside the
+fire.
+
+The lag test settles slower than the version that sparkled (4.50 / 3.19 / 1.59
+/ 1.14 at 1 / 6 / 24 / 39 frames). It still beats SVGF at every point. What
+remains is not the old light. The means snap to MetalFX's answer at once, and
+MetalFX's answer is dimmer than their converged one, because they keep the
+energy MetalFX rejects. The tail is them re-accumulating it: the new light
+appears immediately, then brightens over about a second.
+
+The benchmark is unchanged: stills, swim, brightness and walking are identical.
+
+**Cost, and a concurrent encoder.** The replay is a small latency-bound
+dispatch (one thread per tile). Behind a barrier it cost 1.2–1.5 ms, double
+what its rays predict.
+- **Double-buffered slots** (by frame parity) remove any dependency between
+  the replay and the gather.
+- **`mtl_kernel_overlap_next`** puts the pair in a concurrent compute encoder
+  of its own, with no barrier between them.
+- **Result:** 0–0.5 ms.
+- **Caution:** the whole chain on a concurrent encoder (barriers after every
+  other dispatch) crashed inside the driver, in
+  `AGX…insertIndirectTGOptKernel`, at the indirect `aa_resolve` dispatch on the
+  M2 Max. Keep concurrency to explicit pairs.
+
+### Per-scene specialization, and a compiler that does not finish
+
+`FEAT_*` are now function constants 1..11 (msl/types.h). They are set from
+the packed frame's `Features` (the WGSL path's `featuresFor`), and every pure
+pipeline and both intersection functions are rebuilt with them.
+- **The first version rebuilt on the render thread, and froze the app in the
+  office.** Pipelines for a new constant set take 20–30 s to compile cold (the
+  OS caches them afterwards). With campfire compiled *out* (mask `0x7f8`), the
+  compiler ran for over a minute at full CPU without finishing.
+- **Now:**
+  - the rebuild runs on a background queue and is swapped in at the start of
+    a frame; until then frames render on the current pipelines;
+  - within a scene the mask only widens;
+  - campfire is never compiled out;
+  - primitive kinds stay in unless `RT_SPECIALIZE_PRIMS` is set;
+  - `RAYTRACER_NO_SHADER_SPECIALIZE` turns it off.
+- **Output:** identical (bounce off, byte for byte). Quarter mode is not
+  bit-deterministic run to run, because MetalFX isn't.
+- **Gain:** office floor 18.9 → 17.9 ms; villa unchanged (it uses every
+  feature).
+
 ## Frame interpolation
 
 Built 2026-09-28. Key **3** in the app (it used to toggle AO, which now stays

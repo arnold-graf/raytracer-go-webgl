@@ -27,6 +27,7 @@ import (
 
 	"raytracer/internal/camera"
 	"raytracer/internal/render"
+	"raytracer/internal/scene"
 	"raytracer/internal/webgpu"
 	"raytracer/internal/webgpu/shaders"
 )
@@ -140,6 +141,11 @@ type Renderer struct {
 	fiBuf    []byte
 	fiLastAt time.Time
 
+	// The FEAT_* set asked of the pure pipelines for featScene (pure only);
+	// see syncFeatures.
+	featMask  uint32
+	featScene *scene.Scene
+
 	errBuf     []byte
 	frameErr   error
 }
@@ -240,6 +246,9 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	}
 	C.mtl_write(r.b, C.int(aaDispatchBinding), unsafe.Pointer(&r.aaReset[0]), C.size_t(len(r.aaReset)))
 
+	if r.pure {
+		r.syncFeatures(fv.Scene, f.Features)
+	}
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
 	enabled := enabledChain(r.chain, f)
 	r.fxFrame(cam, fv, enabled)

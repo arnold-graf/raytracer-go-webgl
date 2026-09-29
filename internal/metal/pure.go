@@ -22,7 +22,9 @@ import (
 
 	"raytracer/internal/camera"
 	"raytracer/internal/render"
+	"raytracer/internal/scene"
 	"raytracer/internal/webgpu"
+	"raytracer/internal/webgpu/shaders"
 )
 
 // The pure-Metal backend: the same megakernel, written in MSL (msl/) rather
@@ -58,7 +60,12 @@ var chainPure = []kernelSpec{
 	{"fx_bounce_in", 8, 8, -1, false},
 	// Quarter-resolution bounce: the gather and the low-resolution G-buffer.
 	// Dispatched over the full grid; threads past the quarter grid return.
+	// Its temporal gradients, replaying last frame's kept samples first.
+	{"fxq_grad", 8, 8, -1, true},
 	{"bounce_quarter", 8, 8, -1, true},
+	// Its anchored accumulation, after MetalFX (encoded after bounce_quarter).
+	{"fxq_blend", 8, 8, -1, false},
+	{"fxq_split", 8, 8, -1, false},
 	{"bounce_resolve", 8, 8, -1, false},
 	{"shadow_radius_h", 8, 8, -1, false},
 	{"shadow_radius_v", 8, 8, -1, false},
@@ -128,6 +135,9 @@ func NewPure(w, h int) (*Renderer, error) {
 		}
 	}
 	r.aaReset = aaResetBytes()
+	// The gradient replay reads last frame's slots and the gather writes this
+	// frame's: independent, so they share the GPU (see fxq_grad).
+	C.mtl_kernel_overlap_next(r.b, C.int(chainIndex(chainPure, "fxq_grad")))
 	// MetalFX is optional: without it the backend renders exactly as before
 	// and View.MetalFX is ignored.
 	if C.mtl_fx_init(r.b, C.int(w), C.int(h), C.int(chainIndex(chainPure, "fx_color")), errp,
@@ -145,6 +155,55 @@ func NewPure(w, h int) (*Renderer, error) {
 		log.Printf("metal: MetalFX unavailable: %s", cstr(r.errBuf))
 	}
 	return r, nil
+}
+
+// syncFeatures specializes the pure pipelines on the scene's features, as the
+// WGSL path does (featuresFor, shaders.Specialize): FEAT_* are function
+// constants, so a feature the scene lacks is compiled out rather than skipped
+// at run time, which frees the registers it held in the megakernel.
+//
+// The rebuild compiles in the background (mtl_pure_set_features) and frames
+// keep rendering on the current pipelines meanwhile: done on the render thread
+// it took seconds per rebuild and froze the app in the office. Within a scene
+// the set only widens -- a feature once seen stays compiled in -- so whatever
+// the packer reports frame to frame, a scene triggers at most a few rebuilds.
+// RAYTRACER_NO_SHADER_SPECIALIZE keeps everything in, as it does there.
+func (r *Renderer) syncFeatures(sc *scene.Scene, f shaders.Features) {
+	if os.Getenv("RAYTRACER_NO_SHADER_SPECIALIZE") != "" {
+		f = shaders.AllFeatures()
+	}
+	mask := pureFeatureMask(f)
+	if sc != r.featScene {
+		r.featScene, r.featMask = sc, mask
+	} else {
+		r.featMask |= mask
+	}
+	if C.mtl_pure_set_features(r.b, C.uint32_t(r.featMask)) == 1 {
+		log.Printf("metal: specializing pipelines for %s (in the background)", f.Describe())
+	}
+}
+
+// pureFeatureMask packs f in msl/types.h's function-constant order: terrain,
+// water, campfire, then the primitive kinds. Primitive kinds stay on unless
+// RT_SPECIALIZE_PRIMS is set: gating them measured slower on the Metal
+// compiler before (see the note at FEAT_PRIM_* in types.h).
+func pureFeatureMask(f shaders.Features) uint32 {
+	// Campfire stays compiled in: with it out, the Metal compiler ran for
+	// well over a minute at full CPU without finishing (office-sunset,
+	// 2026-09-29), and blocking on that froze the app.
+	var m uint32 = 1 << 2
+	for i, on := range []bool{f.Terrain, f.Water} {
+		if on {
+			m |= 1 << i
+		}
+	}
+	prims := os.Getenv("RT_SPECIALIZE_PRIMS") != ""
+	for i, on := range f.Prim {
+		if on || !prims {
+			m |= 1 << (3 + i)
+		}
+	}
+	return m
 }
 
 func chainIndex(ks []kernelSpec, name string) int {
@@ -335,7 +394,13 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 		enabled[chainIndex(chainPure, "bounce_temporal")] = 0
 	case 5:
 		// The gather itself moves here from trace_main; see bounce_quarter.
+		// RT_FXQ_GRAD=0 skips the replay, so no change is ever measured (A/B).
+		if os.Getenv("RT_FXQ_GRAD") != "0" {
+			enabled[chainIndex(chainPure, "fxq_grad")] = 1
+		}
 		enabled[chainIndex(chainPure, "bounce_quarter")] = 1
+		enabled[chainIndex(chainPure, "fxq_blend")] = 1
+		enabled[chainIndex(chainPure, "fxq_split")] = 1
 		enabled[chainIndex(chainPure, "bounce_temporal")] = 0
 	}
 }

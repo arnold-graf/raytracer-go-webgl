@@ -11,6 +11,8 @@
 #import <Foundation/Foundation.h>
 #include <string.h>
 #include <stdlib.h>
+#include <pthread.h>
+#include <dispatch/dispatch.h>
 #include "metal.h"
 
 #define MAX_BUFFERS 40
@@ -19,6 +21,9 @@
 // reflection passes, the six bounce passes, the four penumbra passes and the
 // two AA passes.
 #define MAX_KERNELS 32
+// FEAT_* function constants in msl/types.h: terrain, water, campfire, then the
+// eight primitive kinds.
+#define PURE_FEAT_COUNT 11
 
 // naga numbers a kernel's arguments in signature order, so the same buffer sits
 // at a different index in main_ than in aa_resolve; each kernel carries its own
@@ -32,6 +37,9 @@ typedef struct {
     id<MTLComputePipelineState> pipe;
     int map[MAX_BUFFERS];
     int nmap, tx, ty, indirect;
+    // No barrier after this dispatch: the next one may run alongside it
+    // (mtl_kernel_overlap_next). Everything else is barriered.
+    int overlap_next;
     int tg_bytes[8], n_tg;
     id<MTLIntersectionFunctionTable> geom_table, block_table;
     id<MTLBuffer> handle;
@@ -44,6 +52,9 @@ typedef struct {
     id<MTLComputePipelineState> pipe_fx;
     id<MTLIntersectionFunctionTable> geom_table_fx, block_table_fx;
     id<MTLBuffer> handle_fx;
+    // What mtl_pure_set_features needs to rebuild a pure kernel.
+    char name[48];
+    int traces, fx_variant;
 } Kernel;
 
 typedef struct {
@@ -89,6 +100,7 @@ struct MTLBackend {
     id<MTLTexture> fx_q[8];
     id<MTLTexture> fx_q_reactive;  // Scene.fx_reactive: new-to-view pixels
     uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
+    id<MTLBuffer> fxq_grad; // Scene.fxq_grad: temporal gradient slots
     int fx_mode;         // Scene.fx_on's values: 1, 3, 4 or 5
     id<MTLTexture> fx_tex[9];
     int fx_active;       // this frame goes through MetalFX
@@ -118,6 +130,19 @@ struct MTLBackend {
     int fi_valid;        // fi_read holds the frame the last commit produces
     float fi_dt;
     double gpu_ms;       // the last completed frame's GPU time
+
+    // The pure pipelines' FEAT_* function constants: bit i is constant i + 1.
+    uint32_t feat_mask;
+    // Specialized rebuilds run on feat_queue, off the render thread: the
+    // megakernel's pipelines take seconds to compile, and blocking a frame on
+    // that froze the app. feat_target is the newest mask asked for; a finished
+    // build waits in feat_ready until mtl_pure_frame swaps it in.
+    dispatch_queue_t feat_queue;
+    pthread_mutex_t feat_lock;
+    uint32_t feat_target;
+    int feat_have_ready;
+    uint32_t feat_ready_mask;
+    Kernel *feat_ready;   // n_kernels entries, only the pipeline fields used
 };
 
 static void set_err(char *err, int errn, NSString *s) {
@@ -139,6 +164,9 @@ int mtl_supported(void) {
 MTLBackend *mtl_new(const void *lib, size_t lib_len, char *err, int errn) {
     @autoreleasepool {
         MTLBackend *b = calloc(1, sizeof(MTLBackend));
+        b->feat_mask = (1u << PURE_FEAT_COUNT) - 1u;
+        b->feat_target = b->feat_mask;
+        pthread_mutex_init(&b->feat_lock, NULL);
         b->dev = keep(MTLCreateSystemDefaultDevice());
         if (!b->dev) { set_err(err, errn, @"no Metal device"); free(b); return NULL; }
         if (![b->dev supportsRaytracing]) {
@@ -203,6 +231,7 @@ void mtl_free(MTLBackend *b) {
         if (b->fi_motion) CFRelease((__bridge CFTypeRef)b->fi_motion);
         if (b->fi_out) CFRelease((__bridge CFTypeRef)b->fi_out);
         if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
+        if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
         for (int i = 0; i < 9; i++)
             if (b->fx_tex[i]) CFRelease((__bridge CFTypeRef)b->fx_tex[i]);
         if (b->lib) CFRelease((__bridge CFTypeRef)b->lib);
@@ -622,6 +651,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
             [enc useResource:b->fx_q[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fi_depth)
         [enc useResource:b->fi_depth usage:MTLResourceUsageWrite];
+    if (b->fxq_grad)
+        [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fi_motion)
         [enc useResource:b->fi_motion usage:MTLResourceUsageWrite];
 }
@@ -730,6 +761,31 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
                 [ie endEncoding];
                 continue;
             }
+            // A kernel marked overlap_next shares the GPU with the next one:
+            // both go into a concurrent encoder of their own, with no barrier
+            // between them. Only that pair -- the whole chain on a concurrent
+            // encoder crashed in the driver's indirect-dispatch path (AGX
+            // insertIndirectTGOptKernel, M2 Max) at aa_resolve.
+            int j = i + 1;
+            while (j < b->n_kernels && enabled && !enabled[j]) j++;
+            if (k->overlap_next && j < b->n_kernels && b->kernels[j].indirect < 0) {
+                if (enc) { [enc endEncoding]; enc = nil; }
+                id<MTLComputeCommandEncoder> ce =
+                    [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+                make_resident(b, ce);
+                bind_kernel(b, ce, k);
+                [ce dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
+                    threadsPerThreadgroup:MTLSizeMake(k->tx, k->ty, 1)];
+                Kernel *k2 = &b->kernels[j];
+                bind_kernel(b, ce, k2);
+                [ce dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
+                    threadsPerThreadgroup:MTLSizeMake(k2->tx, k2->ty, 1)];
+                [ce endEncoding];
+                // What would have followed kernel j.
+                if (b->fx_active && j == b->fx_after && !getenv("RT_FX_BYPASS")) encode_fx(b, cb);
+                i = j;
+                continue;
+            }
             if (!enc) { enc = [cb computeCommandEncoder]; make_resident(b, enc); }
             bind_kernel(b, enc, k);
             [enc dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
@@ -784,14 +840,15 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_FX_REACTIVE 424
 #define SCENE_FI_DEPTH 432
 #define SCENE_FI_MOTION 440
-#define SCENE_FXQ_NOISE 448
+#define SCENE_FXQ_BAND 448
 #define SCENE_FX_GUARD 452
+#define SCENE_FXQ_GRAD 456
 #define SCENE_BYTES 464
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
 // made them, so every variant needs its own.
-static int build_pure_pipe(MTLBackend *b, const char *name, int traces, int fx_mode,
+static int build_pure_pipe(MTLBackend *b, uint32_t feat_mask, const char *name, int traces, int fx_mode,
                            id<MTLComputePipelineState> *pipe, id<MTLIntersectionFunctionTable> *gt,
                            id<MTLIntersectionFunctionTable> *bt, id<MTLBuffer> *handle,
                            char *err, int errn) {
@@ -807,12 +864,18 @@ static int build_pure_pipe(MTLBackend *b, const char *name, int traces, int fx_m
         bool yes = true;
         [cv setConstantValue:&yes type:MTLDataTypeBool atIndex:0];
     }
+    // FEAT_* (msl/types.h), always all set so every function sees the same.
+    for (int i = 0; i < PURE_FEAT_COUNT; i++) {
+        bool on = (feat_mask >> i) & 1u;
+        [cv setConstantValue:&on type:MTLDataTypeBool atIndex:(NSUInteger)(i + 1)];
+    }
     id<MTLFunction> kf = [b->lib newFunctionWithName:fname constantValues:cv error:&e];
     if (!kf) { set_err(err, errn, [NSString stringWithFormat:@"no kernel %s: %@", name, e]); return 0; }
     // A library still carrying the software BVH has no intersection
     // functions; its tracing kernels get an empty RTTables and never read it.
-    id<MTLFunction> pf = traces ? [b->lib newFunctionWithName:@"prim_isect"] : nil;
-    id<MTLFunction> bf = traces ? [b->lib newFunctionWithName:@"blocker_isect"] : nil;
+    // Specialized like the kernel: they reach the same primitive dispatch.
+    id<MTLFunction> pf = traces ? [b->lib newFunctionWithName:@"prim_isect" constantValues:cv error:&e] : nil;
+    id<MTLFunction> bf = traces ? [b->lib newFunctionWithName:@"blocker_isect" constantValues:cv error:&e] : nil;
 
     MTLComputePipelineDescriptor *pd = [[MTLComputePipelineDescriptor alloc] init];
     pd.computeFunction = kf;
@@ -857,6 +920,92 @@ static int build_pure_pipe(MTLBackend *b, const char *name, int traces, int fx_m
     return 1;
 }
 
+static void release_pure_pipes(Kernel *k) {
+    id objs[] = { k->pipe, k->geom_table, k->block_table, k->handle,
+                  k->pipe_fx, k->geom_table_fx, k->block_table_fx, k->handle_fx };
+    for (size_t i = 0; i < sizeof(objs) / sizeof(objs[0]); i++)
+        if (objs[i]) CFRelease((__bridge CFTypeRef)objs[i]);
+    k->pipe = nil; k->geom_table = nil; k->block_table = nil; k->handle = nil;
+    k->pipe_fx = nil; k->geom_table_fx = nil; k->block_table_fx = nil; k->handle_fx = nil;
+}
+
+int mtl_pure_set_features(MTLBackend *b, uint32_t mask) {
+    pthread_mutex_lock(&b->feat_lock);
+    const int same = mask == b->feat_target;
+    b->feat_target = mask;
+    pthread_mutex_unlock(&b->feat_lock);
+    if (same) return 0;
+    if (!b->feat_queue) b->feat_queue = dispatch_queue_create("raytracer.metal.specialize", DISPATCH_QUEUE_SERIAL);
+    const int n = b->n_kernels;
+    dispatch_async(b->feat_queue, ^{
+        @autoreleasepool {
+            pthread_mutex_lock(&b->feat_lock);
+            const int stale = mask != b->feat_target;
+            pthread_mutex_unlock(&b->feat_lock);
+            if (stale) return; // a newer request is queued behind this one
+            NSDate *t0 = [NSDate date];
+            Kernel *built = calloc((size_t)n, sizeof(Kernel));
+            char err[512] = {0};
+            int ok = 1;
+            for (int i = 0; i < n && ok; i++) {
+                const Kernel *k = &b->kernels[i];
+                if (!k->pure) continue;
+                Kernel *nk = &built[i];
+                ok = build_pure_pipe(b, mask, k->name, k->traces, 0, &nk->pipe, &nk->geom_table,
+                                     &nk->block_table, &nk->handle, err, sizeof(err)) &&
+                     (!k->fx_variant ||
+                      build_pure_pipe(b, mask, k->name, k->traces, 1, &nk->pipe_fx, &nk->geom_table_fx,
+                                      &nk->block_table_fx, &nk->handle_fx, err, sizeof(err)));
+            }
+            if (!ok) {
+                NSLog(@"metal: specialization 0x%03x failed, keeping current pipelines: %s", mask, err);
+                for (int i = 0; i < n; i++) release_pure_pipes(&built[i]);
+                free(built);
+                return;
+            }
+            NSLog(@"metal: specialized pipelines 0x%03x built in %.1f s", mask, -[t0 timeIntervalSinceNow]);
+            pthread_mutex_lock(&b->feat_lock);
+            if (b->feat_have_ready) {
+                for (int i = 0; i < n; i++) release_pure_pipes(&b->feat_ready[i]);
+                free(b->feat_ready);
+            }
+            b->feat_ready = built;
+            b->feat_ready_mask = mask;
+            b->feat_have_ready = 1;
+            pthread_mutex_unlock(&b->feat_lock);
+        }
+    });
+    return 1;
+}
+
+// apply_ready_features swaps in a finished specialized build. Render thread,
+// at the start of a frame, before anything is encoded; a frame still in
+// flight keeps the old pipelines alive through its command buffer.
+static void apply_ready_features(MTLBackend *b) {
+    pthread_mutex_lock(&b->feat_lock);
+    if (!b->feat_have_ready) { pthread_mutex_unlock(&b->feat_lock); return; }
+    Kernel *built = b->feat_ready;
+    const uint32_t mask = b->feat_ready_mask;
+    b->feat_ready = NULL;
+    b->feat_have_ready = 0;
+    pthread_mutex_unlock(&b->feat_lock);
+    for (int i = 0; i < b->n_kernels; i++) {
+        Kernel *k = &b->kernels[i];
+        if (!k->pure) continue;
+        release_pure_pipes(k);
+        k->pipe = built[i].pipe; k->geom_table = built[i].geom_table;
+        k->block_table = built[i].block_table; k->handle = built[i].handle;
+        k->pipe_fx = built[i].pipe_fx; k->geom_table_fx = built[i].geom_table_fx;
+        k->block_table_fx = built[i].block_table_fx; k->handle_fx = built[i].handle_fx;
+    }
+    free(built);
+    b->feat_mask = mask;
+}
+
+void mtl_kernel_overlap_next(MTLBackend *b, int i) {
+    if (i >= 0 && i < b->n_kernels) b->kernels[i].overlap_next = 1;
+}
+
 int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirect,
                     int traces, int fx_variant, char *err, int errn) {
     @autoreleasepool {
@@ -869,11 +1018,13 @@ int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirec
         Kernel *k = &b->kernels[b->n_kernels];
         memset(k, 0, sizeof(*k));
         k->tx = tx; k->ty = ty; k->indirect = indirect; k->pure = 1;
-        if (!build_pure_pipe(b, name, traces, 0, &k->pipe, &k->geom_table, &k->block_table,
+        snprintf(k->name, sizeof(k->name), "%s", name);
+        k->traces = traces; k->fx_variant = fx_variant;
+        if (!build_pure_pipe(b, b->feat_mask, name, traces, 0, &k->pipe, &k->geom_table, &k->block_table,
                              &k->handle, err, errn))
             return 0;
         if (fx_variant &&
-            !build_pure_pipe(b, name, traces, 1, &k->pipe_fx, &k->geom_table_fx,
+            !build_pure_pipe(b, b->feat_mask, name, traces, 1, &k->pipe_fx, &k->geom_table_fx,
                              &k->block_table_fx, &k->handle_fx, err, errn))
             return 0;
         b->n_kernels++;
@@ -884,6 +1035,7 @@ int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirec
 int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
                    int wait, char *err, int errn) {
     @autoreleasepool {
+        apply_ready_features(b);
         // Rewritten every frame: a rebuild replaces the acceleration
         // structures, and the whole thing is a few hundred bytes.
         uint8_t *sc = (uint8_t *)[b->scene contents];
@@ -923,11 +1075,13 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_FI_MOTION, &mid, 8);
         }
         {
-            // Quarter-resolution bounce's noise target (bounce_quarter).
-            const char *nz = getenv("RT_FXQ_NOISE");
-            float noise = nz ? (float)atof(nz) : 0.0f;
-            memcpy(sc + SCENE_FXQ_NOISE, &noise, 4);
+            // Quarter-resolution bounce's anchored accumulation (fxq_blend).
+            const char *bs = getenv("RT_FXQ_BAND");
+            float band = bs ? (float)atof(bs) : 1.0f;
+            memcpy(sc + SCENE_FXQ_BAND, &band, 4);
             memcpy(sc + SCENE_FX_GUARD, &b->fx_guard, 4);
+            uint64_t ga = b->fxq_grad ? [b->fxq_grad gpuAddress] : 0;
+            memcpy(sc + SCENE_FXQ_GRAD, &ga, 8);
         }
         memcpy(sc + SCENE_FX_FRAME, &b->fx_frame, 4);
         memcpy(sc + SCENE_FX_PREV, b->fx_prev, sizeof(b->fx_prev));
@@ -1069,6 +1223,18 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
             rd.storageMode = MTLStorageModePrivate;
             rd.usage = q.reactiveTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
             b->fx_q_reactive = keep([b->dev newTextureWithDescriptor:rd]);
+            // fxq_grad: 4 float4s per 4x4 tile of on-screen samples.
+            {
+                const int tq = (((w + 1) / 2 + 3) / 4) * (((h + 1) / 2 + 3) / 4);
+                // Two sets, by frame parity: bounce_quarter keeps this
+                // frame's samples in one while fxq_grad replays last frame's
+                // from the other, so the two can run at the same time.
+                b->fxq_grad = keep([b->dev newBufferWithLength:(NSUInteger)tq * 128
+                                                       options:MTLResourceStorageModeShared]);
+                if (!b->fxq_grad) { set_err(err, errn, @"create gradient buffer"); return 0; }
+                // Zero: no tile has a kept sample yet.
+                memset([b->fxq_grad contents], 0, (size_t)tq * 128);
+            }
             if (!b->fx_q_reactive) { set_err(err, errn, @"create MetalFX reactive texture"); return 0; }
             q.reactiveMaskTexture = b->fx_q_reactive;
         }

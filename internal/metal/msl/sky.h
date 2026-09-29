@@ -180,10 +180,10 @@ float3 celestial_body(float3 d) {
 float3 sky(float3 d) {
     float3 base = {};
     switch (params.sky) {
-        case 1u: { base = cloudy_sky(d, params.time); break; }
+        case 1u: { base = cloudy_sky(d, scene_time()); break; }
         case 2u: { base = night_stars_sky(d); break; }
-        case 3u: { base = night_storm_sky(d, params.time); break; }
-        case 4u: { base = sunset_sky(d, params.time); break; }
+        case 3u: { base = night_storm_sky(d, scene_time()); break; }
+        case 4u: { base = sunset_sky(d, scene_time()); break; }
         default: { base = clear_sky(d); break; }
     }
     return base + celestial_body(d);

@@ -966,11 +966,17 @@ constant float GLOSSY_MIN_CONTRIB = 0.05;
 // 48.2 ms, for stripping only plane, torus and lens. Frames stayed identical and
 // the pipeline was built once, so this is the Metal compiler restructuring the
 // hot hit_prim dispatch chain, not extra work. Do not re-add without measuring.
-constant bool FEAT_TERRAIN = true;
+// The FEAT_* flags are function constants 1..11, set per scene at pipeline
+// creation (mtl_pure_set_features, from the same analysis as the WGSL path's
+// featuresFor). Undefined, each is true: everything compiled in.
+constant bool FEAT_TERRAIN_FC [[function_constant(1)]];
+constant bool FEAT_TERRAIN = !is_function_constant_defined(FEAT_TERRAIN_FC) || FEAT_TERRAIN_FC;
 
-constant bool FEAT_WATER = true;
+constant bool FEAT_WATER_FC [[function_constant(2)]];
+constant bool FEAT_WATER = !is_function_constant_defined(FEAT_WATER_FC) || FEAT_WATER_FC;
 
-constant bool FEAT_CAMPFIRE = true;
+constant bool FEAT_CAMPFIRE_FC [[function_constant(3)]];
+constant bool FEAT_CAMPFIRE = !is_function_constant_defined(FEAT_CAMPFIRE_FC) || FEAT_CAMPFIRE_FC;
 
 // Per-primitive-kind flags. hit_prim is the hottest function in the tracer —
 // roughly ten million calls a frame — and its dispatch chain keeps every kind's
@@ -993,21 +999,29 @@ constant bool FEAT_CAMPFIRE = true;
 // Both dispatches on primitive kind are covered: hit_prim in intersect.wesl and
 // normal_at in shade.wesl. A kind must stay enabled if it appears in prims or in
 // blockers; see featuresFor in device.go.
-constant bool FEAT_PRIM_SPHERE = true;
+constant bool FEAT_PRIM_SPHERE_FC [[function_constant(4)]];
+constant bool FEAT_PRIM_SPHERE = !is_function_constant_defined(FEAT_PRIM_SPHERE_FC) || FEAT_PRIM_SPHERE_FC;
 
-constant bool FEAT_PRIM_PLANE = true;
+constant bool FEAT_PRIM_PLANE_FC [[function_constant(5)]];
+constant bool FEAT_PRIM_PLANE = !is_function_constant_defined(FEAT_PRIM_PLANE_FC) || FEAT_PRIM_PLANE_FC;
 
-constant bool FEAT_PRIM_BOX = true;
+constant bool FEAT_PRIM_BOX_FC [[function_constant(6)]];
+constant bool FEAT_PRIM_BOX = !is_function_constant_defined(FEAT_PRIM_BOX_FC) || FEAT_PRIM_BOX_FC;
 
-constant bool FEAT_PRIM_CYLINDER = true;
+constant bool FEAT_PRIM_CYLINDER_FC [[function_constant(7)]];
+constant bool FEAT_PRIM_CYLINDER = !is_function_constant_defined(FEAT_PRIM_CYLINDER_FC) || FEAT_PRIM_CYLINDER_FC;
 
-constant bool FEAT_PRIM_CONE = true;
+constant bool FEAT_PRIM_CONE_FC [[function_constant(8)]];
+constant bool FEAT_PRIM_CONE = !is_function_constant_defined(FEAT_PRIM_CONE_FC) || FEAT_PRIM_CONE_FC;
 
-constant bool FEAT_PRIM_TORUS = true;
+constant bool FEAT_PRIM_TORUS_FC [[function_constant(9)]];
+constant bool FEAT_PRIM_TORUS = !is_function_constant_defined(FEAT_PRIM_TORUS_FC) || FEAT_PRIM_TORUS_FC;
 
-constant bool FEAT_PRIM_RING = true;
+constant bool FEAT_PRIM_RING_FC [[function_constant(10)]];
+constant bool FEAT_PRIM_RING = !is_function_constant_defined(FEAT_PRIM_RING_FC) || FEAT_PRIM_RING_FC;
 
-constant bool FEAT_PRIM_LENS = true;
+constant bool FEAT_PRIM_LENS_FC [[function_constant(11)]];
+constant bool FEAT_PRIM_LENS = !is_function_constant_defined(FEAT_PRIM_LENS_FC) || FEAT_PRIM_LENS_FC;
 
 // Point-light attenuation: att = 1 / (LIGHT_ATTEN_BASE + LIGHT_ATTEN_QUADRATIC × d²)
 constant float LIGHT_ATTEN_BASE = 0.5;        // Floor — stops singularity at d = 0

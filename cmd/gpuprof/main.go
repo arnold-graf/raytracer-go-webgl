@@ -62,6 +62,8 @@ func main() {
 	ablate := flag.Bool("ablate", true, "run the feature ablation matrix after the baseline")
 	profile := flag.Bool("profile", false, "collect GPU shader workload counters (one profiled frame)")
 	dump := flag.String("dump", "", "write the final RGBA frame buffer to this file (for A/B pixel diffs)")
+	flag.IntVar(&stepShadow, "step-shadow", 0, "with -metal/-puremetal: toggle shadows at this frame of the timed loop -- a sudden lighting change, for measuring how fast temporal filters catch up")
+	shadowFlag := flag.Bool("shadow", true, "cast shadow rays (key 2)")
 	flag.Float64Var(&timeStep, "time-step", 0, "with -metal/-puremetal: advance the animation clock by this many seconds per frame (drifting clouds, flames), as the app does")
 	flag.BoolVar(&fiDump, "fi", false, "with -puremetal: MetalFX frame interpolation on; -dump also writes <dump>-fi.rgba (halfway between the last two frames), and -dump-seq <dump>-NN-fi.rgba before each frame")
 	flag.IntVar(&dumpSeq, "dump-seq", 0, "with -metal/-puremetal and -dump: also write the last N frames as <dump>-NN.rgba (frame-to-frame flicker is invisible in one frame)")
@@ -147,7 +149,7 @@ func main() {
 	view := &render.View{
 		Scene:             sc,
 		Time:              *clock,
-		Shadow:            true,
+		Shadow:            *shadowFlag,
 		Mirror:            true,
 		AO:                true,
 		AOData:            aoData,
@@ -441,6 +443,9 @@ var fiDump bool
 // timeStep is -time-step: seconds the animation clock advances per frame.
 var timeStep float64
 
+// stepShadow is -step-shadow: the timed frame at which shadows are toggled.
+var stepShadow int
+
 func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int, pure bool, motion camMotion, pipelined bool, cpu time.Duration) {
 	newR, label := metal.New, "metal"
 	if pure {
@@ -481,6 +486,9 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	best := time.Duration(0)
 	loopStart := time.Now()
 	for i := 0; i < frames; i++ {
+		if stepShadow > 0 && i == stepShadow {
+			view.Shadow = !view.Shadow
+		}
 		t0 := time.Now()
 		mr.Render(buf, cam, view, 1)
 		view.Time += timeStep

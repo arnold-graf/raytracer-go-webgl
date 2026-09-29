@@ -63,6 +63,10 @@ type Frame struct {
 	BounceTemporal bool
 	BounceAtrous   int
 
+	// Features is what featuresFor reports for this frame's scene: which
+	// optional tracer paths it uses, for backends that specialize on them.
+	Features shaders.Features
+
 	// Acceleration structure inputs, in the packed BVH's own terms.
 	Nodes               []GPUBVHNode
 	Templates           []GPUTemplateRecord
@@ -162,6 +166,7 @@ func (p *Packer) Pack(cam *camera.Camera, v *render.View, w, h int) *Frame {
 		BlockerSectionStart: blockerTreeRoot(c),
 		StaticChanged:       rp.uploadStatic,
 		TransformsChanged:   rp.uploadPartial,
+		Features:            featuresFor(&rp),
 	}
 
 	pb := paramsBytesFor(cam, rp, w, h, p.texState())

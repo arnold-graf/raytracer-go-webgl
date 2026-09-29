@@ -650,7 +650,7 @@ float3 water_normal(uint i, float3 p) {
     if (w.params.x <= 0.0) {
         return float3(0.0, 1.0, 0.0);
     }
-    const auto phase = params.time * w.params.y;
+    const auto phase = scene_time() * w.params.y;
     const auto dx = phase * w.params.z;
     const auto dz = phase * w.params.w;
 

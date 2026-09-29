@@ -97,23 +97,41 @@ struct Scene {
     // depth and its motion to the previous frame, full resolution, every mode.
     texture2d<float, access::write> fi_depth;                  // offset 432
     texture2d<float, access::write> fi_motion;                 // offset 440
-    // Quarter-resolution bounce's target relative noise per sample: rays are
-    // added where its measured variance says it is above this (bounce_quarter).
-    // 0 turns that off. RT_FXQ_NOISE on the host.
-    float fxq_noise;                                           // offset 448
+    // Quarter-resolution bounce's anchored accumulation (fxq_blend): how far,
+    // as a factor, the long mean may sit from MetalFX's answer. 0 turns the
+    // accumulation off. RT_FXQ_BAND on the host.
+    float fxq_band;                                            // offset 448
     // Quarter-resolution bounce's margin beyond the screen, in quarter-
     // resolution pixels per side (bounce_quarter). The host sizes the quarter
     // textures from it.
     uint fx_guard;                                             // offset 452
+    // Quarter-resolution bounce's temporal gradients (fxq_grad): FXQ_GRAD_SLOT
+    // float4s per 4x4 tile of samples.
+    device float4* fxq_grad;                                   // offset 456
 };
 
-// The noise estimate's history length, and the most it may multiply a
-// sample's rays by.
-constant float FXQ_NOISE_HISTORY = 32.0f;
-constant uint FXQ_NOISE_MAX_MUL = 4u;
-// The irradiance below which noise is judged against this instead of the
-// sample's own level. Linear; 0.1 is about level 90 of 255 after the tonemap.
-constant float FXQ_NOISE_FLOOR = 0.1f;
+// fxq_blend: the running mean's longest history, the history length at which
+// it has fully taken over from MetalFX, the factor its length is cut by when
+// the band clamps it, and the band's absolute floor (linear irradiance).
+constant float FXQ_BLEND_HISTORY = 64.0f;
+constant float FXQ_BLEND_RAMP = 8.0f;
+constant float FXQ_BLEND_BITE = 0.25f;
+constant float FXQ_BLEND_FLOOR = 0.01f;
+// Temporal gradients (fxq_grad): the tile edge in quarter-resolution samples,
+// float4s per tile, and the relative change below which nothing is done and
+// above which history is dropped entirely (linear ramp between).
+constant uint FXQ_GRAD_TILE = 4u;
+constant uint FXQ_GRAD_SLOT = 4u;
+constant float FXQ_GRAD_LO = 0.02f;
+constant float FXQ_GRAD_HI = 0.1f;
+// The history length a measured change never cuts below (fxq_blend).
+constant float FXQ_GRAD_MIN_LEN = 8.0f;
+// fxq_split's neighbourhood radius, in quarter-resolution samples.
+constant int FXQ_SPLIT_R = 3;
+// ... and what counts as the same surface there: normals within ~35 degrees,
+// camera distance within 10%.
+constant float FXQ_SPLIT_MIN_DOT = 0.82f;
+constant float FXQ_SPLIT_DEPTH_REL = 0.1f;
 
 // MetalFX mode is compiled in only when the pipeline asks for it (function
 // constant 0, set for trace_main's FX variant; see mtl_pure_kernel). Gating on
@@ -152,6 +170,7 @@ static_assert(__builtin_offsetof(Scene, fx_prev_pos) == 352, "host writes the pr
 static_assert(__builtin_offsetof(Scene, fx_overlay) == 416, "host writes fx_overlay at 416");
 static_assert(__builtin_offsetof(Scene, fx_reactive) == 424, "host writes fx_reactive at 424");
 static_assert(__builtin_offsetof(Scene, fi_depth) == 432, "host writes fi_depth at 432");
-static_assert(__builtin_offsetof(Scene, fxq_noise) == 448, "host writes fxq_noise at 448");
+static_assert(__builtin_offsetof(Scene, fxq_band) == 448, "host writes fxq_band at 448");
 static_assert(__builtin_offsetof(Scene, fx_guard) == 452, "host writes fx_guard at 452");
+static_assert(__builtin_offsetof(Scene, fxq_grad) == 456, "host writes fxq_grad at 456");
 static_assert(sizeof(Scene) == 464, "host allocates 464 bytes");

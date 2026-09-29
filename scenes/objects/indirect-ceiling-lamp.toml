@@ -1,0 +1,75 @@
+# Otto-Wagner-style sphere pendant lamp, in local coordinates.
+#
+# Origin (0,0,0) is the ceiling mount point; the lamp hangs straight down in -Y.
+# A short bronze canopy caps the ceiling, a slender bronze stem drops, and a
+# glass orb hangs at the bottom with a small warm filament emitter inside it
+# (plus a real point light) so it glows like an incandescent bulb.
+#
+# Parameterized via [[include]] props (all optional; defaults below):
+#   stem_len   stem length in units            (default 1.5)
+#   orb_radius glass orb radius                 (default 0.4)
+#
+#   [[include]]
+#   file = "objects/otto-wagner-sphere-lamp.toml"
+#   at = [14.5, 5.7, -2.0]
+#   props = { stem_len = 2.0, orb_radius = 0.5 }
+#
+# The orb, filament and light hang just below the stem end, so they follow
+# stem_len/orb_radius automatically. The stem/canopy are "metal" with moderate
+# roughness so they read as bronze with a soft (not mirror) sheen.
+
+[props]
+stem_len = 1.5
+brightness = 1.0
+orb_radius = 0.75
+range = 16.0
+
+[const]
+orb_y = '-(stem_len + orb_radius * 0.875)'
+filament_r = 'orb_radius * 0.15'
+
+[[cylinder]] # ceiling canopy (bronze)
+pos_x = -0.18
+pos_y = -0.08
+pos_z = -0.18
+width = 0.36
+height = 0.08
+albedo = [0.66, 0.45, 0.24]
+material = "metal"
+rough = 0.22
+
+[[cylinder]] # stem / suspension rod (bronze)
+pos_x = -0.045
+pos_y = '-stem_len'
+pos_z = -0.045
+width = 0.09
+height = 'stem_len'
+albedo = [0.70, 0.48, 0.26]
+material = "metal"
+
+[[cone]]
+height = 0.3
+width = 1.5
+albedo = [0.70, 0.48, 0.26]
+material = "metal"
+center_x = 0
+center_y = '-stem_len'
+center_z = 0
+rotate_x = 180
+capped = false
+
+# [[sphere]]
+# material = "emit"
+# center = [0.0, 'orb_y + 1', 0.0]
+# radius = 0.1
+# albedo = [1,1,1]
+
+[[light]]
+# dir = [0, 1, 0]
+# cone_angle = 170
+brightness = 'brightness'
+color = [3.5, 3.5, 2.4]
+pos = [0.1, 'orb_y + 1', 0.1]
+radius = 0.5
+interactive = true
+range = 'range'

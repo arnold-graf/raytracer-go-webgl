@@ -81,12 +81,20 @@ KERNEL_8x8(fx_bounce_in)
 // Traces (the quarter-resolution bounce gather), so like trace_main it needs
 // its intersection function tables; without them rt is null and every bounce
 // ray silently misses -- which rendered the whole bounce as sky.
+kernel void fxq_grad(constant Scene& S [[buffer(0)]],
+                     constant RTTables& rt [[buffer(1)]],
+                     uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.fxq_grad(gid);
+}
 kernel void bounce_quarter(constant Scene& S [[buffer(0)]],
                            constant RTTables& rt [[buffer(1)]],
                            uint3 gid [[thread_position_in_grid]]) {
     Tracer t(S, &rt);
     t.bounce_quarter(gid);
 }
+KERNEL_8x8(fxq_blend)
+KERNEL_8x8(fxq_split)
 KERNEL_8x8(bounce_resolve)
 // Traces the primary ray again for its depth, so it needs its tables too.
 kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],

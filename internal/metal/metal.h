@@ -50,6 +50,15 @@ int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirec
 int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
                    int wait, char *err, int errn);
 int mtl_wait(MTLBackend *b, char *err, int errn);
+// Lets kernel i's dispatch run alongside the next one: no barrier between them.
+// Only for kernels with no data dependency on each other.
+void mtl_kernel_overlap_next(MTLBackend *b, int i);
+// Asks for every pure pipeline to be rebuilt with the FEAT_* function
+// constants in mask (bit i is msl/types.h's constant i + 1). The build runs in
+// the background; the next mtl_pure_frame after it finishes swaps it in, and
+// until then frames render with the current pipelines. Returns 1 when a build
+// was started, 0 when mask was already the target.
+int mtl_pure_set_features(MTLBackend *b, uint32_t mask);
 
 // MetalFX denoising at 1:1 (pure mode). fx_after is the kernel index after which
 // the scaler is encoded. mtl_fx_frame sets this frame's jitter (pixels) and the
