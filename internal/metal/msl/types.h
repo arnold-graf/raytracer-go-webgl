@@ -220,6 +220,13 @@ constant float BOUNCE_COHERENT_TILE = 2.0;
 // measured against each other.
 constant uint BOUNCE_FLAG_NO_DEMOD = 1024u;
 
+// BOUNCE_FLAG_GLASS lets the camera ray pass through clear glass and still
+// count as the primary ray: the first diffuse surface behind the pane(s) gets
+// the pixel's bounce, its shadow record and the ambient swap, as a surface seen
+// directly does. Without it that surface keeps the ambient constant. Pure Metal
+// backend only (RAYSEG_THRU).
+constant uint BOUNCE_FLAG_GLASS = 2048u;
+
 // BOUNCE_FLAG_ADAPT spends extra rays on a point that was outside the previous
 // frame's frustum, and so has no history to average however long it waits.
 //

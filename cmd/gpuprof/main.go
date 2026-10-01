@@ -62,6 +62,9 @@ func main() {
 	ablate := flag.Bool("ablate", true, "run the feature ablation matrix after the baseline")
 	profile := flag.Bool("profile", false, "collect GPU shader workload counters (one profiled frame)")
 	dump := flag.String("dump", "", "write the final RGBA frame buffer to this file (for A/B pixel diffs)")
+	flag.IntVar(&primeFrames, "prime", 0, "with -metal/-puremetal and -cam-vel/-cam-yaw-vel: frames rendered standing still at the start of the path first, so the motion starts from converged history rather than a cold start")
+	flag.IntVar(&holdFrames, "hold", 0, "with -metal/-puremetal and -cam-vel/-cam-yaw-vel: the last N timed frames stand still at the -cam pose, so -dump-seq shows how the picture settles after moving")
+	flag.IntVar(&bounceOnAt, "bounce-on-at", 0, "with -metal/-puremetal: bounce off until this frame of the timed loop, then -bounce rays -- the app's key 8, which starts off")
 	flag.IntVar(&stepShadow, "step-shadow", 0, "with -metal/-puremetal: toggle shadows at this frame of the timed loop -- a sudden lighting change, for measuring how fast temporal filters catch up")
 	shadowFlag := flag.Bool("shadow", true, "cast shadow rays (key 2)")
 	flag.Float64Var(&timeStep, "time-step", 0, "with -metal/-puremetal: advance the animation clock by this many seconds per frame (drifting clouds, flames), as the app does")
@@ -88,6 +91,7 @@ func main() {
 	bounceSpread := flag.Float64("bounce-spread", 0.15, "fraction of the per-pixel rotation kept inside a coherent tile")
 	bounceTile := flag.Float64("bounce-tile", 4, "coherent sampling tile edge in pixels (0 = shader default)")
 	bounceNoDemod := flag.Bool("bounce-no-demod", false, "filter albedo-modulated radiance, as before demodulation (A/B)")
+	bounceGlass := flag.Bool("bounce-glass", false, "with -puremetal: the first diffuse surface behind clear glass gets the bounce, as if seen directly (RAYTRACER_BOUNCE_GLASS in the app)")
 	bounceAdapt := flag.Bool("bounce-adapt", true, "extra bounce rays where the previous frustum had no history")
 	bounceReuse := flag.Bool("bounce-reuse", false, "seed disoccluded pixels from a converged neighbour")
 	bounceClamp := flag.Float64("bounce-clamp", render.DefaultBounceClamp, "neighbourhood clamp width in standard deviations (0 = off)")
@@ -168,6 +172,7 @@ func main() {
 		BounceReuse:       *bounceReuse,
 		BounceAdapt:       *bounceAdapt,
 		BounceNoDemod:     *bounceNoDemod,
+		BounceGlass:       *bounceGlass,
 		BounceCoherent:    *bounceCoherent,
 		BounceTile:        *bounceTile,
 		BounceSpread:      *bounceSpread,
@@ -446,6 +451,15 @@ var timeStep float64
 // stepShadow is -step-shadow: the timed frame at which shadows are toggled.
 var stepShadow int
 
+// primeFrames is -prime: still frames at the path's start before the warm-up.
+var primeFrames int
+
+// holdFrames is -hold: timed frames at the end with the camera standing still.
+var holdFrames int
+
+// bounceOnAt is -bounce-on-at: the timed frame at which the bounce comes on.
+var bounceOnAt int
+
 func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int, pure bool, motion camMotion, pipelined bool, cpu time.Duration) {
 	newR, label := metal.New, "metal"
 	if pure {
@@ -475,8 +489,17 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 
 	// Same walk as bench: with -cam-vel the camera moves every frame and
 	// arrives at the -cam pose on the last one, which is the frame dumped.
-	step, restore := motion.rewind(cam, warmup+frames)
+	hold := min(max(holdFrames, 0), frames-1)
+	step, restore := motion.rewind(cam, warmup+frames-hold)
 	defer restore()
+	bounceRays := view.BounceRays
+	if bounceOnAt > 0 {
+		view.BounceRays = 0
+	}
+	for i := 0; i < primeFrames; i++ {
+		mr.Render(buf, cam, view, 1)
+		view.Time += timeStep
+	}
 	for i := 0; i < warmup; i++ {
 		mr.Render(buf, cam, view, 1)
 		view.Time += timeStep
@@ -488,6 +511,9 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	for i := 0; i < frames; i++ {
 		if stepShadow > 0 && i == stepShadow {
 			view.Shadow = !view.Shadow
+		}
+		if bounceOnAt > 0 && i == bounceOnAt {
+			view.BounceRays = bounceRays
 		}
 		t0 := time.Now()
 		mr.Render(buf, cam, view, 1)
@@ -510,7 +536,7 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 			}
 			writeFI(strings.TrimSuffix(name, ".rgba") + "-fi.rgba")
 		}
-		if i < frames-1 {
+		if i < frames-1-hold {
 			step()
 		}
 	}
@@ -523,6 +549,12 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	}
 	if err := mr.Err(); err != nil {
 		log.Fatalf("metal render: %v", err)
+	}
+	// RT_FXQ_DUMP=<path>: the world-space cache's cells as the run ends.
+	if path := os.Getenv("RT_FXQ_DUMP"); path != "" {
+		if err := mr.DumpFxqCells(path); err != nil {
+			log.Fatalf("RT_FXQ_DUMP: %v", err)
+		}
 	}
 	fmt.Printf("%-9s%5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
 		label, float64(best.Microseconds())/1000.0, frames)

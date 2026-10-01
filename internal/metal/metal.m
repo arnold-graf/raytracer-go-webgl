@@ -101,6 +101,10 @@ struct MTLBackend {
     id<MTLTexture> fx_q_reactive;  // Scene.fx_reactive: new-to-view pixels
     uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
     id<MTLBuffer> fxq_grad; // Scene.fxq_grad: temporal gradient slots
+    id<MTLBuffer> fxq_cells; // Scene.fxq_cells: the world-space cache
+    id<MTLBuffer> fxq_cell;  // Scene.fxq_cell: each quarter texel's cell
+    id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
+    uint32_t fxq_kx, fxq_ky; // Scene.fxq_kx, fxq_ky: the bounce image's block
     int fx_mode;         // Scene.fx_on's values: 1, 3, 4 or 5
     id<MTLTexture> fx_tex[9];
     int fx_active;       // this frame goes through MetalFX
@@ -232,6 +236,9 @@ void mtl_free(MTLBackend *b) {
         if (b->fi_out) CFRelease((__bridge CFTypeRef)b->fi_out);
         if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
         if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
+        if (b->fxq_cells) CFRelease((__bridge CFTypeRef)b->fxq_cells);
+        if (b->fxq_cell) CFRelease((__bridge CFTypeRef)b->fxq_cell);
+        if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 9; i++)
             if (b->fx_tex[i]) CFRelease((__bridge CFTypeRef)b->fx_tex[i]);
         if (b->lib) CFRelease((__bridge CFTypeRef)b->lib);
@@ -653,6 +660,12 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fi_depth usage:MTLResourceUsageWrite];
     if (b->fxq_grad)
         [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fxq_cells)
+        [enc useResource:b->fxq_cells usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fxq_cell)
+        [enc useResource:b->fxq_cell usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fxq_hist)
+        [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fi_motion)
         [enc useResource:b->fi_motion usage:MTLResourceUsageWrite];
 }
@@ -840,10 +853,29 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_FX_REACTIVE 424
 #define SCENE_FI_DEPTH 432
 #define SCENE_FI_MOTION 440
-#define SCENE_FXQ_BAND 448
+#define SCENE_FXQ_CACHE 448
 #define SCENE_FX_GUARD 452
 #define SCENE_FXQ_GRAD 456
-#define SCENE_BYTES 464
+#define SCENE_FXQ_CELLS 464
+#define SCENE_FXQ_CELL 472
+#define SCENE_FXQ_DETAIL 480
+#define SCENE_FXQ_STATS 484
+#define SCENE_FXQ_SEED_N 488
+#define SCENE_FXQ_LIFE 492
+// FxqCell in msl/scene.h, and the cache's size in cells (FXQ_CACHE_SIZE). The
+// buffer holds one more, the census slot (Scene.fxq_stats).
+#define FXQ_CELL_BYTES 80
+#define FXQ_CACHE_CELLS (1u << 17)
+#define SCENE_FXQ_HIST 496
+#define SCENE_FXQ_STAB 504
+#define SCENE_FXQ_STAB_MOVE 508
+// FxqTexel in msl/scene.h.
+#define FXQ_TEXEL_BYTES 48
+#define SCENE_FXQ_STAB_CLAMP 512
+#define SCENE_FXQ_KX 516
+#define SCENE_FXQ_KY 520
+#define SCENE_FXQ_STAB_MCLAMP 524
+#define SCENE_BYTES 528
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1075,10 +1107,56 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_FI_MOTION, &mid, 8);
         }
         {
-            // Quarter-resolution bounce's anchored accumulation (fxq_blend).
-            const char *bs = getenv("RT_FXQ_BAND");
-            float band = bs ? (float)atof(bs) : 1.0f;
-            memcpy(sc + SCENE_FXQ_BAND, &band, 4);
+            // Quarter-resolution bounce's world-space cache (fxq_cache_*):
+            // opt-in with RT_FXQ_CACHE=1. MetalFX alone is the default.
+            const char *cs = getenv("RT_FXQ_CACHE");
+            float on = (cs && cs[0] == '1') ? 1.0f : 0.0f;
+            memcpy(sc + SCENE_FXQ_CACHE, &on, 4);
+            const char *ds = getenv("RT_FXQ_DETAIL");
+            float detail = ds ? (float)atof(ds) : 0.5f;
+            memcpy(sc + SCENE_FXQ_DETAIL, &detail, 4);
+            const char *ss = getenv("RT_FXQ_STATS");
+            uint32_t stats = (ss && ss[0] && ss[0] != '0') ? 1u : 0u;
+            memcpy(sc + SCENE_FXQ_STATS, &stats, 4);
+            const char *es = getenv("RT_FXQ_SEED");
+            float seed_n = es ? (float)atof(es) : 0.0f;
+            if (!(seed_n >= 0.0f)) seed_n = 0.0f;
+            memcpy(sc + SCENE_FXQ_SEED_N, &seed_n, 4);
+            const char *ls = getenv("RT_FXQ_LIFE");
+            uint32_t life = ls ? (uint32_t)atoi(ls) : 60u;
+            if (life < 1u) life = 1u;
+            memcpy(sc + SCENE_FXQ_LIFE, &life, 4);
+            // fxq_stab, on by default (2026-10-01): RT_FXQ_STAB frames
+            // standing still (16; 0 turns it off), RT_FXQ_STAB_MOVE while a
+            // texel moves (8), RT_FXQ_STAB_CLAMP the still clamp radius (1,
+            // 3x3), and RT_FXQ_STAB_MCLAMP=1 puts the clamp back in motion,
+            // where it is off by default: clamped to MetalFX's noisy 3x3,
+            // history jumped every frame walking forwards (docs/metal-pure.md).
+            const char *ts = getenv("RT_FXQ_STAB");
+            float stab = ts ? (float)atof(ts) : 16.0f;
+            if (!(stab >= 0.0f)) stab = 0.0f;
+            if (!b->fxq_hist) stab = 0.0f;
+            const char *tm = getenv("RT_FXQ_STAB_MOVE");
+            float stab_move = tm ? (float)atof(tm) : 8.0f;
+            if (!(stab_move >= 1.0f)) stab_move = 1.0f;
+            memcpy(sc + SCENE_FXQ_STAB, &stab, 4);
+            memcpy(sc + SCENE_FXQ_STAB_MOVE, &stab_move, 4);
+            const char *cl = getenv("RT_FXQ_STAB_CLAMP");
+            uint32_t clamp_r = cl ? (uint32_t)atoi(cl) : 1u;
+            if (clamp_r > 3u) clamp_r = 3u;
+            memcpy(sc + SCENE_FXQ_STAB_CLAMP, &clamp_r, 4);
+            uint32_t kx = b->fxq_kx ? b->fxq_kx : 2u, ky = b->fxq_ky ? b->fxq_ky : 2u;
+            memcpy(sc + SCENE_FXQ_KX, &kx, 4);
+            memcpy(sc + SCENE_FXQ_KY, &ky, 4);
+            const char *mc = getenv("RT_FXQ_STAB_MCLAMP");
+            uint32_t mclamp = (mc && mc[0] == '1') ? 1u : 0u;
+            memcpy(sc + SCENE_FXQ_STAB_MCLAMP, &mclamp, 4);
+            uint64_t ha = b->fxq_hist ? [b->fxq_hist gpuAddress] : 0;
+            memcpy(sc + SCENE_FXQ_HIST, &ha, 8);
+            uint64_t ca = b->fxq_cells ? [b->fxq_cells gpuAddress] : 0;
+            memcpy(sc + SCENE_FXQ_CELLS, &ca, 8);
+            uint64_t ci = b->fxq_cell ? [b->fxq_cell gpuAddress] : 0;
+            memcpy(sc + SCENE_FXQ_CELL, &ci, 8);
             memcpy(sc + SCENE_FX_GUARD, &b->fx_guard, 4);
             uint64_t ga = b->fxq_grad ? [b->fxq_grad gpuAddress] : 0;
             memcpy(sc + SCENE_FXQ_GRAD, &ga, 8);
@@ -1104,7 +1182,72 @@ int mtl_wait(MTLBackend *b, char *err, int errn) {
     }
 }
 
+// Debug census of the quarter-resolution bounce's world-space cache
+// (RT_FXQ_STATS). out[0] cells in use, out[1] cells with a non-finite mean or
+// MetalFX average, out[2] cells at the last probe of their chain (a full chain
+// fails inserts), out[3] the longest probe distance, out[4] non-finite
+// gradient floats, out[5] cells at FXQ_CACHE_MAX_N samples. From the census
+// slot, summed since the last call and then cleared: out[6] shown samples
+// tallied, out[7] their summed cache coverage, out[8] summed coverage times
+// maturity, out[9] summed coverage times young share, out[10] cells created,
+// out[11] failed inserts. Reads the shared buffers directly, so only call it
+// with no frame in flight.
+// The cache's cells, census slot excluded, for RT_FXQ_DUMP: its contents and
+// size in bytes (0 without the cache). Only with no frame in flight.
+const void *mtl_fxq_cells(MTLBackend *b, size_t *n) {
+    *n = b->fxq_cells ? (size_t)FXQ_CACHE_CELLS * FXQ_CELL_BYTES : 0;
+    return b->fxq_cells ? [b->fxq_cells contents] : NULL;
+}
+
+void mtl_fxq_stats(MTLBackend *b, double *out) {
+    for (int i = 0; i < 12; i++) out[i] = 0;
+    if (!b->fxq_cells) return;
+    uint8_t *base = (uint8_t *)[b->fxq_cells contents];
+    for (uint32_t s = 0; s < FXQ_CACHE_CELLS; s++) {
+        const uint8_t *c = base + (size_t)s * FXQ_CELL_BYTES;
+        uint32_t key;
+        memcpy(&key, c, 4);
+        if (key == 0) continue;
+        out[0]++;
+        float v[7]; // mean_r..n, cur_r..cur_b: FxqCell's floats from byte 44
+        memcpy(v, c + 44, sizeof v);
+        for (int k = 0; k < 7; k++) {
+            if (!isfinite(v[k])) { out[1]++; break; }
+        }
+        if (v[3] >= 512.0f) out[5]++;
+        const uint32_t d = (s - key) & (FXQ_CACHE_CELLS - 1u);
+        if (d == 7) out[2]++;
+        if ((double)d > out[3]) out[3] = d;
+    }
+    out[3] += 1;
+    if (b->fxq_grad) {
+        const float *g = (const float *)[b->fxq_grad contents];
+        const size_t nf = [b->fxq_grad length] / sizeof(float);
+        for (size_t i = 0; i < nf; i++) {
+            if (!isfinite(g[i])) out[4]++;
+        }
+    }
+    // The census slot: FxqCell's acc_r, acc_g, acc_b at 8, acc_n at 20, fx_n
+    // at 36, chg at 40.
+    uint8_t *st = base + (size_t)FXQ_CACHE_CELLS * FXQ_CELL_BYTES;
+    float f[3];
+    uint32_t u;
+    memcpy(f, st + 8, sizeof f);
+    memcpy(&u, st + 20, 4); out[6] = u;
+    out[7] = f[0]; out[8] = f[1]; out[9] = f[2];
+    memcpy(&u, st + 36, 4); out[10] = u;
+    memcpy(&u, st + 40, 4); out[11] = u;
+    memset(st, 0, FXQ_CELL_BYTES);
+}
+
 // --- MetalFX ----------------------------------------------------------------------
+
+void mtl_fxq_res(uint32_t *kx, uint32_t *ky) {
+    const char *rs = getenv("RT_FXQ_RES");
+    const int res = rs ? atoi(rs) : 4;
+    *kx = res == 1 ? 1u : 2u;
+    *ky = res == 4 ? 2u : 1u;
+}
 
 int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) {
     @autoreleasepool {
@@ -1177,7 +1320,15 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
         // resolution pixels; 0 turns it off.
         const char *gs = getenv("RT_FXQ_GUARD");
         b->fx_guard = gs ? (uint32_t)atoi(gs) : 16u;
-        const int qw = (w + 1) / 2 + 2 * (int)b->fx_guard, qh = (h + 1) / 2 + 2 * (int)b->fx_guard;
+        // RT_FXQ_RES: full-resolution pixels per bounce sample -- 4 (2x2
+        // blocks, quarter resolution, the default), 2 (2x1) or 1 (every
+        // pixel). Every kernel is dispatched over the full-resolution grid,
+        // so an image as wide or tall as the screen has no room for the
+        // margin: it goes, on both axes, for 2 and 1.
+        mtl_fxq_res(&b->fxq_kx, &b->fxq_ky);
+        if (b->fxq_kx == 1 || b->fxq_ky == 1) b->fx_guard = 0;
+        const int kx = (int)b->fxq_kx, ky = (int)b->fxq_ky;
+        const int qw = (w + kx - 1) / kx + 2 * (int)b->fx_guard, qh = (h + ky - 1) / ky + 2 * (int)b->fx_guard;
         MTLFXTemporalDenoisedScalerDescriptor *qd = [MTLFXTemporalDenoisedScalerDescriptor new];
         qd.inputWidth = qw; qd.inputHeight = qh;
         qd.outputWidth = qw; qd.outputHeight = qh;
@@ -1225,7 +1376,7 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
             b->fx_q_reactive = keep([b->dev newTextureWithDescriptor:rd]);
             // fxq_grad: 4 float4s per 4x4 tile of on-screen samples.
             {
-                const int tq = (((w + 1) / 2 + 3) / 4) * (((h + 1) / 2 + 3) / 4);
+                const int tq = (((w + kx - 1) / kx + 3) / 4) * (((h + ky - 1) / ky + 3) / 4);
                 // Two sets, by frame parity: bounce_quarter keeps this
                 // frame's samples in one while fxq_grad replays last frame's
                 // from the other, so the two can run at the same time.
@@ -1234,6 +1385,20 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
                 if (!b->fxq_grad) { set_err(err, errn, @"create gradient buffer"); return 0; }
                 // Zero: no tile has a kept sample yet.
                 memset([b->fxq_grad contents], 0, (size_t)tq * 128);
+                // The world-space cache, empty (key 0), and a cell index per
+                // quarter texel, margin included.
+                b->fxq_cells = keep([b->dev newBufferWithLength:(NSUInteger)(FXQ_CACHE_CELLS + 1) * FXQ_CELL_BYTES
+                                                        options:MTLResourceStorageModeShared]);
+                b->fxq_cell = keep([b->dev newBufferWithLength:(NSUInteger)qw * qh * 8
+                                                       options:MTLResourceStorageModeShared]);
+                if (!b->fxq_cells || !b->fxq_cell) { set_err(err, errn, @"create cache buffers"); return 0; }
+                // fxq_stab's history: two sets of every quarter texel.
+                b->fxq_hist = keep([b->dev newBufferWithLength:(NSUInteger)qw * qh * 2 * FXQ_TEXEL_BYTES
+                                                       options:MTLResourceStorageModeShared]);
+                if (!b->fxq_hist) { set_err(err, errn, @"create stabiliser history"); return 0; }
+                memset([b->fxq_hist contents], 0, (size_t)qw * qh * 2 * FXQ_TEXEL_BYTES);
+                memset([b->fxq_cells contents], 0, (size_t)(FXQ_CACHE_CELLS + 1) * FXQ_CELL_BYTES);
+                memset([b->fxq_cell contents], 0xff, (size_t)qw * qh * 8);
             }
             if (!b->fx_q_reactive) { set_err(err, errn, @"create MetalFX reactive texture"); return 0; }
             q.reactiveMaskTexture = b->fx_q_reactive;
@@ -1308,6 +1473,14 @@ void mtl_fx_frame(MTLBackend *b, int on, float jx, float jy, float told_x, float
     memcpy(&b->fx_w2v, w2v, sizeof(simd_float4x4));
     memcpy(&b->fx_v2c, v2c, sizeof(simd_float4x4));
     if (reset) b->fx_reset = 1;
+    // Entering quarter mode starts the world-space cache and the gradient
+    // slots empty: what they hold is from before the cut, however long ago.
+    // Safe here -- Render has collected any frame in flight before this.
+    if (reset && on == 5) {
+        if (b->fxq_cells) memset([b->fxq_cells contents], 0, [b->fxq_cells length]);
+        if (b->fxq_grad) memset([b->fxq_grad contents], 0, [b->fxq_grad length]);
+        if (b->fxq_hist) memset([b->fxq_hist contents], 0, [b->fxq_hist length]);
+    }
 }
 
 

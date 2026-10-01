@@ -676,6 +676,209 @@ what its rays predict.
   `AGX…insertIndirectTGOptKernel`, at the indirect `aa_resolve` dispatch on the
   M2 Max. Keep concurrency to explicit pairs.
 
+### A world-space irradiance cache (after Solari, Bevy 0.17)
+
+The two screen-space means were slower (the 7×7 split read whole ShadowAux
+records, about 1.5 ms) and ghosted when panning. Under rotation their bilinear
+history fetch left diagonal streaks. Motion tests had only walked in straight
+lines, so rotation was never measured; `bq_bench.py` now pans (1.5° per frame)
+and a 6°-per-frame pan is checked by eye.
+
+What Solari's write-up contributed:
+- **The long memory goes in world space, not in screen space.** Their
+  per-pixel history is short and their hash-grid cache carries the stability.
+  It costs them about 0.2 ms.
+- **Not taken:** ReSTIR GI. It needs a heavy denoiser (they use DLSS-RR), and
+  by their own account it still trails behind animated lights.
+
+The design replaces `fxq_blend`/`fxq_split` and the two means:
+- **The grid.** Cells are keyed by position, one of six normal directions,
+  and a size level. A cell is about 8 px wide at its distance, snapped to
+  powers of two. Linear probing up to 8 slots, 2^17 cells of 80 bytes, freed
+  after 60 frames unused.
+- **`bounce_quarter` splats** every sample's raw irradiance into its cell with
+  float atomics, the margin and stand-ins included, so cells are warm before
+  they scroll into view.
+- **`fxq_cache_mark` (after MetalFX)** splats MetalFX's answer into the same
+  cell, and the tile's measured change (temporal gradients).
+- **`fxq_cache_update` (per cell)** keeps a running mean of up to 512 raw
+  samples. A measured change cuts it, and a full change restarts it from
+  this frame's in-cell average of a dozen or more samples, never from one
+  sample. Alongside it keeps this frame's MetalFX average.
+- **`fxq_cache_resolve`** outputs
+  `cache × (1 + detail·(clamp(MetalFX / MetalFX's cell average) − 1))`.
+  - **Interpolation:** bilinear between the four nearest cell centres in the
+    surface's plane.
+  - **Why not point lookups:** four points half a cell apart showed the grid,
+    and each cell's mean moving as one crawled through the dither in blocks.
+  - **Detail:** `RT_FXQ_DETAIL`, default 0.5.
+  - **Off:** `RT_FXQ_CACHE=0` turns the cache off.
+
+Nothing in it follows the camera, and MetalFX's detail carries no history, so
+there is nothing to smear.
+
+| | ms villa / caps / floor | hot | swim / tops | motion back / fwd | pan caps / hearth | lag 1 / 6 / 39 frames |
+|---|---|---|---|---|---|---|
+| SVGF (WebGPU parity) | 24.8 / 16.1 / 21.1 | 0.48 | 0.10 / 0.73 | 0.86 / 0.55 | 0.93 / 0.38 | 5.51 / 4.87 / 2.11 |
+| MetalFX only | 19.5 / 16.4 / 19.1 | 0.32 | 0.24 / 0.77 | 0.52 / 0.57 | 0.79 / 0.26 | 3.86 / 2.04 / 0.14 |
+| two means + gradients (replaced) | 20.2 / 14.8 / 17.5* | 0.47 | 0.10 / 0.28 | 0.76 / 0.60 | 0.66 / 0.25, smears | 4.50 / 3.19 / 1.14 |
+| **cache, detail 0.5** | **19.9 / 16.6 / 19.3** | **0.48** | 0.20 / **0.54** | **0.63** / 0.70 | **0.66 / 0.21**, clean | **1.76 / 0.98 / 0.22** |
+
+(*different run, not interleaved. The first three rows' times are the
+interleaved runs; tops uses the 2026-09-30 mask, built from SVGF's frames.)
+
+Summary:
+- **Better than SVGF:**
+  - speed (−20% villa, −9% floor, level at the capitals);
+  - bounce brightness equal;
+  - walking backwards;
+  - panning, with no streaks in a fast pan;
+  - lag after a lighting change, by a factor of 3 to 10.
+- **Worse than SVGF:**
+  - whole-frame swim (0.20 vs 0.10);
+  - walking forwards;
+  - beside the fire. The fire's real flicker passes through the cache more
+    than through SVGF, whose temporal filter smooths it. The frame-to-frame
+    difference shows smooth regional change, not sparkle.
+- **Cost:** 0.2–0.4 ms over MetalFX alone, against the means' 1.5 ms.
+
+**Level blending.** Snapping each cell to one power-of-two size left a line
+across the floor where the size doubles. The cells just inside it were young
+and dark, and the line kept its distance from the camera, so walking forwards
+it walked with you as a dark arc. Seen only in consecutive frames
+(`tmp/2026-09-30-frontoffice/sheet-*.png`): the error metrics averaged it
+away.
+
+Now each sample splats into the two levels either side of its ideal size
+(`fxq_cache_lod`, a continuous log2), and the resolve blends the two levels'
+bilinear lookups by the fraction. The arc is gone.
+
+Against a single level at detail 0.5, the cost is the same (19.9 / 16.1 /
+19.0 ms):
+- **Better:** swim 0.17 (was 0.20), column tops 0.48 (was 0.54), hearth
+  1.78 / 1.41 (was 2.10 / 1.76).
+- **Worse:** walking backwards at the bottom edge 0.99 (was 0.77); pan 0.73
+  (was 0.66); lag 1.99 / 1.10 / 0.32 (was 1.76 / 0.98 / 0.22), because the
+  coarser level carries more history.
+
+### Back to MetalFX alone, with decorrelated samples (2026-09-30)
+
+**The cache is now opt-in (`RT_FXQ_CACHE=1`).** In the app it looked worse
+than MetalFX alone in motion: a mottle that crawled while walking and took
+seconds to settle. Two things were found before it was set aside:
+- **NaN poisoning.** The app starts with bounce off (key 8). Quarter mode ran
+  anyway, with 0 rays, so `bounce_gather` returned NaN. The NaNs filled the
+  cache before bounce was ever switched on, and a NaN cell never recovers.
+  Fixed: the bounce modes need rays, non-finite samples never reach a cell,
+  and the cache is cleared when the mode switches on.
+- **Its converged cells are too noisy to show directly.** Two still runs that
+  differ only in random seed disagree by 2.2% per cell on average and ~10% at
+  p99 (`RT_FXQ_DUMP`). Moving shifts each pixel's weight between cells and
+  size levels, and that fixed per-cell error then crawls. Seeding a new cell
+  from the other level (`RT_FXQ_SEED`) cut young cells from ~10% to ~1–2% of
+  what was shown, but motion error only by ~10%. Solari keeps its cache one
+  bounce away from the screen, where cell noise averages out.
+
+**MetalFX alone had two problems left:** flicker in fast motion and swim at
+the shaded column tops. `tmp/fs_bench.py` measures both:
+- **Flicker:** the second temporal difference, minus a bounce-off run along
+  the same path. Sprint (0.16/frame), turns at 4°/frame.
+- **Swim:** as in `bq_bench.py`.
+
+What the probes showed:
+- **Twice the rays did not reduce flicker** (1.11 → 1.19), so it is not
+  sample noise.
+- **Rotating the sample through its 2×2 block**, now that the upsample is our
+  own: flicker −8%, swim at the tops +26%. Not kept.
+- **The cause was the coherence tile.** At spread 0.15, neighbouring
+  quarter-resolution samples share most of their ray directions, so their
+  error is correlated across 2×2 patches. MetalFX takes a correlated patch
+  for signal and keeps it.
+- **The fix:** quarter mode now uses spread 1 (`fxView`; `RT_FXQ_SPREAD`
+  overrides it).
+
+| | sprint | turn | colonnade turn | swim | tops |
+|---|---|---|---|---|---|
+| SVGF | 0.58 | 1.79 | 5.53 | 0.101 | 0.673 |
+| MetalFX alone, spread 0.15 | 1.11 | 1.40 | 6.92 | 0.243 | 0.768 |
+| cache | 0.79 | 2.21 | 8.06 | 0.164 | 0.466 |
+| **MetalFX alone, spread 1** | **0.76** | **1.07** | **6.64** | **0.168** | **0.556** |
+
+Other checks on the spread change:
+- **Cost:** the same, 19.0 / 16.5 / 19.5 ms against 19.0 / 16.4 / 19.4
+  (floor, caps, villa), medians of 5 interleaved runs.
+- **Still accuracy and hot-spot energy:** unchanged against fresh
+  references.
+- **Lag after a lighting change:** unchanged; settles by about frame 38.
+
+### A longer memory after MetalFX: `fxq_stab` (on by default, 2026-10-01)
+
+A running mean of MetalFX's answer per quarter-resolution texel. It
+reprojects bilinearly through last frame's texels on the same surface and
+writes what `fx_quarter_upsample` reads.
+
+**Settings** (env, host side):
+- `RT_FXQ_STAB`: frames of history standing still. Default 16; 0 turns the
+  stabilizer off.
+- `RT_FXQ_STAB_MOVE`: frames of history while a texel moves a texel or more
+  per frame. Default 8.
+- `RT_FXQ_STAB_CLAMP`: radius of the still clamp. Default 1, which holds
+  history to the 3×3 range of MetalFX's answer around it.
+- `RT_FXQ_STAB_MCLAMP=1`: puts the clamp back while moving. Off by default.
+- A change measured by the temporal gradients cuts the history.
+
+**Swim:** what it was built for. Column-top swim at the capitals dropped
+from 0.556 to 0.193, against SVGF's 0.673.
+
+**Flicker walking forwards.** In the app it read as a dark/bright switch
+from frame to frame, and only walking forwards. Per-pixel metrics could not
+see it; region-level pulsing could (`tmp/pulse.py`: the second temporal
+difference of 64×80-pixel patch means, as % of the bounce, bounce-off run
+subtracted):
+- **How big:** sprinting forwards in the front office, MetalFX alone pulsed
+  4.72% against SVGF's 1.70%, and 8.18% on the floor nearest the camera.
+  Backwards they were level.
+- **How it moved:** SVGF's patches drift (lag-1 correlation of successive
+  changes +0.70). MetalFX's jump independently (−0.14).
+- **What it isn't:** a fixed exposure changed nothing, and at
+  `RT_FXQ_RES=1` it stayed, so it is neither auto-exposure nor the 2×2
+  lattice.
+- **What it is:** history clamped to a 3×3 neighbourhood of 2-ray samples,
+  which is a different range every frame. Forwards, the history is resampled
+  under magnification every frame. With the clamp, the stabilizer only took
+  the pulse to 3.64%.
+- **Fix:** no clamp in motion and 8 frames of history there.
+
+| | pulse fwd / back | floor fwd | penalty moving / +5 / +30 frames |
+|---|---|---|---|
+| SVGF | 1.70 / 3.14% | 0.78% | 0.40 / 0.36 / 0.20 |
+| MetalFX alone | 4.72 / 3.26% | 8.18% | 0.29 / 0.18 / 0.09 |
+| **+ `fxq_stab` defaults** | **1.61 / 2.49%** | **0.86%** | 0.32 / 0.26 / 0.11 |
+
+**Costs:**
+- A little more trailing in motion, and slower settling once standing.
+- Lag after a lighting change: at 12 frames, 1.41 against MetalFX's 0.84
+  (still clamp on) or 2.41 (off). The gradient fires on the change's first
+  frame only, and the history then averages MetalFX's own catch-up.
+
+### Bounce resolution and glass (2026-10-01)
+
+**`RT_FXQ_RES`:** full-resolution pixels per bounce sample.
+- 4 (2×2, the default), 2 (2×1) or 1.
+- Office floor: 19.5 / 22.6 / 29.4 ms.
+- Every kernel is dispatched over the full-resolution grid, so at 2 and 1 the
+  off-screen margin is dropped (`fx_guard` 0).
+- The upsample interpolates only along an axis that has blocks.
+
+**`RAYTRACER_BOUNCE_GLASS=1` (`gpuprof -bounce-glass`, pure Metal only):**
+- The camera ray keeps the primary role through clear glass (`RAYSEG_THRU`,
+  carried only by glass transmissions not held out as a lobe).
+- The first diffuse surface behind the pane gets the ShadowAux record, the
+  ambient swap and the gather. It is remodulated by albedo × the panes'
+  transmission and stored at its distance from the camera.
+- Front office, error against a converged reference behind the partitions:
+  quarter 7.7 → 5.0, SVGF 7.6 → 4.1.
+
 ### Per-scene specialization, and a compiler that does not finish
 
 `FEAT_*` are now function constants 1..11 (msl/types.h). They are set from

@@ -93,8 +93,10 @@ kernel void bounce_quarter(constant Scene& S [[buffer(0)]],
     Tracer t(S, &rt);
     t.bounce_quarter(gid);
 }
-KERNEL_8x8(fxq_blend)
-KERNEL_8x8(fxq_split)
+KERNEL_8x8(fxq_stab)
+KERNEL_8x8(fxq_cache_mark)
+KERNEL_8x8(fxq_cache_update)
+KERNEL_8x8(fxq_cache_resolve)
 KERNEL_8x8(bounce_resolve)
 // Traces the primary ray again for its depth, so it needs its tables too.
 kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],

@@ -96,6 +96,9 @@ type Game struct {
 	temporalAA bool
 	bounceBlue bool
 	bounceHalf bool
+	// RAYTRACER_BOUNCE_GLASS=1: the first diffuse surface behind clear glass
+	// gets the bounce too (pure Metal backend only).
+	bounceGlass bool
 	// colorQuant: 0 = 8-bit dither, 1 = 15-bit (default), 2 = crush (24 levels/ch),
 	// 4 = path-tracer grain. Key 5 cycles quantCycle; 3 (raw RGB) is reserved for
 	// portal capture and deliberately left out of the cycle.
@@ -251,6 +254,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		temporalAA:           envInt("RAYTRACER_AA_TEMPORAL", 0, 0, 1) != 0,
 		bounceBlue:           envInt("RAYTRACER_BOUNCE_BLUE", 1, 0, 1) != 0,
 		bounceHalf:           envInt("RAYTRACER_BOUNCE_HALF", 1, 0, 1) != 0,
+		bounceGlass:          envInt("RAYTRACER_BOUNCE_GLASS", 0, 0, 1) != 0,
 		colorQuant:           1,
 		buf:                  make([]byte, rw*rh*4),
 		frame:                ebiten.NewImage(rw, rh),
@@ -405,6 +409,7 @@ func (g *Game) view() *render.View {
 		MetalFXBounceQuarter: g.metalFXBounceQuarter,
 		BounceBlueNoise:      g.bounceBlue,
 		BounceHalf:           g.bounceHalf,
+		BounceGlass:          g.bounceGlass,
 		// Workgroup granularity always: the per-pixel checkerboard halves the
 		// ray count and saves 13%, because traced and skipped pixels share a
 		// SIMD group. Per workgroup it saves 37% for the same rays.

@@ -43,6 +43,37 @@ inline uint umod(uint a, uint b) { return a % select(b, 1u, b == 0u); }
 
 // --- the scene argument buffer --------------------------------------------------
 
+// One cell of the quarter-resolution bounce's world-space irradiance cache
+// (fxq_cache_*): a hash-grid entry keyed by position, normal direction and size
+// level. The atomics are this frame's splats; the rest is the cell's history.
+struct FxqCell {
+    atomic_uint key;         // 0 = empty
+    uint life;               // frames left without a splat before it is freed
+    atomic_float acc_r, acc_g, acc_b;
+    atomic_uint acc_n;       // raw samples splatted this frame
+    atomic_float fx_r, fx_g, fx_b;
+    atomic_uint fx_n;        // MetalFX answers splatted this frame
+    atomic_uint chg;         // largest measured change this frame, float bits
+    float mean_r, mean_g, mean_b, n;   // running mean of the raw samples
+    float cur_r, cur_g, cur_b;         // this frame's MetalFX average
+    // A new cell's seed: the slot and key of the same sample's cell at the
+    // other level (fxq_cache_update), ~0u for none.
+    uint seed, seed_key;
+};
+static_assert(sizeof(FxqCell) == 80, "host allocates 80 bytes per cell");
+
+// One quarter-resolution texel of fxq_stab's history, margin included: the
+// stabilised irradiance and its history length, the texel's surface (normal,
+// view depth; w <= 0 for none), and where that surface was last frame in
+// quarter-resolution texel coordinates (xy), at what view depth (z), and
+// whether it was in view at all (w > 0). Two sets, by frame parity.
+struct FxqTexel {
+    float4 col;
+    float4 geo;
+    float4 prev;
+};
+static_assert(sizeof(FxqTexel) == 48, "host allocates 48 bytes per texel");
+
 struct Scene {
 #include "scene_bindings.h"
 
@@ -97,10 +128,9 @@ struct Scene {
     // depth and its motion to the previous frame, full resolution, every mode.
     texture2d<float, access::write> fi_depth;                  // offset 432
     texture2d<float, access::write> fi_motion;                 // offset 440
-    // Quarter-resolution bounce's anchored accumulation (fxq_blend): how far,
-    // as a factor, the long mean may sit from MetalFX's answer. 0 turns the
-    // accumulation off. RT_FXQ_BAND on the host.
-    float fxq_band;                                            // offset 448
+    // Quarter-resolution bounce's world-space cache on (> 0) or off, which
+    // leaves MetalFX's answer alone. RT_FXQ_CACHE on the host.
+    float fxq_cache;                                           // offset 448
     // Quarter-resolution bounce's margin beyond the screen, in quarter-
     // resolution pixels per side (bounce_quarter). The host sizes the quarter
     // textures from it.
@@ -108,15 +138,63 @@ struct Scene {
     // Quarter-resolution bounce's temporal gradients (fxq_grad): FXQ_GRAD_SLOT
     // float4s per 4x4 tile of samples.
     device float4* fxq_grad;                                   // offset 456
+    // The cache (FXQ_CACHE_SIZE cells), and each quarter texel's two cells
+    // this frame (the levels either side of its ideal size), margin included
+    // (~0u for none).
+    device FxqCell* fxq_cells;                                 // offset 464
+    device uint* fxq_cell;                                     // offset 472
+    // How much of MetalFX's sub-cell detail the output keeps, 0..1.
+    float fxq_detail;                                          // offset 480
+    // Non-zero: fxq_cache_resolve tallies what it shows into the census
+    // slot, fxq_cells[FXQ_CACHE_SIZE]. RT_FXQ_STATS on the host.
+    uint fxq_stats;                                            // offset 484
+    // How many samples a new cell's seed from its other level counts for (0:
+    // no seeding). RT_FXQ_SEED.
+    float fxq_seed_n;                                          // offset 488
+    // Frames an unused cell lives. RT_FXQ_LIFE.
+    uint fxq_life;                                             // offset 492
+    // fxq_stab: its history, two sets of every quarter-resolution texel
+    // (margin included), and the history lengths it keeps standing still and
+    // while a texel moves a quarter-resolution pixel a frame or more (16 and 8
+    // by default). 0 turns it off. RT_FXQ_STAB and RT_FXQ_STAB_MOVE on the
+    // host.
+    device FxqTexel* fxq_hist;                                 // offset 496
+    float fxq_stab;                                            // offset 504
+    float fxq_stab_move;                                       // offset 508
+    // fxq_stab's clamp radius standing still, in texels: history is held to
+    // the (2r+1)^2 range of MetalFX's answer around it. 0 clamps only in
+    // motion (3x3). RT_FXQ_STAB_CLAMP on the host.
+    uint fxq_stab_clamp;                                       // offset 512
+    // The bounce image's block, in full-resolution pixels per sample on each
+    // axis (1 or 2): 2x2 is quarter resolution, the default. RT_FXQ_RES on
+    // the host (4, 2 or 1: pixels per sample).
+    uint fxq_kx;                                               // offset 516
+    uint fxq_ky;                                               // offset 520
+    // fxq_stab: 1 clamps history to MetalFX's neighbourhood while a texel
+    // moves too (RT_FXQ_STAB_MCLAMP=1); 0, the default, does not.
+    uint fxq_stab_mclamp;                                      // offset 524
 };
 
-// fxq_blend: the running mean's longest history, the history length at which
-// it has fully taken over from MetalFX, the factor its length is cut by when
-// the band clamps it, and the band's absolute floor (linear irradiance).
-constant float FXQ_BLEND_HISTORY = 64.0f;
-constant float FXQ_BLEND_RAMP = 8.0f;
-constant float FXQ_BLEND_BITE = 0.25f;
-constant float FXQ_BLEND_FLOOR = 0.01f;
+// The world-space cache (fxq_cache_*): its size in cells (a power of two),
+// how far a lookup probes, a cell's edge in full-resolution pixels at its
+// distance, and the most samples its mean remembers. (How long an unused cell
+// lives is Scene.fxq_life.) One more slot past the table is the census
+// (Scene.fxq_stats).
+constant uint FXQ_CACHE_SIZE = 1u << 17;
+constant uint FXQ_CACHE_PROBES = 8u;
+constant float FXQ_CELL_PX = 8.0f;
+constant float FXQ_CACHE_MAX_N = 512.0f;
+// The census's (Scene.fxq_stats) young cell: fewer samples than this.
+constant float FXQ_YOUNG_N = 64.0f;
+// Irradiance floor for ratios and relative changes (linear).
+constant float FXQ_FLOOR = 0.01f;
+// fxq_stab: what counts as the same surface in last frame's history (normals
+// within ~25 degrees, view depth within 5%), and the motion, in quarter-
+// resolution pixels a frame, at which a texel is fully "moving": its history
+// is the short one and clamped to MetalFX's neighbourhood.
+constant float FXQ_STAB_MIN_DOT = 0.9f;
+constant float FXQ_STAB_DEPTH_REL = 0.05f;
+constant float FXQ_STAB_MOVE_PX = 1.0f;
 // Temporal gradients (fxq_grad): the tile edge in quarter-resolution samples,
 // float4s per tile, and the relative change below which nothing is done and
 // above which history is dropped entirely (linear ramp between).
@@ -124,14 +202,7 @@ constant uint FXQ_GRAD_TILE = 4u;
 constant uint FXQ_GRAD_SLOT = 4u;
 constant float FXQ_GRAD_LO = 0.02f;
 constant float FXQ_GRAD_HI = 0.1f;
-// The history length a measured change never cuts below (fxq_blend).
-constant float FXQ_GRAD_MIN_LEN = 8.0f;
-// fxq_split's neighbourhood radius, in quarter-resolution samples.
-constant int FXQ_SPLIT_R = 3;
-// ... and what counts as the same surface there: normals within ~35 degrees,
-// camera distance within 10%.
-constant float FXQ_SPLIT_MIN_DOT = 0.82f;
-constant float FXQ_SPLIT_DEPTH_REL = 0.1f;
+
 
 // MetalFX mode is compiled in only when the pipeline asks for it (function
 // constant 0, set for trace_main's FX variant; see mtl_pure_kernel). Gating on
@@ -170,7 +241,17 @@ static_assert(__builtin_offsetof(Scene, fx_prev_pos) == 352, "host writes the pr
 static_assert(__builtin_offsetof(Scene, fx_overlay) == 416, "host writes fx_overlay at 416");
 static_assert(__builtin_offsetof(Scene, fx_reactive) == 424, "host writes fx_reactive at 424");
 static_assert(__builtin_offsetof(Scene, fi_depth) == 432, "host writes fi_depth at 432");
-static_assert(__builtin_offsetof(Scene, fxq_band) == 448, "host writes fxq_band at 448");
+static_assert(__builtin_offsetof(Scene, fxq_cache) == 448, "host writes fxq_cache at 448");
+static_assert(__builtin_offsetof(Scene, fxq_cells) == 464, "host writes fxq_cells at 464");
+static_assert(__builtin_offsetof(Scene, fxq_detail) == 480, "host writes fxq_detail at 480");
+static_assert(__builtin_offsetof(Scene, fxq_stats) == 484, "host writes fxq_stats at 484");
+static_assert(__builtin_offsetof(Scene, fxq_seed_n) == 488, "host writes fxq_seed_n at 488");
+static_assert(__builtin_offsetof(Scene, fxq_life) == 492, "host writes fxq_life at 492");
 static_assert(__builtin_offsetof(Scene, fx_guard) == 452, "host writes fx_guard at 452");
 static_assert(__builtin_offsetof(Scene, fxq_grad) == 456, "host writes fxq_grad at 456");
-static_assert(sizeof(Scene) == 464, "host allocates 464 bytes");
+static_assert(__builtin_offsetof(Scene, fxq_hist) == 496, "host writes fxq_hist at 496");
+static_assert(__builtin_offsetof(Scene, fxq_stab) == 504, "host writes fxq_stab at 504");
+static_assert(__builtin_offsetof(Scene, fxq_stab_clamp) == 512, "host writes fxq_stab_clamp at 512");
+static_assert(__builtin_offsetof(Scene, fxq_kx) == 516, "host writes fxq_kx at 516");
+static_assert(__builtin_offsetof(Scene, fxq_stab_mclamp) == 524, "host writes fxq_stab_mclamp at 524");
+static_assert(sizeof(Scene) == 528, "host allocates 528 bytes");

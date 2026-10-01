@@ -121,8 +121,11 @@ type Renderer struct {
 
 	// Pipelining (SetPipelined): a frame is in flight between Render calls.
 	pipelined bool
-	inflight  bool
-	presented bool
+	// When logFxqStats last logged (RT_FXQ_STATS), and frames since.
+	fxqStatsAt     time.Time
+	fxqStatsFrames int
+	inflight       bool
+	presented      bool
 
 	// MetalFX state (pure only).
 	fxOK       bool
@@ -146,8 +149,8 @@ type Renderer struct {
 	featMask  uint32
 	featScene *scene.Scene
 
-	errBuf     []byte
-	frameErr   error
+	errBuf   []byte
+	frameErr error
 }
 
 // New creates the backend and uploads nothing; the first Render packs the scene
@@ -232,6 +235,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
 		r.readInterpolated()
 	}
+	r.logFxqStats()
 	fv := r.fxView(v)
 	f := r.packer.Pack(cam, fv, r.w, r.h)
 	for b, data := range f.Bindings {
@@ -519,4 +523,57 @@ func (r *Renderer) allocSizeTable() error {
 	}
 	C.mtl_write(r.b, C.int(sizesBinding), unsafe.Pointer(&sz[0]), C.size_t(len(sz)))
 	return nil
+}
+
+// logFxqStats logs a census of the quarter-resolution bounce's world-space
+// cache when RT_FXQ_STATS is set: about once a second, or every frame for
+// RT_FXQ_STATS=2. Only with no frame in flight -- it reads the shared buffers.
+//
+//	cells     in use of 2^17, and how many hold FXQ_CACHE_MAX_N samples
+//	bad       non-finite cells / gradient floats
+//	chains    cells at probe 8, longest probe
+//	shown     over the samples shown since the last line: cache coverage
+//	          (the rest is MetalFX alone), and of what the cache shows, its
+//	          mean maturity (samples / 512) and the share from cells under 64
+//	          samples
+//	per frame cells created, failed inserts
+func (r *Renderer) logFxqStats() {
+	mode := os.Getenv("RT_FXQ_STATS")
+	if r.inflight || mode == "" || mode == "0" {
+		return
+	}
+	r.fxqStatsFrames++
+	if mode != "2" && time.Since(r.fxqStatsAt) < time.Second {
+		return
+	}
+	r.fxqStatsAt = time.Now()
+	var o [12]C.double
+	C.mtl_fxq_stats(r.b, &o[0])
+	frames := float64(max(r.fxqStatsFrames, 1))
+	r.fxqStatsFrames = 0
+	cov, mat, yng := 0.0, 0.0, 0.0
+	if o[6] > 0 {
+		cov = float64(o[7] / o[6])
+	}
+	if o[7] > 0 {
+		mat, yng = float64(o[8]/o[7]), float64(o[9]/o[7])
+	}
+	log.Printf("fxq cache: cells %.0f (%.0f full) | bad %.0f/%.0f | chains %.0f/%.0f | shown cov %.3f mature %.3f young %.3f | per frame new %.0f failed %.0f",
+		o[0], o[5], o[1], o[4], o[2], o[3], cov, mat, yng, float64(o[10])/frames, float64(o[11])/frames)
+}
+
+// DumpFxqCells writes the quarter-resolution bounce's world-space cache cells
+// (msl/scene.h's FxqCell, 2^17 of them) to path, for offline comparison of two
+// runs. Drains any frame in flight first.
+func (r *Renderer) DumpFxqCells(path string) error {
+	if r.inflight {
+		r.inflight = false
+		C.mtl_wait(r.b, nil, 0)
+	}
+	var n C.size_t
+	p := C.mtl_fxq_cells(r.b, &n)
+	if p == nil || n == 0 {
+		return fmt.Errorf("no world-space cache")
+	}
+	return os.WriteFile(path, C.GoBytes(p, C.int(n)), 0o644)
 }

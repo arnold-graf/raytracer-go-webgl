@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"unsafe"
 
@@ -64,8 +65,12 @@ var chainPure = []kernelSpec{
 	{"fxq_grad", 8, 8, -1, true},
 	{"bounce_quarter", 8, 8, -1, true},
 	// Its anchored accumulation, after MetalFX (encoded after bounce_quarter).
-	{"fxq_blend", 8, 8, -1, false},
-	{"fxq_split", 8, 8, -1, false},
+	// After MetalFX (encoded after bounce_quarter): its longer memory, then
+	// the opt-in world-space cache.
+	{"fxq_stab", 8, 8, -1, false},
+	{"fxq_cache_mark", 8, 8, -1, false},
+	{"fxq_cache_update", 8, 8, -1, false},
+	{"fxq_cache_resolve", 8, 8, -1, false},
 	{"bounce_resolve", 8, 8, -1, false},
 	{"shadow_radius_h", 8, 8, -1, false},
 	{"shadow_radius_v", 8, 8, -1, false},
@@ -293,11 +298,24 @@ func (r *Renderer) fxView(v *render.View) *render.View {
 		vv.BounceAtrous = 0
 		vv.BounceHalf = false
 		return &vv
-	case v.MetalFXBounce, v.MetalFXBounceQuarter:
+	case (v.MetalFXBounce || v.MetalFXBounceQuarter) && v.BounceRays > 0:
 		vv := *v
 		vv.BounceTemporal = true
 		vv.BounceAtrous = 0
 		vv.BounceHalf = false
+		if v.MetalFXBounceQuarter {
+			// Every quarter-resolution sample its own full rotation. At the
+			// ordinary 0.15 neighbouring samples in a coherence tile share
+			// most of their directions, and MetalFX takes their shared error
+			// for signal: it flickered in fast motion and swam at the column
+			// tops. At 1 both drop by ~30% (tmp/fs_bench.py), at no cost --
+			// one sample per 2x2 block has little coherence to lose.
+			// RT_FXQ_SPREAD overrides it, for A/B.
+			vv.BounceSpread = 1
+			if s, err := strconv.ParseFloat(os.Getenv("RT_FXQ_SPREAD"), 64); err == nil {
+				vv.BounceSpread = s
+			}
+		}
 		return &vv
 	}
 	return v
@@ -316,9 +334,12 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	switch {
 	case v.MetalFX:
 		mode = 1
-	case v.MetalFXBounceQuarter:
+	// The bounce modes only with bounce on (key 8). Run with no rays, the
+	// quarter gather divided by zero and its NaNs filled the world-space
+	// cache before the bounce was ever switched on.
+	case v.MetalFXBounceQuarter && v.BounceRays > 0:
 		mode = 5
-	case v.MetalFXBounce:
+	case v.MetalFXBounce && v.BounceRays > 0:
 		mode = 4
 	case v.TemporalAA:
 		mode = 3
@@ -346,9 +367,15 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 		tx, ty = -jx, -jy
 	case 5:
 		// Nothing is jittered, but the bounce sample, the top-left pixel of
-		// its 2x2 block, sits a quarter of a low-resolution pixel up and left
-		// of that pixel's centre. Told negated, as above.
-		tx, ty = 0.25, 0.25
+		// its k-pixel block (RT_FXQ_RES), sits 0.5 - 0.5/k of a low-resolution
+		// pixel up and left of that pixel's centre: a quarter for the default
+		// 2x2, nothing along an axis with a sample per pixel. Told negated, as
+		// above. (Rotating it through the block by frame, now that the
+		// upsample is our own, was measured again 2026-09-30: 8% less flicker
+		// sprinting, 26% more swim at the column tops.)
+		var kx, ky C.uint32_t
+		C.mtl_fxq_res(&kx, &ky)
+		tx, ty = 0.5-0.5/float32(kx), 0.5-0.5/float32(ky)
 	}
 	// Mode 4 does not jitter at all: the bounce is low-frequency and needs no
 	// antialiasing from MetalFX, and a jittered primary ray would change the
@@ -399,8 +426,10 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 			enabled[chainIndex(chainPure, "fxq_grad")] = 1
 		}
 		enabled[chainIndex(chainPure, "bounce_quarter")] = 1
-		enabled[chainIndex(chainPure, "fxq_blend")] = 1
-		enabled[chainIndex(chainPure, "fxq_split")] = 1
+		enabled[chainIndex(chainPure, "fxq_stab")] = 1
+		enabled[chainIndex(chainPure, "fxq_cache_mark")] = 1
+		enabled[chainIndex(chainPure, "fxq_cache_update")] = 1
+		enabled[chainIndex(chainPure, "fxq_cache_resolve")] = 1
 		enabled[chainIndex(chainPure, "bounce_temporal")] = 0
 	}
 }

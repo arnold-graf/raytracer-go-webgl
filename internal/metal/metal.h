@@ -50,6 +50,12 @@ int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirec
 int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
                    int wait, char *err, int errn);
 int mtl_wait(MTLBackend *b, char *err, int errn);
+// RT_FXQ_RES's block for the bounce image: full-resolution pixels per sample
+// on each axis (1 or 2).
+void mtl_fxq_res(uint32_t *kx, uint32_t *ky);
+// Debug census of the quarter-resolution bounce cache (RT_FXQ_STATS); see metal.m.
+void mtl_fxq_stats(MTLBackend *b, double *out);
+const void *mtl_fxq_cells(MTLBackend *b, size_t *n);
 // Lets kernel i's dispatch run alongside the next one: no barrier between them.
 // Only for kernels with no data dependency on each other.
 void mtl_kernel_overlap_next(MTLBackend *b, int i);

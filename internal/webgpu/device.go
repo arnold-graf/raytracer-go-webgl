@@ -50,6 +50,8 @@ const (
 	bounceFlagAdapt       = 128
 	bounceFlagCoherent    = 512
 	bounceFlagNoDemod     = 1024
+	// Pure Metal only (msl/types.h); the WGSL shader ignores it.
+	bounceFlagGlass = 2048
 	// Bits 2 and up of params.bounce_temporal carry a free-running frame
 	// counter; the sampler mixes it in so successive frames draw independent
 	// directions. Must match BOUNCE_TEMPORAL_FRAME_SHIFT in types.wesl.
@@ -864,6 +866,9 @@ func packParams(r *sceneCache, v *render.View) renderParams {
 			}
 			if v.BounceNoDemod {
 				bounceFlags |= bounceFlagNoDemod
+			}
+			if v.BounceGlass {
+				bounceFlags |= bounceFlagGlass
 			}
 			if v.BounceCoherent {
 				bounceFlags |= bounceFlagCoherent

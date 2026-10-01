@@ -43,6 +43,10 @@ constant uint RAYSEG_LOBE = 6u;
 // holds what is behind the pane), so it goes to the transparency overlay and
 // bypasses the denoiser. See fx_gbuffer.
 constant uint RAYSEG_FXOVER = 8u;
+// BOUNCE_FLAG_GLASS: the camera ray, and what continues it through clear glass
+// and nothing else. `inherit` drops it from every child; only a glass
+// transmission that is not held out as a lobe carries it on.
+constant uint RAYSEG_THRU = 16u;
 
 // How a ray_color call should treat the primary glossy lobe.
 //
@@ -449,21 +453,22 @@ constant float BOUNCE_REPROJ_MIN_DOT = 0.85;
 // Each tap is kept only if it was looking at the same surface and the weights
 // are renormalised over whichever survive, so a reprojection straddling a
 // silhouette takes the side that matches rather than being rejected outright.
+// fxq_cache_bilinear's result: the cache's raw mean and this frame's MetalFX
+// average at one level; in w.x the weight of the cells found, and for the
+// census (Scene.fxq_stats) in w.y their mean maturity (samples over
+// FXQ_CACHE_MAX_N) and in w.z the share of them under FXQ_YOUNG_N samples.
+struct FxqLookup {
+    float3 raw;
+    float3 fx;
+    float4 w;
+};
+
 struct BounceHistory {
     packed_float3 color;
     float len;
     float w;
 };
 
-// fx_quarter_history's result: quarter-resolution mode's two running means,
-// of the raw samples and of MetalFX's output, their length, and the weight of
-// the taps that passed.
-struct FxqHistory {
-    float3 raw;
-    float3 fx;
-    float len;
-    float w;
-};
 
 // --- spatial reuse on disocclusion ---
 //

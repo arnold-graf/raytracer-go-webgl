@@ -160,6 +160,11 @@ type View struct {
 	// reproducing the behaviour before demodulation for A/B.
 	BounceNoDemod bool
 
+	// BounceGlass gives the first diffuse surface behind clear glass the
+	// pixel's bounce, as if it were seen directly; without it that surface
+	// keeps the ambient constant. Pure Metal backend only.
+	BounceGlass bool
+
 	// BounceClamp is how many standard deviations of the current neighbourhood
 	// the reprojected history may sit outside before it is pulled back in.
 	// 0 disables the clamp. See DefaultBounceClamp.
