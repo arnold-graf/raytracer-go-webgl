@@ -1,0 +1,139 @@
+# Jugendstil window insert — pane, glazing bars, stucco sill/head, keystone.
+#
+# Drops into an opening the host wall already cuts (the wall owns the
+# [[box.hole]]). Origin (0,0,0) is the bottom-centre of the opening on the
+# wall's front face; the facade faces -Z, so trim projects toward -Z and the
+# pane sits `recess` behind the face.
+#
+#   [[include]]
+#   file = "objects/jugendstil-window.toml"
+#   at = [2.0, 7.5, -4.05]
+#   [include.props]
+#   width = 2.4
+#   height = 3.1
+#   mullions = 2
+#   transom = 2.4
+#
+# Props (all optional):
+#   width, height   opening size                         (1.2 x 2.8)
+#   mullions        vertical glazing bars, evenly spaced (1)
+#   transom         bar height above the sill, 0 = none  (0)
+#   recess          pane depth behind the wall face      (0.15)
+#   sill, head      stucco trim below / above            (true)
+#   keystone        stucco ball on the head              (false)
+#   lit             pane glows (lit room) instead of lace curtain (false)
+
+[props]
+width = 1.2
+height = 2.8
+mullions = 1
+transom = 0
+recess = 0.15
+sill = true
+head = true
+keystone = false
+lit = false
+glow = [0.95, 0.62, 0.30]
+curtain_albedo = [0.80, 0.80, 0.76]
+frame_albedo = [0.95, 0.94, 0.90]
+stucco_albedo = [0.96, 0.94, 0.87]
+
+[const]
+bar = 0.09
+x0 = 'width / -2'
+trim_w = 'width + 0.24'
+trim_h = 0.18
+
+# ---- pane: lace curtain behind glass, or a lit room ----
+
+# if lit
+[[box]]
+albedo = 'glow'
+material = "emit"
+center_x = 0
+pos_y = 0
+pos_z = 'recess'
+width = 'width'
+height = 'height'
+depth = 0.05
+# endif
+
+# if !lit
+[[box]]
+albedo = 'curtain_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 0
+pos_z = 'recess'
+width = 'width'
+height = 'height'
+depth = 0.05
+texture = "cement"
+reflect = 0.12
+rough = 0.03
+specular = 0.6
+shininess = 80
+# endif
+
+# ---- glazing bars ----
+
+# for i in range(mullions)
+[[box]]
+albedo = 'frame_albedo'
+material = "diffuse"
+center_x = 'x0 + (i + 1) * width / (mullions + 1)'
+pos_y = 0
+pos_z = 'recess - 0.06'
+width = 'bar'
+height = 'height'
+depth = 0.06
+# endfor
+
+# if transom
+[[box]]
+albedo = 'frame_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'transom'
+pos_z = 'recess - 0.06'
+width = 'width'
+height = 'bar'
+depth = 0.06
+# endif
+
+# ---- stucco trim ----
+
+# if sill
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = '-trim_h'
+pos_z = -0.16
+width = 'trim_w'
+height = 'trim_h'
+depth = 0.26
+texture = "cement"
+# endif
+
+# if head
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'height'
+pos_z = -0.12
+width = 'trim_w'
+height = 'trim_h'
+depth = 0.22
+texture = "cement"
+# endif
+
+# if keystone
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 'height + trim_h + 0.1', -0.08]
+radius = 0.2
+texture = "cement"
+# endif

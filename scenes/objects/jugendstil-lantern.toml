@@ -1,0 +1,58 @@
+# Hanging lantern — wrought-iron cap and rod, a glowing glass globe, and the
+# point light it casts.
+#
+# Origin (0,0,0) is the hang point (ceiling / soffit / bracket); the globe
+# hangs `drop` below it.
+#
+#   [[include]]
+#   file = "objects/jugendstil-lantern.toml"
+#   at = [-2.55, 5.0, -4.5]
+#   [include.props]
+#   brightness = 0.4
+#   range = 8
+#
+# Props (all optional):
+#   drop         rod length to the globe centre (0.35)
+#   globe        globe radius                   (0.13)
+#   brightness   light intensity multiplier     (0.4)
+#   range        light reach                    (8)
+
+[props]
+drop = 0.35
+globe = 0.13
+brightness = 0.4
+range = 8.0
+glow = [6.0, 3.8, 1.8]
+iron_albedo = [0.08, 0.08, 0.07]
+
+[[cylinder]] # rod
+albedo = 'iron_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = '-drop'
+center_z = 0
+width = 0.05
+height = 'drop'
+
+[[cylinder]] # cap
+albedo = 'iron_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = '-drop + globe * 0.7'
+center_z = 0
+width_bottom = 'globe * 2.4'
+width_top = 0.06
+height = 'globe * 0.8'
+
+[[sphere]] # globe
+albedo = 'glow'
+material = "emit"
+center = [0.0, '-drop', 0.0]
+radius = 'globe'
+
+[[light]]
+brightness = 'brightness'
+color = [2.0, 1.25, 0.6]
+pos = [0.0, '-drop - globe - 0.05', 0.0]
+radius = 0.2
+range = 'range'

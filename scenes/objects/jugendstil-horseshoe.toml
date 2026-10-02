@@ -1,0 +1,172 @@
+# Jugendstil horseshoe surround — two stucco pilasters with bulb capitals, a
+# lintel, and a ring arch framing a round leaded fanlight (oculus).
+#
+# Frames a window or door the host wall cuts. Origin (0,0,0) is the
+# bottom-centre of the clear span on the wall's front face; the facade faces
+# -Z. The ring sits on the lintel, so the whole piece is
+# height + 2 * (ring + ring_t) tall.
+#
+#   [[include]]
+#   file = "objects/jugendstil-horseshoe.toml"
+#   at = [2.0, 1.75, -4.05]
+#   [include.props]
+#   span = 2.5
+#   height = 2.75
+#   ring = 0.85
+#
+# Props (all optional):
+#   span         clear width between the pilasters  (2.4)
+#   height       pilaster / lintel top above origin (2.8)
+#   ring         ring arch radius (centreline)      (0.8)
+#   ring_t       ring arch tube radius              (0.14)
+#   pilaster_w   pilaster width                     (0.25)
+#   proud        pilaster projection from the wall  (0.15)
+#   oculus       glazed disc inside the ring        (true)
+#   rays         diagonal fan bars in the oculus    (true)
+#   lit          oculus glows instead of reflecting (false)
+
+[props]
+span = 2.4
+height = 2.8
+ring = 0.8
+ring_t = 0.14
+pilaster_w = 0.25
+proud = 0.15
+oculus = true
+rays = true
+lit = false
+glow = [0.95, 0.62, 0.30]
+glass_albedo = [0.10, 0.13, 0.16]
+stucco_albedo = [0.96, 0.94, 0.87]
+
+[const]
+px = 'span / 2'
+bulb_x = 'px + pilaster_w / 2'
+ring_y = 'height + ring + ring_t'
+disc_d = 'ring * 2 - ring_t'
+bar = 0.08
+
+# ---- pilasters with bulb capitals ----
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = 'px'
+pos_y = 0
+pos_z = '-proud'
+width = 'pilaster_w'
+height = 'height'
+depth = 'proud + 0.1'
+texture = "cement"
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = '-px - pilaster_w'
+pos_y = 0
+pos_z = '-proud'
+width = 'pilaster_w'
+height = 'height'
+depth = 'proud + 0.1'
+texture = "cement"
+
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = ['bulb_x', 'height + 0.12', 'proud / -2']
+radius = 0.19
+texture = "cement"
+
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = ['-bulb_x', 'height + 0.12', 'proud / -2']
+radius = 0.19
+texture = "cement"
+
+# ---- lintel ----
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'height - 0.2'
+pos_z = '-proud - 0.04'
+width = 'span + pilaster_w * 2'
+height = 0.2
+depth = 'proud + 0.14'
+texture = "cement"
+
+# ---- ring arch ----
+
+[[torus]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 'ring_y', -0.03]
+major = 'ring'
+minor = 'ring_t'
+rotate_x = 90.0
+texture = "cement"
+
+# if oculus
+# if lit
+[[cylinder]]
+albedo = 'glow'
+material = "emit"
+center_x = 0
+center_y = 'ring_y'
+center_z = -0.02
+width = 'disc_d'
+height = 0.06
+rotate_x = 90.0
+# endif
+# if !lit
+[[cylinder]]
+albedo = 'glass_albedo'
+material = "diffuse"
+center_x = 0
+center_y = 'ring_y'
+center_z = -0.02
+width = 'disc_d'
+height = 0.06
+rotate_x = 90.0
+reflect = 0.35
+rough = 0.02
+specular = 0.8
+shininess = 120
+# endif
+
+[[box]] # vertical glazing bar
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+center_y = 'ring_y'
+pos_z = -0.1
+width = 'bar'
+height = 'disc_d'
+depth = 0.08
+# endif
+
+# if rays
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+center_y = 'ring_y'
+pos_z = -0.1
+width = 'bar'
+height = 'disc_d'
+depth = 0.08
+rotate_z = 50.0
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+center_y = 'ring_y'
+pos_z = -0.1
+width = 'bar'
+height = 'disc_d'
+depth = 0.08
+rotate_z = -50.0
+# endif

@@ -27,12 +27,12 @@ sun_color = [0.16, 0.19, 0.27]
 # glow  = 0.1                  # halo strength (omit/0 -> 1.0)
 
 # moon
-[[sphere]]
-center = [-500.0, 2000, -500]
-radius = 200.0
-material = "diffuse"
-texture = "cement"
-albedo = [50.0, 50.0, 55.0]
+# [[sphere]]
+# center = [-500.0, 2000, -500]
+# radius = 200.0
+# material = "diffuse"
+# texture = "cement"
+# albedo = [50.0, 50.0, 55.0]
 
 # Moonlight as a distant point light (shadows only come from [[light]]/campfire;
 # sun_dir and [environment.sun] are sky-only). Placed along -sun_dir so shadow
@@ -41,7 +41,7 @@ albedo = [50.0, 50.0, 55.0]
 [[light]]
 pos = [-111.0, 133.0, -100.0]
 color = [1, 1, 2.4]
-brightness = 170.0
+brightness = 100.0
 range = 0
 radius = 5
 penumbra_blur_vote = false
@@ -157,8 +157,8 @@ snow_hi = 10.5
     [90, 110],
   ]
   albedo = [0.85, 0.83, 0.76]
-  # reflect = 0.1
-  # reflect_blur = 0.01
+  # reflect = 0.05
+  # reflect_blur = 0.015
   # rough = 0.02
   shininess = 59
   specular = 1
@@ -228,6 +228,16 @@ file = "objects/vienna-apartment.toml"
 at = [22.0, 0.0, 42.0]
 rotate_y = 162.0
 transform_origin = [0.0, 0.0, 0.0]
+
+# Street light in front of the apartment (right of the stairs) so the stucco
+# reads at night.
+[[include]]
+file = "objects/art-deco-street-light.toml"
+at = [24.9, 0, 50.8]
+follow_terrain = true
+transform_origin = [0,0,0]
+[include.props]
+height = 6
 
 # ----------------------------------------------------------------- water ----
 # Reflective pool sitting in the valley basin; reflects terrain, sky and light.

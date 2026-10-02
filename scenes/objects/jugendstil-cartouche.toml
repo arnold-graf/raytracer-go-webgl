@@ -1,0 +1,67 @@
+# Jugendstil stucco cartouche / mascaron — a ring with a central boss, a crest
+# ball on top and two hanging drops. Five primitives; reads as a medallion at
+# low resolution.
+#
+# Origin (0,0,0) is the ring centre on the wall's front face; the facade faces
+# -Z.
+#
+#   [[include]]
+#   file = "objects/jugendstil-cartouche.toml"
+#   at = [-2.15, 11.3, -4.05]
+#   [include.props]
+#   radius = 0.35
+#
+# Props (all optional):
+#   radius   ring radius (centreline)   (0.35)
+#   drops    hanging side drops         (true)
+#   crest    ball on top of the ring    (true)
+
+[props]
+radius = 0.35
+drops = true
+crest = true
+stucco_albedo = [0.96, 0.94, 0.87]
+
+[const]
+tube = 'radius * 0.28'
+
+[[torus]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 0.0, -0.02]
+major = 'radius'
+minor = 'tube'
+rotate_x = 90.0
+texture = "cement"
+
+[[sphere]] # boss
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 0.0, 0.0]
+radius = 'radius * 0.55'
+texture = "cement"
+
+# if crest
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 'radius * 1.4', -0.02]
+radius = 'radius * 0.32'
+texture = "cement"
+# endif
+
+# if drops
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = ['radius * 1.25', 'radius * -0.9', -0.02]
+radius = 'radius * 0.3'
+texture = "cement"
+
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = ['radius * -1.25', 'radius * -0.9', -0.02]
+radius = 'radius * 0.3'
+texture = "cement"
+# endif

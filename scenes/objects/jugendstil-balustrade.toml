@@ -1,0 +1,114 @@
+# Stucco balustrade — base rail, handrail, evenly spaced vase balusters and
+# optional square end posts with ball finials.
+#
+# Origin (0,0,0) is the left (min-X) end at walking level, on the baluster
+# centreline; the run extends along +X.
+#
+#   [[include]]
+#   file = "objects/jugendstil-balustrade.toml"
+#   at = [-3.2, 7.05, -5.05]
+#   [include.props]
+#   length = 7.2
+#   count = 14
+#
+# Props (all optional):
+#   length       run length along X            (3.0)
+#   height       handrail top above origin     (0.95)
+#   count        balusters between the posts   (6)
+#   baluster_d   baluster diameter (bottom)    (0.18)
+#   rail_w       handrail depth                (0.28)
+#   posts        square end posts              (true)
+#   post_balls   ball finials on the posts     (false)
+
+[props]
+length = 3.0
+height = 0.95
+count = 6
+baluster_d = 0.18
+rail_w = 0.28
+posts = true
+post_balls = false
+post_w = 0.32
+stucco_albedo = [0.96, 0.94, 0.87]
+
+[const]
+rail_h = 0.15
+base_h = 0.1
+inset = 'post_w'
+pitch = '(length - inset * 2) / count'
+bal_h = 'height - rail_h - base_h'
+
+[[box]] # base rail
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = 0
+pos_y = 0
+center_z = 0
+width = 'length'
+height = 'base_h'
+depth = 'rail_w * 0.9'
+texture = "cement"
+
+[[box]] # handrail
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = -0.04
+pos_y = 'height - rail_h'
+center_z = 0
+width = 'length + 0.08'
+height = 'rail_h'
+depth = 'rail_w'
+texture = "cement"
+
+# for i in range(count)
+[[cylinder]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 'inset + (i + 0.5) * pitch'
+pos_y = 'base_h'
+center_z = 0
+width_bottom = 'baluster_d'
+width_top = 'baluster_d * 0.6'
+height = 'bal_h'
+texture = "cement"
+# endfor
+
+# if posts
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = 0
+pos_y = 0
+center_z = 0
+width = 'post_w'
+height = 'height + 0.05'
+depth = 'post_w'
+texture = "cement"
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = 'length - post_w'
+pos_y = 0
+center_z = 0
+width = 'post_w'
+height = 'height + 0.05'
+depth = 'post_w'
+texture = "cement"
+# endif
+
+# if post_balls
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = ['post_w / 2', 'height + 0.2', 0.0]
+radius = 0.17
+texture = "cement"
+
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = ['length - post_w / 2', 'height + 0.2', 0.0]
+radius = 0.17
+texture = "cement"
+# endif
