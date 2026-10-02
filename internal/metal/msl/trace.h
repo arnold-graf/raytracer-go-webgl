@@ -1298,7 +1298,13 @@ float3 supersample_edge(float gx, float gy, float3 center, float2 tap, uint idx)
         // 79% of AA pixels still brightening, against 50% with the bounce off.
         if (params.bounce_rays != 0u) {
             auto ind = aux.bounce;
-            if (!aa_tap_same_surface(aux, res.sh)) {
+            if (res.sh.depth <= 0.0) {
+                // The tap found no diffuse surface -- sky, or sky through
+                // glass -- so it has no indirect light to stand in for. Handing
+                // it a neighbour's drew a bright rim along every object seen
+                // against glass.
+                ind = float3(0.0);
+            } else if (!aa_tap_same_surface(aux, res.sh)) {
                 ind = aa_tap_neighbor_bounce(gx, gy, tap);
             }
             e = max(e - res.ambient, float3(0.0, 0.0, 0.0)) + ind;
