@@ -58,6 +58,9 @@ typedef struct {
     int count;
 } Blas;
 
+// ReSTIR GI's spatial partners per texel (GI_PAIRS in msl/scene.h).
+#define GI_PAIRS 3
+
 struct MTLBackend {
     id<MTLDevice> dev;
     id<MTLCommandQueue> queue;
@@ -90,6 +93,9 @@ struct MTLBackend {
     uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
     id<MTLBuffer> fxq_grad; // Scene.fxq_grad: temporal gradient slots
     id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
+    // ReSTIR GI (Scene.gi_*): reservoirs and receivers (two sets), working
+    // reservoirs, paired shifts, duplication map, pairing textures.
+    id<MTLBuffer> gi_res, gi_surf, gi_tmp, gi_pair, gi_dup, gi_ptex;
     uint32_t fxq_kx, fxq_ky; // Scene.fxq_kx, fxq_ky: the bounce image's block
     int fx_active;       // this frame goes through MetalFX
     int fx_after;        // index of the kernel after which the denoiser is encoded
@@ -97,6 +103,7 @@ struct MTLBackend {
     float fx_told[2];    // the sample's offset from its texel centre, as MetalFX is told it
     simd_float4x4 fx_w2v, fx_v2c;
     float fx_prev[16];   // previous camera: pos, fwd, right, up as float4s
+    uint32_t gi_xf[GI_PAIRS]; // Scene.gi_xf: this frame's pairing-texture transforms
 
     // MetalFX frame interpolation (pure mode). Encoded at the end of every
     // frame it is on for: the finished output buffer is copied into
@@ -228,6 +235,9 @@ void mtl_free(MTLBackend *b) {
         if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
         if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
+        id gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
+        for (int i = 0; i < 6; i++)
+            if (gi[i]) CFRelease((__bridge CFTypeRef)gi[i]);
         if (b->lib) CFRelease((__bridge CFTypeRef)b->lib);
         if (b->queue) CFRelease((__bridge CFTypeRef)b->queue);
         if (b->dev) CFRelease((__bridge CFTypeRef)b->dev);
@@ -638,6 +648,9 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    id<MTLBuffer> gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
+    for (int i = 0; i < 6; i++)
+        if (gi[i]) [enc useResource:gi[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fi_motion)
         [enc useResource:b->fi_motion usage:MTLResourceUsageWrite];
 }
@@ -820,10 +833,22 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_FXQ_KX 448
 #define SCENE_FXQ_KY 452
 #define SCENE_FXQ_STAB_MCLAMP 456
+#define SCENE_GI_MODE 460
+#define SCENE_GI_PTRS 464
+#define SCENE_GI_XF 512
+#define SCENE_GI_CCAP 524
+#define SCENE_GI_K 528
+#define SCENE_GI_VIS 532
+#define SCENE_GI_SP_C 536
+// GiRes, GiSurf in msl/scene.h; GI_PAIRS float4s per texel in gi_pair, and the
+// pairing textures' sizes.
+#define GI_RES_BYTES 48
+#define GI_SURF_BYTES 32
+static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // FxqTexel in msl/scene.h.
 #define FXQ_TEXEL_BYTES 48
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 464
+#define SCENE_BYTES 544
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1050,6 +1075,31 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             const char *mc = getenv("RT_FXQ_STAB_MCLAMP");
             uint32_t mclamp = (mc && mc[0] == '1') ? 1u : 0u;
             memcpy(sc + SCENE_FXQ_STAB_MCLAMP, &mclamp, 4);
+            // ReSTIR GI (docs/restir-gi.md): RT_GI=0..3, off by default.
+            const char *gs2 = getenv("RT_GI");
+            uint32_t gi_mode = gs2 ? (uint32_t)atoi(gs2) : 0u;
+            if (gi_mode > 3u || !b->gi_res) gi_mode = 0u;
+            memcpy(sc + SCENE_GI_MODE, &gi_mode, 4);
+            id<MTLBuffer> gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
+            for (int i = 0; i < 6; i++) {
+                uint64_t a = gi[i] ? [gi[i] gpuAddress] : 0;
+                memcpy(sc + SCENE_GI_PTRS + 8 * i, &a, 8);
+            }
+            memcpy(sc + SCENE_GI_XF, b->gi_xf, sizeof(b->gi_xf));
+            const char *cc = getenv("RT_GI_CCAP");
+            float ccap = cc ? (float)atof(cc) : 20.0f;
+            memcpy(sc + SCENE_GI_CCAP, &ccap, 4);
+            const char *gk = getenv("RT_GI_K");
+            uint32_t gi_k = gk ? (uint32_t)atoi(gk) : 3u;
+            if (gi_k < 1u) gi_k = 1u;
+            if (gi_k > GI_PAIRS) gi_k = GI_PAIRS;
+            memcpy(sc + SCENE_GI_K, &gi_k, 4);
+            const char *gv = getenv("RT_GI_VIS");
+            uint32_t gi_vis = (gv && gv[0] == '0') ? 0u : 1u;
+            memcpy(sc + SCENE_GI_VIS, &gi_vis, 4);
+            const char *gsc = getenv("RT_GI_SP_C");
+            float gi_sp_c = gsc ? (float)atof(gsc) : 4.0f;
+            memcpy(sc + SCENE_GI_SP_C, &gi_sp_c, 4);
             uint64_t ha = b->fxq_hist ? [b->fxq_hist gpuAddress] : 0;
             memcpy(sc + SCENE_FXQ_HIST, &ha, 8);
             memcpy(sc + SCENE_FX_GUARD, &b->fx_guard, 4);
@@ -1083,6 +1133,61 @@ void mtl_fxq_res(uint32_t *kx, uint32_t *ky) {
     const int res = rs ? atoi(rs) : 4;
     *kx = res == 1 ? 1u : 2u;
     *ky = res == 4 ? 2u : 1u;
+}
+
+// ReSTIR PT Enhanced's pairing textures (Lin et al. 2026, Section 3.1): each
+// texel links to one partner, and the partner links back. Consecutive link
+// indices, shuffled by n_sigma tiled 2x2 random permutations (every other one
+// offset diagonally by one, wrapping), move each index by roughly a normal
+// distribution; texels with the same index are paired. Deltas past half the
+// width wrap, so the texture tiles. Packed as int16 dx (low), dy (high).
+static void gi_pairing_texture(uint32_t *out, int w, float sigma, uint32_t *rng) {
+    const int n = w * w;
+    int *link = malloc(sizeof(int) * n);
+    for (int i = 0; i < n; i++) link[i] = i / 2;
+    const int shuffles = (int)lroundf(sigma * sigma / 2.0f + 1.46f / sigma + 1.76f / (sigma * sigma) +
+                                      0.656f / (sigma * sigma * sigma) + 0.5f);
+    for (int it = 0; it < shuffles; it++) {
+        const int off = it & 1;
+        for (int by = 0; by < w; by += 2) {
+            for (int bx = 0; bx < w; bx += 2) {
+                int idx[4];
+                for (int k = 0; k < 4; k++) {
+                    const int x = (bx + (k & 1) + off) % w, y = (by + (k >> 1) + off) % w;
+                    idx[k] = y * w + x;
+                }
+                for (int k = 3; k > 0; k--) {
+                    *rng = *rng * 1664525u + 1013904223u;
+                    const int j = (int)((*rng >> 8) % (uint32_t)(k + 1));
+                    const int t = link[idx[k]]; link[idx[k]] = link[idx[j]]; link[idx[j]] = t;
+                }
+            }
+        }
+    }
+    int *first = malloc(sizeof(int) * (n / 2));
+    for (int i = 0; i < n / 2; i++) first[i] = -1;
+    int *partner = malloc(sizeof(int) * n);
+    for (int i = 0; i < n; i++) {
+        const int l = link[i];
+        if (first[l] < 0) { first[l] = i; } else { partner[i] = first[l]; partner[first[l]] = i; }
+    }
+    for (int i = 0; i < n; i++) {
+        int dx = partner[i] % w - i % w, dy = partner[i] / w - i / w;
+        if (dx > w / 2) dx -= w; else if (dx < -w / 2) dx += w;
+        if (dy > w / 2) dy -= w; else if (dy < -w / 2) dy += w;
+        out[i] = (uint32_t)(uint16_t)(int16_t)dx | ((uint32_t)(uint16_t)(int16_t)dy << 16);
+    }
+    free(link); free(first); free(partner);
+}
+
+// GI_PAIRS textures, concatenated, at the quarter-resolution sigma that
+// matches the usual 30-pixel reuse radius: sqrt(8 / (9 pi)) * 15 ~ 8.
+static void gi_pairing_textures(uint32_t *out) {
+    uint32_t rng = 0x2545f491u;
+    for (int i = 0; i < GI_PAIRS; i++) {
+        gi_pairing_texture(out, gi_ptex_w[i], 8.0f, &rng);
+        out += gi_ptex_w[i] * gi_ptex_w[i];
+    }
 }
 
 int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) {
@@ -1175,6 +1280,21 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
                                                options:MTLResourceStorageModeShared]);
         if (!b->fxq_hist) { set_err(err, errn, @"create stabiliser history"); return 0; }
         memset([b->fxq_hist contents], 0, (size_t)qw * qh * 2 * FXQ_TEXEL_BYTES);
+        // ReSTIR GI, per quarter texel, margin included.
+        {
+            const size_t nt = (size_t)qw * qh;
+            size_t ptex = 0;
+            for (int i = 0; i < GI_PAIRS; i++) ptex += (size_t)gi_ptex_w[i] * gi_ptex_w[i];
+            const size_t sz[6] = { nt * 2 * GI_RES_BYTES, nt * 2 * GI_SURF_BYTES, nt * GI_RES_BYTES,
+                                   nt * GI_PAIRS * 16, nt * 4, ptex * 4 };
+            id<MTLBuffer> *dst[6] = { &b->gi_res, &b->gi_surf, &b->gi_tmp, &b->gi_pair, &b->gi_dup, &b->gi_ptex };
+            for (int i = 0; i < 6; i++) {
+                *dst[i] = keep([b->dev newBufferWithLength:sz[i] options:MTLResourceStorageModeShared]);
+                if (!*dst[i]) { set_err(err, errn, @"create ReSTIR GI buffers"); return 0; }
+                memset([*dst[i] contents], 0, sz[i]);
+            }
+            gi_pairing_textures((uint32_t *)[b->gi_ptex contents]);
+        }
         b->fx_after = fx_after;
         b->fx_reset = 1;
         return 1;
@@ -1182,8 +1302,19 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
 }
 
 void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float *w2v, const float *v2c,
-                  const float *prev, int reset) {
+                  const float *prev, int after, int reset) {
     memcpy(b->fx_prev, prev, sizeof(b->fx_prev));
+    b->fx_after = after;
+    // A fresh random flip, mirror, transpose and offset of each pairing
+    // texture: a texture links pixels both ways, so a fixed one would pair the
+    // same texels every frame (Lin et al. 2026, Section 3.2).
+    static uint32_t gi_rng = 0x9e3779b9u;
+    for (int i = 0; i < GI_PAIRS; i++) {
+        gi_rng = gi_rng * 1664525u + 1013904223u;
+        const uint32_t w = (uint32_t)gi_ptex_w[i];
+        const uint32_t ox = (gi_rng >> 8) % w, oy = (gi_rng >> 16) % w;
+        b->gi_xf[i] = ox | (oy << 12) | (((gi_rng >> 28) & 7u) << 24);
+    }
     b->fx_active = on && b->fx_quarter;
     b->fx_told[0] = told_x;
     b->fx_told[1] = told_y;
@@ -1194,8 +1325,9 @@ void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float
     // history empty: what they hold is from before the cut, however long ago.
     // Safe here -- Render has collected any frame in flight before this.
     if (reset && on) {
-        memset([b->fxq_grad contents], 0, [b->fxq_grad length]);
-        memset([b->fxq_hist contents], 0, [b->fxq_hist length]);
+        id<MTLBuffer> clear[] = { b->fxq_grad, b->fxq_hist, b->gi_res, b->gi_surf, b->gi_dup };
+        for (int i = 0; i < 5; i++)
+            if (clear[i]) memset([clear[i] contents], 0, [clear[i] length]);
     }
 }
 

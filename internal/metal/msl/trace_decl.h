@@ -448,6 +448,14 @@ constant float BOUNCE_REPROJ_MIN_DOT = 0.85;
 // Each tap is kept only if it was looking at the same surface and the weights
 // are renormalised over whichever survive, so a reprojection straddling a
 // silhouette takes the side that matches rather than being rejected outright.
+// One bounce ray's result: the radiance it brings back, and where it hit (t
+// along the ray, -1 for sky) with the hit's normal -- a ReSTIR GI sample.
+struct BounceHit {
+    float3 lo;
+    float t;
+    float3 n;
+};
+
 struct BounceHistory {
     packed_float3 color;
     float len;

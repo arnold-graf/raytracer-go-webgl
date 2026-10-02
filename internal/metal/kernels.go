@@ -171,7 +171,7 @@ func enabledChain(ks []kernelSpec, f *webgpu.Frame) []C.int {
 			v = f.BounceFilter && f.BounceAtrous > 2
 		case "bounce_atrous_3":
 			v = f.BounceFilter && f.BounceAtrous > 3
-		case "fxq_grad", "bounce_quarter", "fxq_stab", "fi_gbuffer":
+		case "fxq_grad", "bounce_quarter", "fxq_stab", "fi_gbuffer", "gi_temporal", "gi_pair", "gi_spatial", "gi_dup":
 			// Set per frame by the pure backend (fxFrame), which alone knows
 			// whether MetalFX or frame interpolation is running.
 			v = false

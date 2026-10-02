@@ -55,6 +55,24 @@ struct FxqTexel {
 };
 static_assert(sizeof(FxqTexel) == 48, "host allocates 48 bytes per texel");
 
+// ReSTIR GI (docs/restir-gi.md). A reservoir: its sample -- the bounce hit
+// x2 (a direction for sky), its normal (zero for sky), the radiance leaving
+// it -- the unbiased contribution weight W, the confidence c, and the id of the
+// initial candidate it was shifted from (duplication map).
+struct GiRes {
+    float4 a;   // x2 or sky direction, W
+    float4 b;   // Lo, c
+    float4 n;   // n2 (0 for sky), id as float bits
+};
+static_assert(sizeof(GiRes) == 48, "host allocates 48 bytes per reservoir");
+// A texel's receiver: the primary hit x1 (w: 1 if ReSTIR runs here), its normal,
+// and the footprint criterion's right-hand side.
+struct GiSurf {
+    float4 x;
+    float4 n;
+};
+static_assert(sizeof(GiSurf) == 32, "host allocates 32 bytes per receiver");
+
 struct Scene {
 #include "scene_bindings.h"
 
@@ -120,6 +138,34 @@ struct Scene {
     // fxq_stab: 1 clamps history to MetalFX's neighbourhood while a texel
     // moves too (RT_FXQ_STAB_MCLAMP=1); 0, the default, does not.
     uint fxq_stab_mclamp;                                      // offset 456
+    // ReSTIR GI: 0 off, 1 initial RIS + temporal reuse, 2 + paired spatial
+    // reuse, 3 + duplication map. RT_GI on the host.
+    uint gi_mode;                                              // offset 460
+    // Reservoirs and receivers, two sets by frame parity (the final ones, which
+    // next frame's temporal pass reads); this frame's working reservoirs; the
+    // paired shifts (GI_PAIRS float4s per texel); the duplication map; the
+    // pairing textures, packed (GI_PTEX_*), as int16 dx, dy.
+    device GiRes* gi_res;                                      // offset 464
+    device GiSurf* gi_surf;                                    // offset 472
+    device GiRes* gi_tmp;                                      // offset 480
+    device float4* gi_pair;                                    // offset 488
+    device float* gi_dup;                                      // offset 496
+    device uint* gi_ptex;                                      // offset 504
+    // This frame's transform of each pairing texture: offset x (bits 0-11),
+    // offset y (12-23), flip x (24), flip y (25), transpose (26).
+    uint gi_xf[3];                                             // offset 512
+    float gi_ccap;                                             // offset 524
+    // Spatial partners used (1..GI_PAIRS; RT_GI_K), and where visibility is
+    // tested (RT_GI_VIS): 1 in every shift (unbiased), 0 only for the sample
+    // spatial reuse selects (one ray, or none when the texel keeps its own).
+    uint gi_k;                                                 // offset 528
+    uint gi_vis;                                               // offset 532
+    // Spatial reuse only below this confidence after temporal reuse
+    // (RT_GI_SP_C): a texel with history has little to gain from its
+    // neighbours (no still-frame gain was measured), one without -- new to
+    // view, disoccluded, correlated (the duplication map lowers its cap) --
+    // has everything to gain. 0 runs it everywhere.
+    float gi_sp_c;                                             // offset 536
 };
 
 // Irradiance floor for relative changes (linear).
@@ -138,6 +184,20 @@ constant uint FXQ_GRAD_TILE = 4u;
 constant uint FXQ_GRAD_SLOT = 4u;
 constant float FXQ_GRAD_LO = 0.02f;
 constant float FXQ_GRAD_HI = 0.1f;
+// ReSTIR GI: spatial partners per texel, and the pairing textures' sizes (each
+// different, so their repeats do not line up) and offsets into gi_ptex.
+constant uint GI_PAIRS = 3u;
+constant uint GI_PTEX_W0 = 254u;
+constant uint GI_PTEX_W1 = 230u;
+constant uint GI_PTEX_W2 = 210u;
+// The footprint criterion's c / 100 (Lin et al. 2026, c = 0.02), and the
+// duplication map's lower confidence cap and sensitivity.
+constant float GI_FOOTPRINT_C = 0.0002f;
+constant float GI_CCAP_MIN = 1.0f;
+constant float GI_DUP_ALPHA = 0.1f;
+// The duplication map's window, per side, in quarter-resolution texels (9x9,
+// the paper's 17x17 at full resolution).
+constant int GI_DUP_R = 4;
 
 // The projection MetalFX is handed (renderer.go's fxMatrices builds the same
 // one). Reversed-Z, MetalFX's default: 1 at the near plane, 0 at the far one.
@@ -172,4 +232,9 @@ static_assert(__builtin_offsetof(Scene, fxq_stab) == 436, "host writes fxq_stab 
 static_assert(__builtin_offsetof(Scene, fxq_stab_clamp) == 444, "host writes fxq_stab_clamp at 444");
 static_assert(__builtin_offsetof(Scene, fxq_kx) == 448, "host writes fxq_kx at 448");
 static_assert(__builtin_offsetof(Scene, fxq_stab_mclamp) == 456, "host writes fxq_stab_mclamp at 456");
-static_assert(sizeof(Scene) == 464, "host allocates 464 bytes");
+static_assert(__builtin_offsetof(Scene, gi_mode) == 460, "host writes gi_mode at 460");
+static_assert(__builtin_offsetof(Scene, gi_res) == 464, "host writes gi pointers from 464");
+static_assert(__builtin_offsetof(Scene, gi_xf) == 512, "host writes gi_xf at 512");
+static_assert(__builtin_offsetof(Scene, gi_ccap) == 524, "host writes gi_ccap at 524");
+static_assert(__builtin_offsetof(Scene, gi_k) == 528, "host writes gi_k at 528");
+static_assert(sizeof(Scene) == 544, "host allocates 544 bytes");

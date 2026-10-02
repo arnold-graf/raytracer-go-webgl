@@ -64,12 +64,13 @@ void mtl_kernel_overlap_next(MTLBackend *b, int i);
 int mtl_pure_set_features(MTLBackend *b, uint32_t mask);
 
 // The quarter-resolution MetalFX bounce (pure mode). fx_after is the kernel
-// index after which the denoiser is encoded. mtl_fx_frame sets the offset
+// index after which the denoiser is encoded (mtl_fx_frame's `after` moves it
+// per frame). mtl_fx_frame sets the offset
 // MetalFX is told (pixels), the column-major world->view and view->clip
 // matrices and the previous camera; on=0 renders without the denoiser.
 int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn);
 void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float *w2v, const float *v2c,
-                  const float *prev, int reset);
+                  const float *prev, int after, int reset);
 
 // MetalFX frame interpolation (pure mode). mtl_fi_frame turns it on for the
 // next frame, with the time since the last one; mtl_fi_read copies out the

@@ -63,7 +63,14 @@ var chainPure = []kernelSpec{
 	// full grid; threads past the quarter grid return.
 	{"fxq_grad", 8, 8, -1, true},
 	{"bounce_quarter", 8, 8, -1, true},
+	// ReSTIR GI on the quarter-resolution samples (RT_GI, docs/restir-gi.md):
+	// MetalFX is then encoded after gi_spatial instead.
+	{"gi_temporal", 8, 8, -1, false},
+	{"gi_pair", 8, 8, -1, true},
+	{"gi_spatial", 8, 8, -1, false},
 	{"fxq_stab", 8, 8, -1, false},
+	// The duplication map, from this frame's final reservoirs for the next.
+	{"gi_dup", 8, 8, -1, false},
 	{"bounce_resolve", 8, 8, -1, false},
 	{"shadow_radius_h", 8, 8, -1, false},
 	{"shadow_radius_v", 8, 8, -1, false},
@@ -329,11 +336,27 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	if reset {
 		rst = 1
 	}
+	gi, _ := strconv.Atoi(strings.TrimSpace(os.Getenv("RT_GI")))
+	giOn := gi > 0
+	after := chainIndex(chainPure, "bounce_quarter")
+	if giOn {
+		after = chainIndex(chainPure, "gi_spatial")
+	}
 	C.mtl_fx_frame(r.b, flag, C.float(tx), C.float(ty),
 		(*C.float)(unsafe.Pointer(&w2v[0])), (*C.float)(unsafe.Pointer(&v2c[0])),
-		(*C.float)(unsafe.Pointer(&prev[0])), rst)
+		(*C.float)(unsafe.Pointer(&prev[0])), C.int(after), rst)
 	if !on {
 		return
+	}
+	if giOn {
+		enabled[chainIndex(chainPure, "gi_temporal")] = 1
+		enabled[chainIndex(chainPure, "gi_spatial")] = 1
+	}
+	if gi >= 2 {
+		enabled[chainIndex(chainPure, "gi_pair")] = 1
+	}
+	if gi >= 3 {
+		enabled[chainIndex(chainPure, "gi_dup")] = 1
 	}
 	// The gather itself moves here from trace_main; see bounce_quarter.
 	// RT_FXQ_GRAD=0 skips the replay, so no change is ever measured (A/B).
