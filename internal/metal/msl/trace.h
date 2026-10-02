@@ -2962,9 +2962,13 @@ void bounce_quarter(uint3 gid) {
         } else {
             irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
         }
-        if (in_screen && aux.depth > 0.0) {
+        if (in_screen && aux.depth > 0.0 && aux.bounce_len < 0.0) {
             // One sample per tile is kept whole, so fxq_grad can replay it
-            // next frame; which one rotates by frame.
+            // next frame; which one rotates by frame. Not behind glass: that
+            // gather ran in ray_color at the true hit, with the panes'
+            // throughput, and replaying it here at the camera-ray point measured
+            // a "change" every frame -- history cut, and the swim never settled
+            // (the office's window reveals, 2026-10-02).
             const auto tile = uint2(blk) / FXQ_GRAD_TILE;
             const auto local = uint2(blk) % FXQ_GRAD_TILE;
             if (fxq_grad_pick(tile) == local.y * FXQ_GRAD_TILE + local.x) {
