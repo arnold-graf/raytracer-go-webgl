@@ -13,7 +13,9 @@ light. Path depth 2 and no further: the second hit does not bounce again.
     RAYTRACER_BOUNCE_SHADOW_RR=f  bounce shadow-ray roulette, 0 = off, default 24
     RAYTRACER_BOUNCE_HALF=0     gather on every pixel instead of half
     RAYTRACER_BOUNCE_BLUE=0     white-noise sampler instead of low-discrepancy
-    RAYTRACER_BOUNCE_TILE=N     coherent sampling tile edge, 1..16; 1 turns it off
+    RAYTRACER_BOUNCE_TILE=N     coherent sampling tile edge, 1..16, default 2; 1 turns it off
+    RAYTRACER_BOUNCE_GLASS=0    no bounce on diffuse surfaces seen through clear glass (pure Metal; default 1)
+    RAYTRACER_METALFX=N         pure Metal bounce denoiser: 3 MetalFX at quarter res (default), 0 SVGF
 
     go run ./cmd/gpuprof -scene scenes/office-sunset/index.toml \
       -cam-x 44.9 -cam-y 201.3 -cam-z 33.1 -yaw-deg 270 -pitch-deg -5 \

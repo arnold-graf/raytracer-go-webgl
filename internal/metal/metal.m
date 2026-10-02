@@ -882,6 +882,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_SVGF_GRAD 528
 #define SCENE_SVGF_GUARD 532
 #define SCENE_SVGF_QUARTER 536
+#define SCENE_SVGF_Q_LEN 540
 #define SCENE_SVGF_Q 544
 #define SCENE_BYTES 560
 
@@ -1174,6 +1175,13 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             uint32_t svgf_quarter = 0u;
             if (b->svgf_q) svgf_quarter = (sq && sq[0] == '2') ? 2u : (sq && sq[0] == '0') ? 0u : 1u;
             memcpy(sc + SCENE_SVGF_QUARTER, &svgf_quarter, 4);
+            // What a frame of SVGF's quarter gather adds to the history
+            // length (RT_SVGF_Q_LEN, 0.5): the same window in frames as
+            // half-rate full SVGF, which halved the still noise.
+            const char *ql = getenv("RT_SVGF_Q_LEN");
+            float q_len = ql ? (float)atof(ql) : 0.5f;
+            if (!(q_len > 0.0f)) q_len = 0.5f;
+            memcpy(sc + SCENE_SVGF_Q_LEN, &q_len, 4);
             uint64_t qa = b->svgf_q ? [b->svgf_q gpuAddress] : 0;
             memcpy(sc + SCENE_SVGF_Q, &qa, 8);
             uint64_t ha = b->fxq_hist ? [b->fxq_hist gpuAddress] : 0;

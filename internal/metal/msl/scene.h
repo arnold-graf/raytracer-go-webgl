@@ -189,7 +189,10 @@ struct Scene {
     // the ShadowAux records, and trace_main gathers nothing. 1: each block's
     // top-left pixel; 2: the pixel rotates through the block by frame.
     uint svgf_quarter;                                         // offset 536
-    uint svgf_pad;
+    // What one frame of svgf_qup's upsampled bounce adds to bounce_temporal's
+    // history length, in full-resolution SVGF samples (RT_SVGF_Q_LEN): each
+    // pixel's value is a quarter of a block's rays, gathered every frame.
+    float svgf_q_len;                                          // offset 540
     device float4* svgf_q;                                     // offset 544
     uint svgf_pad2[2];
 };

@@ -879,7 +879,19 @@ subtracted):
 - Front office, error against a converged reference behind the partitions:
   quarter 7.7 → 5.0, SVGF 7.6 → 4.1.
 
-### SVGF takes over the quarter path's strengths (2026-10-02)
+### MetalFX quarter is the app default (2026-10-02)
+
+The app now starts with `RAYTRACER_METALFX=3`, `RAYTRACER_BOUNCE_RAYS=2`,
+`RAYTRACER_BOUNCE_TILE=2` and `RAYTRACER_BOUNCE_GLASS=1`.
+- Judged in the app, the SVGF path below sparkled, ghosted and ran slower.
+  MetalFX was far ahead on all three, which the averaged 512×320 metrics
+  failed to show. Sparkle lives in the brightest few pixels.
+- Why SVGF lost: our SVGF is missing real SVGF's per-pixel variance (it uses
+  history length instead), so a firefly keeps itself through the luminance
+  edge-stop. It has no outlier rejection before accumulation, a long window
+  (alpha 0.05, cap 32), and runs every filter pass at full resolution.
+- `RAYTRACER_METALFX=0` brings SVGF back.
+
 
 The direction: SVGF is the quality path, and it inherits what made the
 MetalFX path good. All three are **on by default** in the SVGF path (pure
@@ -913,6 +925,22 @@ Metal, `RAYTRACER_METALFX` unset); `=0` turns each off.
 - Cost in quality: still noise is 0.117 (full-res SVGF 0.051), and there is
   about 10% more bounce light near bright areas.
 - `=2` rotates the sample pixel through the block. It measured worse.
+- **Still noise, fixed by history weight (`RT_SVGF_Q_LEN`, default 0.5):**
+  - Cause: `bounce_temporal` counted each frame's upsampled value as a whole
+    sample. Half-rate full SVGF gains one 2-ray sample per pixel every
+    second frame. The quarter gather gained one every frame, worth 2 rays
+    shared by 4 pixels. The 0.05 alpha floor then held 10 rays per pixel
+    instead of 40, and the a-trous luminance stop (`4/sqrt(len+1)`) was
+    about 2× too tight.
+  - Fix: a quarter frame adds `svgf_q_len` to the length, and alpha is
+    `max(floor × step, step/(len+step))`. At 0.5 the window in frames is half-rate SVGF's.
+  - Still flicker (frame-to-frame, `tmp/qnoise.py`): office 0.121 → 0.060
+    (full SVGF 0.049); villa 0.025 → 0.012 (0.010). 0.25 gives 0.029 /
+    0.006 but doubles the window.
+  - Lag after a lighting change (caps, k6/k24): 0.88/0.43 → 0.92/0.50, still
+    under full SVGF's 1.19/0.68.
+  - Motion flicker (sprint/turn): 0.42/1.41 → 0.38/1.43 (full 0.39/1.44).
+    Brightness unchanged.
 
 **Glass leak, both quarter modes:**
 - Cause: the quarter modes rebuilt the gather point as camera + dir × depth.

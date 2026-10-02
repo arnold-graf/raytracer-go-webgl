@@ -85,8 +85,9 @@ type Game struct {
 	// by eye in motion, which the numbers cannot do for the TAA look.
 	metalFX bool
 	// RAYTRACER_METALFX=2: MetalFX's denoiser on the bounce alone, in place of
-	// its SVGF filters; everything else is the ordinary frame. =3: the same with
-	// the bounce gathered at quarter resolution and upscaled 2x by MetalFX.
+	// its SVGF filters; everything else is the ordinary frame. =3, the default:
+	// the same with the bounce gathered at quarter resolution and upscaled 2x
+	// by MetalFX. =0: SVGF.
 	metalFXBounce        bool
 	metalFXBounceQuarter bool
 	// RAYTRACER_AA_TEMPORAL=1, with -backend puremetal: MetalFX's plain
@@ -96,8 +97,8 @@ type Game struct {
 	temporalAA bool
 	bounceBlue bool
 	bounceHalf bool
-	// RAYTRACER_BOUNCE_GLASS=1: the first diffuse surface behind clear glass
-	// gets the bounce too (pure Metal backend only).
+	// RAYTRACER_BOUNCE_GLASS (default 1): the first diffuse surface behind
+	// clear glass gets the bounce too (pure Metal backend only).
 	bounceGlass bool
 	// colorQuant: 0 = 8-bit dither, 1 = 15-bit (default), 2 = crush (24 levels/ch),
 	// 4 = path-tracer grain. Key 5 cycles quantCycle; 3 (raw RGB) is reserved for
@@ -218,7 +219,10 @@ type Game struct {
 // scenePath/playerPath are the files those were loaded from (empty for the
 // built-in defaults); when set, they are watched for changes and hot-reloaded.
 func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, playerPath string, ren render.Renderer) *Game {
-	fxMode := envInt("RAYTRACER_METALFX", 0, 0, 3)
+	// MetalFX quarter-resolution bounce is the default (2026-10-02): judged
+	// by eye clearly ahead of SVGF on sparkle, ghosting and speed.
+	// RAYTRACER_METALFX=0 brings SVGF back.
+	fxMode := envInt("RAYTRACER_METALFX", 3, 0, 3)
 	metalFX := fxMode == 1
 	// Spatial AA starts on, except under the MetalFX denoiser, which has always
 	// run without it; RAYTRACER_AA_SPATIAL overrides either way. Key 7 still
@@ -239,14 +243,14 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		ao:                   true,
 		adaptiveAA:           envInt("RAYTRACER_AA_SPATIAL", spatialDefault, 0, 1) != 0,
 		bounce:               false,
-		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 1, 1, 16),
+		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 2, 1, 16),
 		bounceAmbient:        envFloat("RAYTRACER_BOUNCE_AMBIENT", 0, 0, 1),
 		bounceTemporal:       envInt("RAYTRACER_BOUNCE_DENOISE", 1, 0, 1) != 0,
 		bounceAtrous:         envInt("RAYTRACER_BOUNCE_ATROUS", 3, 0, 4),
 		bounceShadowRR:       envFloat("RAYTRACER_BOUNCE_SHADOW_RR", render.DefaultBounceShadowRR, 0, 64),
 		bounceClamp:          envFloat("RAYTRACER_BOUNCE_CLAMP", render.DefaultBounceClamp, 0, 16),
 		bounceAdapt:          envInt("RAYTRACER_BOUNCE_ADAPT", 1, 0, 1) != 0,
-		bounceTile:           envFloat("RAYTRACER_BOUNCE_TILE", 4, 1, 16),
+		bounceTile:           envFloat("RAYTRACER_BOUNCE_TILE", 2, 1, 16),
 		bounceSpread:         envFloat("RAYTRACER_BOUNCE_SPREAD", 0.15, 0, 1),
 		metalFX:              metalFX,
 		metalFXBounce:        fxMode == 2,
@@ -254,7 +258,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		temporalAA:           envInt("RAYTRACER_AA_TEMPORAL", 0, 0, 1) != 0,
 		bounceBlue:           envInt("RAYTRACER_BOUNCE_BLUE", 1, 0, 1) != 0,
 		bounceHalf:           envInt("RAYTRACER_BOUNCE_HALF", 1, 0, 1) != 0,
-		bounceGlass:          envInt("RAYTRACER_BOUNCE_GLASS", 0, 0, 1) != 0,
+		bounceGlass:          envInt("RAYTRACER_BOUNCE_GLASS", 1, 0, 1) != 0,
 		colorQuant:           1,
 		buf:                  make([]byte, rw*rh*4),
 		frame:                ebiten.NewImage(rw, rh),

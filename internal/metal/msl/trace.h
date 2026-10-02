@@ -2036,6 +2036,9 @@ void bounce_temporal(uint3 gid) {
     // main() wrote -1 where half rate skipped the gather, so `cur` is not a
     // sample and must not be averaged into anything.
     const auto traced = aux.bounce_len >= 0.0;
+    // History length is counted in full-resolution samples; a quarter-
+    // resolution one is worth svgf_q_len of one.
+    const auto step = S.svgf_quarter != 0u ? S.svgf_q_len : 1.0f;
     auto hist = cur;
     auto len = 0.0;
     auto have_hist = false;
@@ -2092,7 +2095,7 @@ void bounce_temporal(uint3 gid) {
                 // exponential tail takes over.
                 auto blended = h.color;
                 if (traced) {
-                    const auto alpha = max(params.bounce_filt.x, 1.0 / (len + 1.0));
+                    const auto alpha = max(params.bounce_filt.x * step, step / (len + step));
                     blended = mix(h.color, cur, alpha);
                 }
                 // Not traced: no new sample, so the history carries forward.
@@ -2127,7 +2130,7 @@ void bounce_temporal(uint3 gid) {
             }
         }
     }
-    auto new_len = len + 1.0;
+    auto new_len = len + step;
     if (!have_hist && aux.depth > 0.0) {
         prof_inc(PROF_BOUNCE_NOHIST, 1u);
     }
