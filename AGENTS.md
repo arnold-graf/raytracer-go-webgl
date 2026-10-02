@@ -59,7 +59,24 @@ purpose. Tests should not fail because authored art changes.
 ### Performance Measurements
 
 The machine’s performance can vary based on thermals. Always do interleaved
-tests when comparing performance for a GPU code change.
+tests when comparing performance for a GPU code change. Make sure to run renders
+in the app’s resolution when it makes sense (currently 512x320).
+
+### Long-running commands
+
+Any command that takes more than about a minute (A/B timing sweeps, benchmark
+scripts, reference renders) must let us judge progress and validity early,
+not only at the end:
+
+- Print each result as soon as it lands (one line per run or round, flushed),
+  never only a summary at the end. Run it in the background and tee to a log
+  under the dated tmp folder, so it can be read while it runs.
+- Make the first round a sanity check: confirm the first numbers parse, aren't
+  empty or zero, and are in a plausible range before waiting for the rest.
+  Abort early when a variant fails, a value is missing, or the numbers are
+  obviously invalid (e.g. a flag that silently didn't apply).
+- Say up front roughly how long the whole run will take, and how many rounds
+  there are.
 
 ### Recommended commands
 

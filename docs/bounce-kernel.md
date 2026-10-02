@@ -409,6 +409,84 @@ Do this before writing any queue code. It is fifteen minutes against weeks.
 
 ---
 
+## Re-assessment (2026-10-02): coherence in the quarter-resolution bounce
+
+Pure Metal, MetalFX quarter-resolution bounce (the app default since
+2026-10-02), 1024×640, M2 Max, interleaved, loop average
+(`tmp/2026-10-02-coherence/abl.sh`):
+
+| ms | office floor | villa |
+|---|---|---|
+| bounce off | 34.2 | 25.8 |
+| default (spread 1, tile 2) | 56.8 | 45.4 |
+| coherence ceiling (tile 16–64, spread 0: rays parallel per tile) | 47.0 | 36.7 |
+| default, AA off | 52.5 | 45.3 |
+
+- **The bounce is ~40% of the frame, and ~44% of the bounce is divergence.**
+  It's the same effect as the 2.27× in
+  [diffuse-bounce.md](diffuse-bounce.md#ray-coherence-the-largest-single-win-and-it-is-not-a-wavefront).
+- **The coherent-tile fix is off in this mode.** MetalFX turns spatially
+  correlated directions into flicker and swim, so quarter mode runs spread 1.
+  And a 2-pixel tile is a single quarter-resolution sample: spread changed
+  nothing at tile 2.
+- **The queue-size objection above no longer applies to the bounce.**
+  `bounce_quarter` is already a kernel of its own, so leaving the megakernel is
+  paid for. It issues ~380k rays a frame at 1024×640, about 3× the glossy queue
+  that ran well.
+- **Still closed:** a general extend/shade split. Nothing points at register
+  pressure, and the glass and glossy lobes still have small queues.
+
+**What could recover it: keep rays independent, but sort them so a SIMD group
+traces similar directions.** That is coherence without correlation. As a proxy
+for a sort's leftover angular spread inside a bin, tile 16 with partial spread:
+
+| spread (≈ sort quality) | floor saved | villa saved |
+|---|---|---|
+| 0.5 (coarse) | ~2 ms | ~2.5 ms |
+| 0.35 (≈ 8 bins per tile) | ~3.5 ms | ~4 ms |
+| 0.15 (fine) | ~6 ms | ~6.5 ms |
+
+The plan, in order:
+1. **Sort inside `bounce_quarter`'s threadgroups.** Generate both rays, bin them
+   by world-space direction in threadgroup memory, trace in sorted order, return
+   the results to their samples. One kernel and no global buffers. The open
+   question is what the sort's barriers and threadgroup memory cost in
+   occupancy.
+2. **A global sort by direction × screen region**, only if 1 lands well under its
+   proxy. It costs ~12 MB of ray records a frame and three more dispatches.
+
+The sorted gather is also what ReSTIR GI's initial samples would come from.
+
+### Result: the threadgroup sort recovers nothing (2026-10-02)
+
+Built as planned: `bounce_quarter` at 16×16 threads, its first 2 rays per
+sample binned by octahedral direction with a counting sort in threadgroup
+memory, each SIMD group tracing 32 consecutive sorted rays. It was exact: the
+villa came out byte-identical. Interleaved, 1024×640, specialization off:
+
+| ms | sort off (16×16) | 64 bins | 256 bins |
+|---|---|---|---|
+| office floor, 3 rounds | 62.4 / 63.4 / 63.2 | 63.5 / 63.4 / 64.0 | 64.7 / 65.2 / 64.8 |
+| villa, 3 rounds (an earlier run) | 46.1 / 45.2 / 46.2 | 45.6 / 45.5 / 46.4 | – |
+
+So the 9–10 ms the coherence ceiling showed is not traversal divergence that
+direction alone can sort out. A hypothesis, not measured: in the ceiling, rays
+were parallel *and* came from neighbouring pixels, so they hit neighbouring
+points. Shading those (the light list, shadow rays, textures) and the BVH
+memory they touched were coherent too. Rays sorted by direction from across a
+32×32-pixel tile land far apart. Telling the two apart needs per-kernel
+counters (the Xcode GPU profiler), not more ablations.
+
+An earlier run had shown a 4–6 ms floor win. It was noise: the office's
+specialized pipelines take ~18 s to build in every gpuprof process, so a
+60-frame loop runs on the generic ones with a compile alongside. Time office
+A/Bs with `RAYTRACER_NO_SHADER_SPECIALIZE=1`.
+
+The prototype is in `tmp/2026-10-02-coherence/sort-prototype.patch` and was
+not kept.
+
+---
+
 ## Related
 
 - [megakernel-optimization.md](megakernel-optimization.md) — AA compaction,
