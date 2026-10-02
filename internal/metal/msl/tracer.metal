@@ -87,6 +87,29 @@ kernel void fxq_grad(constant Scene& S [[buffer(0)]],
     Tracer t(S, &rt);
     t.fxq_grad(gid);
 }
+// fxq_grad again, ahead of trace_main, for SVGF's temporal gradients
+// (Scene.svgf_grad): it replays what last frame's trace_main kept.
+kernel void bounce_grad(constant Scene& S [[buffer(0)]],
+                        constant RTTables& rt [[buffer(1)]],
+                        uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.fxq_grad(gid);
+}
+// SVGF's quarter-resolution gather traces; its upsample does not.
+kernel void svgf_quarter(constant Scene& S [[buffer(0)]],
+                         constant RTTables& rt [[buffer(1)]],
+                         uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.svgf_quarter(gid);
+}
+KERNEL_8x8(svgf_qup)
+// Traces the margin's own primary and bounce rays.
+kernel void svgf_guard(constant Scene& S [[buffer(0)]],
+                       constant RTTables& rt [[buffer(1)]],
+                       uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.svgf_guard(gid);
+}
 kernel void bounce_quarter(constant Scene& S [[buffer(0)]],
                            constant RTTables& rt [[buffer(1)]],
                            uint3 gid [[thread_position_in_grid]]) {

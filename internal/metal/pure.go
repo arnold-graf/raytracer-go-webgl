@@ -47,11 +47,21 @@ var pureSourcesSHA string
 // gating (enabledChain), so the two backends run the same passes on the same
 // frame.
 var chainPure = []kernelSpec{
+	// SVGF's temporal gradients (default; RT_SVGF_GRAD=0 off): last frame's kept samples
+	// replayed before trace_main keeps this frame's. Pure only.
+	{"bounce_grad", 8, 8, -1, true},
 	{"trace_main", 8, 8, -1, true},
 	{"refl_fill", 8, 8, -1, false},
 	{"refl_blur_h", 8, 8, -1, false},
 	{"refl_blur_v", 8, 8, -1, false},
+	// SVGF's quarter-resolution gather (default; RT_SVGF_QUARTER=0 off) and its per-surface
+	// upsample into the records the passes below read. Pure only.
+	{"svgf_quarter", 8, 8, -1, true},
+	{"svgf_qup", 8, 8, -1, false},
 	{"bounce_temporal", 8, 8, -1, false},
+	// SVGF's guard band (default; RT_SVGF_GUARD=0 off): the history beyond the screen,
+	// updated from the pass above. Pure only.
+	{"svgf_guard", 8, 8, -1, true},
 	{"bounce_atrous_0", 8, 8, -1, false},
 	{"bounce_atrous_1", 8, 8, -1, false},
 	{"bounce_atrous_2", 8, 8, -1, false},

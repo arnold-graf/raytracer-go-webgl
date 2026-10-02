@@ -104,6 +104,7 @@ struct MTLBackend {
     id<MTLBuffer> fxq_cells; // Scene.fxq_cells: the world-space cache
     id<MTLBuffer> fxq_cell;  // Scene.fxq_cell: each quarter texel's cell
     id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
+    id<MTLBuffer> svgf_q;    // Scene.svgf_q: SVGF's quarter-resolution gather
     uint32_t fxq_kx, fxq_ky; // Scene.fxq_kx, fxq_ky: the bounce image's block
     int fx_mode;         // Scene.fx_on's values: 1, 3, 4 or 5
     id<MTLTexture> fx_tex[9];
@@ -239,6 +240,7 @@ void mtl_free(MTLBackend *b) {
         if (b->fxq_cells) CFRelease((__bridge CFTypeRef)b->fxq_cells);
         if (b->fxq_cell) CFRelease((__bridge CFTypeRef)b->fxq_cell);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
+        if (b->svgf_q) CFRelease((__bridge CFTypeRef)b->svgf_q);
         for (int i = 0; i < 9; i++)
             if (b->fx_tex[i]) CFRelease((__bridge CFTypeRef)b->fx_tex[i]);
         if (b->lib) CFRelease((__bridge CFTypeRef)b->lib);
@@ -666,6 +668,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_cell usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->svgf_q)
+        [enc useResource:b->svgf_q usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fi_motion)
         [enc useResource:b->fi_motion usage:MTLResourceUsageWrite];
 }
@@ -875,7 +879,11 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_FXQ_KX 516
 #define SCENE_FXQ_KY 520
 #define SCENE_FXQ_STAB_MCLAMP 524
-#define SCENE_BYTES 528
+#define SCENE_SVGF_GRAD 528
+#define SCENE_SVGF_GUARD 532
+#define SCENE_SVGF_QUARTER 536
+#define SCENE_SVGF_Q 544
+#define SCENE_BYTES 560
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1151,6 +1159,23 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             const char *mc = getenv("RT_FXQ_STAB_MCLAMP");
             uint32_t mclamp = (mc && mc[0] == '1') ? 1u : 0u;
             memcpy(sc + SCENE_FXQ_STAB_MCLAMP, &mclamp, 4);
+            // SVGF's temporal gradients, guard band and quarter gather: on
+            // by default, RT_SVGF_*=0 turns each off. The host enables the
+            // matching kernels (renderer.go).
+            const char *sg = getenv("RT_SVGF_GRAD");
+            uint32_t svgf_grad = (!(sg && sg[0] == '0') && b->fxq_grad) ? 1u : 0u;
+            memcpy(sc + SCENE_SVGF_GRAD, &svgf_grad, 4);
+            const char *sgb = getenv("RT_SVGF_GUARD");
+            uint32_t svgf_guard = (!(sgb && sgb[0] == '0') && b->fxq_hist && b->fx_guard > 0) ? 1u : 0u;
+            memcpy(sc + SCENE_SVGF_GUARD, &svgf_guard, 4);
+            const char *sq = getenv("RT_SVGF_QUARTER");
+            // 1 (default) gathers each block's top-left pixel, 2 rotates
+            // through the block by frame.
+            uint32_t svgf_quarter = 0u;
+            if (b->svgf_q) svgf_quarter = (sq && sq[0] == '2') ? 2u : (sq && sq[0] == '0') ? 0u : 1u;
+            memcpy(sc + SCENE_SVGF_QUARTER, &svgf_quarter, 4);
+            uint64_t qa = b->svgf_q ? [b->svgf_q gpuAddress] : 0;
+            memcpy(sc + SCENE_SVGF_Q, &qa, 8);
             uint64_t ha = b->fxq_hist ? [b->fxq_hist gpuAddress] : 0;
             memcpy(sc + SCENE_FXQ_HIST, &ha, 8);
             uint64_t ca = b->fxq_cells ? [b->fxq_cells gpuAddress] : 0;
@@ -1397,6 +1422,10 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
                                                        options:MTLResourceStorageModeShared]);
                 if (!b->fxq_hist) { set_err(err, errn, @"create stabiliser history"); return 0; }
                 memset([b->fxq_hist contents], 0, (size_t)qw * qh * 2 * FXQ_TEXEL_BYTES);
+                // SVGF's quarter-resolution gather, one float4 per texel.
+                b->svgf_q = keep([b->dev newBufferWithLength:(NSUInteger)qw * qh * 16
+                                                     options:MTLResourceStorageModePrivate]);
+                if (!b->svgf_q) { set_err(err, errn, @"create SVGF quarter buffer"); return 0; }
                 memset([b->fxq_cells contents], 0, (size_t)(FXQ_CACHE_CELLS + 1) * FXQ_CELL_BYTES);
                 memset([b->fxq_cell contents], 0xff, (size_t)qw * qh * 8);
             }

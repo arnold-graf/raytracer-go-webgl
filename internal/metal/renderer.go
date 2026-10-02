@@ -256,6 +256,29 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
 	enabled := enabledChain(r.chain, f)
 	r.fxFrame(cam, fv, enabled)
+	// SVGF's temporal gradients, quarter gather and guard band are on by
+	// default (2026-10-02); RT_SVGF_GRAD/QUARTER/GUARD=0 turns each off.
+	if r.pure && os.Getenv("RT_SVGF_GRAD") != "0" {
+		// SVGF's temporal gradients: only while its temporal pass runs, which
+		// the MetalFX bounce modes switch off (they replay their own).
+		if i := chainIndex(chainPure, "bounce_temporal"); enabled[i] != 0 {
+			enabled[chainIndex(chainPure, "bounce_grad")] = 1
+		}
+	}
+	if q := os.Getenv("RT_SVGF_QUARTER"); r.pure && q != "0" {
+		// SVGF's quarter-resolution gather, likewise only with its temporal
+		// pass: trace_main gathers nothing while it is on.
+		if i := chainIndex(chainPure, "bounce_temporal"); enabled[i] != 0 {
+			enabled[chainIndex(chainPure, "svgf_quarter")] = 1
+			enabled[chainIndex(chainPure, "svgf_qup")] = 1
+		}
+	}
+	if r.pure && os.Getenv("RT_SVGF_GUARD") != "0" {
+		// SVGF's guard band, likewise only with its temporal pass.
+		if i := chainIndex(chainPure, "bounce_temporal"); enabled[i] != 0 {
+			enabled[chainIndex(chainPure, "svgf_guard")] = 1
+		}
+	}
 	r.fiFrame(enabled)
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)

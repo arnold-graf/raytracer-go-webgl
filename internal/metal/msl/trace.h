@@ -222,7 +222,9 @@ bool bounce_traced(uint2 gid) {
     // pixel in four here instead would leave every SIMD group waiting on its
     // gathering lanes -- per-pixel half rate saved 13% where per-tile saved 37%
     // for the same rays (docs/diffuse-bounce.md).
-    if (S.fx_on == 5u) {
+    // SVGF's quarter-resolution gather (Scene.svgf_quarter) likewise moves it
+    // into svgf_quarter.
+    if (S.fx_on == 5u || S.svgf_quarter != 0u) {
         return false;
     }
     if ((params.bounce_flags & BOUNCE_FLAG_HALF) == 0u) {
@@ -812,17 +814,23 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         // Diffuse / checker, plus mirror/metal/glass falling through here at the
         // depth cap (or when reflections are disabled): shaded as diffuse.
         // The pixel's own surface: the primary hit, or with BOUNCE_FLAG_GLASS
-        // the first diffuse hit behind clear glass (RAYSEG_THRU). The latter
-        // records its distance from the camera, not from the pane, so the
-        // filters reproject it along the pixel's ray; thin and flat panes
-        // offset that ray but do not turn it.
-        const auto own = depth == 0u || (seg_tag & RAYSEG_THRU) != 0u;
+        // the first diffuse hit behind clear glass (RAYSEG_THRU).
+        const auto thru = depth > 0u && (seg_tag & RAYSEG_THRU) != 0u;
+        const auto own = depth == 0u || thru;
         auto lit = shade_diffuse(hp, alb, n, ep, tw, rd, spec_strength, shininess, own, 0u);
         if (own) {
             // Snapshot before any deeper segment shades and resets these.
             // Weighted by tw so a shadow seen through glass is softened by the
             // same amount its light was attenuated.
-            sh_out = shadow_aux_snapshot(tw, n, select(hit.t, distance(origin, hp), depth > 0u));
+            // Behind a flat pane the ray is parallel to the camera ray but
+            // shifted, so the depth is where the camera ray meets this
+            // surface's plane: the rebuilt point stays on the surface.
+            auto rec_t = hit.t;
+            if (depth > 0u) {
+                const auto ndd = dot(n, dir0);
+                rec_t = abs(ndd) > 0.05 ? dot(n, hp - origin) / ndd : distance(origin, hp);
+            }
+            sh_out = shadow_aux_snapshot(tw, n, rec_t);
         }
         // Traced indirect light, primary hits only: one extra bounce and no
         // more. It runs after the snapshot above because bounce_gather calls
@@ -871,7 +879,17 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 // transmission behind glass. The held-out bounce is remodulated
                 // by this alone (bounce_resolve), so it has to carry both.
                 bounce_alb_out = bounce_demod_alb(alb) * tw;
-                if (bounce_traced(bounce_gid)) {
+                // The quarter-resolution modes gather in their own kernels,
+                // at a point rebuilt as camera + ray * depth. Behind glass
+                // that turns the ray -- the office's slatted partition, rough
+                // panes -- that point is somewhere else, and gathering there
+                // put the light behind the partition in the wrong places, as
+                // streaks. So a block's sample pixel behind glass gathers here,
+                // at the true hit, and the quarter kernel takes this value.
+                const auto quarter = S.fx_on == 5u || S.svgf_quarter != 0u;
+                const auto thru_here = quarter && thru && all((int2(bounce_gid) % fxq_k()) == 0);
+                if (bounce_traced(bounce_gid) || thru_here) {
+                    thru_gathered = thru_here;
                     auto rays = brays;
                     if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u && bounce_new_to_view(hp)) {
                         // Nothing to accumulate here and nothing to borrow, so
@@ -881,6 +899,9 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         rays = min(rays * BOUNCE_ADAPT_BOOST, BOUNCE_MAX_RAYS);
                     }
                     seg_bounce = bounce_gather(hp, ep, n, alb, tw, rays);
+                    if (!FX_MODE && depth == 0u && S.svgf_grad != 0u) {
+                        svgf_grad_keep(hp, n, alb, seg_bounce, rays);
+                    }
                 }
                 // Inline when nothing downstream will add it back, but reported
                 // either way: an AA tap landing on this surface wants it. tw is
@@ -1551,7 +1572,7 @@ void trace_main(uint3 gid) {
         aux.bounce_h = tr.bounce;
         aux.bounce_alb = tr.bounce_alb;
         auto n_samp = 0.0;
-        if (!bounce_traced(g2)) {
+        if (!bounce_traced(g2) && !thru_gathered) {
             n_samp = -1.0;
         }
         aux.bounce_len = n_samp;
@@ -2030,7 +2051,13 @@ void bounce_temporal(uint3 gid) {
             // two sets are disjoint, so neighbours racing inside this dispatch
             // cannot see a half-updated record and the reprojection needs no
             // frame-parity ping-pong of the whole struct.
-            const auto h = bounce_history(pr, aux);
+            auto h = bounce_history(pr, aux);
+            if (h.w <= 0.0 && S.svgf_guard != 0u &&
+                (pr.x < 0.0 || pr.y < 0.0 || pr.x >= float(params.width) || pr.y >= float(params.height))) {
+                // New to view: last frame it was beyond the screen, in
+                // svgf_guard's margin, which has been averaging it since.
+                h = svgf_guard_fetch(pr, aux.normal);
+            }
             if (h.w > 0.0) {
                 have_hist = true;
                 auto cap = max(params.bounce_filt.y, 1.0);
@@ -2041,6 +2068,15 @@ void bounce_temporal(uint3 gid) {
                     cap = max(cap / (1.0 + BOUNCE_MOTION_K * params.bounce_motion), 1.0);
                 }
                 len = min(h.len, cap);
+                if (S.svgf_grad != 0u) {
+                    // A measured change of the light itself (svgf_grad_keep,
+                    // fxq_grad): drop that share of the history, here only.
+                    // Everywhere else the long, energy-keeping mean stands.
+                    const auto tile = (gid.xy / uint2(fxq_k())) / FXQ_GRAD_TILE;
+                    if (tile.x < fxq_grad_tiles_x() && tile.y < fxq_grad_tiles_y()) {
+                        len = len * (1.0 - fxq_grad_change(tile));
+                    }
+                }
                 if ((params.bounce_flags & BOUNCE_FLAG_MINIFY) != 0u) {
                     // Discount by how badly this fetch undersampled the history.
                     // depth / prev_depth above 1 means the camera was closer
@@ -3136,7 +3172,13 @@ void bounce_quarter(uint3 gid) {
             rays = 1u;
         }
 
-        irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
+        if (in_screen && aux.bounce_len >= 0.0) {
+            // Behind glass: trace_main gathered at the true hit (ray_color's
+            // thru_here); this point is only rebuilt along the camera ray.
+            irr = float3(aux.bounce);
+        } else {
+            irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
+        }
         // Into the world-space cache. Every sample with a surface, margin and
         // stand-ins included: a cell in the margin is warm by the time it
         // scrolls into view.
@@ -3232,6 +3274,34 @@ void bounce_quarter(uint3 gid) {
 // point, same random numbers. With nothing changed the result is bit for bit
 // the same, whatever the camera did in between; any difference is the light.
 
+// SVGF's half of the temporal gradients (Scene.svgf_grad): trace_main keeps
+// one primary gather per 8x8-pixel tile whole, in the slot layout
+// bounce_quarter uses -- a tile is the same 4x4 quarter-resolution samples,
+// and only pixels on even coordinates (a block's top-left) are candidates --
+// so fxq_grad (as bounce_grad, before trace_main) replays it next frame with
+// the same point, seed and clock. ep is hp + n * SURFACE_EPSILON in both, so
+// unchanged light replays bit for bit.
+void svgf_grad_keep(float3 hp, float3 n, float3 alb, float3 irr, uint rays) {
+    const auto p = bounce_gid;
+    // trace_main: only a block's top-left pixel is a candidate. svgf_quarter
+    // gathers one pixel per block anyway, wherever it rotates to.
+    if (S.svgf_quarter == 0u && ((p.x & 1u) != 0u || (p.y & 1u) != 0u)) {
+        return;
+    }
+    const auto blk = p / uint2(fxq_k());
+    const auto tile = blk / FXQ_GRAD_TILE;
+    const auto local = blk % FXQ_GRAD_TILE;
+    if (tile.x >= fxq_grad_tiles_x() || tile.y >= fxq_grad_tiles_y() ||
+        fxq_grad_pick(tile) != local.y * FXQ_GRAD_TILE + local.x) {
+        return;
+    }
+    const auto t = fxq_grad_slot(tile, bounce_frame());
+    S.fxq_grad[t + 0u] = float4(hp, dot(irr, float3(0.2126, 0.7152, 0.0722)));
+    S.fxq_grad[t + 1u] = float4(n, as_type<float>(bounce_frame()));
+    S.fxq_grad[t + 2u] = float4(alb, as_type<float>(p.x | (p.y << 16u)));
+    S.fxq_grad[t + 3u] = float4(0.0f, 1.0f, as_type<float>(rays), scene_time());
+}
+
 uint fxq_grad_tiles_x() {
     return (fxq_dims().x + FXQ_GRAD_TILE - 1u) / FXQ_GRAD_TILE;
 }
@@ -3276,7 +3346,7 @@ float fxq_grad_change(uint2 tile) {
 // fxq_grad replays last frame's kept sample of each tile and records the
 // relative change. Before bounce_quarter, which then keeps this frame's.
 void fxq_grad(uint3 gid) {
-    if ((S.fxq_cache <= 0.0f && S.fxq_stab <= 0.0f) || gid.x >= fxq_grad_tiles_x() ||
+    if ((S.fxq_cache <= 0.0f && S.fxq_stab <= 0.0f && S.svgf_grad == 0u) || gid.x >= fxq_grad_tiles_x() ||
         gid.y >= fxq_grad_tiles_y()) {
         return;
     }
@@ -3639,6 +3709,250 @@ void fxq_cache_resolve(uint3 gid) {
     }
     // What fx_quarter_upsample shows.
     S.shadow_aux[idx].bounce_h = out;
+}
+
+// --- svgf_quarter: SVGF fed from a quarter-resolution gather ----------------------
+//
+// MetalFX's quarter mode is fast mostly because it gathers half the rays:
+// two per 2x2 block every frame, against SVGF's two on half the pixels. This
+// gives SVGF the same input -- svgf_quarter gathers at each block's top-left
+// pixel from its ShadowAux record, svgf_qup upsamples per surface (the test
+// fx_quarter_upsample uses) into every pixel's record -- and leaves SVGF's
+// temporal and a-trous passes exactly as they were, at full resolution.
+
+// The pixel of its block svgf_quarter samples this frame: the top-left, or at
+// Scene.svgf_quarter == 2 the diagonals first, then the other two.
+int2 svgf_q_offset() {
+    if (S.svgf_quarter != 2u) {
+        return int2(0);
+    }
+    const auto f = bounce_frame() & 3u;
+    const auto o = int2(select(0, 1, f == 1u || f == 2u), select(0, 1, f == 1u || f == 3u));
+    return o * (fxq_k() - 1);
+}
+
+uint svgf_q_index(int2 blk) {
+    const auto guard = to_i32(S.fx_guard);
+    const auto qw = to_i32(fxq_dims().x) + 2 * guard;
+    return uint((blk.y + guard) * qw + blk.x + guard);
+}
+
+void svgf_quarter(uint3 gid) {
+    const auto sq = int2(fxq_dims());
+    if (S.svgf_quarter == 0u || to_i32(gid.x) >= sq.x || to_i32(gid.y) >= sq.y) {
+        return;
+    }
+    const auto blk = int2(gid.xy);
+    const auto p = min(blk * fxq_k() + svgf_q_offset(), int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+    const auto aux = S.shadow_aux[pixel_index(uint(p.x), uint(p.y))];
+    auto irr = float4(0.0f);
+    if (aux.depth > 0.0) {
+        const auto ro = params.cam_pos.xyz;
+        const auto hp = ro + pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5) * aux.depth;
+        const auto n = float3(aux.normal);
+        bounce_pixel = float2(p);
+        bounce_gid = uint2(p);
+        auto rays = bounce_rays_wanted();
+        if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u && bounce_new_to_view(hp)) {
+            // One sample stands for four pixels: four times trace_main's boost.
+            rays = min(rays * BOUNCE_ADAPT_BOOST * 4u, BOUNCE_MAX_RAYS);
+        }
+        // Behind glass trace_main gathered at the true hit already (ray_color's
+        // thru_here): this point is only rebuilt along the camera ray.
+        const auto g = aux.bounce_len >= 0.0 ? float3(aux.bounce)
+                                              : bounce_gather(hp, hp + n * SURFACE_EPSILON, n, float3(aux.bounce_alb),
+                                                              float3(1.0f), rays);
+        if (fxq_finite(g)) {
+            irr = float4(g, 1.0f);
+            if (S.svgf_grad != 0u) {
+                svgf_grad_keep(hp, n, float3(aux.bounce_alb), g, rays);
+            }
+        }
+    }
+    S.svgf_q[svgf_q_index(blk)] = irr;
+}
+
+// Every pixel's raw bounce for this frame from the quarter-resolution gather:
+// a tent over the nearest block samples on this pixel's own surface, as
+// fx_quarter_upsample. A pixel no sample qualifies for -- a sliver narrower
+// than a block -- takes the plain tent; with no sample at all it is left
+// untraced (bounce_len -1), so bounce_temporal carries its history forward.
+void svgf_qup(uint3 gid) {
+    if (S.svgf_quarter == 0u || gid.x >= params.width || gid.y >= params.height) {
+        return;
+    }
+    const auto idx = pixel_index(gid.x, gid.y);
+    const auto me = S.shadow_aux[idx];
+    if (me.depth <= 0.0) {
+        return;
+    }
+    const auto k = fxq_k();
+    const auto sq = to_i32(fxq_dims().x);
+    const auto sh = to_i32(fxq_dims().y);
+    const auto c = int2(gid.xy) / k;
+    const auto v0 = pixel_ray_dir(float(gid.x), float(gid.y), 0.5, 0.5);
+    const auto ndv0 = dot(me.normal, v0);
+    auto sum = float3(0.0);
+    auto wsum = 0.0f;
+    auto any_sum = float3(0.0);
+    auto any_w = 0.0f;
+    for (auto dy = -1; dy <= 1; dy = dy + 1) {
+        for (auto dx = -1; dx <= 1; dx = dx + 1) {
+            const auto b = clamp(c + int2(dx, dy), int2(0), int2(sq - 1, sh - 1));
+            const auto tp = min(b * k + svgf_q_offset(), int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+            const auto d = abs(float2(tp) - float2(gid.xy));
+            const auto wx = k.x == 1 ? select(0.0f, 1.0f, d.x < 0.5f) : max(2.5f - d.x, 0.0f);
+            const auto wy = k.y == 1 ? select(0.0f, 1.0f, d.y < 0.5f) : max(2.5f - d.y, 0.0f);
+            const auto w = wx * wy;
+            if (w <= 0.0f) {
+                continue;
+            }
+            const auto s = S.svgf_q[svgf_q_index(b)];
+            if (s.w <= 0.0f) {
+                continue;
+            }
+            any_sum = any_sum + s.xyz * w;
+            any_w = any_w + w;
+            const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
+            if (t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0)) {
+                sum = sum + s.xyz * w;
+                wsum = wsum + w;
+            }
+        }
+    }
+    auto out = float3(0.0);
+    auto len = -1.0;
+    if (wsum > 0.0f) {
+        out = sum / wsum;
+        len = 0.0;
+    } else if (any_w > 0.0f) {
+        out = any_sum / any_w;
+        len = 0.0;
+    }
+    S.shadow_aux[idx].bounce = out;
+    S.shadow_aux[idx].bounce_h = out;
+    S.shadow_aux[idx].bounce_len = len;
+    S.shadow_aux[idx].bounce_len_h = len;
+}
+
+// --- svgf_guard: SVGF's history beyond the screen --------------------------------
+//
+// What turns or backs into view had no history under SVGF: it started from a
+// couple of samples and took the whole window to settle, in a band along the
+// frame edge -- where MetalFX's quarter mode, with its margin, was calm. This
+// keeps a quarter-resolution history of SVGF's temporal result over the screen
+// and Scene.fx_guard texels beyond it (fxq_hist, FxqTexel; two sets by frame
+// parity). On screen it is copied from the pass that just ran; in the margin a
+// texel traces its own primary ray and one bounce ray a frame, and averages
+// them into last frame's history at that point. bounce_temporal falls back to
+// it where reprojection leaves the previous screen.
+
+// Last frame's guard history at previous-frame pixel coordinate pr (pr.z its
+// distance from that camera, as bounce_reproject gives it), bilinear over the
+// taps on this surface. w is the weight found, 0 for none.
+BounceHistory svgf_guard_fetch(float3 pr, float3 n) {
+    BounceHistory r = {};
+    const auto guard = to_i32(S.fx_guard);
+    const auto qw = to_i32(fxq_dims().x) + 2 * guard;
+    const auto qh = to_i32(fxq_dims().y) + 2 * guard;
+    const auto k = float2(fxq_k());
+    // Texel t samples full-resolution pixel (t - guard) * k, centred at +0.5.
+    const auto u = (pr.xy - 0.5f) / k + float(guard);
+    const auto c0 = floor(u);
+    const auto fr = u - c0;
+    auto col = float3(0.0f);
+    auto len = 0.0f;
+    auto wsum = 0.0f;
+    for (auto i = 0u; i < 4u; i = i + 1u) {
+        const auto t = int2(c0) + int2(to_i32(i & 1u), to_i32(i >> 1u));
+        if (t.x < 0 || t.y < 0 || t.x >= qw || t.y >= qh) {
+            continue;
+        }
+        const auto w = select(1.0f - fr.x, fr.x, (i & 1u) != 0u) * select(1.0f - fr.y, fr.y, (i >> 1u) != 0u);
+        if (w <= 0.0f) {
+            continue;
+        }
+        const auto o = S.fxq_hist[fxq_stab_slot(uint(t.y * qw + t.x), bounce_frame() + 1u)];
+        if (o.col.w <= 0.0f || o.geo.w <= 0.0f || dot(o.geo.xyz, n) < FXQ_STAB_MIN_DOT ||
+            abs(o.geo.w - pr.z) > FXQ_STAB_DEPTH_REL * pr.z || !fxq_finite(o.col.xyz)) {
+            continue;
+        }
+        col = col + w * o.col.xyz;
+        len = len + w * o.col.w;
+        wsum = wsum + w;
+    }
+    if (wsum > 0.5f) {
+        r.color = packed_float3(col / wsum);
+        r.len = len / wsum;
+        r.w = 1.0f;
+    }
+    return r;
+}
+
+void svgf_guard(uint3 gid) {
+    const auto guard = to_i32(S.fx_guard);
+    const auto sq = int2(fxq_dims());
+    const auto qw = sq.x + 2 * guard;
+    const auto qh = sq.y + 2 * guard;
+    if (S.svgf_guard == 0u || to_i32(gid.x) >= qw || to_i32(gid.y) >= qh) {
+        return;
+    }
+    const auto k = fxq_k();
+    const auto blk = int2(gid.xy) - guard;
+    const auto p = blk * k;
+    const auto me = fxq_stab_slot(gid.y * uint(qw) + gid.x, bounce_frame());
+    const auto ro = params.cam_pos.xyz;
+    if (blk.x >= 0 && blk.y >= 0 && blk.x < sq.x && blk.y < sq.y) {
+        // On screen: SVGF's temporal result for the block's top-left pixel.
+        const auto q = min(p, int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+        const auto aux = S.shadow_aux[pixel_index(uint(q.x), uint(q.y))];
+        if (aux.depth > 0.0 && aux.bounce_len >= 0.0) {
+            // geo.w is the distance from the camera, the depth
+            // bounce_reproject reports, not the view depth fxq_stab keeps.
+            S.fxq_hist[me].col = float4(float3(aux.bounce), max(float(aux.bounce_len), 1.0f));
+            S.fxq_hist[me].geo = float4(float3(aux.normal), aux.depth);
+        } else {
+            S.fxq_hist[me].col = float4(0.0f);
+            S.fxq_hist[me].geo = float4(0.0f);
+        }
+        return;
+    }
+    // Beyond the screen: a primary ray of its own, as bounce_quarter's margin.
+    const auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5);
+    const auto hit = nearest_hit(ro, dir);
+    if (hit.idx == 0xffffffffu) {
+        S.fxq_hist[me].col = float4(0.0f);
+        S.fxq_hist[me].geo = float4(0.0f);
+        return;
+    }
+    const auto hp = ro + dir * hit.t;
+    const auto sf = surface_at(hit, ro, dir, hp);
+    auto n = float3(sf.n);
+    n = select(n, -n, dot(n, dir) > 0.0f);
+    bounce_pixel = float2(p);
+    bounce_gid = uint2(p);
+    const auto irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, float3(sf.alb), float3(1.0f), 1u);
+    auto hist = irr;
+    auto len = 0.0f;
+    const auto pr = bounce_reproject(hp);
+    if ((params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u && pr.z > 0.0) {
+        const auto h = svgf_guard_fetch(pr, n);
+        if (h.w > 0.0) {
+            hist = float3(h.color);
+            auto cap = max(params.bounce_filt.y, 1.0);
+            if ((params.bounce_flags & BOUNCE_FLAG_VEL_HISTORY) != 0u) {
+                cap = max(cap / (1.0 + BOUNCE_MOTION_K * params.bounce_motion), 1.0);
+            }
+            len = min(h.len, cap);
+        }
+    }
+    if (!fxq_finite(irr)) {
+        len = max(len, 1.0f);
+    } else {
+        hist = mix(hist, irr, 1.0f / (len + 1.0f));
+    }
+    S.fxq_hist[me].col = float4(hist, len + 1.0f);
+    S.fxq_hist[me].geo = float4(n, hit.t);
 }
 
 // --- fxq_stab: a longer memory after MetalFX ------------------------------------

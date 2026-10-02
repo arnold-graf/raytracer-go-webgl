@@ -879,6 +879,53 @@ subtracted):
 - Front office, error against a converged reference behind the partitions:
   quarter 7.7 → 5.0, SVGF 7.6 → 4.1.
 
+### SVGF takes over the quarter path's strengths (2026-10-02)
+
+The direction: SVGF is the quality path, and it inherits what made the
+MetalFX path good. All three are **on by default** in the SVGF path (pure
+Metal, `RAYTRACER_METALFX` unset); `=0` turns each off.
+
+**`RT_SVGF_GRAD`, temporal gradients:**
+- `trace_main` keeps one gather per 8×8 tile (`svgf_grad_keep`), and
+  `bounce_grad` replays it before the next `trace_main`. `bounce_temporal`
+  cuts history by `fxq_grad_change`.
+- Recovery after a lighting change is about 4× faster (colonnade: k6
+  4.88 → 1.44, k39 2.11 → 0.52). It has no effect on still, motion, flicker
+  or swim.
+- Cost: +0.7 ms (office floor), +1.0 ms (villa).
+
+**`RT_SVGF_GUARD`, guard band:**
+- `svgf_guard` keeps a quarter-res history over the screen plus 16 texels
+  (32 px) in `fxq_hist`. `bounce_temporal` falls back to it for content that
+  enters from off-screen.
+- `bounce_reproject`'s z is *distance*, not view depth. That mistake made the
+  first version a no-op.
+- Front office, backing up: edge error 3.3–4.9 → 1.1–1.2 (MetalFX 0.6–1.0).
+  Turning: 1.56 → 0.84 (MetalFX 0.07).
+- Cost: +1.0 to 1.5 ms.
+
+**`RT_SVGF_QUARTER`, quarter-res gather:**
+- `svgf_quarter` gathers once per 2×2 block into `svgf_q`. `svgf_qup` does a
+  same-surface upsample into ShadowAux, and `trace_main` does not gather.
+- The fastest path: office floor 17.0 ms (SVGF full 21.0, MetalFX 18.7); villa
+  18.0 / 24.6 / 20.0.
+- It keeps small-feature light that MetalFX smears (beam pose).
+- Cost in quality: still noise is 0.117 (full-res SVGF 0.051), and there is
+  about 10% more bounce light near bright areas.
+- `=2` rotates the sample pixel through the block. It measured worse.
+
+**Glass leak, both quarter modes:**
+- Cause: the quarter modes rebuilt the gather point as camera + dir × depth.
+  Glass that bends rays (the slatted partition, office [38.3, 201.5, 5.8] yaw
+  −40.2 pitch 6.70) put it in the wrong place, which gave bright and dark
+  streaks.
+- Fix: sample pixels behind glass gather in `ray_color` at the true hit
+  (`thru_here` / `thru_gathered`). `bounce_quarter` and `svgf_quarter` use
+  `aux.bounce` when `aux.bounce_len >= 0`. Depth behind glass is
+  plane-projected.
+- Pixels more than 8 levels too bright: 11.5% → 1.3%, which matches full-res
+  SVGF.
+
 ### Per-scene specialization, and a compiler that does not finish
 
 `FEAT_*` are now function constants 1..11 (msl/types.h). They are set from

@@ -173,6 +173,25 @@ struct Scene {
     // fxq_stab: 1 clamps history to MetalFX's neighbourhood while a texel
     // moves too (RT_FXQ_STAB_MCLAMP=1); 0, the default, does not.
     uint fxq_stab_mclamp;                                      // offset 524
+    // SVGF's temporal gradients (RT_SVGF_GRAD=1): trace_main keeps one
+    // bounce sample whole per 8x8-pixel tile in fxq_grad's slots, bounce_grad
+    // replays it next frame, and bounce_temporal cuts history only where the
+    // light measurably changed. Non-zero: on.
+    uint svgf_grad;                                            // offset 528
+    // SVGF's guard band (RT_SVGF_GUARD=1): svgf_guard keeps a quarter-
+    // resolution history of SVGF's temporal result over the screen and
+    // fx_guard texels beyond it, in fxq_hist (unused outside quarter mode), so
+    // what turns or backs into view arrives with history. Non-zero: on.
+    uint svgf_guard;                                           // offset 532
+    // SVGF's quarter-resolution gather (RT_SVGF_QUARTER=1): svgf_quarter
+    // gathers one sample per 2x2 block into svgf_q (quarter-resolution
+    // irradiance, guard-band layout), svgf_qup upsamples it per surface into
+    // the ShadowAux records, and trace_main gathers nothing. 1: each block's
+    // top-left pixel; 2: the pixel rotates through the block by frame.
+    uint svgf_quarter;                                         // offset 536
+    uint svgf_pad;
+    device float4* svgf_q;                                     // offset 544
+    uint svgf_pad2[2];
 };
 
 // The world-space cache (fxq_cache_*): its size in cells (a power of two),
@@ -254,4 +273,8 @@ static_assert(__builtin_offsetof(Scene, fxq_stab) == 504, "host writes fxq_stab 
 static_assert(__builtin_offsetof(Scene, fxq_stab_clamp) == 512, "host writes fxq_stab_clamp at 512");
 static_assert(__builtin_offsetof(Scene, fxq_kx) == 516, "host writes fxq_kx at 516");
 static_assert(__builtin_offsetof(Scene, fxq_stab_mclamp) == 524, "host writes fxq_stab_mclamp at 524");
-static_assert(sizeof(Scene) == 528, "host allocates 528 bytes");
+static_assert(__builtin_offsetof(Scene, svgf_grad) == 528, "host writes svgf_grad at 528");
+static_assert(__builtin_offsetof(Scene, svgf_guard) == 532, "host writes svgf_guard at 532");
+static_assert(__builtin_offsetof(Scene, svgf_quarter) == 536, "host writes svgf_quarter at 536");
+static_assert(__builtin_offsetof(Scene, svgf_q) == 544, "host writes svgf_q at 544");
+static_assert(sizeof(Scene) == 560, "host allocates 560 bytes");

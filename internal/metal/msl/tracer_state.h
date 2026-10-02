@@ -80,6 +80,9 @@
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier
     // frame's sample with that frame's random numbers.
     uint bounce_frame_replay = 0xffffffffu;
+    // The quarter-resolution modes: ray_color gathered this pixel's bounce
+    // itself, behind glass, at the true hit (see ray_color's `own`).
+    bool thru_gathered = false;
     // ... and scene_time() returns time_replay, the animation clock that
     // sample saw, so flicker and drift cancel out of the comparison.
     bool time_replay_on = false;
