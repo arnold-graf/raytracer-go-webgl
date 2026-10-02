@@ -80,7 +80,7 @@
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier
     // frame's sample with that frame's random numbers.
     uint bounce_frame_replay = 0xffffffffu;
-    // The quarter-resolution modes: ray_color gathered this pixel's bounce
+    // Quarter-resolution mode: ray_color gathered this pixel's bounce
     // itself, behind glass, at the true hit (see ray_color's `own`).
     bool thru_gathered = false;
     // ... and scene_time() returns time_replay, the animation clock that
@@ -100,27 +100,4 @@
     threadgroup atomic_uint* aa_wg_count = nullptr;
     threadgroup uint* aa_wg_base = nullptr;
 
-    // --- MetalFX G-buffer: the first surface the camera ray hit, recorded by
-    // ray_color at depth 0. fx_t < 0 means the ray reached the sky.
-    float fx_t = -1.0f;
-    float3 fx_n = float3(0.0f);
-    float3 fx_alb = float3(0.0f);
-    float4 fx_surf = float4(0.0f);
-    uint fx_mat = 0u;
-
-    // Surface replacement ("store what the viewer sees"): when the primary hit
-    // is glass, a mirror or metal, the G-buffer describes the depth-1 surface
-    // carrying the most throughput instead, at its virtual distance t0 + |p0 hp|.
-    bool fx_specular_primary = false;
-    float3 fx_p0 = float3(0.0f);
-    float fx_repl_tw = 0.0f;
-    bool fx_repl = false;
-    bool fx_repl_sky = false;
-    float fx_repl_t = 0.0f;
-    float3 fx_repl_n = float3(0.0f);
-    float3 fx_repl_alb = float3(0.0f);
-    float4 fx_repl_surf = float4(0.0f);
-    uint fx_repl_mat = 0u;
-    // Radiance from the RAYSEG_FXOVER subtree: the transparency overlay.
-    float3 fx_over = float3(0.0f);
 

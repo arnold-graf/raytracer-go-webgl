@@ -584,7 +584,8 @@ not, stop — wins 2 and 3 do not justify the work on their own.
 moving, MetalFX 3.09 / 3.21 at 4 rays and equal cost. It wins outright on
 ghosting and loses 3× on fidelity: its outlier rejection removes 4% of the
 light at 2 rays, and it treats the whole frame where only the bounce is noisy.
-Kept behind `-metalfx` / `RAYTRACER_METALFX=1` for judging the TAA look by eye.
+Kept behind `-metalfx` / `RAYTRACER_METALFX=1` for judging the TAA look by eye
+until 2026-10-02, then removed (docs/metal-pure.md lists what went).
 (Wins 2 and 3 did turn out to be worth doing on their own -- they came with the
 port, see below.)
 

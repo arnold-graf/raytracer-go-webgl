@@ -38,11 +38,6 @@ constant uint RAYSEG_REFL = 2u;
 constant uint RAYSEG_REFR = 4u;
 
 constant uint RAYSEG_LOBE = 6u;
-// MetalFX mode: the subtree under a primary glass hit's reflection. It is
-// deterministic, and describes a surface the G-buffer cannot (the G-buffer
-// holds what is behind the pane), so it goes to the transparency overlay and
-// bypasses the denoiser. See fx_gbuffer.
-constant uint RAYSEG_FXOVER = 8u;
 // BOUNCE_FLAG_GLASS: the camera ray, and what continues it through clear glass
 // and nothing else. `inherit` drops it from every child; only a glass
 // transmission that is not held out as a lobe carries it on.
@@ -453,16 +448,6 @@ constant float BOUNCE_REPROJ_MIN_DOT = 0.85;
 // Each tap is kept only if it was looking at the same surface and the weights
 // are renormalised over whichever survive, so a reprojection straddling a
 // silhouette takes the side that matches rather than being rejected outright.
-// fxq_cache_bilinear's result: the cache's raw mean and this frame's MetalFX
-// average at one level; in w.x the weight of the cells found, and for the
-// census (Scene.fxq_stats) in w.y their mean maturity (samples over
-// FXQ_CACHE_MAX_N) and in w.z the share of them under FXQ_YOUNG_N samples.
-struct FxqLookup {
-    float3 raw;
-    float3 fx;
-    float4 w;
-};
-
 struct BounceHistory {
     packed_float3 color;
     float len;

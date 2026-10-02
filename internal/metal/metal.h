@@ -44,7 +44,7 @@ int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, int wait, char 
 // Bindless mode, for pure.metallib (see msl/scene.h). Kernels take the scene
 // argument buffer at index 0 and, when traces is set, their RTTables at 1.
 int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirect,
-                    int traces, int fx_variant, char *err, int errn);
+                    int traces, char *err, int errn);
 // wait=0 commits without waiting (pipelining); mtl_wait collects that frame
 // and must run before anything the frame reads is written again.
 int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
@@ -53,9 +53,6 @@ int mtl_wait(MTLBackend *b, char *err, int errn);
 // RT_FXQ_RES's block for the bounce image: full-resolution pixels per sample
 // on each axis (1 or 2).
 void mtl_fxq_res(uint32_t *kx, uint32_t *ky);
-// Debug census of the quarter-resolution bounce cache (RT_FXQ_STATS); see metal.m.
-void mtl_fxq_stats(MTLBackend *b, double *out);
-const void *mtl_fxq_cells(MTLBackend *b, size_t *n);
 // Lets kernel i's dispatch run alongside the next one: no barrier between them.
 // Only for kernels with no data dependency on each other.
 void mtl_kernel_overlap_next(MTLBackend *b, int i);
@@ -66,13 +63,13 @@ void mtl_kernel_overlap_next(MTLBackend *b, int i);
 // was started, 0 when mask was already the target.
 int mtl_pure_set_features(MTLBackend *b, uint32_t mask);
 
-// MetalFX denoising at 1:1 (pure mode). fx_after is the kernel index after which
-// the scaler is encoded. mtl_fx_frame sets this frame's jitter (pixels) and the
-// column-major world->view and view->clip matrices; on=0 renders without it.
+// The quarter-resolution MetalFX bounce (pure mode). fx_after is the kernel
+// index after which the denoiser is encoded. mtl_fx_frame sets the offset
+// MetalFX is told (pixels), the column-major world->view and view->clip
+// matrices and the previous camera; on=0 renders without the denoiser.
 int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn);
-void mtl_fx_frame(MTLBackend *b, int on, float jx, float jy, float told_x, float told_y,
-                  const float *w2v, const float *v2c, uint32_t frame, const float *prev,
-                  int after, int reset);
+void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float *w2v, const float *v2c,
+                  const float *prev, int reset);
 
 // MetalFX frame interpolation (pure mode). mtl_fi_frame turns it on for the
 // next frame, with the time since the last one; mtl_fi_read copies out the

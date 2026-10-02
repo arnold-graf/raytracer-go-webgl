@@ -184,14 +184,6 @@ float bounce_u01(uint seed) {
     return float(bounce_hash(seed)) * (1.0 / 4294967296.0);
 }
 
-// The bounce takes over its own per-frame sampling and adaptive rays only when
-// MetalFX's denoiser has replaced its temporal filter -- that mode, and the
-// bypass that builds ground truths from the same configuration. In temporal-AA
-// mode the bounce filter is still on and none of this applies.
-bool fx_own_sampling() {
-    return FX_MODE && (S.fx_on == 1u || S.fx_on == 2u);
-}
-
 // The animation clock: campfire sub-lights, sky clouds, water, flames. Read
 // through here so fxq_grad can replay a sample at the time it was traced.
 float scene_time() {
@@ -201,9 +193,6 @@ float scene_time() {
 uint bounce_frame() {
     if (bounce_frame_replay != 0xffffffffu) {
         return bounce_frame_replay;
-    }
-    if (fx_own_sampling()) {
-        return S.fx_frame;
     }
     return params.bounce_temporal >> BOUNCE_TEMPORAL_FRAME_SHIFT;
 }
@@ -217,14 +206,12 @@ uint bounce_frame() {
 // is already reprojecting and averaging, closes the gap. The pixels that skip a
 // frame keep last frame's estimate rather than a neighbour's.
 bool bounce_traced(uint2 gid) {
-    // Quarter-resolution MetalFX bounce (fx_on == 5): the gather moves out of
+    // Quarter-resolution MetalFX bounce (fx_on): the gather moves out of
     // trace_main into bounce_quarter, one thread per 2x2 block. Gathering one
     // pixel in four here instead would leave every SIMD group waiting on its
     // gathering lanes -- per-pixel half rate saved 13% where per-tile saved 37%
     // for the same rays (docs/diffuse-bounce.md).
-    // SVGF's quarter-resolution gather (Scene.svgf_quarter) likewise moves it
-    // into svgf_quarter.
-    if (S.fx_on == 5u || S.svgf_quarter != 0u) {
+    if (S.fx_on != 0u) {
         return false;
     }
     if ((params.bounce_flags & BOUNCE_FLAG_HALF) == 0u) {
@@ -296,8 +283,9 @@ uint bounce_seed(float3 hp) {
     const auto q = to_i32(floor(hp * BOUNCE_SEED_SCALE));
     auto h = (to_u32(q.x) * 73856093u) ^ (to_u32(q.y) * 19349663u) ^ (to_u32(q.z) * 83492791u);
     // Each frame draws new directions whenever something downstream averages
-    // frames: the bounce's own temporal filter, or MetalFX.
-    if ((params.bounce_temporal & BOUNCE_TEMPORAL_ON) != 0u || fx_own_sampling()) {
+    // frames: the bounce's own temporal filter, or MetalFX (which keeps that
+    // flag on).
+    if ((params.bounce_temporal & BOUNCE_TEMPORAL_ON) != 0u) {
         h = h ^ (bounce_frame() * 2654435761u);
     }
     return bounce_hash(h);
@@ -313,13 +301,6 @@ uint bounce_seed(float3 hp) {
 // and keeps the ordinary ray count; the border band, which is 12.1% of the
 // frame backing away against 0.2% walking forwards, is caught exactly.
 bool bounce_new_to_view(float3 wp) {
-    if (fx_own_sampling()) {
-        // MetalFX mode has no bounce history but the same blind spot: a
-        // newly revealed pixel has nothing for MetalFX to accumulate either.
-        const auto pr = fx_reproject(wp);
-        return pr.z <= 0.0 || pr.x < 0.0 || pr.y < 0.0 ||
-               pr.x >= float(params.width) || pr.y >= float(params.height);
-    }
     if ((params.bounce_temporal & BOUNCE_TEMPORAL_ON) == 0u) {
         return false;
     }
@@ -492,10 +473,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         const auto seg_tag = seg.tag;
         const auto rmask = select(0.0, 1.0, (seg_tag & RAYSEG_REFL) != 0u);
         const auto tmask = select(0.0, 1.0, (seg_tag & RAYSEG_REFR) != 0u);
-        // A held-out lobe is added back by the reflection filter, so only the
-        // sharp part of the overlay subtree is counted here.
-        const auto omask = select(0.0, 1.0, (seg_tag & RAYSEG_FXOVER) != 0u && (seg_tag & RAYSEG_LOBE) == 0u);
-        const auto inherit = seg_tag & (FX_MODE ? (RAYSEG_LOBE | RAYSEG_FXOVER) : RAYSEG_LOBE);
+        const auto inherit = seg_tag & RAYSEG_LOBE;
         auto rd = seg.rd;
         Hit hit = {};
         if (depth == 0u) {
@@ -528,7 +506,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             const auto c_flame = tw * accumulate_flame(ro, rd, hit.t, scene_time());
             accum = accum + c_flame;
             refl_acc = refl_acc + c_flame * rmask;
-            if (FX_MODE) { fx_over = fx_over + c_flame * omask; }
             refr_acc = refr_acc + c_flame * tmask;
         }
         if (hit.idx == 0xffffffffu) {
@@ -536,17 +513,9 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             if (depth == 0u) {
                 prof_inc(PROF_PRI_SKY, 1u);
             }
-            if (FX_MODE && depth >= 1u && fx_specular_primary && seg_tag != RAYSEG_GHOST &&
-                (seg_tag & RAYSEG_FXOVER) == 0u && tw_peak(tw) > fx_repl_tw) {
-                // Sky through the pane, or in the mirror.
-                fx_repl = true;
-                fx_repl_sky = true;
-                fx_repl_tw = tw_peak(tw);
-            }
             const auto c_sky = tw * sky(rd);
             accum = accum + c_sky;
             refl_acc = refl_acc + c_sky * rmask;
-            if (FX_MODE) { fx_over = fx_over + c_sky * omask; }
             refr_acc = refr_acc + c_sky * tmask;
             continue;
         }
@@ -585,37 +554,10 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         const auto shininess = sf.shininess;
         const auto surf_eps = SURFACE_EPSILON;
 
-        if (FX_MODE && depth == 0u && fx_t < 0.0f) {
-            fx_t = hit.t;
-            fx_n = n;
-            fx_alb = alb;
-            fx_surf = surf;
-            fx_mat = mat;
-            fx_specular_primary = mat == MAT_GLASS || mat == MAT_MIRROR || mat == MAT_METAL;
-            fx_p0 = hp;
-        } else if (FX_MODE && depth >= 1u && fx_specular_primary && seg_tag != RAYSEG_GHOST &&
-                   (seg_tag & RAYSEG_FXOVER) == 0u &&
-                   (mat == MAT_DIFFUSE || mat == MAT_CHECKER || mat == MAT_EMIT) &&
-                   tw_peak(tw) > fx_repl_tw) {
-            fx_repl = true;
-            fx_repl_sky = false;
-            fx_repl_tw = tw_peak(tw);
-            // Virtual distance: along the chain for a mirror, straight
-            // through for glass (a thin pane barely bends the ray).
-            fx_repl_t = select(distance(origin, hp), fx_t + distance(fx_p0, hp), depth == 1u && fx_mat != MAT_GLASS);
-            fx_repl_n = n;
-            // Throughput-weighted, so demodulating by it also takes out the
-            // glass tint the colour carries.
-            fx_repl_alb = tw * alb;
-            fx_repl_surf = surf;
-            fx_repl_mat = mat;
-        }
-
         if (mat == MAT_EMIT) {
             const auto c_emit = tw * alb;
             accum = accum + c_emit;
             refl_acc = refl_acc + c_emit * rmask;
-            if (FX_MODE) { fx_over = fx_over + c_emit * omask; }
             refr_acc = refr_acc + c_emit * tmask;
             continue;
         }
@@ -625,7 +567,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             const auto c_ghost = tw * shade_ghost(hp, alb, n, ep);
             accum = accum + c_ghost;
             refl_acc = refl_acc + c_ghost * rmask;
-            if (FX_MODE) { fx_over = fx_over + c_ghost * omask; }
             refr_acc = refr_acc + c_ghost * tmask;
             continue;
         }
@@ -706,7 +647,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                                 refr_t = -2.0;
                                 t_skip = true;
                             } else {
-                                ttag = RAYSEG_REFR | (FX_MODE ? (inherit & RAYSEG_FXOVER) : 0u);
+                                ttag = RAYSEG_REFR;
                             }
                         }
                         if (!t_skip) {
@@ -734,7 +675,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                             refr_t = -2.0;
                             t_skip = true;
                         } else {
-                            ttag = RAYSEG_REFR | (FX_MODE ? (inherit & RAYSEG_FXOVER) : 0u);
+                            ttag = RAYSEG_REFR;
                         }
                     }
                     if (!t_skip) {
@@ -757,12 +698,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             if (w_refl > refl_min && twm * w_refl > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
                 auto rd_refl = jitter_dir(reflect(rd, n), hp, rough);
                 auto rtag = inherit;
-                // The main chain is the primary ray and whatever it passes
-                // through; a pane anywhere along it sends its reflection to
-                // the overlay, so glass behind glass keeps its reflections too.
-                if (FX_MODE && S.fx_on != 0u && (seg_tag & RAYSEG_FXOVER) == 0u && seg_tag != RAYSEG_GHOST) {
-                    rtag = rtag | RAYSEG_FXOVER;
-                }
                 auto r_skip = false;
                 if (depth == 0u && blur.x > 0.0 && refl_chan_on()) {
                     refl_blur = blur.x;
@@ -772,7 +707,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         refl_t = -2.0;
                         r_skip = true;
                     } else {
-                        rtag = RAYSEG_REFL | (FX_MODE ? (inherit & RAYSEG_FXOVER) : 0u);
+                        rtag = RAYSEG_REFL;
                     }
                 }
                 if (!r_skip) {
@@ -805,7 +740,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 const auto c_spec = tw * shade_specular(hp, n, ep, tw, rd, spec_strength, shininess);
                 accum = accum + c_spec;
                 refl_acc = refl_acc + c_spec * rmask;
-                if (FX_MODE) { fx_over = fx_over + c_spec * omask; }
                 refr_acc = refr_acc + c_spec * tmask;
             }
             continue;
@@ -879,15 +813,14 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 // transmission behind glass. The held-out bounce is remodulated
                 // by this alone (bounce_resolve), so it has to carry both.
                 bounce_alb_out = bounce_demod_alb(alb) * tw;
-                // The quarter-resolution modes gather in their own kernels,
+                // Quarter-resolution mode gathers in its own kernel,
                 // at a point rebuilt as camera + ray * depth. Behind glass
                 // that turns the ray -- the office's slatted partition, rough
                 // panes -- that point is somewhere else, and gathering there
                 // put the light behind the partition in the wrong places, as
                 // streaks. So a block's sample pixel behind glass gathers here,
                 // at the true hit, and the quarter kernel takes this value.
-                const auto quarter = S.fx_on == 5u || S.svgf_quarter != 0u;
-                const auto thru_here = quarter && thru && all((int2(bounce_gid) % fxq_k()) == 0);
+                const auto thru_here = S.fx_on != 0u && thru && all((int2(bounce_gid) % fxq_k()) == 0);
                 if (bounce_traced(bounce_gid) || thru_here) {
                     thru_gathered = thru_here;
                     auto rays = brays;
@@ -899,9 +832,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         rays = min(rays * BOUNCE_ADAPT_BOOST, BOUNCE_MAX_RAYS);
                     }
                     seg_bounce = bounce_gather(hp, ep, n, alb, tw, rays);
-                    if (!FX_MODE && depth == 0u && S.svgf_grad != 0u) {
-                        svgf_grad_keep(hp, n, alb, seg_bounce, rays);
-                    }
                 }
                 // Inline when nothing downstream will add it back, but reported
                 // either way: an AA tap landing on this surface wants it. tw is
@@ -938,7 +868,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             ambient_out = ambient_out + seg_ambient * (1.0 - refl);
             accum = accum + c_lit_r;
             refl_acc = refl_acc + c_lit_r * rmask;
-            if (FX_MODE) { fx_over = fx_over + c_lit_r * omask; }
             refr_acc = refr_acc + c_lit_r * tmask;
             if (own) {
                 // A glossy surface keeps only (1 - refl) of its direct lighting;
@@ -965,7 +894,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                     refl_t = -2.0;
                     continue;
                 }
-                gtag = RAYSEG_REFL | (FX_MODE ? (inherit & RAYSEG_FXOVER) : 0u);
+                gtag = RAYSEG_REFL;
             }
             prof_inc(PROF_DIFFUSE_REFL, 1u);
             stack[sp] = RaySeg{ep, grd, tw * refl, depth + 1u, gtag};
@@ -977,7 +906,6 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         ambient_out = ambient_out + seg_ambient;
         accum = accum + c_lit;
         refl_acc = refl_acc + c_lit * rmask;
-        if (FX_MODE) { fx_over = fx_over + c_lit * omask; }
         refr_acc = refr_acc + c_lit * tmask;
     }
     prof_max(PROF_MAX_SEGS, max_sp);
@@ -1308,10 +1236,7 @@ float3 supersample_edge(float gx, float gy, float3 center, float2 tap, uint idx)
     const auto aux = S.shadow_aux[idx];
     auto sum = float3(0.0, 0.0, 0.0);
     for (auto i = 0u; i < AA_TAPS; i = i + 1u) {
-        // With MetalFX on, the centre sample was jittered; shifting the taps by
-        // the same amount keeps the supersample centred on it. fx_jitter is zero
-        // otherwise, so this is exact without MetalFX.
-        const auto off = aa_tap_offset(i, tap) + S.fx_jitter;
+        const auto off = aa_tap_offset(i, tap);
         const auto res = ray_color(ro, pixel_ray_dir(gx, gy, off.x, off.y), GLOSS_ALWAYS);
         auto e = aa_tap_correct(res, aux);
         // Whose lobes the tap adds depends on where the tap landed.
@@ -1506,13 +1431,8 @@ void trace_main(uint3 gid) {
     const auto lead = (gid.x & 1u) == 0u && (gid.y & 1u) == 0u;
     bounce_pixel = float2(gx, gy);
     bounce_gid = g2;
-    // MetalFX reconstructs from sub-pixel jitter; S.fx_jitter is zero otherwise.
-    const auto jit = FX_MODE ? S.fx_jitter : float2(0.0f);
-    const auto dir0 = pixel_ray_dir(gx, gy, 0.5 + jit.x, 0.5 + jit.y);
+    const auto dir0 = pixel_ray_dir(gx, gy, 0.5, 0.5);
     const auto tr = ray_color(ro, dir0, select(GLOSS_IF_SHARP, GLOSS_ALWAYS, lead));
-    if (FX_MODE && S.fx_on != 0u) {
-        fx_gbuffer(g2, ro, dir0);
-    }
 
     prof_inc(PROF_BVH_STEPS, bvh_steps_acc);
     prof_inc(PROF_PRIM_TESTS, prim_tests_acc);
@@ -1589,14 +1509,7 @@ void trace_main(uint3 gid) {
     // The soften pass needs the linear colour to add light back into, so the
     // scratch is written whenever it runs even if adaptive AA is off. It carries
     // its own normal and depth for surface continuity and does not read aa_hits.
-    // MetalFX reads the frame from here too, after every later pass has added
-    // its share (see fx_color).
-    if (params.adaptive_aa != 0u || soft || filt || bfilt || (FX_MODE && S.fx_on != 0u)) {
-        // In MetalFX mode the overlay leaves here and rejoins after the
-        // denoiser; everything the later passes add stays in.
-        if (FX_MODE && S.fx_on == 1u) {
-            col = max(col - fx_over, float3(0.0, 0.0, 0.0));
-        }
+    if (params.adaptive_aa != 0u || soft || filt || bfilt) {
         S.hdr_pixels[idx] = float4(col, display_luma(col));
     }
     if (params.adaptive_aa != 0u) {
@@ -2036,9 +1949,6 @@ void bounce_temporal(uint3 gid) {
     // main() wrote -1 where half rate skipped the gather, so `cur` is not a
     // sample and must not be averaged into anything.
     const auto traced = aux.bounce_len >= 0.0;
-    // History length is counted in full-resolution samples; a quarter-
-    // resolution one is worth svgf_q_len of one.
-    const auto step = S.svgf_quarter != 0u ? S.svgf_q_len : 1.0f;
     auto hist = cur;
     auto len = 0.0;
     auto have_hist = false;
@@ -2054,13 +1964,7 @@ void bounce_temporal(uint3 gid) {
             // two sets are disjoint, so neighbours racing inside this dispatch
             // cannot see a half-updated record and the reprojection needs no
             // frame-parity ping-pong of the whole struct.
-            auto h = bounce_history(pr, aux);
-            if (h.w <= 0.0 && S.svgf_guard != 0u &&
-                (pr.x < 0.0 || pr.y < 0.0 || pr.x >= float(params.width) || pr.y >= float(params.height))) {
-                // New to view: last frame it was beyond the screen, in
-                // svgf_guard's margin, which has been averaging it since.
-                h = svgf_guard_fetch(pr, aux.normal);
-            }
+            const auto h = bounce_history(pr, aux);
             if (h.w > 0.0) {
                 have_hist = true;
                 auto cap = max(params.bounce_filt.y, 1.0);
@@ -2071,15 +1975,6 @@ void bounce_temporal(uint3 gid) {
                     cap = max(cap / (1.0 + BOUNCE_MOTION_K * params.bounce_motion), 1.0);
                 }
                 len = min(h.len, cap);
-                if (S.svgf_grad != 0u) {
-                    // A measured change of the light itself (svgf_grad_keep,
-                    // fxq_grad): drop that share of the history, here only.
-                    // Everywhere else the long, energy-keeping mean stands.
-                    const auto tile = (gid.xy / uint2(fxq_k())) / FXQ_GRAD_TILE;
-                    if (tile.x < fxq_grad_tiles_x() && tile.y < fxq_grad_tiles_y()) {
-                        len = len * (1.0 - fxq_grad_change(tile));
-                    }
-                }
                 if ((params.bounce_flags & BOUNCE_FLAG_MINIFY) != 0u) {
                     // Discount by how badly this fetch undersampled the history.
                     // depth / prev_depth above 1 means the camera was closer
@@ -2095,7 +1990,7 @@ void bounce_temporal(uint3 gid) {
                 // exponential tail takes over.
                 auto blended = h.color;
                 if (traced) {
-                    const auto alpha = max(params.bounce_filt.x * step, step / (len + step));
+                    const auto alpha = max(params.bounce_filt.x, 1.0 / (len + 1.0));
                     blended = mix(h.color, cur, alpha);
                 }
                 // Not traced: no new sample, so the history carries forward.
@@ -2130,7 +2025,7 @@ void bounce_temporal(uint3 gid) {
             }
         }
     }
-    auto new_len = len + step;
+    auto new_len = len + 1.0;
     if (!have_hist && aux.depth > 0.0) {
         prof_inc(PROF_BOUNCE_NOHIST, 1u);
     }
@@ -2351,10 +2246,6 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
             any_w = any_w + w;
             const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
             if (t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0)) {
-                // fxq_cache_resolve's result, where it ran.
-                if (S.fxq_cache > 0.0f) {
-                    irr = float3(t.bounce_h);
-                }
                 sum = sum + irr * w;
                 wsum = wsum + w;
             }
@@ -2381,18 +2272,11 @@ void bounce_resolve(uint3 gid) {
     // Everything above this point carried irradiance; the albedo goes back on
     // here, after the filters can no longer smear it across texels.
     auto radiance = lit * aux.bounce_alb;
-    // Bounce-only MetalFX (fx_on == 4): MetalFX's denoiser replaced the filters
-    // above and hands back remodulated radiance. Only where this pixel had a
-    // bounce at all -- a diffuse primary hit -- so nothing the denoiser spreads
-    // spatially lands on glass or sky.
-    if (S.fx_on == 4u) {
-        radiance = select(float3(0.0), S.fx_out.read(gid.xy).xyz, aux.depth > 0.0);
-    }
-    // Quarter-resolution mode (fx_on == 5) hands back denoised quarter-
+    // Quarter-resolution mode (fx_on) hands back denoised quarter-
     // resolution *irradiance*, upsampled here onto this pixel's own surface;
     // the albedo goes back on at full resolution, so texture detail never went
     // through the quarter-resolution image.
-    if (S.fx_on == 5u) {
+    if (S.fx_on != 0u) {
         radiance = select(float3(0.0), fx_quarter_upsample(gid, aux) * aux.bounce_alb, aux.depth > 0.0);
     }
 
@@ -2910,24 +2794,11 @@ void aa_resolve(uint3 gid) {
     const auto idx = pixel_index(px.x, px.y);
     const auto col = supersample_edge(float(px.x), float(px.y), S.hdr_pixels[idx].xyz, aa_task_tap(task), idx);
     write_pixel(px, col);
-    // MetalFX reads the frame from hdr_pixels (fx_color), so with both AA modes
-    // on the supersampled edge has to land there or it is silently discarded.
-    // Race-free: each task is its own pixel, and supersample_edge reads only its
-    // own pixel's hdr_pixels (neighbours come from shadow_aux).
-    if (S.fx_on != 0u) {
-        S.hdr_pixels[idx] = float4(col, display_luma(col));
-    }
 }
 
 // --- MetalFX --------------------------------------------------------------------
-//
-// Milestone 0 of docs/metal-transition.md: the cheapest G-buffer that lets
-// MTLFXTemporalDenoisedScaler run on this frame, so it can be judged in motion
-// against the hand-written bounce filters and adaptive AA it replaces. Glass and
-// mirrors get no surface replacement yet (milestone 1): they are described as a
-// white specular surface, which tells MetalFX not to demodulate them.
 
-// bounce_reproject, through MetalFX mode's own previous camera.
+// bounce_reproject, through the previous camera the host hands MetalFX.
 float3 fx_reproject(float3 wp) {
     const auto d = wp - S.fx_prev_pos.xyz;
     const auto pz = dot(d, S.fx_prev_fwd.xyz);
@@ -2939,125 +2810,7 @@ float3 fx_reproject(float3 wp) {
     return float3((u * 0.5 + 0.5) * float(params.width), (0.5 - v * 0.5) * float(params.height), pz);
 }
 
-void fx_gbuffer(uint2 gid, float3 ro, float3 dir) {
-    const auto fwd = params.fwd.xyz;
-    // Alpha 0: added over the result, not blended with it.
-    S.fx_overlay.write(float4(fx_over, 0.0f), gid);
-    if (fx_repl) {
-        if (fx_repl_sky) {
-            fx_t = -1.0f;
-        } else {
-            fx_t = fx_repl_t;
-            fx_n = fx_repl_n;
-            fx_alb = fx_repl_alb;
-            fx_surf = fx_repl_surf;
-            fx_mat = fx_repl_mat;
-        }
-    }
-    if (fx_t < 0.0f) {
-        // Sky. Farthest depth; motion from rotation alone, by reprojecting a
-        // point far enough away that translation does not register.
-        const auto prev = fx_reproject(ro + dir * 1.0e5f);
-        auto mv = float2(0.0f);
-        if (prev.z > 0.0f) {
-            mv = prev.xy - (float2(gid) + 0.5f + S.fx_jitter);
-        }
-        S.fx_depth.write(float4(0.0f), gid);
-        S.fx_motion.write(float4(mv, 0.0f, 0.0f), gid);
-        S.fx_normal.write(float4(0.0f, 0.0f, 0.0f, 0.0f), gid);
-        S.fx_diffuse.write(float4(1.0f), gid);
-        S.fx_specular.write(float4(0.0f), gid);
-        S.fx_rough.write(float4(1.0f), gid);
-        return;
-    }
-    const auto hp = ro + dir * fx_t;
-    // Reversed-Z from view depth, matching fxMatrices' projection.
-    const auto z = max(dot(hp - ro, fwd), FX_NEAR);
-    const auto a = -FX_NEAR / (FX_FAR - FX_NEAR);
-    const auto b = FX_NEAR * FX_FAR / (FX_FAR - FX_NEAR);
-    S.fx_depth.write(float4(clamp(a + b / z, 0.0f, 1.0f)), gid);
-
-    // Camera motion only: where this surface point sat in the previous frame,
-    // minus where it sits now. The ray went through the jittered sample, so
-    // "now" is the jittered position and a static view gives exactly zero.
-    const auto prev = fx_reproject(hp);
-    auto mv = float2(0.0f);
-    if (prev.z > 0.0f) {
-        mv = prev.xy - (float2(gid) + 0.5f + S.fx_jitter);
-    }
-    S.fx_motion.write(float4(mv, 0.0f, 0.0f), gid);
-    S.fx_normal.write(float4(fx_n, 0.0f), gid);
-
-    const auto rough = fx_surf.x;
-    const auto reflect = fx_surf.z;
-    auto diff = fx_alb;
-    auto spec = float3(0.0f);
-    auto r = 1.0f;
-    if (fx_mat == MAT_DIFFUSE || fx_mat == MAT_CHECKER) {
-        diff = fx_alb * (1.0f - reflect);
-        spec = float3(reflect);
-        r = select(1.0f, rough, reflect > 0.0f);
-    } else if (fx_mat == MAT_EMIT) {
-        diff = float3(1.0f);
-    } else {
-        // Metal, mirror, glass: what the pixel shows is a reflected or
-        // refracted image, not this surface lit.
-        diff = float3(0.0f);
-        spec = select(float3(1.0f), fx_alb, fx_mat == MAT_METAL);
-        r = rough;
-    }
-    S.fx_diffuse.write(float4(diff, 1.0f), gid);
-    S.fx_specular.write(float4(spec, 1.0f), gid);
-    S.fx_rough.write(float4(r), gid);
-}
-
-// fx_bounce_in feeds bounce-only MetalFX (fx_on == 4): the raw bounce as the
-// colour, and its own guides. It runs where the SVGF kernels would have, after
-// trace_main held the bounce out and before bounce_resolve adds it back, so the
-// penumbra filter and AA downstream see the denoised result exactly as they see
-// the filtered one today.
-//
-// Colour is remodulated radiance with the primary albedo alongside, so MetalFX
-// demodulates -- the same split the SVGF filters work in.
-//
-// The whole G-buffer is built here, from ShadowAux, so this mode runs the
-// ordinary trace_main rather than its MetalFX variant: no jitter, no surface
-// replacement, no per-segment bookkeeping in ray_color. The bounce only exists
-// on diffuse primary hits, and for those the hit is cam + dir * depth exactly,
-// since the ray went through the pixel centre.
-void fx_bounce_in(uint3 gid) {
-    if (gid.x >= params.width || gid.y >= params.height) {
-        return;
-    }
-    const auto aux = S.shadow_aux[pixel_index(gid.x, gid.y)];
-    const auto has = aux.depth > 0.0;
-    const auto alb = select(float3(0.0), aux.bounce_alb, has);
-    const auto irr = select(float3(0.0), aux.bounce, has);
-
-    const auto ro = params.cam_pos.xyz;
-    const auto dir = pixel_ray_dir(float(gid.x), float(gid.y), 0.5, 0.5);
-    // Sky and non-diffuse pixels carry no bounce; give them far depth and the
-    // rotation-only motion of a distant point, as fx_gbuffer does for sky.
-    const auto hp = ro + dir * select(1.0e5f, aux.depth, has);
-    const auto z = max(dot(hp - ro, params.fwd.xyz), FX_NEAR);
-    const auto a = -FX_NEAR / (FX_FAR - FX_NEAR);
-    const auto b = FX_NEAR * FX_FAR / (FX_FAR - FX_NEAR);
-    S.fx_depth.write(float4(select(0.0f, clamp(a + b / z, 0.0f, 1.0f), has)), gid.xy);
-    const auto prev = fx_reproject(hp);
-    auto mv = float2(0.0f);
-    if (prev.z > 0.0f) {
-        mv = prev.xy - (float2(gid.xy) + 0.5f);
-    }
-    S.fx_motion.write(float4(mv, 0.0f, 0.0f), gid.xy);
-
-    S.fx_color.write(float4(irr * alb, 1.0f), gid.xy);
-    S.fx_diffuse.write(float4(alb, 1.0f), gid.xy);
-    S.fx_specular.write(float4(0.0f), gid.xy);
-    S.fx_rough.write(float4(1.0f), gid.xy);
-    S.fx_normal.write(float4(select(float3(0.0), aux.normal, has), 0.0f), gid.xy);
-}
-
-// bounce_quarter is the quarter-resolution MetalFX bounce (fx_on == 5): one
+// bounce_quarter is the quarter-resolution MetalFX bounce (fx_on): one
 // thread per 2x2 block gathers the bounce for that block's top-left pixel, and
 // writes the low-resolution G-buffer MetalFX denoises, 1:1. Every lane gathers,
 // so there is no divergence between gathering and skipping lanes.
@@ -3142,8 +2895,6 @@ void bounce_quarter(uint3 gid) {
     const auto hp = ro + dir * select(1.0e5f, depth, has);
 
     auto irr = float3(0.0f);
-    auto cell = 0xffffffffu;
-    auto cell1 = 0xffffffffu;
     // New to view: outside the previous frame's quarter image, margin
     // included, so MetalFX has no history for it. Said so through the reactive
     // mask -- left unsaid, its motion vector points off the image and the
@@ -3182,38 +2933,6 @@ void bounce_quarter(uint3 gid) {
         } else {
             irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
         }
-        // Into the world-space cache. Every sample with a surface, margin and
-        // stand-ins included: a cell in the margin is warm by the time it
-        // scrolls into view.
-        if (S.fxq_cache > 0.0f) {
-            const auto l0 = to_i32(floor(fxq_cache_lod(length(hp - ro))));
-            const auto key0 = fxq_cache_key(hp, n, l0);
-            const auto key1 = fxq_cache_key(hp, n, l0 + 1);
-            auto new0 = false;
-            auto new1 = false;
-            cell = fxq_cache_find_key_new(key0, true, new0);
-            cell1 = fxq_cache_find_key_new(key1, true, new1);
-            // A new cell starts from what the same spot has at the other
-            // level (fxq_cache_update). Walking changes a surface's level --
-            // its distance does -- and without this the level coming in
-            // started from nothing while the one going out was converged.
-            if (new0) {
-                S.fxq_cells[cell].seed = cell1;
-                S.fxq_cells[cell].seed_key = key1;
-            }
-            if (new1) {
-                S.fxq_cells[cell1].seed = cell;
-                S.fxq_cells[cell1].seed_key = key0;
-            }
-            if (S.fxq_stats != 0u) {
-                device FxqCell& st = S.fxq_cells[FXQ_CACHE_SIZE];
-                atomic_fetch_add_explicit(&st.fx_n, uint(new0) + uint(new1), memory_order_relaxed);
-                atomic_fetch_add_explicit(&st.chg, uint(cell == 0xffffffffu) + uint(cell1 == 0xffffffffu),
-                                          memory_order_relaxed);
-            }
-            fxq_cache_splat(cell, irr);
-            fxq_cache_splat(cell1, irr);
-        }
         if (in_screen && aux.depth > 0.0) {
             // One sample per tile is kept whole, so fxq_grad can replay it
             // next frame; which one rotates by frame.
@@ -3246,11 +2965,6 @@ void bounce_quarter(uint3 gid) {
     S.fx_rough.write(float4(1.0f), q);
     S.fx_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
     S.fx_reactive.write(float4(select(0.0f, 1.0f, fresh)), q);
-    if (S.fxq_cache > 0.0f) {
-        const auto ti = 2u * (q.y * uint(qw + 2 * guard) + q.x);
-        S.fxq_cell[ti] = cell;
-        S.fxq_cell[ti + 1u] = cell1;
-    }
     if (S.fxq_stab > 0.0f) {
         // fxq_stab's geometry for this texel: its surface, and where it was
         // last frame in quarter-resolution texel coordinates. A texel's own
@@ -3267,7 +2981,7 @@ void bounce_quarter(uint3 gid) {
 
 // --- temporal gradients -------------------------------------------------------
 //
-// The long-term averages (now the world-space cache) lagged whenever the light itself changed -- a
+// fxq_stab's long-term average lagged whenever the light itself changed -- a
 // door opening, the torch -- because nothing told them it had: a band around
 // MetalFX's answer only trips on a large change, and a noise-based test cannot
 // tell a small real change from two rays' worth of noise. So measure it.
@@ -3276,34 +2990,6 @@ void bounce_quarter(uint3 gid) {
 // value), and next frame fxq_grad traces exactly that sample again -- same
 // point, same random numbers. With nothing changed the result is bit for bit
 // the same, whatever the camera did in between; any difference is the light.
-
-// SVGF's half of the temporal gradients (Scene.svgf_grad): trace_main keeps
-// one primary gather per 8x8-pixel tile whole, in the slot layout
-// bounce_quarter uses -- a tile is the same 4x4 quarter-resolution samples,
-// and only pixels on even coordinates (a block's top-left) are candidates --
-// so fxq_grad (as bounce_grad, before trace_main) replays it next frame with
-// the same point, seed and clock. ep is hp + n * SURFACE_EPSILON in both, so
-// unchanged light replays bit for bit.
-void svgf_grad_keep(float3 hp, float3 n, float3 alb, float3 irr, uint rays) {
-    const auto p = bounce_gid;
-    // trace_main: only a block's top-left pixel is a candidate. svgf_quarter
-    // gathers one pixel per block anyway, wherever it rotates to.
-    if (S.svgf_quarter == 0u && ((p.x & 1u) != 0u || (p.y & 1u) != 0u)) {
-        return;
-    }
-    const auto blk = p / uint2(fxq_k());
-    const auto tile = blk / FXQ_GRAD_TILE;
-    const auto local = blk % FXQ_GRAD_TILE;
-    if (tile.x >= fxq_grad_tiles_x() || tile.y >= fxq_grad_tiles_y() ||
-        fxq_grad_pick(tile) != local.y * FXQ_GRAD_TILE + local.x) {
-        return;
-    }
-    const auto t = fxq_grad_slot(tile, bounce_frame());
-    S.fxq_grad[t + 0u] = float4(hp, dot(irr, float3(0.2126, 0.7152, 0.0722)));
-    S.fxq_grad[t + 1u] = float4(n, as_type<float>(bounce_frame()));
-    S.fxq_grad[t + 2u] = float4(alb, as_type<float>(p.x | (p.y << 16u)));
-    S.fxq_grad[t + 3u] = float4(0.0f, 1.0f, as_type<float>(rays), scene_time());
-}
 
 uint fxq_grad_tiles_x() {
     return (fxq_dims().x + FXQ_GRAD_TILE - 1u) / FXQ_GRAD_TILE;
@@ -3349,7 +3035,7 @@ float fxq_grad_change(uint2 tile) {
 // fxq_grad replays last frame's kept sample of each tile and records the
 // relative change. Before bounce_quarter, which then keeps this frame's.
 void fxq_grad(uint3 gid) {
-    if ((S.fxq_cache <= 0.0f && S.fxq_stab <= 0.0f && S.svgf_grad == 0u) || gid.x >= fxq_grad_tiles_x() ||
+    if (S.fxq_stab <= 0.0f || gid.x >= fxq_grad_tiles_x() ||
         gid.y >= fxq_grad_tiles_y()) {
         return;
     }
@@ -3385,577 +3071,10 @@ void fxq_grad(uint3 gid) {
     S.fxq_grad[t + 3u] = float4(chg, 0.0f, meta.z, meta.w);
 }
 
-// --- world-space irradiance cache ------------------------------------------------
-//
-// Quarter-resolution mode's long-term memory, after Solari (Bevy 0.17): a hash
-// grid over world space, keyed by position, normal direction and a size level.
-// Samples are splatted into the cell they land in and averaged there, so the
-// average never follows the camera -- nothing is reprojected, nothing is
-// resampled, and panning cannot smear it. The screen-space running means this
-// replaces did smear: under rotation their bilinear history fetch left
-// diagonal streaks, the panning ghost.
-//
-// A cell is about FXQ_CELL_PX pixels wide at its distance, snapped to powers of
-// two so it only changes level when the distance doubles, and so holds a dozen
-// or more quarter-resolution samples a frame. That is what makes a hard reset
-// safe: a cell whose light changed starts again from this frame's average of
-// those, never from a single two-ray sample.
-
-// The cell size a surface at this distance wants, as a continuous log2. A
-// sample goes into the two levels either side of it, and the resolve blends
-// them by the fraction. Snapping to one level put a line across the floor
-// where the size doubles; the cells just inside it were young and dark, and
-// the line kept its distance from the camera, so it walked with you.
-float fxq_cache_lod(float dist) {
-    const auto px = dist * 2.0 * params.fov_scale / float(params.height);
-    return log2(max(FXQ_CELL_PX * px, 1e-4));
-}
-
-// Six normal directions (the dominant axis and its sign): enough to keep a
-// wall's light off the floor it meets.
-uint fxq_cache_normal_bin(float3 n) {
-    const auto a = abs(n);
-    if (a.x >= a.y && a.x >= a.z) {
-        return select(1u, 0u, n.x >= 0.0);
-    }
-    if (a.y >= a.z) {
-        return select(3u, 2u, n.y >= 0.0);
-    }
-    return select(5u, 4u, n.z >= 0.0);
-}
-
-uint fxq_cache_key_cell(int3 c, uint nbin, int level) {
-    auto h = bounce_hash(as_type<uint>(c.x) * 73856093u);
-    h = bounce_hash(h ^ (as_type<uint>(c.y) * 19349663u));
-    h = bounce_hash(h ^ (as_type<uint>(c.z) * 83492791u));
-    h = bounce_hash(h ^ (as_type<uint>(level + 128) << 3u) ^ nbin);
-    return h | 1u;
-}
-
-uint fxq_cache_key(float3 pos, float3 n, int level) {
-    return fxq_cache_key_cell(int3(floor(pos / exp2(float(level)))), fxq_cache_normal_bin(n), level);
-}
-
-// The cell for a surface point, or ~0u. With insert, an empty slot on the
-// probe path is claimed; otherwise a missing cell is just missing.
-uint fxq_cache_find_key(uint key, bool insert) {
-    auto created = false;
-    return fxq_cache_find_key_new(key, insert, created);
-}
-
-// fxq_cache_find_key, and whether this call created the cell.
-uint fxq_cache_find_key_new(uint key, bool insert, thread bool& created) {
-    created = false;
-    for (auto i = 0u; i < FXQ_CACHE_PROBES; i = i + 1u) {
-        const auto slot = (key + i) & (FXQ_CACHE_SIZE - 1u);
-        auto cur = atomic_load_explicit(&S.fxq_cells[slot].key, memory_order_relaxed);
-        if (cur == key) {
-            return slot;
-        }
-        if (cur == 0u) {
-            if (!insert) {
-                return 0xffffffffu;
-            }
-            auto expected = 0u;
-            if (atomic_compare_exchange_weak_explicit(&S.fxq_cells[slot].key, &expected, key,
-                                                      memory_order_relaxed, memory_order_relaxed)) {
-                created = true;
-                return slot;
-            }
-            if (expected == key) {
-                return slot;
-            }
-        }
-    }
-    return 0xffffffffu;
-}
-
-uint fxq_cache_find(float3 pos, float3 n, int level, bool insert) {
-    return fxq_cache_find_key(fxq_cache_key(pos, n, level), insert);
-}
-
 // Finite by the bits: fast math may fold isfinite() to true.
 bool fxq_finite(float3 v) {
     const auto e = as_type<uint3>(v) & 0x7f800000u;
     return all(e != 0x7f800000u);
-}
-
-// A NaN or inf splatted into a cell is there for good -- its running mean
-// never recovers, and a cell still being splatted is never freed -- so none
-// gets in.
-void fxq_cache_splat(uint cell, float3 v) {
-    if (cell == 0xffffffffu || !fxq_finite(v)) {
-        return;
-    }
-    atomic_fetch_add_explicit(&S.fxq_cells[cell].acc_r, v.x, memory_order_relaxed);
-    atomic_fetch_add_explicit(&S.fxq_cells[cell].acc_g, v.y, memory_order_relaxed);
-    atomic_fetch_add_explicit(&S.fxq_cells[cell].acc_b, v.z, memory_order_relaxed);
-    atomic_fetch_add_explicit(&S.fxq_cells[cell].acc_n, 1u, memory_order_relaxed);
-}
-
-// fxq_cache_mark runs after MetalFX, per quarter texel, margin included: adds
-// MetalFX's answer to the texel's cell, and the largest measured change
-// (fxq_grad) of its tile, so the update can reset what really changed.
-void fxq_cache_mark(uint3 gid) {
-    const auto guard = S.fx_guard;
-    const auto qw = fxq_dims().x;
-    const auto qh = fxq_dims().y;
-    if (S.fxq_cache <= 0.0f || gid.x >= qw + 2u * guard || gid.y >= qh + 2u * guard) {
-        return;
-    }
-    const auto ti = 2u * (gid.y * (qw + 2u * guard) + gid.x);
-    const auto fx = max(S.fx_out.read(gid.xy).xyz, float3(0.0f));
-    if (!fxq_finite(fx)) {
-        return;
-    }
-    const auto blk = int2(gid.xy) - to_i32(guard);
-    auto chg = 0.0f;
-    if (blk.x >= 0 && blk.y >= 0 && blk.x < to_i32(qw) && blk.y < to_i32(qh)) {
-        chg = fxq_grad_change(uint2(blk) / FXQ_GRAD_TILE);
-    }
-    // Both levels the sample went into.
-    for (auto j = 0u; j < 2u; j = j + 1u) {
-        const auto cell = S.fxq_cell[ti + j];
-        if (cell == 0xffffffffu) {
-            continue;
-        }
-        atomic_fetch_add_explicit(&S.fxq_cells[cell].fx_r, fx.x, memory_order_relaxed);
-        atomic_fetch_add_explicit(&S.fxq_cells[cell].fx_g, fx.y, memory_order_relaxed);
-        atomic_fetch_add_explicit(&S.fxq_cells[cell].fx_b, fx.z, memory_order_relaxed);
-        atomic_fetch_add_explicit(&S.fxq_cells[cell].fx_n, 1u, memory_order_relaxed);
-        if (chg > 0.0f) {
-            atomic_fetch_max_explicit(&S.fxq_cells[cell].chg, as_type<uint>(chg), memory_order_relaxed);
-        }
-    }
-}
-
-// fxq_cache_update folds each cell's splats into its history: a running mean
-// of the raw samples, at most FXQ_CACHE_MAX_N deep, cut by the measured change
-// (a full change starts it again from this frame's average), and this frame's
-// MetalFX average alongside. A cell nothing touched for Scene.fxq_life frames
-// is freed.
-void fxq_cache_update(uint3 gid) {
-    if (S.fxq_cache <= 0.0f) {
-        return;
-    }
-    const auto gw = ((params.width + 7u) / 8u) * 8u;
-    const auto gh = ((params.height + 7u) / 8u) * 8u;
-    for (auto i = gid.y * gw + gid.x; i < FXQ_CACHE_SIZE; i = i + gw * gh) {
-        device FxqCell& c = S.fxq_cells[i];
-        if (atomic_load_explicit(&c.key, memory_order_relaxed) == 0u) {
-            continue;
-        }
-        const auto cnt = atomic_load_explicit(&c.acc_n, memory_order_relaxed);
-        const auto fxn = atomic_load_explicit(&c.fx_n, memory_order_relaxed);
-        if (cnt == 0u && fxn == 0u) {
-            c.life = c.life > 0u ? c.life - 1u : 0u;
-            if (c.life == 0u) {
-                c.n = 0.0f;
-                atomic_store_explicit(&c.key, 0u, memory_order_relaxed);
-            }
-            continue;
-        }
-        c.life = S.fxq_life;
-        // A new cell's seed (see bounce_quarter), once: the other level's mean
-        // at this spot, worth up to fxq_seed_n samples, if that cell is still
-        // the one it was and has any.
-        if (c.seed != 0xffffffffu) {
-            const auto src = c.seed;
-            c.seed = 0xffffffffu;
-            if (c.n <= 0.0f && S.fxq_seed_n > 0.0f &&
-                atomic_load_explicit(&S.fxq_cells[src].key, memory_order_relaxed) == c.seed_key &&
-                S.fxq_cells[src].n > 0.0f) {
-                c.mean_r = S.fxq_cells[src].mean_r;
-                c.mean_g = S.fxq_cells[src].mean_g;
-                c.mean_b = S.fxq_cells[src].mean_b;
-                c.n = min(S.fxq_cells[src].n, S.fxq_seed_n);
-            }
-        }
-        const auto chg = as_type<float>(atomic_load_explicit(&c.chg, memory_order_relaxed));
-        if (cnt > 0u) {
-            const auto sum = float3(atomic_load_explicit(&c.acc_r, memory_order_relaxed),
-                                    atomic_load_explicit(&c.acc_g, memory_order_relaxed),
-                                    atomic_load_explicit(&c.acc_b, memory_order_relaxed));
-            const auto k = float(cnt);
-            const auto n = c.n * (1.0f - saturate(chg));
-            const auto n2 = min(n + k, FXQ_CACHE_MAX_N);
-            // The new samples' share, at least their count's worth: a full
-            // cell keeps FXQ_CACHE_MAX_N, and a fresh one is this frame alone.
-            const auto w = max(k / (n + k), k / FXQ_CACHE_MAX_N);
-            const auto m = mix(float3(c.mean_r, c.mean_g, c.mean_b), sum / k, n > 0.0f ? w : 1.0f);
-            c.mean_r = m.x; c.mean_g = m.y; c.mean_b = m.z;
-            c.n = n2;
-        }
-        if (fxn > 0u) {
-            const auto fs = float3(atomic_load_explicit(&c.fx_r, memory_order_relaxed),
-                                   atomic_load_explicit(&c.fx_g, memory_order_relaxed),
-                                   atomic_load_explicit(&c.fx_b, memory_order_relaxed)) / float(fxn);
-            c.cur_r = fs.x; c.cur_g = fs.y; c.cur_b = fs.z;
-        }
-        atomic_store_explicit(&c.acc_r, 0.0f, memory_order_relaxed);
-        atomic_store_explicit(&c.acc_g, 0.0f, memory_order_relaxed);
-        atomic_store_explicit(&c.acc_b, 0.0f, memory_order_relaxed);
-        atomic_store_explicit(&c.acc_n, 0u, memory_order_relaxed);
-        atomic_store_explicit(&c.fx_r, 0.0f, memory_order_relaxed);
-        atomic_store_explicit(&c.fx_g, 0.0f, memory_order_relaxed);
-        atomic_store_explicit(&c.fx_b, 0.0f, memory_order_relaxed);
-        atomic_store_explicit(&c.fx_n, 0u, memory_order_relaxed);
-        atomic_store_explicit(&c.chg, 0u, memory_order_relaxed);
-    }
-}
-
-// The cache at one level for a surface point: bilinear between the four
-// nearest cell centres in the surface's plane -- the grid's two axes other
-// than the normal's dominant one. Point lookups left the cell grid in the
-// picture, and a cell's mean moving as one crawled through the dither in
-// blocks. w.x is the weight of the cells found, 0..1; w.y and w.z are the
-// census's (see FxqLookup).
-FxqLookup fxq_cache_bilinear(float3 hp, float3 n, int level) {
-    const auto nbin = fxq_cache_normal_bin(n);
-    const auto g = hp / exp2(float(level));
-    const auto dom = nbin / 2u;
-    const auto ax = select(0u, 1u, dom == 0u);
-    const auto bx = select(2u, 1u, dom == 2u);
-    const auto u = g[ax] - 0.5;
-    const auto v = g[bx] - 0.5;
-    const auto cu = floor(u);
-    const auto cv = floor(v);
-    const auto fu = u - cu;
-    const auto fv = v - cv;
-    const auto base = int3(floor(g));
-    FxqLookup r = {};
-    auto found = 0.0;
-    auto mature = 0.0;
-    auto young = 0.0;
-    for (auto k = 0u; k < 4u; k = k + 1u) {
-        auto c = base;
-        c[ax] = to_i32(cu) + to_i32(k & 1u);
-        c[bx] = to_i32(cv) + to_i32(k >> 1u);
-        const auto w = select(1.0 - fu, fu, (k & 1u) != 0u) * select(1.0 - fv, fv, (k >> 1u) != 0u);
-        if (w <= 0.0) {
-            continue;
-        }
-        const auto ci = fxq_cache_find_key(fxq_cache_key_cell(c, nbin, level), false);
-        if (ci == 0xffffffffu || S.fxq_cells[ci].n <= 0.0f) {
-            continue;
-        }
-        const auto cn = S.fxq_cells[ci].n;
-        r.raw = r.raw + w * float3(S.fxq_cells[ci].mean_r, S.fxq_cells[ci].mean_g, S.fxq_cells[ci].mean_b);
-        r.fx = r.fx + w * float3(S.fxq_cells[ci].cur_r, S.fxq_cells[ci].cur_g, S.fxq_cells[ci].cur_b);
-        found = found + w;
-        mature = mature + w * min(cn / FXQ_CACHE_MAX_N, 1.0f);
-        young = young + select(0.0, w, cn < FXQ_YOUNG_N);
-    }
-    if (found > 0.0) {
-        r.raw = r.raw / found;
-        r.fx = r.fx / found;
-        mature = mature / found;
-        young = young / found;
-    }
-    r.w = float4(found, mature, young, 0.0);
-    return r;
-}
-
-// fxq_cache_resolve is what each on-screen sample shows:
-//
-//     cache * clamp(MetalFX / MetalFX's cell average)
-//
-// The cache gives the long-term level -- steady, and holding the energy
-// MetalFX's outlier rejection drops -- and MetalFX only the detail finer than
-// a cell, from this frame, relative to its own average over the same cells. So
-// MetalFX's swim, a wobble at cell scale, cancels, and no history of it is kept
-// anywhere to smear. Four lookups half a cell apart along the surface blend
-// neighbouring cells, so their edges do not show.
-void fxq_cache_resolve(uint3 gid) {
-    const auto qw = fxq_dims().x;
-    const auto qh = fxq_dims().y;
-    if (S.fxq_cache <= 0.0f || gid.x >= qw || gid.y >= qh) {
-        return;
-    }
-    const auto p = min(gid.xy * uint2(fxq_k()), uint2(params.width - 1u, params.height - 1u));
-    const auto idx = pixel_index(p.x, p.y);
-    const auto aux = S.shadow_aux[idx];
-    if (aux.depth <= 0.0) {
-        return;
-    }
-    const auto ro = params.cam_pos.xyz;
-    const auto hp = ro + pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5) * aux.depth;
-    const auto n = aux.normal;
-    const auto anchor = max(S.fx_out.read(gid.xy + S.fx_guard).xyz, float3(0.0f));
-    // Both levels either side of this surface's ideal cell size, blended by
-    // where it falls between them (see fxq_cache_lod).
-    const auto lod = fxq_cache_lod(aux.depth);
-    const auto l0 = to_i32(floor(lod));
-    const auto t = lod - float(l0);
-    const auto a = fxq_cache_bilinear(hp, n, l0);
-    const auto b = fxq_cache_bilinear(hp, n, l0 + 1);
-    const auto wa = a.w.x * (1.0 - t);
-    const auto wb = b.w.x * t;
-    const auto found = wa + wb;
-    auto out = anchor;
-    if (found > 0.0) {
-        const auto raw = (a.raw * wa + b.raw * wb) / found;
-        const auto fx = (a.fx * wa + b.fx * wb) / found;
-        const auto detail = clamp((anchor + FXQ_FLOOR) / (fx + FXQ_FLOOR), float3(0.5f), float3(2.0f));
-        out = raw * (1.0f + S.fxq_detail * (detail - 1.0f));
-    }
-    if (S.fxq_stats != 0u && ((gid.x | gid.y) & 1u) == 0u) {
-        // Census, one sample in four: what the shown cache is made of.
-        device FxqCell& st = S.fxq_cells[FXQ_CACHE_SIZE];
-        const auto cov = saturate(found);
-        const auto mat = found > 0.0 ? (a.w.y * wa + b.w.y * wb) / found : 0.0;
-        const auto yng = found > 0.0 ? (a.w.z * wa + b.w.z * wb) / found : 0.0;
-        atomic_fetch_add_explicit(&st.acc_n, 1u, memory_order_relaxed);
-        atomic_fetch_add_explicit(&st.acc_r, float(cov), memory_order_relaxed);
-        atomic_fetch_add_explicit(&st.acc_g, float(mat * cov), memory_order_relaxed);
-        atomic_fetch_add_explicit(&st.acc_b, float(yng * cov), memory_order_relaxed);
-    }
-    // What fx_quarter_upsample shows.
-    S.shadow_aux[idx].bounce_h = out;
-}
-
-// --- svgf_quarter: SVGF fed from a quarter-resolution gather ----------------------
-//
-// MetalFX's quarter mode is fast mostly because it gathers half the rays:
-// two per 2x2 block every frame, against SVGF's two on half the pixels. This
-// gives SVGF the same input -- svgf_quarter gathers at each block's top-left
-// pixel from its ShadowAux record, svgf_qup upsamples per surface (the test
-// fx_quarter_upsample uses) into every pixel's record -- and leaves SVGF's
-// temporal and a-trous passes exactly as they were, at full resolution.
-
-// The pixel of its block svgf_quarter samples this frame: the top-left, or at
-// Scene.svgf_quarter == 2 the diagonals first, then the other two.
-int2 svgf_q_offset() {
-    if (S.svgf_quarter != 2u) {
-        return int2(0);
-    }
-    const auto f = bounce_frame() & 3u;
-    const auto o = int2(select(0, 1, f == 1u || f == 2u), select(0, 1, f == 1u || f == 3u));
-    return o * (fxq_k() - 1);
-}
-
-uint svgf_q_index(int2 blk) {
-    const auto guard = to_i32(S.fx_guard);
-    const auto qw = to_i32(fxq_dims().x) + 2 * guard;
-    return uint((blk.y + guard) * qw + blk.x + guard);
-}
-
-void svgf_quarter(uint3 gid) {
-    const auto sq = int2(fxq_dims());
-    if (S.svgf_quarter == 0u || to_i32(gid.x) >= sq.x || to_i32(gid.y) >= sq.y) {
-        return;
-    }
-    const auto blk = int2(gid.xy);
-    const auto p = min(blk * fxq_k() + svgf_q_offset(), int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
-    const auto aux = S.shadow_aux[pixel_index(uint(p.x), uint(p.y))];
-    auto irr = float4(0.0f);
-    if (aux.depth > 0.0) {
-        const auto ro = params.cam_pos.xyz;
-        const auto hp = ro + pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5) * aux.depth;
-        const auto n = float3(aux.normal);
-        bounce_pixel = float2(p);
-        bounce_gid = uint2(p);
-        auto rays = bounce_rays_wanted();
-        if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u && bounce_new_to_view(hp)) {
-            // One sample stands for four pixels: four times trace_main's boost.
-            rays = min(rays * BOUNCE_ADAPT_BOOST * 4u, BOUNCE_MAX_RAYS);
-        }
-        // Behind glass trace_main gathered at the true hit already (ray_color's
-        // thru_here): this point is only rebuilt along the camera ray.
-        const auto g = aux.bounce_len >= 0.0 ? float3(aux.bounce)
-                                              : bounce_gather(hp, hp + n * SURFACE_EPSILON, n, float3(aux.bounce_alb),
-                                                              float3(1.0f), rays);
-        if (fxq_finite(g)) {
-            irr = float4(g, 1.0f);
-            if (S.svgf_grad != 0u) {
-                svgf_grad_keep(hp, n, float3(aux.bounce_alb), g, rays);
-            }
-        }
-    }
-    S.svgf_q[svgf_q_index(blk)] = irr;
-}
-
-// Every pixel's raw bounce for this frame from the quarter-resolution gather:
-// a tent over the nearest block samples on this pixel's own surface, as
-// fx_quarter_upsample. A pixel no sample qualifies for -- a sliver narrower
-// than a block -- takes the plain tent; with no sample at all it is left
-// untraced (bounce_len -1), so bounce_temporal carries its history forward.
-void svgf_qup(uint3 gid) {
-    if (S.svgf_quarter == 0u || gid.x >= params.width || gid.y >= params.height) {
-        return;
-    }
-    const auto idx = pixel_index(gid.x, gid.y);
-    const auto me = S.shadow_aux[idx];
-    if (me.depth <= 0.0) {
-        return;
-    }
-    const auto k = fxq_k();
-    const auto sq = to_i32(fxq_dims().x);
-    const auto sh = to_i32(fxq_dims().y);
-    const auto c = int2(gid.xy) / k;
-    const auto v0 = pixel_ray_dir(float(gid.x), float(gid.y), 0.5, 0.5);
-    const auto ndv0 = dot(me.normal, v0);
-    auto sum = float3(0.0);
-    auto wsum = 0.0f;
-    auto any_sum = float3(0.0);
-    auto any_w = 0.0f;
-    for (auto dy = -1; dy <= 1; dy = dy + 1) {
-        for (auto dx = -1; dx <= 1; dx = dx + 1) {
-            const auto b = clamp(c + int2(dx, dy), int2(0), int2(sq - 1, sh - 1));
-            const auto tp = min(b * k + svgf_q_offset(), int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
-            const auto d = abs(float2(tp) - float2(gid.xy));
-            const auto wx = k.x == 1 ? select(0.0f, 1.0f, d.x < 0.5f) : max(2.5f - d.x, 0.0f);
-            const auto wy = k.y == 1 ? select(0.0f, 1.0f, d.y < 0.5f) : max(2.5f - d.y, 0.0f);
-            const auto w = wx * wy;
-            if (w <= 0.0f) {
-                continue;
-            }
-            const auto s = S.svgf_q[svgf_q_index(b)];
-            if (s.w <= 0.0f) {
-                continue;
-            }
-            any_sum = any_sum + s.xyz * w;
-            any_w = any_w + w;
-            const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
-            if (t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0)) {
-                sum = sum + s.xyz * w;
-                wsum = wsum + w;
-            }
-        }
-    }
-    auto out = float3(0.0);
-    auto len = -1.0;
-    if (wsum > 0.0f) {
-        out = sum / wsum;
-        len = 0.0;
-    } else if (any_w > 0.0f) {
-        out = any_sum / any_w;
-        len = 0.0;
-    }
-    S.shadow_aux[idx].bounce = out;
-    S.shadow_aux[idx].bounce_h = out;
-    S.shadow_aux[idx].bounce_len = len;
-    S.shadow_aux[idx].bounce_len_h = len;
-}
-
-// --- svgf_guard: SVGF's history beyond the screen --------------------------------
-//
-// What turns or backs into view had no history under SVGF: it started from a
-// couple of samples and took the whole window to settle, in a band along the
-// frame edge -- where MetalFX's quarter mode, with its margin, was calm. This
-// keeps a quarter-resolution history of SVGF's temporal result over the screen
-// and Scene.fx_guard texels beyond it (fxq_hist, FxqTexel; two sets by frame
-// parity). On screen it is copied from the pass that just ran; in the margin a
-// texel traces its own primary ray and one bounce ray a frame, and averages
-// them into last frame's history at that point. bounce_temporal falls back to
-// it where reprojection leaves the previous screen.
-
-// Last frame's guard history at previous-frame pixel coordinate pr (pr.z its
-// distance from that camera, as bounce_reproject gives it), bilinear over the
-// taps on this surface. w is the weight found, 0 for none.
-BounceHistory svgf_guard_fetch(float3 pr, float3 n) {
-    BounceHistory r = {};
-    const auto guard = to_i32(S.fx_guard);
-    const auto qw = to_i32(fxq_dims().x) + 2 * guard;
-    const auto qh = to_i32(fxq_dims().y) + 2 * guard;
-    const auto k = float2(fxq_k());
-    // Texel t samples full-resolution pixel (t - guard) * k, centred at +0.5.
-    const auto u = (pr.xy - 0.5f) / k + float(guard);
-    const auto c0 = floor(u);
-    const auto fr = u - c0;
-    auto col = float3(0.0f);
-    auto len = 0.0f;
-    auto wsum = 0.0f;
-    for (auto i = 0u; i < 4u; i = i + 1u) {
-        const auto t = int2(c0) + int2(to_i32(i & 1u), to_i32(i >> 1u));
-        if (t.x < 0 || t.y < 0 || t.x >= qw || t.y >= qh) {
-            continue;
-        }
-        const auto w = select(1.0f - fr.x, fr.x, (i & 1u) != 0u) * select(1.0f - fr.y, fr.y, (i >> 1u) != 0u);
-        if (w <= 0.0f) {
-            continue;
-        }
-        const auto o = S.fxq_hist[fxq_stab_slot(uint(t.y * qw + t.x), bounce_frame() + 1u)];
-        if (o.col.w <= 0.0f || o.geo.w <= 0.0f || dot(o.geo.xyz, n) < FXQ_STAB_MIN_DOT ||
-            abs(o.geo.w - pr.z) > FXQ_STAB_DEPTH_REL * pr.z || !fxq_finite(o.col.xyz)) {
-            continue;
-        }
-        col = col + w * o.col.xyz;
-        len = len + w * o.col.w;
-        wsum = wsum + w;
-    }
-    if (wsum > 0.5f) {
-        r.color = packed_float3(col / wsum);
-        r.len = len / wsum;
-        r.w = 1.0f;
-    }
-    return r;
-}
-
-void svgf_guard(uint3 gid) {
-    const auto guard = to_i32(S.fx_guard);
-    const auto sq = int2(fxq_dims());
-    const auto qw = sq.x + 2 * guard;
-    const auto qh = sq.y + 2 * guard;
-    if (S.svgf_guard == 0u || to_i32(gid.x) >= qw || to_i32(gid.y) >= qh) {
-        return;
-    }
-    const auto k = fxq_k();
-    const auto blk = int2(gid.xy) - guard;
-    const auto p = blk * k;
-    const auto me = fxq_stab_slot(gid.y * uint(qw) + gid.x, bounce_frame());
-    const auto ro = params.cam_pos.xyz;
-    if (blk.x >= 0 && blk.y >= 0 && blk.x < sq.x && blk.y < sq.y) {
-        // On screen: SVGF's temporal result for the block's top-left pixel.
-        const auto q = min(p, int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
-        const auto aux = S.shadow_aux[pixel_index(uint(q.x), uint(q.y))];
-        if (aux.depth > 0.0 && aux.bounce_len >= 0.0) {
-            // geo.w is the distance from the camera, the depth
-            // bounce_reproject reports, not the view depth fxq_stab keeps.
-            S.fxq_hist[me].col = float4(float3(aux.bounce), max(float(aux.bounce_len), 1.0f));
-            S.fxq_hist[me].geo = float4(float3(aux.normal), aux.depth);
-        } else {
-            S.fxq_hist[me].col = float4(0.0f);
-            S.fxq_hist[me].geo = float4(0.0f);
-        }
-        return;
-    }
-    // Beyond the screen: a primary ray of its own, as bounce_quarter's margin.
-    const auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5);
-    const auto hit = nearest_hit(ro, dir);
-    if (hit.idx == 0xffffffffu) {
-        S.fxq_hist[me].col = float4(0.0f);
-        S.fxq_hist[me].geo = float4(0.0f);
-        return;
-    }
-    const auto hp = ro + dir * hit.t;
-    const auto sf = surface_at(hit, ro, dir, hp);
-    auto n = float3(sf.n);
-    n = select(n, -n, dot(n, dir) > 0.0f);
-    bounce_pixel = float2(p);
-    bounce_gid = uint2(p);
-    const auto irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, float3(sf.alb), float3(1.0f), 1u);
-    auto hist = irr;
-    auto len = 0.0f;
-    const auto pr = bounce_reproject(hp);
-    if ((params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u && pr.z > 0.0) {
-        const auto h = svgf_guard_fetch(pr, n);
-        if (h.w > 0.0) {
-            hist = float3(h.color);
-            auto cap = max(params.bounce_filt.y, 1.0);
-            if ((params.bounce_flags & BOUNCE_FLAG_VEL_HISTORY) != 0u) {
-                cap = max(cap / (1.0 + BOUNCE_MOTION_K * params.bounce_motion), 1.0);
-            }
-            len = min(h.len, cap);
-        }
-    }
-    if (!fxq_finite(irr)) {
-        len = max(len, 1.0f);
-    } else {
-        hist = mix(hist, irr, 1.0f / (len + 1.0f));
-    }
-    S.fxq_hist[me].col = float4(hist, len + 1.0f);
-    S.fxq_hist[me].geo = float4(n, hit.t);
 }
 
 // --- fxq_stab: a longer memory after MetalFX ------------------------------------
@@ -4078,14 +3197,13 @@ void fxq_stab(uint3 gid) {
 
 // fi_gbuffer feeds MetalFX frame interpolation: depth and motion for every
 // pixel of the finished frame. Nothing else in the chain has them for all
-// pixels -- ShadowAux records only diffuse hits, and the MetalFX G-buffer only
-// exists in the modes that run trace_main's FX variant -- so it traces the
+// pixels -- ShadowAux records only diffuse hits -- so it traces the
 // primary ray once more, through the pixel centre, for its nearest hit. Glass
 // and mirrors therefore move with their surface, not with what they show; the
 // interpolator has no second layer to put that in anyway.
 //
 // Motion is current to previous in pixels, through fx_reproject: the host
-// hands over the previous camera every frame whatever the MetalFX mode.
+// hands over the previous camera every frame, bounce on or off.
 void fi_gbuffer(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height) {
         return;
@@ -4107,32 +3225,3 @@ void fi_gbuffer(uint3 gid) {
     }
     S.fi_motion.write(float4(mv, 0.0f, 0.0f), gid.xy);
 }
-
-// fx_color hands MetalFX the finished linear frame: everything trace_main and
-// the filter passes after it (penumbra, reflection blur) have put in
-// hdr_pixels. Runs after the last of them.
-void fx_color_pass(uint3 gid) {
-    if (gid.x >= params.width || gid.y >= params.height) {
-        return;
-    }
-    const auto c = S.hdr_pixels[pixel_index(gid.x, gid.y)].xyz;
-    S.fx_color.write(float4(c, 1.0f), gid.xy);
-}
-
-// fx_present is the frame's own tonemap, dither and colour quantisation, moved
-// after MetalFX so the retro look is applied to the reconstructed image rather
-// than reconstructed from.
-void fx_present_pass(uint3 gid) {
-    if (gid.x >= params.width || gid.y >= params.height) {
-        return;
-    }
-    // fx_on == 2 is a diagnostic bypass (RT_FX_BYPASS=1): the jittered,
-    // unfiltered frame with nothing held out. Averaged over many frames it is
-    // a supersampled ground truth that favours no reconstruction method.
-    auto c = S.fx_out.read(gid.xy).xyz;
-    if (S.fx_on == 2u) {
-        c = S.hdr_pixels[pixel_index(gid.x, gid.y)].xyz;
-    }
-    write_pixel(gid.xy, max(c, float3(0.0f)));
-}
-

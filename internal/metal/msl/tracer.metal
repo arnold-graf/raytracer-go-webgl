@@ -76,7 +76,6 @@ KERNEL_8x8(bounce_atrous_0)
 KERNEL_8x8(bounce_atrous_1)
 KERNEL_8x8(bounce_atrous_2)
 KERNEL_8x8(bounce_atrous_3)
-KERNEL_8x8(fx_bounce_in)
 
 // Traces (the quarter-resolution bounce gather), so like trace_main it needs
 // its intersection function tables; without them rt is null and every bounce
@@ -87,29 +86,6 @@ kernel void fxq_grad(constant Scene& S [[buffer(0)]],
     Tracer t(S, &rt);
     t.fxq_grad(gid);
 }
-// fxq_grad again, ahead of trace_main, for SVGF's temporal gradients
-// (Scene.svgf_grad): it replays what last frame's trace_main kept.
-kernel void bounce_grad(constant Scene& S [[buffer(0)]],
-                        constant RTTables& rt [[buffer(1)]],
-                        uint3 gid [[thread_position_in_grid]]) {
-    Tracer t(S, &rt);
-    t.fxq_grad(gid);
-}
-// SVGF's quarter-resolution gather traces; its upsample does not.
-kernel void svgf_quarter(constant Scene& S [[buffer(0)]],
-                         constant RTTables& rt [[buffer(1)]],
-                         uint3 gid [[thread_position_in_grid]]) {
-    Tracer t(S, &rt);
-    t.svgf_quarter(gid);
-}
-KERNEL_8x8(svgf_qup)
-// Traces the margin's own primary and bounce rays.
-kernel void svgf_guard(constant Scene& S [[buffer(0)]],
-                       constant RTTables& rt [[buffer(1)]],
-                       uint3 gid [[thread_position_in_grid]]) {
-    Tracer t(S, &rt);
-    t.svgf_guard(gid);
-}
 kernel void bounce_quarter(constant Scene& S [[buffer(0)]],
                            constant RTTables& rt [[buffer(1)]],
                            uint3 gid [[thread_position_in_grid]]) {
@@ -117,9 +93,6 @@ kernel void bounce_quarter(constant Scene& S [[buffer(0)]],
     t.bounce_quarter(gid);
 }
 KERNEL_8x8(fxq_stab)
-KERNEL_8x8(fxq_cache_mark)
-KERNEL_8x8(fxq_cache_update)
-KERNEL_8x8(fxq_cache_resolve)
 KERNEL_8x8(bounce_resolve)
 // Traces the primary ray again for its depth, so it needs its tables too.
 kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],
@@ -144,18 +117,6 @@ kernel void aa_classify(constant Scene& S [[buffer(0)]],
     t.aa_wg_count = &aa_wg_count;
     t.aa_wg_base = &aa_wg_base;
     t.aa_classify(gid, lidx);
-}
-
-kernel void fx_color(constant Scene& S [[buffer(0)]],
-                     uint3 gid [[thread_position_in_grid]]) {
-    Tracer t(S);
-    t.fx_color_pass(gid);
-}
-
-kernel void fx_present(constant Scene& S [[buffer(0)]],
-                       uint3 gid [[thread_position_in_grid]]) {
-    Tracer t(S);
-    t.fx_present_pass(gid);
 }
 
 kernel void aa_resolve(constant Scene& S [[buffer(0)]],

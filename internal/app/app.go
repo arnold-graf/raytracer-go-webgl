@@ -79,24 +79,11 @@ type Game struct {
 	bounceAdapt    bool
 	bounceTile     float64
 	bounceSpread   float64
-	// RAYTRACER_METALFX=1, with -backend puremetal: MetalFX denoising and
-	// temporal AA in place of the bounce filters and adaptive AA. An
-	// experiment that failed its gate (docs/metal-pure.md); here to be judged
-	// by eye in motion, which the numbers cannot do for the TAA look.
-	metalFX bool
-	// RAYTRACER_METALFX=2: MetalFX's denoiser on the bounce alone, in place of
-	// its SVGF filters; everything else is the ordinary frame. =3, the default:
-	// the same with the bounce gathered at quarter resolution and upscaled 2x
-	// by MetalFX. =0: SVGF.
-	metalFXBounce        bool
+	// RAYTRACER_METALFX (default 3), with -backend puremetal: the bounce
+	// gathered at quarter resolution and denoised by MetalFX. =0: SVGF.
 	metalFXBounceQuarter bool
-	// RAYTRACER_AA_TEMPORAL=1, with -backend puremetal: MetalFX's plain
-	// temporal scaler as the temporal AA, independent of adaptiveAA (the
-	// spatial pass, RAYTRACER_AA_SPATIAL and key 7). The bounce keeps its own
-	// filters. Superseded by metalFX, whose denoiser does its own temporal AA.
-	temporalAA bool
-	bounceBlue bool
-	bounceHalf bool
+	bounceBlue           bool
+	bounceHalf           bool
 	// RAYTRACER_BOUNCE_GLASS (default 1): the first diffuse surface behind
 	// clear glass gets the bounce too (pure Metal backend only).
 	bounceGlass bool
@@ -223,14 +210,6 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 	// by eye clearly ahead of SVGF on sparkle, ghosting and speed.
 	// RAYTRACER_METALFX=0 brings SVGF back.
 	fxMode := envInt("RAYTRACER_METALFX", 3, 0, 3)
-	metalFX := fxMode == 1
-	// Spatial AA starts on, except under the MetalFX denoiser, which has always
-	// run without it; RAYTRACER_AA_SPATIAL overrides either way. Key 7 still
-	// toggles it at runtime.
-	spatialDefault := 1
-	if metalFX {
-		spatialDefault = 0
-	}
 	g := &Game{
 		rw:                   rw,
 		rh:                   rh,
@@ -241,7 +220,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		mirror:               true,
 		thinGlassGhost:       true,
 		ao:                   true,
-		adaptiveAA:           envInt("RAYTRACER_AA_SPATIAL", spatialDefault, 0, 1) != 0,
+		adaptiveAA:           envInt("RAYTRACER_AA_SPATIAL", 1, 0, 1) != 0,
 		bounce:               false,
 		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 2, 1, 16),
 		bounceAmbient:        envFloat("RAYTRACER_BOUNCE_AMBIENT", 0, 0, 1),
@@ -252,10 +231,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		bounceAdapt:          envInt("RAYTRACER_BOUNCE_ADAPT", 1, 0, 1) != 0,
 		bounceTile:           envFloat("RAYTRACER_BOUNCE_TILE", 2, 1, 16),
 		bounceSpread:         envFloat("RAYTRACER_BOUNCE_SPREAD", 0.15, 0, 1),
-		metalFX:              metalFX,
-		metalFXBounce:        fxMode == 2,
-		metalFXBounceQuarter: fxMode == 3,
-		temporalAA:           envInt("RAYTRACER_AA_TEMPORAL", 0, 0, 1) != 0,
+		metalFXBounceQuarter: fxMode != 0,
 		bounceBlue:           envInt("RAYTRACER_BOUNCE_BLUE", 1, 0, 1) != 0,
 		bounceHalf:           envInt("RAYTRACER_BOUNCE_HALF", 1, 0, 1) != 0,
 		bounceGlass:          envInt("RAYTRACER_BOUNCE_GLASS", 1, 0, 1) != 0,
@@ -407,9 +383,6 @@ func (g *Game) view() *render.View {
 		BounceCoherent:       g.bounceTile != 1,
 		BounceTile:           g.bounceTile,
 		BounceSpread:         g.bounceSpread,
-		MetalFX:              g.metalFX,
-		TemporalAA:           g.temporalAA,
-		MetalFXBounce:        g.metalFXBounce,
 		MetalFXBounceQuarter: g.metalFXBounceQuarter,
 		BounceBlueNoise:      g.bounceBlue,
 		BounceHalf:           g.bounceHalf,
@@ -1193,8 +1166,8 @@ func (g *Game) backendName() string {
 
 func (g *Game) statusLine() string {
 	if g.locked {
-		return fmt.Sprintf("mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s AA[7]:%s TAA:%s bounce[8]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
-			onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), onOff(g.adaptiveAA), taaLabel(g.metalFX, g.temporalAA), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
+		return fmt.Sprintf("mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s AA[7]:%s bounce[8]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
+			onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), onOff(g.adaptiveAA), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
 	}
 	return "click to capture mouse"
 }
@@ -1229,12 +1202,6 @@ func boolInt(on bool, v int) int {
 	return v
 }
 
-// envInt reads an integer knob, clamped to [lo, hi]. An unset or unparseable
-// value takes the default silently; a value out of range is clamped and said
-// so, because a silently clamped ray budget would misreport every measurement
-// taken with it.
-// taaLabel names the temporal AA in effect: the MetalFX denoiser's own, the
-// plain temporal scaler, or none. Only the pure-Metal backend acts on either.
 // fiLabel: off, or auto with whether it is interpolating right now.
 func fiLabel(auto, active, supported bool) string {
 	switch {
@@ -1248,16 +1215,10 @@ func fiLabel(auto, active, supported bool) string {
 	return "auto"
 }
 
-func taaLabel(metalFX, temporal bool) string {
-	switch {
-	case metalFX:
-		return "denoiser"
-	case temporal:
-		return "on"
-	}
-	return "off"
-}
-
+// envInt reads an integer knob, clamped to [lo, hi]. An unset or unparseable
+// value takes the default silently; a value out of range is clamped and said
+// so, because a silently clamped ray budget would misreport every measurement
+// taken with it.
 func envInt(name string, def, lo, hi int) int {
 	raw := os.Getenv(name)
 	if raw == "" {

@@ -5,8 +5,25 @@ identical image, pipelined in the game. `-backend puremetal` in the game,
 `-puremetal` in `gpuprof`. Not the default: `-backend auto` still picks the naga
 backend.
 
-MetalFX denoising was built on it and **failed its gate** (below); it stays
-behind a flag, off.
+MetalFX on the whole frame **failed its gate** (below) and has been removed.
+MetalFX on the diffuse bounce alone, gathered at quarter resolution, is the
+app's bounce denoiser (`RAYTRACER_METALFX=3`, the default; `=0` is SVGF).
+
+**Removed experiments (2026-10-02).** Everything below still describes what
+was tried and measured, but the code is gone. It last existed in commit
+`b09388ca`; `git show b09388ca:<path>` brings back any file.
+
+| Experiment | Flags | Why it went | Section |
+|---|---|---|---|
+| MetalFX on the whole frame (denoiser + TAA, trace_main's `FX_MODE` variant) | `RAYTRACER_METALFX=1`, `-metalfx`, `RT_FX_BYPASS`, `RT_FX_EXPOSURE` | Failed its gate: 3× worse fidelity than SVGF, and a second trace_main compile at every startup and specialization | [MetalFX denoising](#metalfx-denoising-built-measured-failed-its-gate) |
+| MetalFX temporal AA alone | `RAYTRACER_AA_TEMPORAL`, `-taa` | Needed the same `FX_MODE` compile; never adopted | [Spatial and temporal AA](#spatial-and-temporal-aa-separately) |
+| MetalFX on the full-resolution bounce | `RAYTRACER_METALFX=2`, `-metalfx-bounce` | Superseded by the quarter-resolution mode | [Bounce only](#bounce-only-the-scope-was-not-the-problem) |
+| World-space irradiance cache | `RT_FXQ_CACHE`, `RT_FXQ_DETAIL`, `RT_FXQ_SEED`, `RT_FXQ_LIFE`, `RT_FXQ_STATS`, `RT_FXQ_DUMP` | Looked worse in the app; opt-in since 2026-10-01 | [World-space cache](#a-world-space-irradiance-cache-after-solari-bevy-0-17) |
+| SVGF temporal gradients, guard band, quarter gather | `RT_SVGF_GRAD`, `RT_SVGF_GUARD`, `RT_SVGF_QUARTER`, `RT_SVGF_Q_LEN` | SVGF still sparkled, ghosted and ran slower than MetalFX in the app | [SVGF takes over…](#svgf-takes-over-the-quarter-paths-strengths-2026-10-02-removed) |
+
+What stays in pure Metal: plain SVGF (`RAYTRACER_METALFX=0`, at parity with
+WGSL), the quarter-resolution MetalFX bounce with `fxq_grad` and `fxq_stab`,
+and frame interpolation.
 
 **Audience:** whoever edits shaders next, and whoever decides when to flip the
 default.
@@ -110,8 +127,8 @@ A drained pipelined frame is bit-identical to a synchronous one.
 temporal and a-trous filters and adaptive AA with `MTLFXTemporalDenoisedScaler`
 at 1:1, and keep it only if it beats them **in motion** at a cost worth paying.
 
-    gpuprof -puremetal -metalfx -bounce 4 [-cam-vel 0.06,0,0]
-    RAYTRACER_METALFX=1 go run . -backend puremetal      # in the game; press 8 for the bounce
+(Removed 2026-10-02; see the table at the top. It was `gpuprof -puremetal
+-metalfx` and `RAYTRACER_METALFX=1` in the game.)
 
 ### Result
 
@@ -151,7 +168,8 @@ supersampled AA and is biased toward it on every edge in the frame.
 
 ### Bounce only: the scope was not the problem
 
-Tried 2026-09-28: the denoiser on the diffuse bounce alone, in place of its
+(Removed 2026-10-02, superseded by quarter resolution.) Tried 2026-09-28: the
+denoiser on the diffuse bounce alone, in place of its
 SVGF filters (`RAYTRACER_METALFX=2`, `gpuprof -metalfx-bounce`). `fx_bounce_in`
 hands it the held-out raw bounce with its own albedo and normal where the
 temporal kernel would have run, and `bounce_resolve` adds its output back. No
@@ -333,7 +351,9 @@ find:
 
 ### Spatial and temporal AA, separately
 
-Two independent switches (pure-Metal backend for the temporal one):
+(Temporal AA removed 2026-10-02 along with the whole-frame mode; spatial AA
+is unchanged.) Two independent switches (pure-Metal backend for the temporal
+one):
 
 | | game | gpuprof |
 |---|---|---|
@@ -365,7 +385,8 @@ bit-exact against the default, and the denoiser renders exactly as before.
 
 ### Function constants
 
-MetalFX mode is `FX_MODE`, a function constant (`msl/scene.h`), and `trace_main`
+(Removed 2026-10-02: no remaining mode needs `FX_MODE`, so trace_main is
+compiled once again.) MetalFX mode was `FX_MODE`, a function constant (`msl/scene.h`), and `trace_main`
 gets a second pipeline with it set (with its own intersection tables, which are
 per pipeline). Branching on `fx_on` alone removed the work but not the cost --
 the overlay accumulator and replacement state stayed live across `ray_color`'s
@@ -376,7 +397,7 @@ from one source. Metal refuses to build a pipeline from any function that
 references a function constant without specializing it, so every kernel is
 created through `newFunctionWithName:constantValues:`.
 
-Diagnostics kept: `RT_FX_BYPASS=1` presents MetalFX's input unfiltered (the
+Diagnostics (removed with it): `RT_FX_BYPASS=1` presented MetalFX's input unfiltered (the
 ground truth is 64 of these averaged); `RT_FX_EXPOSURE=<v>` replaces auto
 exposure.
 
@@ -678,6 +699,9 @@ what its rays predict.
 
 ### A world-space irradiance cache (after Solari, Bevy 0.17)
 
+(Removed 2026-10-02. Opt-in since 2026-10-01 because it looked worse in the
+app; see "Back to MetalFX alone" below.)
+
 The two screen-space means were slower (the 7×7 split read whole ShadowAux
 records, about 1.5 ms) and ghosted when panning. Under rotation their bilinear
 history fetch left diagonal streaks. Motion tests had only walked in straight
@@ -892,10 +916,14 @@ The app now starts with `RAYTRACER_METALFX=3`, `RAYTRACER_BOUNCE_RAYS=2`,
   (alpha 0.05, cap 32), and runs every filter pass at full resolution.
 - `RAYTRACER_METALFX=0` brings SVGF back.
 
+### SVGF takes over the quarter path's strengths (2026-10-02, removed)
 
-The direction: SVGF is the quality path, and it inherits what made the
-MetalFX path good. All three are **on by default** in the SVGF path (pure
-Metal, `RAYTRACER_METALFX` unset); `=0` turns each off.
+The direction was to make SVGF the quality path and give it what made the
+MetalFX path good. It was on by default in commit `0988b795` and removed the
+same day: in the app SVGF still sparkled, ghosted and ran slower than MetalFX.
+Every metric below improved, and none of them saw that, because they averaged
+over the frame. The glass-leak fix at the end stays: the quarter-resolution
+MetalFX mode uses it.
 
 **`RT_SVGF_GRAD`, temporal gradients:**
 - `trace_main` keeps one gather per 8×8 tile (`svgf_grad_keep`), and
@@ -942,7 +970,7 @@ Metal, `RAYTRACER_METALFX` unset); `=0` turns each off.
   - Motion flicker (sprint/turn): 0.42/1.41 → 0.38/1.43 (full 0.39/1.44).
     Brightness unchanged.
 
-**Glass leak, both quarter modes:**
+**Glass leak, both quarter modes (kept for MetalFX's):**
 - Cause: the quarter modes rebuilt the gather point as camera + dir × depth.
   Glass that bends rays (the slatted partition, office [38.3, 201.5, 5.8] yaw
   −40.2 pitch 6.70) put it in the wrong place, which gave bright and dark

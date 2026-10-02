@@ -53,10 +53,7 @@ func main() {
 	usePure := flag.Bool("puremetal", false, "render with the pure-Metal backend (hand-written MSL, bindless)")
 	cpuMs := flag.Float64("cpu-ms", 0, "with -metal/-puremetal: simulated game-loop CPU time between frames, ms")
 	pipelined := flag.Bool("pipelined", false, "with -metal/-puremetal: one frame in flight, as the game runs")
-	metalFX := flag.Bool("metalfx", false, "with -puremetal: denoise and antialias with MetalFX instead of the bounce filters (adaptive AA off unless -aa is given)")
-	metalFXBounce := flag.Bool("metalfx-bounce", false, "with -puremetal: MetalFX's denoiser on the bounce alone, in place of its filters; nothing else changes")
-	metalFXQuarter := flag.Bool("metalfx-bounce-quarter", false, "with -puremetal: -metalfx-bounce with the bounce gathered at quarter resolution and upscaled 2x by MetalFX")
-	temporalAA := flag.Bool("taa", false, "with -puremetal: MetalFX temporal AA; the bounce keeps its filters; combines with -aa (spatial)")
+	metalFXQuarter := flag.Bool("metalfx-bounce-quarter", false, "with -puremetal: the bounce gathered at quarter resolution and denoised by MetalFX in place of its SVGF filters (the app's default)")
 	warmup := flag.Int("warmup", 3, "frames to discard before measuring")
 	frames := flag.Int("frames", 20, "measured frames per configuration")
 	ablate := flag.Bool("ablate", true, "run the feature ablation matrix after the baseline")
@@ -188,16 +185,7 @@ func main() {
 	buf := make([]byte, renderW*renderH*4)
 
 	if *useMetal || *usePure {
-		view.MetalFX = *metalFX
-		view.TemporalAA = *temporalAA
-		view.MetalFXBounce = *metalFXBounce
 		view.MetalFXBounceQuarter = *metalFXQuarter
-		// The denoiser has always run without the spatial pass; keep that the
-		// default so earlier -metalfx measurements reproduce, and let an
-		// explicit -aa turn it back on.
-		if *metalFX && !flagPassed("aa") {
-			view.AdaptiveAA = false
-		}
 		runMetal(renderW, renderH, cam, view, buf, *dump, *warmup, *frames, *usePure,
 			parseMotion(*camVel, *camYawVel), *pipelined, time.Duration(*cpuMs*float64(time.Millisecond)))
 		return
@@ -549,12 +537,6 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	}
 	if err := mr.Err(); err != nil {
 		log.Fatalf("metal render: %v", err)
-	}
-	// RT_FXQ_DUMP=<path>: the world-space cache's cells as the run ends.
-	if path := os.Getenv("RT_FXQ_DUMP"); path != "" {
-		if err := mr.DumpFxqCells(path); err != nil {
-			log.Fatalf("RT_FXQ_DUMP: %v", err)
-		}
 	}
 	fmt.Printf("%-9s%5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
 		label, float64(best.Microseconds())/1000.0, frames)

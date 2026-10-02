@@ -130,30 +130,11 @@ type View struct {
 	// until the temporal filter has averaged the tile out.
 	BounceTile float64
 
-	// MetalFX denoises and antialiases the frame with Apple's temporal
-	// denoised scaler, at 1:1, in place of the bounce's temporal and a-trous
-	// filters and of adaptive AA. Pure-Metal backend only; the others ignore
-	// it. See docs/metal-transition.md, milestone 0.
-	MetalFX bool
-
-	// TemporalAA antialiases with MetalFX's plain temporal scaler, 1:1: jitter,
-	// motion vectors and history, no denoiser. Independent of AdaptiveAA (the
-	// spatial pass), which may run alongside it and then feeds it supersampled
-	// edges. The bounce keeps its own filters. Pure-Metal backend only; ignored
-	// when MetalFX (whose denoiser does its own temporal AA) is on.
-	TemporalAA bool
-
-	// MetalFXBounce denoises the diffuse bounce alone with MetalFX's denoised
-	// scaler, in place of the bounce's temporal and a-trous filters. No jitter,
-	// so everything else is the ordinary frame, spatial AA included. Pure-Metal
-	// backend only. MetalFX (the whole frame) takes precedence over it, and it
-	// over TemporalAA: one scaler runs per frame.
-	MetalFXBounce bool
-
-	// MetalFXBounceQuarter is MetalFXBounce with the bounce gathered at quarter
-	// resolution -- one pixel per 2x2 block, rotating by frame -- and upscaled
-	// 2x by MetalFX, then remodulated with full-resolution albedo. Takes
-	// precedence over MetalFXBounce.
+	// MetalFXBounceQuarter gathers the diffuse bounce at quarter resolution --
+	// the top-left pixel of each 2x2 block -- denoises it with MetalFX's
+	// denoised scaler in place of the bounce's temporal and a-trous filters,
+	// upsamples it per surface and remodulates it with full-resolution albedo.
+	// Pure-Metal backend only; the others ignore it.
 	MetalFXBounceQuarter bool
 
 	// BounceNoDemod folds the primary albedo back into the filtered term,
