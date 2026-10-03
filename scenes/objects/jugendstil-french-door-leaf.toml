@@ -1,0 +1,112 @@
+# One glazed leaf of jugendstil-french-door.toml: a curtained glass pane in a
+# frame of stiles and rails, a solid kick panel, horizontal glazing bars and a
+# brass knob on both faces. Drawn closed, in the door's own coordinates; the
+# door turns it about its hinge.
+#
+# Use it through jugendstil-french-door-leaf-left.toml / -right.toml, which
+# place it from the door's shared panel props (both leaves of a door receive
+# the same props, so the side has to come from the file).
+#
+# Props:
+#   x0, w, h     left edge, width and height of the leaf
+#   z            pane plane (the door's recess)
+#   bars         horizontal glazing bars above the kick panel
+#   handle_x     knob position, on the meeting stile
+
+[props]
+x0 = 0.0
+w = 0.6
+h = 2.4
+z = 0.15
+bars = 2
+handle_x = 0.5
+frame_albedo = [0.95, 0.94, 0.90]
+glass_albedo = [0.80, 0.80, 0.76]
+handle_albedo = [0.70, 0.52, 0.25]
+
+[const]
+stile = 0.06
+kick = 0.35
+glazed_h = 'h - kick - stile'
+bar_pitch = 'glazed_h / (bars + 1)'
+
+[[box]] # pane (first box: the door uses it for its facing and centre)
+albedo = 'glass_albedo'
+material = "glass"
+pos_x = 'x0'
+pos_y = 0
+pos_z = 'z - 0.015'
+width = 'w'
+height = 'h'
+depth = 0.03
+texture = "cement"
+reflect = 0.12
+rough = 0.03
+specular = 0.6
+shininess = 80
+
+[[box]] # stile (-X)
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x0'
+pos_y = 0
+pos_z = 'z - 0.03'
+width = 'stile'
+height = 'h'
+depth = 0.06
+
+[[box]] # stile (+X)
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x0 + w - stile'
+pos_y = 0
+pos_z = 'z - 0.03'
+width = 'stile'
+height = 'h'
+depth = 0.06
+
+[[box]] # top rail
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x0'
+pos_y = 'h - stile'
+pos_z = 'z - 0.03'
+width = 'w'
+height = 'stile'
+depth = 0.06
+
+[[box]] # kick panel
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x0'
+pos_y = 0
+pos_z = 'z - 0.035'
+width = 'w'
+height = 'kick'
+depth = 0.07
+
+# for i in range(bars)
+[[box]] # glazing bar
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x0'
+pos_y = 'kick + (i + 1) * bar_pitch'
+pos_z = 'z - 0.025'
+width = 'w'
+height = 0.04
+depth = 0.05
+# endfor
+
+[[sphere]] # knob, outside
+albedo = 'handle_albedo'
+material = "metal"
+center = ['handle_x', 1.05, 'z - 0.07']
+radius = 0.035
+rough = 0.2
+
+[[sphere]] # knob, inside
+albedo = 'handle_albedo'
+material = "metal"
+center = ['handle_x', 1.05, 'z + 0.07']
+radius = 0.035
+rough = 0.2

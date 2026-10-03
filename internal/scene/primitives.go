@@ -1402,9 +1402,23 @@ func (tr *Torus) Intersect(r vec.Ray) float64 {
 	// Bounding-sphere reject: the torus fits inside a sphere of radius R+Rm.
 	// This skips the costly quartic solve for the rays that miss it entirely.
 	rad := tr.R + tr.Rm
-	if ed*ed-dd*(ee-rad*rad) < 0 {
+	disc := ed*ed - dd*(ee-rad*rad)
+	if disc < 0 {
 		return Inf
 	}
+
+	// March only the chord through that sphere, with the origin rebased to the
+	// chord entry: a fixed window from the ray origin missed every torus more
+	// than a few units away, and a far origin makes the quartic ill-conditioned.
+	sq := math.Sqrt(disc)
+	t1 := (-ed + sq) / dd
+	if t1 < eps {
+		return Inf
+	}
+	ts := math.Max((-ed-sq)/dd, 0)
+	e = e.Add(r.Dir.Scale(ts))
+	ed = e.Dot(r.Dir)
+	ee = e.LenSq()
 
 	R2 := tr.R * tr.R
 	r2 := tr.Rm * tr.Rm
@@ -1419,13 +1433,13 @@ func (tr *Torus) Intersect(r vec.Ray) float64 {
 	}
 
 	const steps = 64
-	const tmax = 12.0
-	prev := poly(eps)
+	stepw := (t1 - ts) / steps
+	prev := poly(0)
 	for i := 1; i <= steps; i++ {
-		t := eps + float64(i)*(tmax/steps)
+		t := float64(i) * stepw
 		v := poly(t)
 		if prev*v < 0 {
-			lo, hi := t-tmax/steps, t
+			lo, hi := t-stepw, t
 			for j := 0; j < 16; j++ {
 				m := (lo + hi) * 0.5
 				if poly(m)*prev < 0 {
@@ -1434,7 +1448,7 @@ func (tr *Torus) Intersect(r vec.Ray) float64 {
 					lo = m
 				}
 			}
-			tr2 := (lo + hi) * 0.5
+			tr2 := ts + (lo+hi)*0.5
 			if tr2 > eps {
 				return tr2
 			}

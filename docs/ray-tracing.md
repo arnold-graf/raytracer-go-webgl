@@ -2,7 +2,7 @@ Here’s a simplified walkthrough of both systems, framed for someone who knows 
 
 ---
 
-## Part 1: The renderer (WebGPU “path tracer”)
+## Part 1: The renderer (GPU ray tracer: WebGPU or Metal)
 
 ### Big picture
 
@@ -73,12 +73,16 @@ lit = albedo × ambient
 lit *= baked_AO_sample   // if AO toggle on
 ```
 
-- **Ambient** is a flat constant (`0.04 × albedo`) — a baseline so nothing is pitch black.
+- **Ambient** is two authored constants per scene (`ambient_sky`, `ambient_ground`), blended by the surface normal's Y — a baseline so nothing is pitch black. With the traced bounce on (below), the ambient share is taken back out.
 - **Point lights** use inverse-square falloff + optional radius window.
-- **Shadows** = one **shadow ray per light** toward the light. If anything blocks before the light, that light is skipped. Hard shadows, not soft penumbra.
+- **Shadows** = one **shadow ray per light** toward the light. If anything blocks before the light, that light is skipped. Soft penumbrae are on by default (`RAYTRACER_SOFT_SHADOWS=0` gives hard shadows); see [soft-shadows.md](soft-shadows.md).
 - **AO** = sample a **pre-baked 3D volume** (not live rays per pixel).
 
-So a typical wall pixel is: flat ambient + campfire/light contribution − shadows − crevice darkening from AO.
+So a typical wall pixel is: ambient + campfire/light contribution − shadows − crevice darkening from AO.
+
+**Indirect light, optional.** Two features add light that bounced off other surfaces:
+- **The traced diffuse bounce** (key 8, on at startup): primary diffuse hits cast a few random cosine-weighted rays, shade what they hit, and add it back, denoised over frames. This *is* Monte Carlo sampling, one bounce deep. See [diffuse-bounce.md](diffuse-bounce.md), and [metal-pure.md](metal-pure.md) for the quarter-resolution MetalFX version on the pure-Metal backend.
+- **Virtual point lights**: photons shot from the emitters leave point lights where they land, so the first bounce reuses the direct-lighting loop. See [vpl.md](vpl.md).
 
 **5. Tonemap + output**
 
@@ -95,9 +99,7 @@ filter over the finished image. See [adaptive-aa.md](adaptive-aa.md).
 
 ### How many bounces?
 
-**Max path depth = 3** (depth 0, 1, 2).
-
-Reflections/refractions only spawn when `depth < 2` and the mirror toggle is on — so depths **0 and 1** can spawn secondary rays; at depth **2** everything falls through to diffuse shading.
+The cap is a runtime parameter, `max_bounce_depth`: reflections/refractions only spawn when `depth < max_bounce_depth` and the mirror toggle is on. The app runs with **4** (`internal/app/app.go`); the shader falls back to 2 when it is unset. The ray stack holds `MAX_SEGS` = 6 live segments, and a lobe that would overflow it is dropped.
 
 In practice:
 
@@ -106,9 +108,9 @@ In practice:
 | Primary camera ray | 0 |
 | One bounce (mirror, glass, semi-glossy wall) | 1 |
 | Two bounces (mirror in mirror, glass then reflection, etc.) | 2 |
-| Glass can **fork** (reflect + refract), so the stack can hold up to **7 live segments** (1 + 2 + 4) |
+| Glass can **fork** (reflect + refract), so the tree grows quickly; the stack caps it at 6 live segments |
 
-This is **not** Monte Carlo path tracing (no random sampling per pixel, no unbounded convergence). It’s a **deterministic, capped ray tree** — closer to a real-time ray tracer from the Quake-era / WebGL demo lineage than to offline path tracing.
+The reflection/refraction tree is **not** Monte Carlo path tracing: it’s a **deterministic, capped ray tree**, closer to a real-time ray tracer from the Quake-era / WebGL demo lineage than to offline path tracing. The optional diffuse bounce above is the sampled part beside it. A real path tracer exists as a separate reference binary, `cmd/pathtrace` ([path-tracer.md](path-tracer.md)).
 
 **Separate from bounces:** shadow rays and AO are extra geometry queries, but they don’t extend the reflection tree.
 
@@ -224,7 +226,7 @@ Footsteps stay **centered**; reverb tail is **stereo-panned** from the wall prob
 |---|---|---|
 | **Where** | GPU compute shader, every pixel, every frame | CPU `Probe`, ~10 Hz for reverb, every frame for ambients |
 | **Rays per query** | 1 primary + up to ~7 secondaries; +1 shadow ray per light at each diffuse hit | 9–10 for reverb; 1 per ambient source |
-| **Bounces** | Up to **2** reflection/refraction bounces (depth 0→1→2) | **Single** intersection: nearest wall distance |
+| **Bounces** | Up to **4** reflection/refraction bounces in the app (`max_bounce_depth`), plus an optional sampled diffuse bounce | **Single** intersection: nearest wall distance |
 | **Output** | Pixel RGB | Reverb knobs, occlusion gain, pan |
 | **Precomputed** | AO volume (32 dirs × grid cells) | None (reverb params are live) |
 | **Terrain** | Full intersection + normal | **Ignored** for acoustic probes (ground ≠ wall) |

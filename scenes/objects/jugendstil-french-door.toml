@@ -1,0 +1,204 @@
+# Jugendstil French door: glazed leaves that open with the use key, a fixed
+# fanlight above them, and the same stucco trim as jugendstil-window.toml.
+#
+# Drops into an opening the host wall already cuts (the wall owns the
+# [[box.hole]]), with the same origin as jugendstil-window.toml: the
+# bottom-centre of the opening on the wall's front face, which faces -Z.
+#
+#   [[include]]
+#   file = "objects/jugendstil-french-door.toml"
+#   at = [-1.8, 7.05, -4.05]
+#   transform_origin = [0, 0, 0]
+#   [include.props]
+#   id = "balcony_door"      # unique per door in the scene
+#   width = 1.3
+#   height = 3.25
+#   fanlight = 0.75
+#
+# Props (all optional except a unique id):
+#   width, height   opening size                               (1.3 x 3.0)
+#   leaves          1 (hinged on the -X side) or 2             (2)
+#   fanlight        fixed glazing above the leaves, transom
+#                   bar included; 0 = leaves full height       (0.7)
+#   bars            horizontal glazing bars per leaf           (2)
+#   recess          pane depth behind the wall face            (0.15)
+#   open_sign       1 opens inward (+Z, into the room), -1 out  (1)
+#   open_angle      swing in degrees                           (90)
+#   ajar            closed pose, degrees open; opening swings
+#                   a further open_angle from there            (0)
+#   speed, use_range, hint                                     door behaviour
+#   head, keystone  stucco trim above / ball on it             (true, false)
+
+[props]
+id = "french_door"
+width = 1.3
+height = 3.0
+leaves = 2
+fanlight = 0.7
+bars = 2
+recess = 0.15
+open_sign = 1.0
+open_angle = 90
+ajar = 0
+speed = 1.2
+use_range = 2.5
+hint = "DOOR"
+head = true
+keystone = false
+frame_albedo = [0.95, 0.94, 0.90]
+glass_albedo = [0.80, 0.80, 0.76]
+handle_albedo = [0.70, 0.52, 0.25]
+stucco_albedo = [0.96, 0.94, 0.87]
+
+[const]
+jamb = 0.07
+x_left = 'jamb - width / 2'
+x_right = 'width / 2 - jamb'
+leaf_w = '(width - jamb * 2) / leaves'
+leaf_h = 'height - jamb - fanlight'
+trim_w = 'width + 0.24'
+trim_h = 0.18
+# The runtime swings a double door left leaf by -sign and right by +sign,
+# and a single leaf by +sign; for the hinge on -X, inward is -sign.
+single_sign = '-open_sign'
+ajar_l = '-ajar * open_sign'
+ajar_r = 'ajar * open_sign'
+
+# ---- fixed frame: jambs, head rail, transom bar, fanlight ----
+
+[[box]] # jamb (-X)
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'width / -2'
+pos_y = 0
+pos_z = 'recess - 0.04'
+width = 'jamb'
+height = 'height'
+depth = 0.08
+
+[[box]] # jamb (+X)
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x_right'
+pos_y = 0
+pos_z = 'recess - 0.04'
+width = 'jamb'
+height = 'height'
+depth = 0.08
+
+[[box]] # head rail
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x_left'
+pos_y = 'height - jamb'
+pos_z = 'recess - 0.04'
+width = 'width - jamb * 2'
+height = 'jamb'
+depth = 0.08
+
+# if fanlight > 0
+[[box]] # transom bar
+albedo = 'frame_albedo'
+material = "diffuse"
+pos_x = 'x_left'
+pos_y = 'leaf_h'
+pos_z = 'recess - 0.04'
+width = 'width - jamb * 2'
+height = 'jamb'
+depth = 0.08
+
+[[box]] # fanlight
+albedo = 'glass_albedo'
+material = "glass"
+pos_x = 'x_left'
+pos_y = 'leaf_h + jamb'
+pos_z = 'recess - 0.015'
+width = 'width - jamb * 2'
+height = 'fanlight - jamb'
+depth = 0.03
+texture = "cement"
+reflect = 0.12
+rough = 0.03
+specular = 0.6
+shininess = 80
+# endif
+
+# ---- the leaves ----
+
+# if leaves > 1
+[[door]]
+id = 'id'
+kind = "double"
+hinge_left = ['x_left', 0, 'recess']
+hinge_right = ['x_right', 0, 'recess']
+axis = "y"
+open_angle = 'open_angle'
+swing = "one_way"
+open_sign = 'open_sign'
+speed = 'speed'
+use_range = 'use_range'
+hint = 'hint'
+panel_left_file = "jugendstil-french-door-leaf-left.toml"
+panel_right_file = "jugendstil-french-door-leaf-right.toml"
+panel_closed_angle = ['ajar_l', 'ajar_r']
+[door.panel_file_props]
+x_left = 'x_left'
+x_right = 'x_right'
+leaf_w = 'leaf_w'
+leaf_h = 'leaf_h'
+recess = 'recess'
+bars = 'bars'
+frame_albedo = 'frame_albedo'
+glass_albedo = 'glass_albedo'
+handle_albedo = 'handle_albedo'
+# endif
+
+# if leaves == 1
+[[door]]
+id = 'id'
+kind = "single"
+hinge = ['x_left', 0, 'recess']
+axis = "y"
+open_angle = 'open_angle'
+swing = "one_way"
+open_sign = 'single_sign'
+speed = 'speed'
+use_range = 'use_range'
+hint = 'hint'
+panel_file = "jugendstil-french-door-leaf-left.toml"
+panel_closed_angle = ['ajar_l']
+[door.panel_file_props]
+x_left = 'x_left'
+x_right = 'x_right'
+leaf_w = 'leaf_w'
+leaf_h = 'leaf_h'
+recess = 'recess'
+bars = 'bars'
+frame_albedo = 'frame_albedo'
+glass_albedo = 'glass_albedo'
+handle_albedo = 'handle_albedo'
+# endif
+
+# ---- stucco trim ----
+
+# if head
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'height'
+pos_z = -0.12
+width = 'trim_w'
+height = 'trim_h'
+depth = 0.22
+texture = "cement"
+# endif
+
+# if keystone
+[[sphere]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 'height + trim_h + 0.1', -0.08]
+radius = 0.2
+texture = "cement"
+# endif

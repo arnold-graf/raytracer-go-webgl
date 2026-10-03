@@ -1,0 +1,107 @@
+# One storey of switchback ("dog-leg") stair: a flight up to a half landing,
+# a turn, and a flight back up to the next floor, built from staircase.toml.
+#
+# Origin (0,0,0) is the foot of the first flight, on its inner edge, at floor
+# level. Flight 1 ascends +X over z = [0, flight_w]; the landing spans
+# x = [run_len, run_len + landing], top at height / 2; flight 2 returns in -X
+# over z = [-gap - flight_w, -gap] and arrives at the next floor at x = 0.
+#
+#        z
+#        ^   flight 1 (up +X)    | landing
+#        |  ---------------------+
+#        0  ......gap............|
+#        |   flight 2 (up -X)    |
+#        +-----------------------+----> x
+#
+# The floor above needs an opening over flight 2 for headroom:
+#   x = [0, run_len], z = [-gap - flight_w, 0]   (run_len = steps * run)
+# Pass the same numbers to storey-floor.toml's well_*.
+#
+#   [[include]]
+#   file = "objects/dogleg-stair.toml"
+#   at = [-2.1, 1.6, 1.85]
+#   transform_origin = [0, 0, 0]
+#   [include.props]
+#   height = 5.2
+#   steps = 13
+#
+# Props (all optional):
+#   height       storey height, floor to floor             (3.0)
+#   steps        steps per flight; rise = height / 2 / steps  (9)
+#   run          tread depth                                (0.28)
+#   flight_w     width of each flight                       (1.2)
+#   gap          well between the flights                   (0)
+#   landing      landing length in X                        (1.2)
+#   landing_t    landing slab thickness                     (0.3)
+#   handrails    rails on the inner side of both flights   (true)
+#   well_rail    balustrade round the opening at the top   (false)
+#   albedo, texture       treads and landing
+#   rail_albedo, rail_material   handrail posts
+
+[props]
+height = 3.0
+steps = 9
+run = 0.28
+flight_w = 1.2
+gap = 0.0
+landing = 1.2
+landing_t = 0.3
+handrails = true
+well_rail = false
+albedo = [0.62, 0.58, 0.52]
+texture = "stone_wall"
+rail_albedo = [0.08, 0.08, 0.07]
+rail_material = "metal"
+
+[const]
+rise = 'height / 2 / steps'
+run_len = 'steps * run'
+half = 'height / 2'
+span_z = 'gap + flight_w * 2'
+# Well balustrades (include props pass function calls through unevaluated,
+# so they are computed here).
+rail_a_len = 'run_len + 0.15'
+rail_a_count = 'floor(run_len / 0.3)'
+rail_b_len = 'gap + flight_w + 0.15'
+rail_b_count = 'floor((gap + flight_w) / 0.3)'
+
+[[include]] # flight 1, up +X
+file = "staircase.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { steps = 'steps', run = 'run', rise = 'rise', width = 'flight_w', albedo = 'albedo', texture = 'texture', texture_normal_map = true, texture_normal_bump = 0.015, handrail_left = 'handrails', handrail_albedo = 'rail_albedo', handrail_material = 'rail_material' }
+
+[[include]] # flight 2, turned 180 degrees: up -X from the landing
+file = "staircase.toml"
+at = ['run_len', 'half', '-gap']
+rotate_y = 180.0
+transform_origin = [0, 0, 0]
+props = { steps = 'steps', run = 'run', rise = 'rise', width = 'flight_w', albedo = 'albedo', texture = 'texture', texture_normal_map = true, texture_normal_bump = 0.015, handrail_left = 'handrails', handrail_albedo = 'rail_albedo', handrail_material = 'rail_material' }
+
+[[box]] # half landing
+albedo = 'albedo'
+material = "diffuse"
+pos_x = 'run_len'
+pos_y = 'half - landing_t'
+pos_z = '-gap - flight_w'
+width = 'landing'
+height = 'landing_t'
+depth = 'span_z'
+texture = 'texture'
+texture_normal_map = true
+texture_normal_bump = 0.015
+
+# if well_rail
+[[include]] # along the opening's outer edge, on the floor above
+file = "jugendstil-balustrade.toml"
+at = [0, 'height', '-gap - flight_w - 0.15']
+transform_origin = [0, 0, 0]
+props = { length = 'rail_a_len', count = 'rail_a_count', height = 0.95 }
+
+[[include]] # across the landing end of the opening
+file = "jugendstil-balustrade.toml"
+at = ['run_len + 0.15', 'height', 0]
+rotate_y = 90.0
+transform_origin = [0, 0, 0]
+props = { length = 'rail_b_len', count = 'rail_b_count', height = 0.95, posts = false }
+# endif

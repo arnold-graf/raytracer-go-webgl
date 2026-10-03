@@ -360,7 +360,14 @@ func (m *Manager) stepAgent(sc *scene.Scene, a *Agent, playerPos vec.V, feetY, h
 			p := &a.Panels[pi]
 			proposed := util.StepToward(p.Angle, p.Target, step)
 			if !a.isSliding() && proposed != p.Angle && proposed != p.Target {
-				proposed = clampAngle(sc, a, p, proposed, skip)
+				if clamped := clampAngle(sc, a, p, proposed, skip); clamped != proposed {
+					// Static geometry stopped the leaf, and it will not move out
+					// of the way: settle here. Otherwise the door stays
+					// "opening" forever, re-probing the scene and touching its
+					// transforms every frame (the scene re-uploads each time).
+					proposed = clamped
+					p.Target = clamped
+				}
 			}
 			if math.Abs(proposed-p.Angle) > 1e-9 {
 				p.Angle = proposed

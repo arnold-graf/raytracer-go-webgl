@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"raytracer/internal/camera"
+	"raytracer/internal/door"
 	"raytracer/internal/metal"
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
@@ -93,6 +94,7 @@ func main() {
 	bounceReuse := flag.Bool("bounce-reuse", false, "seed disoccluded pixels from a converged neighbour")
 	bounceClamp := flag.Float64("bounce-clamp", render.DefaultBounceClamp, "neighbourhood clamp width in standard deviations (0 = off)")
 	bounceShadowRR := flag.Float64("bounce-shadow-rr", render.DefaultBounceShadowRR, "display levels above which a bounce hit always traces a light's shadow ray (0 = trace every one)")
+	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering")
 	flag.Parse()
 
 	renderW, renderH := *width, *height
@@ -103,6 +105,11 @@ func main() {
 	sc, err := sceneio.Load(*scenePath)
 	if err != nil {
 		log.Fatal(err)
+	}
+	if *doorsOpen {
+		if err := door.OpenAll(sc); err != nil {
+			log.Fatal(err)
+		}
 	}
 	cam := camera.New()
 	camLabel := "default camera"

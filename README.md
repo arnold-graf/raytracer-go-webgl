@@ -44,7 +44,7 @@ Box holes (`[[box.hole]]`) cut rectangular openings for windows and doors withou
 
 Each pixel shoots a ray from the camera. On a hit, the shader picks a material path:
 
-- **Diffuse** surfaces get direct lighting (point lights, inverse-square falloff, hard shadow rays) plus optional fuzzy reflections.
+- **Diffuse** surfaces get direct lighting (point lights, inverse-square falloff, shadow rays with soft penumbrae) plus optional fuzzy reflections, and one traced bounce of indirect light, on by default (key 8 toggles it; see `docs/diffuse-bounce.md`).
 - **Metal and mirror** spawn a reflected ray, tinted by surface color.
 - **Glass** spawns reflection and refraction rays weighted by Fresnel. Thick panes (two faces) and stacked glass multiply the number of rays quickly — this is the main cost in glass-heavy views.
 
@@ -60,7 +60,7 @@ Audio uses a separate CPU probe that traces rays through the same scene geometry
 
 **Thin glass.** Single-surface glass (`thin = true` on a box or plane) treats the pane as one interface instead of tracing entry and exit through a solid slab. For window glass this is much cheaper than thick glass and looks close enough at a distance.
 
-**Thin glass ghost.** On primary rays, thin glass can spawn a cheap second reflection offset along the pane — a stand-in for seeing both faces of a double-glazed window without paying for two full glass bounces. Toggle with the in-game ghost key (see HUD).
+**Thin glass ghost.** On primary rays, thin glass can spawn a cheap second reflection offset along the pane — a stand-in for seeing both faces of a double-glazed window without paying for two full glass bounces. Always on: its old key (8) now toggles the traced diffuse bounce.
 
 **Two-pane windows.** `two_pane = true` marks authored double glazing; it uses thick-glass paths when you need both panes to matter.
 

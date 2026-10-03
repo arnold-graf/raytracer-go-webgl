@@ -61,7 +61,7 @@ depth = 0.05
 # if !lit
 [[box]]
 albedo = 'curtain_albedo'
-material = "diffuse"
+material = "glass"
 center_x = 0
 pos_y = 0
 pos_z = 'recess'

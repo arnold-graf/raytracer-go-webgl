@@ -1,0 +1,157 @@
+# Interior of vienna-apartment.toml: floors, a stone switchback stair against
+# the back wall, a pendant in every storey and a lantern over each landing.
+#
+# Coordinates are the apartment's own (origin at the centre of the front at
+# grade, facing -Z); vienna-apartment.toml includes this at [0, 0, 0] and
+# passes its shell dimensions. Previewable on its own, without the walls:
+#   scenes/preview/vienna-apartment-interior.toml
+#
+#   [[include]]
+#   file = "vienna-apartment-interior.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   [include.props]
+#   in_x0 = -3.55
+#
+# Props (defaults are the Vienna apartment's):
+#   in_x0, in_x1, in_z0, in_z1   inside faces of the shell walls
+#   lv_gf        ground-floor finished level (finish laid on the plinth)
+#   lv_1         first upper floor's finished level
+#   storey_h     floor-to-floor height above that
+#   upper        upper slabs, the top one the last ceiling      (3)
+#   slab_t       slab thickness                                  (0.3)
+#   st_x         x of the stair foot; flight 1 runs along the back wall
+#   st_steps, st_run, st_w   steps per flight, tread depth, flight width
+#   lamp_x, lamp_z           where the pendants hang
+#   lamp_brightness, lantern_brightness
+#   lamp_range, lantern_range   light reach; kept near the room size, since a
+#                light reaching through the walls costs shadow rays outside
+
+[props]
+in_x0 = -3.55
+in_x1 = 3.55
+in_z0 = -3.6
+in_z1 = 3.05
+lv_gf = 1.63
+lv_1 = 6.8
+storey_h = 5.2
+upper = 3
+slab_t = 0.3
+st_x = -2.1
+st_steps = 13
+st_run = 0.28
+st_w = 1.2
+lamp_x = 0.6
+lamp_z = -1.4
+lamp_brightness = 0.05
+lantern_brightness = 0.1
+lamp_range = 6.0
+lantern_range = 4.0
+hall_albedo = [0.86, 0.84, 0.79]
+hall_albedo2 = [0.24, 0.23, 0.23]
+
+[const]
+in_w = 'in_x1 - in_x0'
+in_d = 'in_z1 - in_z0'
+st_len = 'st_steps * st_run'
+# inner edge of flight 1
+st_z = 'in_z1 - st_w'
+# the landing reaches the side wall
+st_land = 'in_x1 - st_x - st_len'
+# The opening each slab above a flight needs, in storey-floor coordinates.
+well_x = 'st_x - in_x0'
+well_z = 'st_z - st_w - in_z0'
+# the top slab is a ceiling only
+stairs = 'upper - 1'
+gf_h = 'lv_1 - lv_gf'
+lantern_x = 'st_x + st_len + st_land / 2'
+
+# ===================================================================== FLOORS ==
+
+[[include]] # entrance hall: marble laid on the plinth
+file = "storey-floor.toml"
+at = ['in_x0', 'lv_gf', 'in_z0']
+transform_origin = [0, 0, 0]
+[include.props]
+width = 'in_w'
+depth = 'in_d'
+thickness = 0.03
+finish_material = "checker"
+finish_texture = "marble"
+finish_albedo = 'hall_albedo'
+finish_albedo2 = 'hall_albedo2'
+finish_scale = 0.5
+
+# for i in range(upper)
+[[include]] # upper slab: parquet above, plaster ceiling below
+file = "storey-floor.toml"
+at = ['in_x0', 'lv_1 + i * storey_h', 'in_z0']
+transform_origin = [0, 0, 0]
+[include.props]
+width = 'in_w'
+depth = 'in_d'
+thickness = 'slab_t'
+well = 'i < stairs'
+well_x = 'well_x'
+well_z = 'well_z'
+well_w = 'st_len'
+well_d = 'st_w'
+# endfor
+
+# ===================================================================== STAIRS ==
+# One dog-leg per storey, stacked: each flight 2 arrives where the next
+# flight 1 starts.
+
+[[include]] # ground floor up (finish on the plinth makes it a little shorter)
+file = "dogleg-stair.toml"
+at = ['st_x', 'lv_gf', 'st_z']
+transform_origin = [0, 0, 0]
+[include.props]
+height = 'gf_h'
+steps = 'st_steps'
+run = 'st_run'
+flight_w = 'st_w'
+landing = 'st_land'
+well_rail = true
+
+# for i in range(stairs - 1)
+[[include]]
+file = "dogleg-stair.toml"
+at = ['st_x', 'lv_1 + i * storey_h', 'st_z']
+transform_origin = [0, 0, 0]
+[include.props]
+height = 'storey_h'
+steps = 'st_steps'
+run = 'st_run'
+flight_w = 'st_w'
+landing = 'st_land'
+well_rail = true
+# endfor
+
+# ===================================================================== LIGHTS ==
+# A bronze-and-glass pendant in every storey's front room, hung from the
+# ceiling (the underside of the slab above), and a lantern over each landing.
+
+# for i in range(upper)
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = ['lamp_x', 'lv_1 - slab_t + i * storey_h', 'lamp_z']
+transform_origin = [0, 0, 0]
+[include.props]
+stem_len = 1.5
+orb_radius = 0.3
+brightness = 'lamp_brightness'
+range = 'lamp_range'
+# endfor
+
+# for i in range(stairs)
+[[include]]
+file = "jugendstil-lantern.toml"
+at = ['lantern_x', 'lv_1 - slab_t + i * storey_h', 'st_z']
+transform_origin = [0, 0, 0]
+[include.props]
+drop = 1.0
+globe = 0.16
+brightness = 'lantern_brightness'
+range = 'lantern_range'
+# endfor

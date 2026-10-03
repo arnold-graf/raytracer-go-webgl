@@ -76,3 +76,26 @@ func TestStaticHitsSkipsDynamicCylinder(t *testing.T) {
 		t.Fatalf("dynamic cylinder should be skipped, got %v", hits)
 	}
 }
+
+func TestProbeBoxStaticHitsUsesOrientedBoxes(t *testing.T) {
+	// A long thin wall turned 18 degrees: its world AABB reaches over a metre
+	// past the wall itself. A probe inside that AABB but clear of the wall must
+	// not hit, and one touching the wall must.
+	xf := NewRigidTransform(0, 18, 0, vec.New(0, 0, 0))
+	s := &Scene{Boxes: []Box{
+		{Min: vec.New(-0.225, 0, -3.5), Max: vec.New(0.225, 3, 3.5), Surface: Surface{Xform: xf}},
+		{Min: vec.New(1.2, 0.5, -0.3), Max: vec.New(1.5, 2.5, 0.3)},
+	}}
+	wmin, wmax := s.Boxes[0].WorldBounds()
+	pmin, pmax := s.Boxes[1].WorldBounds()
+	if !(pmin.X < wmax.X && pmax.X > wmin.X) {
+		t.Fatalf("setup: probe should sit inside the wall's world AABB")
+	}
+	if hits := s.ProbeBoxStaticHits(1, nil); len(hits) != 0 {
+		t.Fatalf("probe clear of the turned wall hit it: %v", hits)
+	}
+	s.Boxes[1] = Box{Min: vec.New(-0.1, 0.5, -0.3), Max: vec.New(0.3, 2.5, 0.3)}
+	if hits := s.ProbeBoxStaticHits(1, nil); len(hits) != 1 || hits[0].Box != 0 {
+		t.Fatalf("probe through the wall should hit it, got %v", hits)
+	}
+}

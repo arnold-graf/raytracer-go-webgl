@@ -304,14 +304,28 @@ float hit_torus(Prim p, float3 ro, float3 rd) {
     const auto center = p.geo_a.xyz;
     const auto bigR = p.geo_a.w;
     const auto smR = p.geo_b.x;
-    const auto e = ro - center;
+    const auto e0 = ro - center;
     const auto dd = dot(rd, rd);
-    const auto ed = dot(e, rd);
-    const auto ee = dot(e, e);
+    const auto ed0 = dot(e0, rd);
+    const auto ee0 = dot(e0, e0);
     const auto rad = bigR + smR;
-    if (ed * ed - dd * (ee - rad * rad) < 0.0) {
+    const auto disc = ed0 * ed0 - dd * (ee0 - rad * rad);
+    if (disc < 0.0) {
         return T_MISS;
     }
+    // March only the chord through the bounding sphere, with the origin rebased
+    // to the chord entry: a fixed window from the ray origin missed every torus
+    // more than a few units away, and a far origin makes the quartic
+    // ill-conditioned in f32.
+    const auto sq = sqrt(disc);
+    const auto t1 = (-ed0 + sq) / dd;
+    if (t1 < RAY_EPSILON) {
+        return T_MISS;
+    }
+    const auto ts = max((-ed0 - sq) / dd, 0.0);
+    const auto e = e0 + rd * ts;
+    const auto ed = dot(e, rd);
+    const auto ee = dot(e, e);
     const auto R2 = bigR * bigR;
     const auto r2 = smR * smR;
     const auto a4 = dd * dd;
@@ -319,10 +333,10 @@ float hit_torus(Prim p, float3 ro, float3 rd) {
     const auto a2 = 2.0 * dd * (ee - r2 - R2) + 4.0 * ed * ed + 4.0 * R2 * rd.y * rd.y;
     const auto a1 = 4.0 * ed * (ee - r2 - R2) + 8.0 * R2 * e.y * rd.y;
     const auto a0 = (ee - r2 - R2) * (ee - r2 - R2) - 4.0 * R2 * (r2 - e.y * e.y);
-    const auto stepw = 12.0 / 64.0;
-    auto prev = torus_poly(a4, a3, a2, a1, a0, RAY_EPSILON);
+    const auto stepw = (t1 - ts) / 64.0;
+    auto prev = torus_poly(a4, a3, a2, a1, a0, 0.0);
     for (auto i = 1u; i <= 64u; i = i + 1u) {
-        const auto t = RAY_EPSILON + float(i) * stepw;
+        const auto t = float(i) * stepw;
         const auto v = torus_poly(a4, a3, a2, a1, a0, t);
         if (prev * v < 0.0) {
             auto lo = t - stepw;
@@ -335,7 +349,7 @@ float hit_torus(Prim p, float3 ro, float3 rd) {
                     lo = m;
                 }
             }
-            const auto tr2 = (lo + hi) * 0.5;
+            const auto tr2 = ts + (lo + hi) * 0.5;
             if (tr2 > RAY_EPSILON) {
                 return tr2;
             }

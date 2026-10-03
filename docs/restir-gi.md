@@ -1,6 +1,9 @@
 # ReSTIR GI for the quarter-resolution bounce
 
-**Status:** in progress (2026-10-02). Opt-in, `RT_GI` (below).
+**Status:** opt-in, `RT_GI` (below); pure-Metal backend only
+(`-backend puremetal`). Updated 2026-10-03: spatial reuse runs only where
+confidence after temporal reuse is low (`RT_GI_SP_C`, default 4). That is now
+measured, and it is the recommended spatial mode ([below](#confidence-gated-spatial-reuse-measured-2026-10-03)).
 
 **Audience:** whoever works on the diffuse bounce next.
 
@@ -124,11 +127,70 @@ visibility ray for the selected sample only.
   against +6 / +15 ms for 3 partners with full visibility.
 - `RT_GI_SP_C` (default 4): spatial reuse, and its rays, only for texels whose
   post-temporal confidence is below this. That means disocclusions, edges
-  entering view, and correlated areas the duplication map flagged. Still
-  frames then cost about what `RT_GI=1` does. **Not yet measured**: its motion
-  cost, motion flicker, and the bias of `RT_GI_VIS=0`.
+  entering view, and correlated areas the duplication map flagged. A pair is
+  shifted, and its visibility traced, when either texel is below the
+  threshold. 0 runs it everywhere. Measured below. Still not measured: the
+  bias of `RT_GI_VIS=0`.
 
-**Where it stands:** `RT_GI=1` is the measured win (energy restored, ~0.2 ms).
-`RT_GI=3` with `RT_GI_SP_C` is the candidate to measure next, with
-`tmp/2026-10-02-restir/time3.sh`, `tmp/fs_bench.py` and `tmp/qnoise.py`.
-Everything is opt-in; the default is unchanged.
+### Confidence-gated spatial reuse, measured (2026-10-03)
+
+The tables in this section were all measured in one batch, so compare them
+with each other, not with the tables above. The office scene and the
+villa have changed since 2026-10-02. Scripts and logs are in
+`tmp/2026-10-03-spc/` (`sweep.sh`, `quality.sh`).
+
+**Cost**, ms, 1024×640, specialization off, median of 3 interleaved rounds
+(spread ≤ 0.5 ms, except one 1.5 ms):
+
+| | GI off | `RT_GI=1` | `=3`, spatial everywhere (`SP_C=0`) | `=3`, gated at 4 | `=3`, gated at 8 |
+|---|---|---|---|---|---|
+| office floor, still | 61.9 | 62.5 | 68.8 | 63.0 | 63.2 |
+| office floor, sprint | 63.4 | 63.8 | 69.8 | 64.6 | 66.4 |
+| villa, still | 45.6 | 46.6 | 62.4 | 47.1 | 47.3 |
+| villa, turning 4°/frame | 50.1 | 51.6 | 67.6 | 55.0 | 59.0 |
+
+Gated at 4, a still frame costs what `RT_GI=1` does (+0.5 ms), and motion
+pays only where texels lost their history: +0.8 ms sprinting, +3.4 ms turning
+in the villa, against +6 and +16 ms ungated. Gating at 8 lets more texels in
+and costs more in motion, with nothing to show for it below.
+
+**Quality**, 512×320. Motion is `fs_bench.py`'s flat-surface flicker, mean /
+p98. Still is `qnoise.py` at frame 120: frame-to-frame flicker and mean
+brightness, with SVGF at 8 rays as the reference:
+
+| | sprint | turn | office still flicker | office mean | villa mean |
+|---|---|---|---|---|---|
+| SVGF, 8 rays (reference) | – | – | 0.023 | 53.77 | 7.96 |
+| GI off (MetalFX alone) | **1.33 / 4.5** | **2.01 / 5.5** | 0.030 | 53.18 | 7.23 |
+| `RT_GI=1` | 1.63 / 4.8 | 2.08 / 5.8 | 0.031 | 53.90 | 7.93 |
+| `=3`, spatial everywhere | 1.39 / 4.7 | 2.06 / 5.7 | **0.201** | 53.90 | 7.93 |
+| `=3`, gated at 4 | 1.55 / **4.5** | 2.07 / 5.8 | 0.031 | 53.95 | 7.93 |
+
+- **Ungated spatial reuse flickers in a still frame.** The office shimmers at
+  0.20 frame to frame, against 0.031 for every other variant. It is
+  reproducible: 0.213 on a re-run, and 0.159 with `RT_GI=2`, so it is not the
+  duplication map. Partners are re-drawn every frame, and a converged texel
+  that keeps resampling them keeps changing its answer. The 2026-10-02 table
+  above had 0.044 for this configuration, measured before this week's scene
+  and gradient changes. Gating removes it: a texel with history doesn't
+  resample at all.
+- **Brightness:** every GI variant keeps the restored energy. The office is
+  within 0.2 of the reference and the villa within 0.03. Without GI, the
+  villa is 9% dark.
+- **Motion:** gated reuse recovers part of what temporal reuse costs: sprint
+  1.63 → 1.55 mean, and the worst 2% back to MetalFX-alone's 4.5. Ungated
+  reuse recovers more of the mean (1.39), at 4–5× the cost and the still
+  shimmer. Turning is unchanged by any of them. No GI variant beats MetalFX
+  alone on the mean in motion; what GI buys is the energy.
+
+**Where it stands:** spatial reuse runs only where confidence is low, and
+that is the configuration to use: `RT_GI=3` with the default `RT_GI_SP_C=4`.
+It is `RT_GI=1`'s still-frame cost and image, plus a little less flicker in
+motion, for +1–3.5 ms while moving. `RT_GI=1` remains the cheapest way to
+get the energy back. Everything is still opt-in, and the default is unchanged.
+
+**Next:** the motion flicker GI adds over MetalFX alone (sprint 1.33 →
+1.55) is the remaining gap. The temporal pass is where it comes from
+(`RT_GI=1` alone adds it). Candidates are a lower temporal cap while moving,
+and reprojecting reservoirs through motion vectors that know about
+disocclusion (the "dual motion vectors" listed as not done).

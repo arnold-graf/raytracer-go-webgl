@@ -20,11 +20,13 @@ RAYTRACER_VPL_REGIONS=0 go run .    # nothing at all
 RAYTRACER_VPL=24 RAYTRACER_VPL_DUMP=tmp/villa-vpl.toml go run ./cmd/gpuprof -scene scenes/outdoors-night-villa.toml
 ```
 
-**This is the only indirect-light feature in the renderer.** The probe fields —
+**One of two indirect-light features in the renderer.** The other is the
+traced diffuse bounce (key 8, [diffuse-bounce.md](diffuse-bounce.md)), which
+came later and samples the hemisphere per pixel instead. The probe fields —
 live DDGI cascades, the baked volume, the path-traced near field — and the
 authored ambient zones were all removed on 2026-09-18; their write-ups are kept
-in [live-gi.md](live-gi.md), [bounce-kernel.md](bounce-kernel.md) and
-[ambient-zones.md](ambient-zones.md) as the record of what each measured.
+in [live-gi.md](live-gi.md) and [ambient-zones.md](ambient-zones.md) as the
+record of what each measured.
 
 **What it does:** shoots photons from the scene's own emitters and leaves a point
 light wherever one lands on a diffuse surface, so the first bounce is carried by

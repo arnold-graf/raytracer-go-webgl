@@ -460,3 +460,74 @@ autoclose_timeout = 3.0
 		t.Fatalf("autoclose_timeout=%v, want 3", ds.AutocloseTimeout)
 	}
 }
+
+func TestBlockedSwingSettles(t *testing.T) {
+	sc, mgr := testDoorScene(t)
+	// Furniture in the swing path (this door opens toward -Z), clear of the
+	// closed panel.
+	sc.Boxes = append(sc.Boxes, scene.Box{
+		Min: vec.New(1.05, 0, -0.45), Max: vec.New(1.95, 2.0, -0.12),
+	})
+	far := vec.New(0, 0, -100)
+	if !mgr.Toggle(sc, "test", far) {
+		t.Fatal("toggle")
+	}
+	for i := 0; i < 240; i++ {
+		mgr.Update(sc, far, 0, 1.8, 1.0/60.0)
+	}
+	a := &mgr.agents[0]
+	if a.State != stateOpen {
+		t.Fatalf("a blocked door should settle open, state %q", a.State)
+	}
+	if ang := a.Panels[0].Angle; ang <= 0.05 || ang >= math.Pi/2-0.05 {
+		t.Fatalf("leaf should rest against the obstacle, angle %v", ang)
+	}
+	if mgr.Update(sc, far, 0, 1.8, 1.0/60.0) {
+		t.Fatal("a settled door must not report changes every frame")
+	}
+}
+
+func TestDoorInRotatedHoledWallOpensFully(t *testing.T) {
+	// A wall with a doorway, turned 162 degrees as a placed building would be.
+	// Its world AABB is far fatter than the wall; the leaf must still swing a
+	// full 90 degrees through the opening.
+	xf := scene.NewRigidTransform(0, 162, 0, vec.New(20, 0, 40))
+	wall := scene.Box{
+		Min:     vec.New(-4, 0, 0),
+		Max:     vec.New(4, 3, 0.45),
+		Holes:   []scene.AABB{{Min: vec.New(-0.65, -0.1, -0.1), Max: vec.New(0.65, 2.6, 0.55)}},
+		Surface: scene.Surface{Xform: xf},
+	}
+	side := scene.Box{ // a side wall 1.2 m from the hinge, clear of the swing
+		Min:     vec.New(1.55, 0, 0),
+		Max:     vec.New(2.0, 3, 4),
+		Surface: scene.Surface{Xform: xf},
+	}
+	leaf := scene.Box{
+		Min:     vec.New(-0.58, 0, 0.135),
+		Max:     vec.New(0.58, 2.4, 0.165),
+		Surface: scene.Surface{Xform: xf},
+	}
+	sc := &scene.Scene{
+		Boxes: []scene.Box{wall, side, leaf},
+		DoorSpecs: []scene.DoorSpec{{
+			ID: "d", Kind: "single", Hinge: xf.ToWorld(vec.New(-0.58, 0, 0.15)), Axis: "y",
+			OpenAngle: math.Pi / 2, Swing: "one_way", OpenSign: -1, Speed: 3,
+			Panels:   []scene.DoorPanelGeom{{Boxes: [2]int{2, 3}}},
+			Interact: &scene.Interactable{DoorID: "d"},
+		}},
+	}
+	mgr := NewManager()
+	if err := mgr.Instantiate(sc); err != nil {
+		t.Fatal(err)
+	}
+	far := vec.New(0, -100, 0)
+	mgr.Toggle(sc, "d", far)
+	for i := 0; i < 240; i++ {
+		mgr.Update(sc, far, 0, 1.8, 1.0/60.0)
+	}
+	a := &mgr.agents[0]
+	if a.State != stateOpen || math.Abs(math.Abs(a.Panels[0].Angle)-math.Pi/2) > 1e-3 {
+		t.Fatalf("leaf should open fully, state %q angle %.1f deg", a.State, a.Panels[0].Angle*180/math.Pi)
+	}
+}

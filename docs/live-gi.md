@@ -7,7 +7,7 @@
 > This file is kept because what it measured is why, and every reason it gives
 > still applies to anything that would replace it.
 
-**Status:** off by default. With both flags unset the megakernel renders
+**Status (before removal):** off by default. With both flags unset the megakernel renders
 byte-identically — verified pixel-exact on the villa, the office, Manhattan and
 the mountain view.
 

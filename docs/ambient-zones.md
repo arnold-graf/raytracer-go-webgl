@@ -5,7 +5,7 @@
 > record of the approach and what it measured. See [vpl.md](vpl.md) for what
 > shipped instead.
 
-**Status:** shipped behind `RAYTRACER_AMBIENT_ZONES=1`, **off by default**. With
+**Status (before removal):** shipped behind `RAYTRACER_AMBIENT_ZONES=1`, **off by default**. With
 the flag off the megakernel renders byte-identically to before the feature
 existed, verified by A/B against the pristine shader.
 **Audience:** anyone trying to get indirect light into the real-time renderer.

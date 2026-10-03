@@ -2345,6 +2345,21 @@ bool shadow_same_surface(ShadowAux me, ShadowAux t, int tx, int ty, float ndv0) 
     return abs(t.depth - t_pred) <= me.depth * SHADOW_SOFTEN_DEPTH_REL;
 }
 
+// The same test against a tap's packed normal (xyz) and depth (w) from
+// sf_geo: what the soft-shadow filter passes read instead of a whole record.
+bool shadow_same_surface_g(ShadowAux me, float4 tg, int tx, int ty, float ndv0) {
+    if (dot(tg.xyz, me.normal) < SHADOW_SOFTEN_MIN_DOT) {
+        return false;
+    }
+    const auto v_tap = pixel_ray_dir(float(tx), float(ty), 0.5, 0.5);
+    const auto denom = dot(me.normal, v_tap);
+    if (abs(denom) < SHADOW_SOFTEN_MIN_DENOM) {
+        return false;
+    }
+    const auto t_pred = me.depth * ndv0 / denom;
+    return abs(tg.w - t_pred) <= me.depth * SHADOW_SOFTEN_DEPTH_REL;
+}
+
 // Clamped tap coordinate, so the plane prediction is evaluated at the pixel the
 // gather actually reads.
 int shadow_clamp_x(int x) {
@@ -2395,6 +2410,29 @@ ShadowAux shadow_tap(int x, int y) {
     const auto cx = to_u32(clamp(x, 0, to_i32(params.width) - 1));
     const auto cy = to_u32(clamp(y, 0, to_i32(params.height) - 1));
     return S.shadow_aux[pixel_index(cx, cy)];
+}
+
+// The index shadow_tap would read, for the packed sf_* buffers.
+uint shadow_tap_idx(int x, int y) {
+    const auto cx = to_u32(clamp(x, 0, to_i32(params.width) - 1));
+    const auto cy = to_u32(clamp(y, 0, to_i32(params.height) - 1));
+    return pixel_index(cx, cy);
+}
+
+// shadow_pack copies what the filter passes read from *neighbours* into small
+// per-pixel buffers, so a tap costs 16-40 bytes instead of a 288-byte record:
+// the horizontal passes read consecutive pixels, which now share cache lines.
+// Runs before shadow_radius_h; the passes keep ShadowAux authoritative and
+// add the packed copy of whatever the next pass reads.
+void shadow_pack(uint3 gid) {
+    if (gid.x >= params.width || gid.y >= params.height) {
+        return;
+    }
+    const auto idx = pixel_index(gid.x, gid.y);
+    const auto me = S.shadow_aux[idx];
+    S.sf_geo[idx] = float4(float3(me.normal), me.depth);
+    S.sf_pen[idx] = float2(me.pen_px, me.pen_m);
+    S.sf_frac[idx] = ShadowFracPair{me.frac, me.frac_m};
 }
 
 // n·v for this pixel's own view ray, the numerator of the plane prediction.
@@ -2473,25 +2511,27 @@ void shadow_radius_h(uint3 gid) {
     for (auto i = 0u; i < SHADOW_RADIUS_TAPS && (lit || lit_m); i = i + 1u) {
         const auto o = (float(i) / float(SHADOW_RADIUS_TAPS - 1u) * 2.0 - 1.0) * SHADOW_SOFTEN_MAX_PX;
         const auto tx = shadow_clamp_x(ix + to_i32(rint(o)));
-        const auto t = shadow_tap(tx, iy);
-        if (!shadow_same_surface(me, t, tx, iy, ndv0)) {
+        const auto ti = shadow_tap_idx(tx, iy);
+        if (!shadow_same_surface_g(me, S.sf_geo[ti], tx, iy, ndv0)) {
             continue;
         }
+        const auto tpen = S.sf_pen[ti];
         // Compressed *before* the reach test. pen_px is stored raw and can
         // run to hundreds of pixels when an occluder sits near the light, so
         // an untamed value reaches everywhere and wins the maximum over the
         // whole row. Compressing first lets distance actually decide.
         if (lit) {
-            const auto tp = min(shadow_radius(t.pen_px), SHADOW_DILATE_OFFER_PX);
+            const auto tp = min(shadow_radius(tpen.x), SHADOW_DILATE_OFFER_PX);
             r = max(r, tp * shadow_dilate_weight(abs(o), tp));
         }
         if (lit_m) {
-            const auto tp_m = min(shadow_radius(t.pen_m), SHADOW_DILATE_OFFER_PX);
+            const auto tp_m = min(shadow_radius(tpen.y), SHADOW_DILATE_OFFER_PX);
             r_m = max(r_m, tp_m * shadow_dilate_weight(abs(o), tp_m));
         }
     }
     S.shadow_aux[idx].r_h = min(r, SHADOW_SOFTEN_MAX_PX);
     S.shadow_aux[idx].r_h_m = min(r_m, SHADOW_SOFTEN_MAX_PX);
+    S.sf_r[idx] = float2(min(r, SHADOW_SOFTEN_MAX_PX), min(r_m, SHADOW_SOFTEN_MAX_PX));
 }
 
 // radius_v completes the separable maximum down each column and parks the result
@@ -2516,21 +2556,23 @@ void shadow_radius_v(uint3 gid) {
     for (auto i = 0u; i < SHADOW_RADIUS_TAPS && (lit || lit_m); i = i + 1u) {
         const auto o = (float(i) / float(SHADOW_RADIUS_TAPS - 1u) * 2.0 - 1.0) * SHADOW_SOFTEN_MAX_PX;
         const auto ty = shadow_clamp_y(iy + to_i32(rint(o)));
-        const auto t = shadow_tap(ix, ty);
-        if (!shadow_same_surface(me, t, ix, ty, ndv0)) {
+        const auto ti = shadow_tap_idx(ix, ty);
+        if (!shadow_same_surface_g(me, S.sf_geo[ti], ix, ty, ndv0)) {
             continue;
         }
+        const auto tr = S.sf_r[ti];
         if (lit) {
-            const auto tp = min(t.r_h, SHADOW_DILATE_OFFER_PX);
+            const auto tp = min(tr.x, SHADOW_DILATE_OFFER_PX);
             r = max(r, tp * shadow_dilate_weight(abs(o), tp));
         }
         if (lit_m) {
-            const auto tp_m = min(t.r_h_m, SHADOW_DILATE_OFFER_PX);
+            const auto tp_m = min(tr.y, SHADOW_DILATE_OFFER_PX);
             r_m = max(r_m, tp_m * shadow_dilate_weight(abs(o), tp_m));
         }
     }
     S.shadow_aux[idx].pen_px = min(r, SHADOW_SOFTEN_MAX_PX);
     S.shadow_aux[idx].pen_m = min(r_m, SHADOW_SOFTEN_MAX_PX);
+    S.sf_pen[idx] = float2(min(r, SHADOW_SOFTEN_MAX_PX), min(r_m, SHADOW_SOFTEN_MAX_PX));
 }
 
 // shadow_radius_blur averages the dilated radius over a small reach. Same-surface
@@ -2553,21 +2595,18 @@ float shadow_radius_blur(ShadowAux me, int ix, int iy, float ndv0, float own, bo
         } else {
             tx = shadow_clamp_x(ix + to_i32(rint(o)));
         }
-        const auto t = shadow_tap(tx, ty);
-        if (!shadow_same_surface(me, t, tx, ty, ndv0)) {
+        const auto ti = shadow_tap_idx(tx, ty);
+        if (!shadow_same_surface_g(me, S.sf_geo[ti], tx, ty, ndv0)) {
             continue;
         }
         const auto u = abs(o) / reach;
         const auto w = 1.0 - u * u;
-        auto tv = t.pen_px;
+        // Horizontal reads radius_v's parked maxima (pen), vertical
+        // soften_h's smoothed radii (r).
+        const auto tvv = vertical ? S.sf_r[ti] : S.sf_pen[ti];
+        auto tv = tvv.x;
         if (muted) {
-            tv = t.pen_m;
-        }
-        if (vertical) {
-            tv = t.r_h;
-            if (muted) {
-                tv = t.r_h_m;
-            }
+            tv = tvv.y;
         }
         acc = acc + tv * w;
         wsum = wsum + w;
@@ -2593,16 +2632,18 @@ void shadow_soften_h(uint3 gid) {
     const auto r_m = shadow_radius_blur(me, ix, iy, ndv0, me.pen_m, false, true);
     S.shadow_aux[idx].r_h = r;
     S.shadow_aux[idx].r_h_m = r_m;
-    if (r < 1.0) {
-        S.shadow_aux[idx].frac_h = me.frac;
-    } else {
-        S.shadow_aux[idx].frac_h = shadow_soften_gather_h(me, ix, iy, ndv0, r, false);
+    S.sf_r[idx] = float2(r, r_m);
+    auto fh = float3(me.frac);
+    if (r >= 1.0) {
+        fh = shadow_soften_gather_h(me, ix, iy, ndv0, r, false);
     }
-    if (r_m < 1.0) {
-        S.shadow_aux[idx].frac_h_m = me.frac_m;
-    } else {
-        S.shadow_aux[idx].frac_h_m = shadow_soften_gather_h(me, ix, iy, ndv0, r_m, true);
+    auto fh_m = float3(me.frac_m);
+    if (r_m >= 1.0) {
+        fh_m = shadow_soften_gather_h(me, ix, iy, ndv0, r_m, true);
     }
+    S.shadow_aux[idx].frac_h = fh;
+    S.shadow_aux[idx].frac_h_m = fh_m;
+    S.sf_frac_h[idx] = ShadowFracPair{fh, fh_m};
 }
 
 float3 shadow_soften_gather_h(ShadowAux me, int ix, int iy, float ndv0, float r, bool muted) {
@@ -2618,15 +2659,16 @@ float3 shadow_soften_gather_h(ShadowAux me, int ix, int iy, float ndv0, float r,
     for (auto i = 0u; i < SHADOW_SOFTEN_TAPS; i = i + 1u) {
         const auto o = (float(i) / float(SHADOW_SOFTEN_TAPS - 1u) * 2.0 - 1.0) * r;
         const auto tx = shadow_clamp_x(ix + to_i32(rint(o)));
-        const auto t = shadow_tap(tx, iy);
-        if (!shadow_same_surface(me, t, tx, iy, ndv0)) {
+        const auto ti = shadow_tap_idx(tx, iy);
+        if (!shadow_same_surface_g(me, S.sf_geo[ti], tx, iy, ndv0)) {
             continue;
         }
         const auto u = abs(o) / r;
         const auto w = 1.0 - u * u;
-        auto tf = t.frac;
+        const auto tfp = S.sf_frac[ti];
+        auto tf = float3(tfp.a);
         if (muted) {
-            tf = t.frac_m;
+            tf = float3(tfp.m);
         }
         acc = acc + tf * w;
         wsum = wsum + w;
@@ -2683,15 +2725,16 @@ float3 shadow_soften_apply_v(uint idx, ShadowAux me, int ix, int iy, float ndv0,
     for (auto i = 0u; i < SHADOW_SOFTEN_TAPS; i = i + 1u) {
         const auto o = (float(i) / float(SHADOW_SOFTEN_TAPS - 1u) * 2.0 - 1.0) * r;
         const auto ty = shadow_clamp_y(iy + to_i32(rint(o)));
-        const auto t = shadow_tap(ix, ty);
-        if (!shadow_same_surface(me, t, ix, ty, ndv0)) {
+        const auto ti = shadow_tap_idx(ix, ty);
+        if (!shadow_same_surface_g(me, S.sf_geo[ti], ix, ty, ndv0)) {
             continue;
         }
         const auto u = abs(o) / r;
         const auto w = 1.0 - u * u;
-        auto tf = t.frac_h;
+        const auto tfp = S.sf_frac_h[ti];
+        auto tf = float3(tfp.a);
         if (muted) {
-            tf = t.frac_h_m;
+            tf = float3(tfp.m);
         }
         acc = acc + tf * w;
         wsum = wsum + w;

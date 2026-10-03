@@ -1,0 +1,105 @@
+# One storey's floor slab, seen from both sides: a plastered ceiling below
+# and a floor finish (parquet by default) on top, with an optional
+# rectangular opening for a stairwell.
+#
+# Origin (0,0,0) is the min-X / min-Z corner at finished floor level (the top
+# of the finish); the slab extends +X by `width`, +Z by `depth`, and down by
+# `thickness`.
+#
+#   [[include]]
+#   file = "objects/storey-floor.toml"
+#   at = [-3.55, 6.8, -3.6]
+#   transform_origin = [0, 0, 0]
+#   [include.props]
+#   width = 7.1
+#   depth = 6.65
+#   well = true
+#   well_x = 1.45      # opening, in this file's local coordinates
+#   well_z = 4.25
+#   well_w = 3.64
+#   well_d = 1.2
+#
+# Props (all optional):
+#   width, depth       slab extent in X / Z                     (6, 6)
+#   thickness          total thickness, finish included         (0.3)
+#                      — set it equal to `finish` for a finish-only floor
+#                      laid on an existing base (a plinth, a ground slab)
+#   finish             finish layer thickness                    (0.03)
+#   finish_material    "diffuse" or "checker"                   ("diffuse")
+#   finish_texture     e.g. "parquet_floor", "marble"           ("parquet_floor")
+#   finish_albedo      finish colour (checker: first colour)
+#   finish_albedo2     second checker colour
+#   finish_scale       texture_scale of the finish              (0.5)
+#   ceiling_albedo     plaster colour of the underside
+#   well               cut a stairwell opening                  (false)
+#   well_x, well_z     opening's min corner, local              (0, 0)
+#   well_w, well_d     opening's extent in X / Z                (1, 1)
+
+[props]
+width = 6.0
+depth = 6.0
+thickness = 0.3
+finish = 0.03
+finish_material = "diffuse"
+finish_texture = "parquet_floor"
+finish_albedo = [0.95, 0.88, 0.78]
+finish_albedo2 = [0.2, 0.2, 0.22]
+finish_scale = 0.5
+ceiling_albedo = [0.95, 0.93, 0.88]
+well = false
+well_x = 0.0
+well_z = 0.0
+well_w = 1.0
+well_d = 1.0
+
+[const]
+structure = 'thickness - finish'
+
+# if structure > 0
+[[box]] # structural slab, plastered underside
+albedo = 'ceiling_albedo'
+material = "diffuse"
+pos_x = 0
+pos_y = '-thickness'
+pos_z = 0
+width = 'width'
+height = 'structure'
+depth = 'depth'
+texture = "cement"
+texture_scale = 0.35
+# if well
+[[box.hole]]
+pos_x = 'well_x'
+pos_y = '-thickness - 0.1'
+pos_z = 'well_z'
+width = 'well_w'
+height = 'thickness + 0.2'
+depth = 'well_d'
+# endif
+# endif
+
+[[box]] # floor finish
+albedo = 'finish_albedo'
+albedo2 = 'finish_albedo2'
+material = 'finish_material'
+pos_x = 0
+pos_y = '-finish'
+pos_z = 0
+width = 'width'
+height = 'finish'
+depth = 'depth'
+texture = 'finish_texture'
+texture_scale = 'finish_scale'
+texture_normal_map = true
+texture_normal_bump = 0.01
+shininess = 50
+specular = 0.25
+# if well
+[[box.hole]]
+pos_x = 'well_x'
+pos_y = '-finish - 0.1'
+pos_z = 'well_z'
+width = 'well_w'
+height = 'finish + 0.2'
+depth = 'well_d'
+# endif

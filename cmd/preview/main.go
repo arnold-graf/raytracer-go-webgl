@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"raytracer/internal/camera"
+	"raytracer/internal/door"
 	"raytracer/internal/npc"
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
@@ -45,8 +46,9 @@ func main() {
 	zoom := flag.Float64("zoom", 1, "orbit distance multiplier (>1 zooms in, <1 pulls back)")
 	elevDeg := flag.Float64("elev", 25, "orbit ring elevation in degrees")
 	camPos := flag.String("cam", "", "manual camera position x,y,z (overrides auto orbit)")
-	camYaw := flag.Float64("yaw", 0, "camera yaw in degrees (with -cam)")
-	camPitch := flag.Float64("pitch", 0, "camera pitch in degrees (with -cam)")
+	camYaw := flag.Float64("yaw", 0, "camera yaw in radians (with -cam; 0 looks down -Z)")
+	camPitch := flag.Float64("pitch", 0, "camera pitch in radians (with -cam; positive looks up)")
+	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering (swing direction as from far away)")
 	flag.Parse()
 
 	sc := scene.Default()
@@ -57,6 +59,11 @@ func main() {
 			log.Fatal(err)
 		}
 		sc = loaded
+		if *doorsOpen {
+			if err := door.OpenAll(sc); err != nil {
+				log.Fatal(err)
+			}
+		}
 		if len(sc.NPCSpawns) > 0 {
 			npcs = npc.NewManager()
 			footWorld := npc.FootWorld(sc)

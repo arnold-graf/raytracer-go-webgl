@@ -33,7 +33,7 @@
 # landed, not where its emitter is: the campfire out in the garden still lights
 # the entrance hall, because the bounce it leaves on the hall floor is in here.
 # [vpl]
-# lights = 48
+# lights = 100
 # expand = 2.0
 # gain = 2
 # shadow_levels = 1000

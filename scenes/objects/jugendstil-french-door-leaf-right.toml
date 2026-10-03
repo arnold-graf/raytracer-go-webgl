@@ -1,0 +1,23 @@
+# The right leaf of jugendstil-french-door.toml: hinged on the +X jamb; knob on its -X (meeting) stile.
+# Takes the door's shared panel props and places jugendstil-french-door-leaf.toml.
+
+[props]
+x_left = -0.58
+x_right = 0.58
+leaf_w = 0.58
+leaf_h = 2.2
+recess = 0.15
+bars = 2
+frame_albedo = [0.95, 0.94, 0.90]
+glass_albedo = [0.80, 0.80, 0.76]
+handle_albedo = [0.70, 0.52, 0.25]
+
+[const]
+x0 = 'x_right - leaf_w'
+handle_x = 'x_right - leaf_w + 0.1'
+
+[[include]]
+file = "jugendstil-french-door-leaf.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = 'x0', w = 'leaf_w', h = 'leaf_h', z = 'recess', bars = 'bars', handle_x = 'handle_x', frame_albedo = 'frame_albedo', glass_albedo = 'glass_albedo', handle_albedo = 'handle_albedo' }

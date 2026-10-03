@@ -93,6 +93,10 @@ struct MTLBackend {
     uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
     id<MTLBuffer> fxq_grad; // Scene.fxq_grad: temporal gradient slots
     id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
+    // Scene.sf_*: the soft-shadow filter's packed neighbour reads (geo, pen,
+    // r, frac, frac_h), sized to the dispatch grid; sf_px is that size.
+    id<MTLBuffer> sf[5];
+    size_t sf_px;
     // ReSTIR GI (Scene.gi_*): reservoirs and receivers (two sets), working
     // reservoirs, paired shifts, duplication map, pairing textures.
     id<MTLBuffer> gi_res, gi_surf, gi_tmp, gi_pair, gi_dup, gi_ptex;
@@ -235,6 +239,8 @@ void mtl_free(MTLBackend *b) {
         if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
         if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
+        for (int i = 0; i < 5; i++)
+            if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
         id gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
         for (int i = 0; i < 6; i++)
             if (gi[i]) CFRelease((__bridge CFTypeRef)gi[i]);
@@ -648,6 +654,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    for (int i = 0; i < 5; i++)
+        if (b->sf[i]) [enc useResource:b->sf[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     id<MTLBuffer> gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
     for (int i = 0; i < 6; i++)
         if (gi[i]) [enc useResource:gi[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -840,6 +848,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_GI_K 528
 #define SCENE_GI_VIS 532
 #define SCENE_GI_SP_C 536
+#define SCENE_SF 544
 // GiRes, GiSurf in msl/scene.h; GI_PAIRS float4s per texel in gi_pair, and the
 // pairing textures' sizes.
 #define GI_RES_BYTES 48
@@ -847,8 +856,11 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // FxqTexel in msl/scene.h.
 #define FXQ_TEXEL_BYTES 48
+// Per pixel: float4 sf_geo, float2 sf_pen and sf_r, ShadowFracPair sf_frac and
+// sf_frac_h (msl/scene.h).
+static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 544
+#define SCENE_BYTES 592
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1039,6 +1051,24 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_BLOCK_ACCEL, &bl, 8);
         }
         memcpy(sc + SCENE_AA_LIST_LEN, &aa_list_len, 4);
+        {
+            // The soft-shadow tap buffers cover the whole dispatch grid, which
+            // contains every pixel_index the filter can form.
+            size_t px = (size_t)gx * 8 * (size_t)gy * 8;
+            if (px > b->sf_px) {
+                for (int i = 0; i < 5; i++) {
+                    if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
+                    b->sf[i] = keep([b->dev newBufferWithLength:px * sf_bytes[i]
+                                                       options:MTLResourceStorageModePrivate]);
+                    if (!b->sf[i]) { set_err(err, errn, @"create soft-shadow tap buffers"); return 0; }
+                }
+                b->sf_px = px;
+            }
+            for (int i = 0; i < 5; i++) {
+                uint64_t a = [b->sf[i] gpuAddress];
+                memcpy(sc + SCENE_SF + 8 * i, &a, 8);
+            }
+        }
         uint32_t fx_on = b->fx_active ? 1u : 0u;
         memcpy(sc + SCENE_FX_ON, &fx_on, 4);
         {

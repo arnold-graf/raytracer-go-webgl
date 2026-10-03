@@ -62,9 +62,8 @@ type Game struct {
 	ao             bool
 	adaptiveAA     bool
 	// bounce turns on one traced bounce of indirect light off primary diffuse
-	// hits (key 8, off by default). bounceRays and bounceAmbient come from the
-	// environment because this is an experiment with no settled defaults; see
-	// docs/diffuse-bounce.md.
+	// hits (key 8, on by default). bounceRays and bounceAmbient come from the
+	// environment; see docs/diffuse-bounce.md.
 	bounce        bool
 	bounceRays    int
 	bounceAmbient float64
@@ -221,8 +220,8 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		thinGlassGhost:       true,
 		ao:                   true,
 		adaptiveAA:           envInt("RAYTRACER_AA_SPATIAL", 1, 0, 1) != 0,
-		bounce:               false,
-		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 2, 1, 16),
+		bounce:               true,
+		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 1, 1, 16),
 		bounceAmbient:        envFloat("RAYTRACER_BOUNCE_AMBIENT", 0, 0, 1),
 		bounceTemporal:       envInt("RAYTRACER_BOUNCE_DENOISE", 1, 0, 1) != 0,
 		bounceAtrous:         envInt("RAYTRACER_BOUNCE_ATROUS", 3, 0, 4),
@@ -1105,10 +1104,11 @@ func (g *Game) Draw(screen *ebiten.Image) {
 // Frame interpolation switches on above fiOnMS of GPU time per traced frame
 // and off below fiOffMS. While it is on, every other Draw presents a held
 // frame instead of tracing, so the traced rate is at most half the display's
-// -- 30 at 60 Hz. That only pays once tracing alone would fall below about
-// 35 fps: switching on at 16 ms turned ~50 real frames into 30 real and 30
-// interpolated ones, slower to respond and no smoother. The gap keeps a rate
-// hovering at the threshold from flipping every few frames.
+// -- 30 at 60 Hz. It switches on as soon as tracing falls below 60 fps, so a
+// dipping frame rate presents a steady 60; the cost is that a ~50 fps scene
+// becomes 30 real and 30 interpolated frames, slower to respond to input.
+// (An earlier 28 ms threshold only engaged below about 35 fps.) The gap keeps
+// a rate hovering at the threshold from flipping every few frames.
 const (
 	fiOnMS  = 28.0
 	fiOffMS = 24.0

@@ -72,6 +72,8 @@ var chainPure = []kernelSpec{
 	// The duplication map, from this frame's final reservoirs for the next.
 	{"gi_dup", 8, 8, -1, false},
 	{"bounce_resolve", 8, 8, -1, false},
+	// Packs the soft-shadow filter's neighbour reads (msl/trace.h).
+	{"shadow_pack", 8, 8, -1, false},
 	{"shadow_radius_h", 8, 8, -1, false},
 	{"shadow_radius_v", 8, 8, -1, false},
 	{"shadow_soften_h", 8, 8, -1, false},

@@ -41,7 +41,7 @@ var defaultPlayerTOML []byte
 
 func main() {
 	scenePath := flag.String("scene", "", "path to a TOML scene file (default: built-in scene)")
-	backend := flag.String("backend", "auto", "renderer: auto, webgpu, metal (Apple ray-tracing acceleration structures), or puremetal (hand-written MSL)")
+	backend := flag.String("backend", "puremetal", "renderer: puremetal (hand-written MSL; falls back to auto when unavailable and not asked for), auto, webgpu, or metal (Apple ray-tracing acceleration structures)")
 	playerPath := flag.String("player", "", "path to a TOML player-movement config (default: built-in)")
 	dumpPoses := flag.String("dump-npc-poses", "", "write JSONL NPC pose dump to path and exit")
 	dumpFrames := flag.Int("dump-npc-frames", 120, "frames for -dump-npc-poses")
@@ -105,6 +105,12 @@ func main() {
 	}
 
 	ren, err := newRenderer(*backend)
+	if err != nil && !flagSet("backend") {
+		// The default (pure Metal) needs a ray-tracing capable Mac. Without
+		// one, take the portable path rather than refusing to start.
+		log.Printf("%v; falling back to -backend auto", err)
+		ren, err = newRenderer("auto")
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -123,6 +129,17 @@ func main() {
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// flagSet reports whether the named flag was given on the command line.
+func flagSet(name string) bool {
+	set := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			set = true
+		}
+	})
+	return set
 }
 
 // newRenderer picks a backend. "auto" prefers Metal where the hardware supports

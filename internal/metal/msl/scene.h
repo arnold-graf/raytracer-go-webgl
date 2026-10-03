@@ -55,6 +55,14 @@ struct FxqTexel {
 };
 static_assert(sizeof(FxqTexel) == 48, "host allocates 48 bytes per texel");
 
+// One pixel's occlusion fractions for both soft-shadow channels: local lights
+// (a) and the muted ones (m).
+struct ShadowFracPair {
+    packed_float3 a;
+    packed_float3 m;
+};
+static_assert(sizeof(ShadowFracPair) == 24, "host allocates 24 bytes per pixel");
+
 // ReSTIR GI (docs/restir-gi.md). A reservoir: its sample -- the bounce hit
 // x2 (a direction for sky), its normal (zero for sky), the radiance leaving
 // it -- the unbiased contribution weight W, the confidence c, and the id of the
@@ -166,6 +174,17 @@ struct Scene {
     // view, disoccluded, correlated (the duplication map lowers its cap) --
     // has everything to gain. 0 runs it everywhere.
     float gi_sp_c;                                             // offset 536
+    // The soft-shadow filter's neighbour reads, packed per pixel by
+    // shadow_pack so a tap does not pull a 288-byte ShadowAux record for the
+    // few floats it uses: normal + depth (the same-surface test), the penumbra
+    // widths, the radius passes' row result, and the occlusion fractions before
+    // and after the row gather. Each pass writes only buffers its own
+    // neighbours do not read.
+    device float4* sf_geo;                                     // offset 544
+    device float2* sf_pen;                                     // offset 552
+    device float2* sf_r;                                       // offset 560
+    device ShadowFracPair* sf_frac;                            // offset 568
+    device ShadowFracPair* sf_frac_h;                          // offset 576
 };
 
 // Irradiance floor for relative changes (linear).
@@ -237,4 +256,5 @@ static_assert(__builtin_offsetof(Scene, gi_res) == 464, "host writes gi pointers
 static_assert(__builtin_offsetof(Scene, gi_xf) == 512, "host writes gi_xf at 512");
 static_assert(__builtin_offsetof(Scene, gi_ccap) == 524, "host writes gi_ccap at 524");
 static_assert(__builtin_offsetof(Scene, gi_k) == 528, "host writes gi_k at 528");
-static_assert(sizeof(Scene) == 544, "host allocates 544 bytes");
+static_assert(__builtin_offsetof(Scene, sf_geo) == 544, "host writes the soft-shadow tap buffers from 544");
+static_assert(sizeof(Scene) == 592, "host allocates 592 bytes");

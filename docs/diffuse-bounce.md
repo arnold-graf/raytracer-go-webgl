@@ -1,12 +1,27 @@
 # One traced bounce of indirect light (key 8)
 
-An experiment, off by default. When on, every **primary** diffuse hit casts
-cosine-weighted rays into the hemisphere, shades whatever they land on with the
-same direct-lighting loop the primary hit used, and adds that back as indirect
-light. Path depth 2 and no further: the second hit does not bounce again.
+Every **primary** diffuse hit casts cosine-weighted rays into the hemisphere,
+shades whatever they land on with the same direct-lighting loop the primary hit
+used, and adds that back as indirect light. Path depth 2 and no further: the
+second hit does not bounce again. The game starts with it on (since 2026-10-03, at 1 ray per hit); key 8 toggles it.
+
+**Current state (2026-10-03).** The bounce exists on every backend, with two
+reconstructions:
+
+| Backend | Gather | Denoiser |
+|---|---|---|
+| WebGPU, naga Metal (`-backend auto` / `metal` / `webgpu`) | in `trace_main`, full resolution, half rate | the temporal + à-trous filter this document describes (called "SVGF" elsewhere) |
+| pure Metal (`-backend puremetal`, the game's default since 2026-10-03), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-quarter-resolution-bounce-today-2026-10-03) |
+| pure Metal, `RAYTRACER_METALFX=0` | as WebGPU | as WebGPU (parity) |
+
+The pure-Metal path also has the fixes this document lists as open problems:
+the bounce behind clear glass, and a guard band against ghosting at the frame
+edges. It also has opt-in ReSTIR GI ([restir-gi.md](restir-gi.md)), the reuse
+between pixels the [Limits](#limits) section says is missing. Everything below
+is the full-resolution path unless it says otherwise.
 
     key 8                       toggle (HUD shows `bounce[8]:off` / `bounce[8]:2r+dn`)
-    RAYTRACER_BOUNCE_RAYS=N     rays per hit, 1..16, default 2
+    RAYTRACER_BOUNCE_RAYS=N     rays per hit, 1..16, default 1 (2 until 2026-10-03)
     RAYTRACER_BOUNCE_AMBIENT=f  share of the ambient constant kept, 0..1, default 0
     RAYTRACER_BOUNCE_DENOISE=0  turn the reconstruction off and see the raw estimate
     RAYTRACER_BOUNCE_ATROUS=N   wavelet passes, 0..4, default 3
@@ -639,6 +654,12 @@ primary hit has to be set where the bounce actually happens.
 
 ### Glass is skipped entirely
 
+> **Fixed in pure Metal** (`RAYTRACER_BOUNCE_GLASS=1`, the default there): the
+> first diffuse surface behind clear glass gets the gather, and its record
+> holds the true hit, not `cam + dir × depth`. See
+> [metal-pure.md](metal-pure.md#bounce-resolution-and-glass-2026-10-01). Still
+> open on WebGPU and naga Metal.
+
 The bounce fires only at `depth == 0`, so anything seen through a pane never
 gets one -- most of the atrium view's background, and the reason the front
 office's glass wall reads flat.
@@ -721,6 +742,12 @@ Two process notes, both of which this file already knew:
 
 ### Ghosting under motion
 
+> **Built for the quarter-resolution path** (pure Metal, `RT_FXQ_GUARD`, 16
+> quarter texels by default): the edge error now matches the interior, at
+> +0.6 ms. See [metal-pure.md](metal-pure.md#quarter-resolution-a-guard-band).
+> A guard band for this filter (`RT_SVGF_GUARD`) was built too, and removed
+> on 2026-10-02 along with the rest of the SVGF work.
+
 Characterised above: backing away disoccludes 12.1% of pixels per frame against
 0.2% walking forwards, because pulling back widens the view and a border band
 was never on screen. Four ways of *inventing* a value for those pixels all
@@ -754,4 +781,6 @@ docs/metal-backend.md on the binding wall.
 - No importance sampling toward bright regions, no MIS, no reuse between pixels.
   Every one of those is what `internal/vpl` buys instead by precomputing the
   same first bounce as a few dozen point lights, at a cost that does not scale
-  with pixel count. See `docs/vpl.md`.
+  with pixel count. See `docs/vpl.md`. Pure Metal has reuse between pixels
+  and frames as an option: ReSTIR GI on the quarter-resolution samples
+  ([restir-gi.md](restir-gi.md)).

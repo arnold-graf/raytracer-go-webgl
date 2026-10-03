@@ -157,7 +157,7 @@ func enabledChain(ks []kernelSpec, f *webgpu.Frame) []C.int {
 			v = f.ReflFilter && f.ReflHalf
 		case "refl_blur_h", "refl_blur_v":
 			v = f.ReflFilter
-		case "shadow_radius_h", "shadow_radius_v", "shadow_soften_h", "shadow_soften_v":
+		case "shadow_pack", "shadow_radius_h", "shadow_radius_v", "shadow_soften_h", "shadow_soften_v":
 			v = f.SoftShadows
 		case "aa_classify", "aa_resolve":
 			v = f.AdaptiveAA

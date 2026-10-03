@@ -1,17 +1,28 @@
 # The pure-Metal backend
 
 **Status:** built, at parity with the naga Metal backend, **~5% faster** on an
-identical image, pipelined in the game. `-backend puremetal` in the game,
-`-puremetal` in `gpuprof`. Not the default: `-backend auto` still picks the naga
-backend.
+identical image, pipelined in the game. **The game's default backend since
+2026-10-03** (`-backend puremetal`; without a ray-tracing capable Mac, and with
+no `-backend` given, it falls back to `auto`). `-puremetal` in `gpuprof`.
 
 MetalFX on the whole frame **failed its gate** (below) and has been removed.
-MetalFX on the diffuse bounce alone, gathered at quarter resolution, is the
-app's bounce denoiser (`RAYTRACER_METALFX=3`, the default; `=0` is SVGF).
+MetalFX on the diffuse bounce alone, gathered at quarter resolution, is this
+backend's bounce denoiser (`RAYTRACER_METALFX=3`, the default; `=0` is SVGF).
+**Only this backend has it.** The naga Metal and WebGPU backends ignore
+`RAYTRACER_METALFX` and always run the full-resolution SVGF bounce, and so does
+the game under `-backend auto`, `metal` or `webgpu`. The same goes for frame interpolation and
+ReSTIR GI.
 
-**Removed experiments (2026-10-02).** Everything below still describes what
-was tried and measured, but the code is gone. It last existed in commit
-`b09388ca`; `git show b09388ca:<path>` brings back any file.
+**Removed experiments.** Everything below still describes what was tried and
+measured, but the code is gone. `git show <commit>:<path>` brings back any file.
+
+| Experiment | Flags | Why it went | Section |
+|---|---|---|---|
+| Our own accumulator in front of MetalFX (`fx_quarter_history`) | – | MetalFX filtered less when handed a quieter input, and history fed into it ghosted. Last in `3957c2f2` | [Hot spots, swim…](#quarter-resolution-bounce-hot-spots-swim-and-our-own-accumulator) |
+| Noise-driven ray target | `RT_FXQ_NOISE` | No frame budget: the night villa ran nearly every sample at 4× rays (+14 ms). Last in `3957c2f2` | [Rays where the bounce is noisy](#quarter-resolution-rays-where-the-bounce-is-noisy) |
+| Two running means split by frequency (`fxq_blend`, `fxq_split`) | `RT_FXQ_BAND` | Replaced by MetalFX alone with decorrelated samples, then `fxq_stab`. Last in `3957c2f2` | [Two running means](#quarter-resolution-two-running-means-split-by-frequency) |
+
+The rest went on 2026-10-02 and last existed in commit `b09388ca`:
 
 | Experiment | Flags | Why it went | Section |
 |---|---|---|---|
@@ -23,7 +34,25 @@ was tried and measured, but the code is gone. It last existed in commit
 
 What stays in pure Metal: plain SVGF (`RAYTRACER_METALFX=0`, at parity with
 WGSL), the quarter-resolution MetalFX bounce with `fxq_grad` and `fxq_stab`,
-and frame interpolation.
+ReSTIR GI on that bounce (opt-in, `RT_GI`; [restir-gi.md](restir-gi.md)), and
+frame interpolation.
+
+## The quarter-resolution bounce today (2026-10-03)
+
+The sections below are a lab notebook in date order, and several describe
+designs that were later removed. This is what runs now, per frame, with the
+bounce on (key 8; the game starts with it on since 2026-10-03):
+
+| Pass | What it does | Settings (defaults) |
+|---|---|---|
+| `trace_main` | Full resolution: primary hit, direct light, reflections, the `ShadowAux` record. No gather in this mode. | |
+| `fxq_grad` | Replays one kept sample per 4×4 tile from last frame; the difference is pure lighting change. | `RT_FXQ_GRAD=0` turns it off |
+| `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1) |
+| `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
+| MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
+| `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
+| `bounce_resolve` | Upsamples 2×, only from samples on the same surface (`fx_quarter_upsample`), remodulates albedo, adds to the frame. | |
+| `fi_gbuffer`, frame interpolator | Interpolated frames, on automatically when the GPU takes more than 16.7 ms per frame. | key 3 |
 
 **Audience:** whoever edits shaders next, and whoever decides when to flip the
 default.
@@ -611,6 +640,10 @@ In the app: "the villa looks good and is very fast, and very few PT artefacts."
 
 ### Temporal gradients: history that knows when the light changed
 
+> **Today (2026-10-03):** the two means this section feeds were removed. The
+> gradient is still on. It now cuts `fxq_stab`'s history and, with `RT_GI`,
+> the confidence of ReSTIR's temporal reservoirs.
+
 In the app the two means lagged when the lighting changed: a door opening, the
 torch. `RT_FXQ_BAND=0` (MetalFX alone) removed the lag and brought back
 MetalFX's own artifacts (flicker while walking, speckle beside the hearth).
@@ -906,7 +939,9 @@ subtracted):
 ### MetalFX quarter is the app default (2026-10-02)
 
 The app now starts with `RAYTRACER_METALFX=3`, `RAYTRACER_BOUNCE_RAYS=2`,
-`RAYTRACER_BOUNCE_TILE=2` and `RAYTRACER_BOUNCE_GLASS=1`.
+`RAYTRACER_BOUNCE_TILE=2` and `RAYTRACER_BOUNCE_GLASS=1`. These take effect
+under `-backend puremetal` only. Since 2026-10-03 that is the game's default
+backend, the bounce starts on, and `RAYTRACER_BOUNCE_RAYS` defaults to 1.
 - Judged in the app, the SVGF path below sparkled, ghosted and ran slower.
   MetalFX was far ahead on all three, which the averaged 512×320 metrics
   failed to show. Sparkle lives in the brightest few pixels.
@@ -1010,13 +1045,15 @@ on); `gpuprof -fi` dumps the interpolated frames as `<dump>-fi.rgba` /
 `<dump>-NN-fi.rgba`. Pure backend only, since it needs the rest of MetalFX.
 
 - **Auto by default.** It turns itself on when the smoothed GPU time per
-  traced frame goes above 28 ms and off below 24 ms. It was first set to
-  16/13.5 ms, which was wrong. While FI is on, every other `Draw` presents the
-  held frame instead of tracing, so the GPU idles for that vsync and the
-  traced rate is capped at 30. At 18 ms that turned about 50 real frames into
-  30 real plus 30 interpolated ones: worse to play, and the HUD's traced-fps
-  number halved. The gap keeps a frame
-  rate that hovers at the threshold from flipping it every few frames. The HUD
+  traced frame goes above 16.7 ms (below 60 fps) and off below 14.5 ms
+  (`fiOnMS` / `fiOffMS` in `internal/app/app.go`, set 2026-10-03). While FI is
+  on, every other `Draw` presents the held frame instead of tracing, so the GPU
+  idles for that vsync and the traced rate is capped at 30. The cost of the
+  low threshold: a ~50 fps scene becomes 30 real plus 30 interpolated frames,
+  a steady 60 on screen but slower to respond, and the HUD's traced-fps number
+  halves. Until 2026-10-03 it was 28/24 ms for that reason, and a first
+  16/13.5 ms setting had been judged worse to play at 18 ms. The gap keeps a
+  frame rate that hovers at the threshold from flipping it every few frames. The HUD
   shows `FI[3]:auto` or `auto(on)`. The Metal backends now report GPU time
   (command-buffer timestamps), which also fills in the HUD's GPU readout.
 - **Pacing:** a `Draw` that traces presents the frame halfway between the last

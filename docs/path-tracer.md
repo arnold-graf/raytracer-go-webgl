@@ -16,10 +16,10 @@ go run ./cmd/pathtrace -scene scenes/office-sunset/index.toml -yaw-deg 270 \
 # one sample per pixel, reconstructed — what the interactive viewer does
 go run ./cmd/pathtrace -scene scenes/office-sunset/index.toml -yaw-deg 270 \
     -spp 1 -ambient -denoise -o tmp/pt/1spp.png
-
-# fly around it
-go run ./cmd/ptlive -scene scenes/office-sunset/index.toml -yaw-deg 270
 ```
+
+The free-fly viewer, `cmd/ptlive`, was removed on 2026-09-18 (`fd7734d3`) with
+the probe-field tools; `git show fd7734d3^:cmd/ptlive/main.go` brings it back.
 
 ---
 
@@ -240,7 +240,7 @@ static camera reprojection is the identity and the pass is a pure accumulator.
 It never blurs anything. That is the mode to use if you like the grain — it
 just gets there sooner and survives camera motion.
 
-`ptlive`'s `3` cycles off → temporal → temporal + spatial.
+`ptlive`'s `3` cycled off → temporal → temporal + spatial (the viewer is removed; see the top).
 
 ### The flag bug, and why it invalidated four measurements
 
@@ -519,7 +519,7 @@ lookup is wrong", and guessing between those two costs hours.
 | `internal/webgpu/shaders/ptsource.go` | embed + stale-relink, mirroring `resolve.go` |
 | `internal/webgpu/pathtrace.go` | pipelines, bind group, accumulate/resolve |
 | `cmd/pathtrace` | still renders, benchmarks, comparisons |
-| `cmd/ptlive` | free-fly interactive viewer |
+| `cmd/ptlive` | free-fly interactive viewer (removed 2026-09-18) |
 
 The link script copies `modules/*.wesl` into a temp directory rather than
 dropping `pt.wesl` in beside them, because `shaders.ModulesSHA256` hashes

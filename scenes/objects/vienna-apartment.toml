@@ -1,4 +1,5 @@
-# Vienna Jugendstil apartment block — facade shell only, empty interior.
+# Vienna Jugendstil apartment block — facade shell, with floors, a stair and
+# lamps inside (vienna-apartment-interior.toml).
 #
 # Origin (0,0,0) is the centre of the front at grade; the building faces -Z
 # (matching preview -view front). Narrow (8 m), yellow plaster with white
@@ -11,7 +12,8 @@
 #   y = 17.2   attic          circle-crested gable with a swept shoulder
 #
 # Built from the parameterized jugendstil-*.toml components (window,
-# horseshoe, balustrade, cartouche, oriel, lantern).
+# horseshoe, balustrade, cartouche, oriel, lantern). The interior is its own
+# file, fed the shell dimensions below.
 #
 # Place with [[include]], e.g.:
 #
@@ -19,6 +21,12 @@
 #   file = "objects/vienna-apartment.toml"
 #   at = [20.0, 0.0, 42.0]
 #   rotate_y = -18.0
+
+# [vpl]
+# lights = 48
+# expand = 2
+# gain = 2
+# shadow_levels = 1000
 
 [[terrain]]
 
@@ -32,6 +40,9 @@ roof_albedo = [0.30, 0.33, 0.38]
 zf = -4.05          # front face of the facade wall
 wall_d = 0.45
 band_h = 0.12       # rustication band
+plinth_h = 1.6      # top of the stone plinth: the ground floor
+storey_h = 5.2      # floor to floor above the ground floor
+balcony_y = 7.05    # top of the balcony slab: the French doors' threshold
 
 # ============================================================ STONE PLINTH ====
 
@@ -110,6 +121,24 @@ height = 1.4
 depth = 6.3
 specular = 0.3
 shininess = 40
+
+# ================================================================= INTERIOR ====
+# Inside faces of the shell: side walls at x = +-4 (0.45 thick), front wall
+# zf + wall_d, back wall at z = 3.05. Upper floors start where the first-floor
+# facade does (6.8).
+
+[[include]]
+file = "vienna-apartment-interior.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+in_x0 = -3.55
+in_x1 = 3.55
+in_z0 = 'zf + wall_d'
+in_z1 = 3.05
+lv_gf = 'plinth_h + 0.03'
+lv_1 = 'plinth_h + storey_h'
+storey_h = 'storey_h'
 
 # ---- edge pilasters (full height) ----
 
@@ -222,7 +251,7 @@ height = 2.3
 mullions = 2
 transom = 1.55
 head = false
-lit = true
+lit = false
 
 [[include]]
 file = "jugendstil-horseshoe.toml"
@@ -385,8 +414,8 @@ radius = 0.17
 texture = "cement"
 
 # =================================================== PIANO NOBILE (2ND FLOOR) ====
-# Full-width balcony. Left: wide tripartite window.  Right: window trio under
-# a cartouche.
+# Full-width balcony. Left: wide French door.  Right: a French door between
+# two narrow windows, under a cartouche. The doors open with the use key.
 
 [[box]] # 1F front wall
 albedo = 'plaster_albedo'
@@ -399,12 +428,12 @@ height = 5.2
 depth = 'wall_d'
 texture = "cement"
 texture_scale = 0.35
-[[box.hole]]
+[[box.hole]] # wide French door
 pos_x = 0.9
-pos_y = 7.5
+pos_y = 'balcony_y'
 pos_z = 'zf - 0.1'
 width = 2.4
-height = 3.1
+height = '10.6 - balcony_y'
 depth = 0.65
 [[box.hole]]
 pos_x = -0.8
@@ -413,12 +442,12 @@ pos_z = 'zf - 0.1'
 width = 0.7
 height = 2.8
 depth = 0.65
-[[box.hole]]
+[[box.hole]] # centre French door
 pos_x = -2.45
-pos_y = 7.5
+pos_y = 'balcony_y'
 pos_z = 'zf - 0.1'
 width = 1.3
-height = 2.8
+height = '10.3 - balcony_y'
 depth = 0.65
 [[box.hole]]
 pos_x = -3.5
@@ -455,16 +484,15 @@ height = 2.8
 depth = 0.3
 # endfor
 
-[[include]]
-file = "jugendstil-window.toml"
+[[include]] # wide French door; the fanlight keeps the old transom line (9.8)
+file = "jugendstil-french-door.toml"
 transform_origin = [0, 0, 0]
-at = [2.1, 7.5, 'zf']
+at = [2.1, 'balcony_y', 'zf']
 [include.props]
+id = "vienna_balcony_door_wide"
 width = 2.4
-height = 3.1
-mullions = 2
-transom = 2.3
-sill = false
+height = '10.6 - balcony_y'
+fanlight = 0.8
 keystone = true
 
 [[include]]
@@ -478,17 +506,15 @@ mullions = 0
 transom = 2.05
 sill = false
 
-[[include]]
-file = "jugendstil-window.toml"
+[[include]] # centre French door
+file = "jugendstil-french-door.toml"
 transform_origin = [0, 0, 0]
-at = [-1.8, 7.5, 'zf']
+at = [-1.8, 'balcony_y', 'zf']
 [include.props]
+id = "vienna_balcony_door_centre"
 width = 1.3
-height = 2.8
-mullions = 1
-transom = 2.05
-sill = false
-lit = true
+height = '10.3 - balcony_y'
+fanlight = 0.75
 
 [[include]]
 file = "jugendstil-window.toml"
@@ -615,7 +641,7 @@ depth = 1.0
 height = 3.9
 window_w = 1.3
 window_h = 2.8
-lit = true
+lit = false
 
 # ---- loggia ----
 
@@ -645,17 +671,17 @@ width = 0.7
 height = 2.2
 depth = 0.4
 
-[[include]]
-file = "jugendstil-window.toml"
+[[include]] # door onto the loggia
+file = "jugendstil-french-door.toml"
 transform_origin = [0, 0, 0]
 at = [-1.75, 12.3, 'zf + 1.2']
 [include.props]
+id = "vienna_loggia_door"
+leaves = 1
 width = 0.9
 height = 3.0
-mullions = 1
-transom = 2.3
+fanlight = 0.7
 recess = 0.1
-sill = false
 head = false
 
 [[include]]

@@ -260,7 +260,7 @@ radius = 0.35
 rough = 0.06
 
 [[sphere]] # red ball
-albedo = [0.8, 0, 0]
+albedo = [1, 0, 0]
 center = [-2, 0.75, 2.0]
 shininess = 100
 specular = 0.5

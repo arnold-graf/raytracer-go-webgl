@@ -580,6 +580,16 @@ depth = 'width'
 Files without `[props]`, `[const]`, or `# for` pass through unchanged. Parameterized
 files must not contain `{{` (legacy Go templates are removed).
 
+Three traps, each of which fails as "expected number, got string":
+- **No comment after a quoted expression in `[props]` / `[const]`.** The line
+  only counts as an expression if it ends with the closing quote, so
+  `half = 'width / 2'   # note` becomes the string `'width / 2'   # note`.
+  Put the comment on the line above. (A number may carry a comment.)
+- **No apostrophes in comments on expression lines**: `'` starts a quote.
+- **Include `props` don't evaluate function calls.** A value containing `(` is
+  passed through as text (so `count = 'floor(n / 2)'` arrives as a string).
+  Compute it in `[const]` and pass the name: `count = 'n_half'`.
+
 See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 
 - On reload the WebGPU scene buffers rebuild on the swap.
