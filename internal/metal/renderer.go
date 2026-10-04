@@ -145,6 +145,16 @@ type Renderer struct {
 	featMask  uint32
 	featScene *scene.Scene
 
+	// Shadow visibility reuse (pure only; shadowreuse.go).
+	sv svState
+
+	// Shader workload counters (SetProfiling): profiling arms the next frames,
+	// profInflight says the frame in flight was armed, prof holds the last
+	// collected frame's counts.
+	profiling    bool
+	profInflight bool
+	prof         webgpu.GPUProfileCounters
+
 	errBuf   []byte
 	frameErr error
 }
@@ -230,9 +240,17 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 		}
 		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
 		r.readInterpolated()
+		r.readProfile()
 	}
 	fv := r.fxView(v)
 	f := r.packer.Pack(cam, fv, r.w, r.h)
+	if r.profiling {
+		// params.profile_enabled, which the packer only sets for the wgpu
+		// renderer's own sample frames.
+		f.Bindings[0][webgpu.ProfileEnabledOffset] = 1
+		C.mtl_zero(r.b, C.int(webgpu.ProfileBinding), C.size_t(webgpu.ProfileCounterBytes))
+	}
+	r.profInflight = r.profiling
 	for b, data := range f.Bindings {
 		if C.mtl_write(r.b, C.int(b), unsafe.Pointer(&data[0]), C.size_t(len(data))) == 0 {
 			r.fail(buf, fmt.Errorf("write binding %d", b))
@@ -252,6 +270,9 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	enabled := enabledChain(r.chain, f)
 	r.fxFrame(cam, fv, enabled)
 	r.fiFrame(enabled)
+	if r.pure {
+		r.svFrame(cam, enabled)
+	}
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)
 	if r.pipelined && r.presented {
@@ -274,6 +295,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	} else {
 		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
 		r.readInterpolated()
+		r.readProfile()
 	}
 	r.presented = true
 	r.frameErr = nil
@@ -288,6 +310,7 @@ func (r *Renderer) SetPipelined(on bool) {
 		// Draining keeps a synchronous caller from reading a stale output.
 		r.inflight = false
 		C.mtl_wait(r.b, nil, 0)
+		r.readProfile()
 	}
 	r.pipelined = on
 }
@@ -309,6 +332,26 @@ func (r *Renderer) InterpolatedFrame(buf []byte) bool {
 	}
 	copy(buf, r.fiBuf)
 	return true
+}
+
+// SetProfiling arms the shader workload counters for the frames Render submits
+// from now on. They cost atomics on every counted event, so frames are slower
+// while on.
+func (r *Renderer) SetProfiling(on bool) { r.profiling = on }
+
+// LastGPUProfile returns the counters of the last collected profiled frame.
+func (r *Renderer) LastGPUProfile() webgpu.GPUProfileCounters { return r.prof }
+
+// readProfile collects the counters of the frame just read back, if it was
+// profiled.
+func (r *Renderer) readProfile() {
+	if !r.profInflight {
+		return
+	}
+	r.profInflight = false
+	raw := make([]byte, webgpu.ProfileCounterBytes)
+	C.mtl_read(r.b, C.int(webgpu.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw)))
+	r.prof = webgpu.DecodeProfileCounters(raw)
 }
 
 // LastPhaseTimings reports the last completed frame's GPU time; the Metal
@@ -365,6 +408,9 @@ func (r *Renderer) syncAccel(f *webgpu.Frame) error {
 		return nil
 	}
 	pack := webgpu.AccelPackFrom(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart)
+	if r.pure {
+		r.svNoteAccel(pack, !r.built || f.StaticChanged)
+	}
 	if r.built && !rebuild && !r.sameShape(pack) {
 		// A refit cannot change how many boxes a structure holds.
 		rebuild = true

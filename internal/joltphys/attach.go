@@ -10,6 +10,11 @@ import (
 
 const attachDetachedMaxDist = 0.75
 
+// attachTouchDist is how far outside a dynamic body's bounds a panel or light
+// may be and still ride on it: a laptop's screen sits on the laptop, while a
+// bottle half a metre away on the same desk must not take it along.
+const attachTouchDist = 0.05
+
 // attachDetachedBoxes links runtime-spawned screen and document panels to the
 // nearest dynamic physics body so they move with props like laptops.
 func (w *World) attachDetachedBoxes(sc *scene.Scene) {
@@ -104,28 +109,62 @@ func (w *World) attachNearbyLights(sc *scene.Scene, bind *simBinding, center vec
 	}
 }
 
+// findNearestDynamicBinding is the dynamic body whose bounds are nearest to
+// center, if center is within attachTouchDist of them.
 func (w *World) findNearestDynamicBinding(sc *scene.Scene, center vec.V) *simBinding {
 	var best *simBinding
 	bestDist := math.Inf(1)
-	maxSq := attachDetachedMaxDist * attachDetachedMaxDist
 	for i := range w.bindings.bindings {
 		b := &w.bindings.bindings[i]
 		if b.kinematic || b.isDoor || b.body == nil {
 			continue
 		}
-		for _, p := range b.prims {
-			c := primWorldCenter(sc, p)
-			d := center.Sub(c).LenSq()
-			if d < bestDist {
-				bestDist = d
-				best = b
-			}
+		mn, mx, ok := bindingBounds(sc, b)
+		if !ok {
+			continue
+		}
+		if d := aabbDist(mn, mx, center); d < bestDist {
+			bestDist = d
+			best = b
 		}
 	}
-	if best != nil && bestDist <= maxSq {
+	if best != nil && bestDist <= attachTouchDist {
 		return best
 	}
 	return nil
+}
+
+// bindingBounds is the world bounding box of a binding's boxes, spheres and
+// cylinders (lights have no extent).
+func bindingBounds(sc *scene.Scene, b *simBinding) (mn, mx vec.V, ok bool) {
+	grow := func(lo, hi vec.V) {
+		if !ok {
+			mn, mx, ok = lo, hi, true
+			return
+		}
+		mn = vec.New(math.Min(mn.X, lo.X), math.Min(mn.Y, lo.Y), math.Min(mn.Z, lo.Z))
+		mx = vec.New(math.Max(mx.X, hi.X), math.Max(mx.Y, hi.Y), math.Max(mx.Z, hi.Z))
+	}
+	for _, p := range b.prims {
+		switch {
+		case p.kind == 0 && p.index >= 0 && p.index < len(sc.Boxes):
+			grow(sc.Boxes[p.index].WorldBounds())
+		case p.kind == 1 && p.index >= 0 && p.index < len(sc.Spheres):
+			grow(sc.Spheres[p.index].WorldBounds())
+		case p.kind == 2 && p.index >= 0 && p.index < len(sc.Cylinders):
+			grow(sc.Cylinders[p.index].WorldBounds())
+		}
+	}
+	return mn, mx, ok
+}
+
+// aabbDist is the distance from p to the box [mn, mx], zero inside it.
+func aabbDist(mn, mx, p vec.V) float64 {
+	d := vec.New(
+		math.Max(0, math.Max(mn.X-p.X, p.X-mx.X)),
+		math.Max(0, math.Max(mn.Y-p.Y, p.Y-mx.Y)),
+		math.Max(0, math.Max(mn.Z-p.Z, p.Z-mx.Z)))
+	return d.Len()
 }
 
 func boxWorldCenter(sc *scene.Scene, i int) vec.V {

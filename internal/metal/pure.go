@@ -48,6 +48,8 @@ var pureSourcesSHA string
 // frame.
 var chainPure = []kernelSpec{
 	{"trace_main", 8, 8, -1, true},
+	// Marks shadow edges in this frame's reusable shadow answers (svFrame).
+	{"sv_edges", 8, 8, -1, false},
 	{"refl_fill", 8, 8, -1, false},
 	{"refl_blur_h", 8, 8, -1, false},
 	{"refl_blur_v", 8, 8, -1, false},

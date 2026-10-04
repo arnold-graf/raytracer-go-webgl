@@ -808,6 +808,11 @@ type includeDTO struct {
 	Instance        bool                `toml:"instance"`
 	Props           map[string]any      `toml:"props"`
 	Physics         *physicsDTO         `toml:"physics"`
+	// Interact = "pickup" lets the player carry and throw the object; it
+	// needs a single dynamic body (physics mode compound or dynamic). Hint is
+	// shown while aiming at it.
+	Interact string `toml:"interact"`
+	Hint     string `toml:"hint"`
 }
 
 type pointDTO struct {
@@ -1315,7 +1320,7 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 	follow := inc.FollowTerrain
 
 	// Instanced includes share BLAS templates; physics needs real primitives in dst.
-	if inc.Instance && inc.Physics == nil {
+	if inc.Instance && inc.Physics == nil && inc.Interact == "" {
 		if err := registerLeafInstance(dst, inc, parentDir, seen, deps); err != nil {
 			return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 		}
@@ -1345,8 +1350,12 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 	if err := mergeBoundInclude(dst, parentPath, incPath, index, inc.Props, before, after, iaBefore, iaAfter, xf); err != nil {
 		return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 	}
-	if err := mergeIncludePhysics(dst, sub, inc, incPath, index, before, after); err != nil {
+	spec, err := mergeIncludePhysics(dst, sub, inc, incPath, index, before, after)
+	if err != nil {
 		return fmt.Errorf("include[%d] %q physics: %w", index, inc.File, err)
+	}
+	if err := registerIncludeInteract(dst, inc, spec, before, after); err != nil {
+		return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 	}
 	mergeInstancingCatalog(dst, sub, xf)
 	if followPlacements == nil {

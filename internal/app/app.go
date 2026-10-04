@@ -197,6 +197,9 @@ type Game struct {
 	torch    Torch
 
 	jolt *joltphys.World
+	// held is the pickup the player is carrying (pickup.go), nil when the
+	// hands are empty.
+	held *heldItem
 }
 
 // New builds a game with the given internal render resolution rendering the
@@ -606,6 +609,8 @@ func depTimes(paths []string) map[string]time.Time {
 // Update advances input and camera state once per tick (60 Hz).
 func (g *Game) Update() error {
 	g.checkReload()
+	// Read before handleCapture: the click that captures the mouse is not a throw.
+	clicked := g.locked && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	g.handleCapture()
 	g.handleToggles()
 	g.handleNPCDebugKeys()
@@ -657,6 +662,10 @@ func (g *Game) Update() error {
 		g.updateAmbience()
 		g.updateFootsteps()
 
+		g.placeHeld()
+		if !readingDoc && !viewingScreen {
+			g.handleThrow(clicked)
+		}
 		g.handleInteract()
 
 		if g.npcs != nil {
@@ -872,6 +881,7 @@ func (g *Game) applyPlayerConfig() {
 }
 
 func (g *Game) bindPhysicsWorld() {
+	g.held = nil
 	if g.jolt != nil {
 		g.jolt.Destroy()
 		g.jolt = nil

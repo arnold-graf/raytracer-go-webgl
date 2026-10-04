@@ -97,6 +97,17 @@ struct MTLBackend {
     // r, frac, frac_h), sized to the dispatch grid; sf_px is that size.
     id<MTLBuffer> sf[5];
     size_t sf_px;
+    // Scene.sv_*: shadow visibility reuse (plans/shadow-visibility-reuse.md),
+    // two sets of slots and surface records per dispatch-grid pixel. sv_valid:
+    // the set the last frame wrote is readable by the next (same grid, written
+    // at all, no reset since).
+    id<MTLBuffer> sv_slot, sv_geo;
+    size_t sv_px;
+    uint32_t sv_frame;
+    int sv_on, sv_reset, sv_valid;
+    uint32_t sv_refresh, sv_dyn_n;
+    float sv_prev[16];
+    float sv_dyn[SV_DYN_MAX * 8];
     // ReSTIR GI (Scene.gi_*): reservoirs and receivers (two sets), working
     // reservoirs, paired shifts, duplication map, pairing textures.
     id<MTLBuffer> gi_res, gi_surf, gi_tmp, gi_pair, gi_dup, gi_ptex;
@@ -241,6 +252,8 @@ void mtl_free(MTLBackend *b) {
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
+        if (b->sv_slot) CFRelease((__bridge CFTypeRef)b->sv_slot);
+        if (b->sv_geo) CFRelease((__bridge CFTypeRef)b->sv_geo);
         id gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
         for (int i = 0; i < 6; i++)
             if (gi[i]) CFRelease((__bridge CFTypeRef)gi[i]);
@@ -656,6 +669,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
         if (b->sf[i]) [enc useResource:b->sf[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->sv_slot) [enc useResource:b->sv_slot usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->sv_geo) [enc useResource:b->sv_geo usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     id<MTLBuffer> gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
     for (int i = 0; i < 6; i++)
         if (gi[i]) [enc useResource:gi[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -849,6 +864,18 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_GI_VIS 532
 #define SCENE_GI_SP_C 536
 #define SCENE_SF 544
+#define SCENE_SV_PTRS 584
+#define SCENE_SV_WRITE 600
+#define SCENE_SV_READ 604
+#define SCENE_SV_FRAME 608
+#define SCENE_SV_PX 612
+#define SCENE_SV_REFRESH 616
+#define SCENE_SV_DYN_N 620
+#define SCENE_SV_PREV 624
+#define SCENE_SV_DYN 688
+// sv_slot: SV_SLOTS uint2s per pixel and set; sv_geo: one SvGeo (msl/scene.h).
+#define SV_SLOT_BYTES (8 * 8)
+#define SV_GEO_BYTES 16
 // GiRes, GiSurf in msl/scene.h; GI_PAIRS float4s per texel in gi_pair, and the
 // pairing textures' sizes.
 #define GI_RES_BYTES 48
@@ -860,7 +887,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 592
+#define SCENE_BYTES 1200
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1068,6 +1095,43 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                 uint64_t a = [b->sf[i] gpuAddress];
                 memcpy(sc + SCENE_SF + 8 * i, &a, 8);
             }
+        }
+        {
+            // Shadow visibility reuse. Planes span the dispatch grid, like the
+            // tap buffers; a grid that changes size starts with nothing to read.
+            const size_t px = (size_t)gx * 8 * (size_t)gy * 8;
+            uint32_t write = 0, read = 0;
+            if (b->sv_on) {
+                if (px != b->sv_px) {
+                    if (b->sv_slot) CFRelease((__bridge CFTypeRef)b->sv_slot);
+                    if (b->sv_geo) CFRelease((__bridge CFTypeRef)b->sv_geo);
+                    b->sv_slot = keep([b->dev newBufferWithLength:px * 2 * SV_SLOT_BYTES
+                                                          options:MTLResourceStorageModePrivate]);
+                    b->sv_geo = keep([b->dev newBufferWithLength:px * 2 * SV_GEO_BYTES
+                                                         options:MTLResourceStorageModePrivate]);
+                    if (!b->sv_slot || !b->sv_geo) { set_err(err, errn, @"create shadow reuse buffers"); return 0; }
+                    b->sv_px = px;
+                    b->sv_valid = 0;
+                }
+                write = 1;
+                read = b->sv_valid && !b->sv_reset ? 1u : 0u;
+                b->sv_frame++;
+            }
+            b->sv_valid = (int)write;
+            b->sv_reset = 0;
+            uint64_t sa = b->sv_slot ? [b->sv_slot gpuAddress] : 0;
+            uint64_t ga = b->sv_geo ? [b->sv_geo gpuAddress] : 0;
+            uint32_t svpx = (uint32_t)b->sv_px;
+            memcpy(sc + SCENE_SV_PTRS, &sa, 8);
+            memcpy(sc + SCENE_SV_PTRS + 8, &ga, 8);
+            memcpy(sc + SCENE_SV_WRITE, &write, 4);
+            memcpy(sc + SCENE_SV_READ, &read, 4);
+            memcpy(sc + SCENE_SV_FRAME, &b->sv_frame, 4);
+            memcpy(sc + SCENE_SV_PX, &svpx, 4);
+            memcpy(sc + SCENE_SV_REFRESH, &b->sv_refresh, 4);
+            memcpy(sc + SCENE_SV_DYN_N, &b->sv_dyn_n, 4);
+            memcpy(sc + SCENE_SV_PREV, b->sv_prev, sizeof(b->sv_prev));
+            memcpy(sc + SCENE_SV_DYN, b->sv_dyn, sizeof(b->sv_dyn));
         }
         uint32_t fx_on = b->fx_active ? 1u : 0u;
         memcpy(sc + SCENE_FX_ON, &fx_on, 4);
@@ -1361,6 +1425,19 @@ void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float
     }
 }
 
+
+void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t refresh,
+                  const float *dyn, int ndyn) {
+    b->sv_on = on;
+    if (reset) b->sv_reset = 1;
+    memcpy(b->sv_prev, prev, sizeof(b->sv_prev));
+    b->sv_refresh = refresh > 16u ? 16u : refresh;
+    if (ndyn < 0) ndyn = 0;
+    if (ndyn > SV_DYN_MAX) ndyn = SV_DYN_MAX;
+    b->sv_dyn_n = (uint32_t)ndyn;
+    memset(b->sv_dyn, 0, sizeof(b->sv_dyn));
+    if (ndyn > 0) memcpy(b->sv_dyn, dyn, (size_t)ndyn * 8 * sizeof(float));
+}
 
 // --- MetalFX frame interpolation ---------------------------------------------------
 

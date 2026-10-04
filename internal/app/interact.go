@@ -69,6 +69,9 @@ func (g *Game) canUseInteract(ia *scene.Interactable) bool {
 	if ia.Handler == "door" && g.doors != nil {
 		return g.doors.CanUseInteract(ia, g.cam.Pos)
 	}
+	if ia.Handler == "pickup" {
+		return g.jolt != nil && g.held == nil
+	}
 	return true
 }
 

@@ -2180,6 +2180,15 @@
         "physics": {
           "$ref": "#/definitions/physics",
           "description": "Overrides how this include participates in Jolt simulation."
+        },
+        "interact": {
+          "type": "string",
+          "enum": ["pickup"],
+          "description": "\"pickup\": the player can pick the object up (use), carry it at the bottom right of the view, and throw it (primary action). Needs physics mode \"compound\" or \"dynamic\", from [include.physics] or the object's [physics]; the object may only contain boxes, cylinders, spheres and lights. An instanced include with interact is merged as real geometry."
+        },
+        "hint": {
+          "type": "string",
+          "description": "Text shown while aiming at an interact include (default \"pick up\")."
         }
       },
       "required": [

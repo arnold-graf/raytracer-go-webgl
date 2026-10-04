@@ -81,6 +81,20 @@ struct GiSurf {
 };
 static_assert(sizeof(GiSurf) == 32, "host allocates 32 bytes per receiver");
 
+// Shadow visibility reuse (plans/shadow-visibility-reuse.md): one pixel's own
+// diffuse hit last frame -- its world position, and in meta its normal
+// (octahedral, 10 bits per axis in bits 0-19), how many slots it filled
+// (bits 20-23; SV_NO_SURFACE for none) and which of them sv_edges found to
+// disagree with a neighbour (bits 24-31).
+struct SvGeo {
+    packed_float3 pos;
+    uint meta;
+};
+static_assert(sizeof(SvGeo) == 16, "host allocates 16 bytes per pixel");
+// Boxes swept by blockers that moved since last frame, the most the host
+// hands over (it merges the rest).
+constant uint SV_DYN_MAX = 16u;
+
 struct Scene {
 #include "scene_bindings.h"
 
@@ -185,6 +199,29 @@ struct Scene {
     device float2* sf_r;                                       // offset 560
     device ShadowFracPair* sf_frac;                            // offset 568
     device ShadowFracPair* sf_frac_h;                          // offset 576
+    // Shadow visibility reuse: each pixel's shadow-ray answers, carried to the
+    // next frame (plans/shadow-visibility-reuse.md). Two sets by sv_frame's
+    // parity. sv_slot holds SV_SLOTS planes of sv_px entries per set: a light
+    // key (0 empty) and the nearest-blocker distance's bits (negative for
+    // unblocked). sv_geo is the surface each pixel's slots belong to.
+    device uint2* sv_slot;                                     // offset 584
+    device SvGeo* sv_geo;                                      // offset 592
+    // sv_write: trace_main fills this frame's set. sv_read: last frame's set
+    // holds this scene and this grid, so it may be read.
+    uint sv_write;                                             // offset 600
+    uint sv_read;                                              // offset 604
+    uint sv_frame;                                             // offset 608
+    uint sv_px;                                                // offset 612
+    // Every 8x8 tile re-traces all its lights one frame in sv_refresh (0 never).
+    uint sv_refresh;                                           // offset 616
+    // Boxes in sv_dyn (min, max pairs).
+    uint sv_dyn_n;                                             // offset 620
+    // Last frame's camera, for reprojecting a hit into last frame's pixels.
+    float4 sv_prev_pos;                                        // offset 624
+    float4 sv_prev_fwd;                                        // offset 640
+    float4 sv_prev_right;                                      // offset 656
+    float4 sv_prev_up;                                         // offset 672
+    float4 sv_dyn[2 * SV_DYN_MAX];                             // offset 688
 };
 
 // Irradiance floor for relative changes (linear).
@@ -217,6 +254,22 @@ constant float GI_DUP_ALPHA = 0.1f;
 // The duplication map's window, per side, in quarter-resolution texels (9x9,
 // the paper's 17x17 at full resolution).
 constant int GI_DUP_R = 4;
+
+// Shadow visibility reuse. Slots per pixel: a light past the eighth one a hit
+// traces is traced every frame. SV_NO_SURFACE in SvGeo's count field: the pixel
+// had no diffuse hit of its own.
+constant uint SV_SLOTS = 8u;
+constant uint SV_NO_SURFACE = 15u;
+constant uint SV_COUNT_SHIFT = 20u;
+constant uint SV_EDGE_SHIFT = 24u;
+// What counts as last frame's record of this surface point, once the camera
+// moved: normals within ~8 degrees, the old point within a quarter pixel of
+// this surface's plane and within 1.5 pixels of the new point along it.
+constant float SV_MIN_DOT = 0.99f;
+constant float SV_PLANE_PX = 0.25f;
+constant float SV_LATERAL_PX = 1.5f;
+// 4x4 Bayer order: the tiles refreshing together on a frame are spread out.
+constant uint SV_BAYER[16] = {0u, 8u, 2u, 10u, 12u, 4u, 14u, 6u, 3u, 11u, 1u, 9u, 15u, 7u, 13u, 5u};
 
 // The projection MetalFX is handed (renderer.go's fxMatrices builds the same
 // one). Reversed-Z, MetalFX's default: 1 at the near plane, 0 at the far one.
@@ -257,4 +310,8 @@ static_assert(__builtin_offsetof(Scene, gi_xf) == 512, "host writes gi_xf at 512
 static_assert(__builtin_offsetof(Scene, gi_ccap) == 524, "host writes gi_ccap at 524");
 static_assert(__builtin_offsetof(Scene, gi_k) == 528, "host writes gi_k at 528");
 static_assert(__builtin_offsetof(Scene, sf_geo) == 544, "host writes the soft-shadow tap buffers from 544");
-static_assert(sizeof(Scene) == 592, "host allocates 592 bytes");
+static_assert(__builtin_offsetof(Scene, sv_slot) == 584, "host writes the shadow reuse buffers from 584");
+static_assert(__builtin_offsetof(Scene, sv_write) == 600, "host writes the shadow reuse flags from 600");
+static_assert(__builtin_offsetof(Scene, sv_prev_pos) == 624, "host writes the shadow reuse camera from 624");
+static_assert(__builtin_offsetof(Scene, sv_dyn) == 688, "host writes the moved blocker boxes from 688");
+static_assert(sizeof(Scene) == 1200, "host allocates 1200 bytes");

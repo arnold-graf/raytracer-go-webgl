@@ -10,6 +10,10 @@ import (
 	"raytracer/internal/vec"
 )
 
+// physicsTick is the real time one game tick (Ebiten's 60 Hz Update) stands
+// for, in seconds.
+const physicsTick = 1.0 / 60
+
 // collisionConfig mirrors the player movement fields used for the capsule.
 type collisionConfig struct {
 	EyeHeight float64
@@ -152,7 +156,10 @@ func (w *World) UpdatePlayer(cam *camera.Camera, m camera.Move, dt float64) {
 	gravity := jolt.Vec3{Y: float32(-cfg.Gravity / dt)}
 	w.character.ExtendedUpdate(float32(dt), gravity)
 	w.applyWalkPush(vel, float32(dt))
-	w.ps.Update(float32(dt))
+	// The rigid bodies run on wall-clock time, not the game's dt: dt is 0.1
+	// per 60 Hz tick, which would play props back at six times real speed
+	// under real gravity.
+	w.ps.Update(physicsTick)
 	w.SyncDynamicPoses(w.fallback)
 
 	pos := w.character.GetPosition()

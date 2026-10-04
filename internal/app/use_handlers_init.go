@@ -14,6 +14,7 @@ func init() {
 		"screen":       handleScreen,
 		"light_toggle": handleLightToggle,
 		"state":        handleState,
+		"pickup":       handlePickup,
 	}
 	invokeHandler = func(name string, ctx *UseContext) error {
 		if name == "" {

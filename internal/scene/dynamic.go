@@ -86,6 +86,23 @@ func (db DynamicBody) Attached(s *Scene) bool {
 		inRange(db.Campfires, len(s.Campfires))
 }
 
+// Offset returns db with its box, cylinder, sphere and light spans moved by the
+// given counts, for a body whose sub-scene was appended after that many
+// primitives. Empty spans stay empty.
+func (db DynamicBody) Offset(boxes, cylinders, spheres, lights int) DynamicBody {
+	shift := func(span [2]int, by int) [2]int {
+		if span[1] > span[0] {
+			return [2]int{span[0] + by, span[1] + by}
+		}
+		return span
+	}
+	db.Boxes = shift(db.Boxes, boxes)
+	db.Cylinders = shift(db.Cylinders, cylinders)
+	db.Spheres = shift(db.Spheres, spheres)
+	db.Lights = shift(db.Lights, lights)
+	return db
+}
+
 func inRange(span [2]int, n int) bool {
 	if span[1] < span[0] {
 		return false

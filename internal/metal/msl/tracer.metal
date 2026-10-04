@@ -68,6 +68,7 @@ kernel void trace_main(constant Scene& S [[buffer(0)]],
     t.trace_main(gid);
 }
 
+KERNEL_8x8(sv_edges)
 KERNEL_8x8(refl_fill)
 KERNEL_8x8(refl_blur_h)
 KERNEL_8x8(refl_blur_v)

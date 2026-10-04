@@ -79,6 +79,15 @@ void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float
 int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, char *err, int errn);
 void mtl_fi_frame(MTLBackend *b, int on, float dt);
 int mtl_fi_read(MTLBackend *b, void *dst, size_t n);
+// Shadow visibility reuse (pure mode; plans/shadow-visibility-reuse.md), for
+// the next frame: on, reset (last frame's answers are not this scene's), the
+// previous camera (pos, fwd, right, up as float4s), the refresh period in
+// frames (0 never, at most 16), and up to SV_DYN_MAX boxes (min xyz, pad, max
+// xyz, pad) swept by blockers that moved since the last frame.
+#define SV_DYN_MAX 16
+void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t refresh,
+                  const float *dyn, int ndyn);
+
 // GPU time of the last completed frame, milliseconds.
 double mtl_gpu_ms(MTLBackend *b);
 

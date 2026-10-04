@@ -1451,12 +1451,21 @@ void trace_main(uint3 gid) {
     bounce_pixel = float2(gx, gy);
     bounce_gid = g2;
     const auto dir0 = pixel_ray_dir(gx, gy, 0.5, 0.5);
+    const auto idx = pixel_index(gid.x, gid.y);
+    if (S.sv_write != 0u) {
+        sv_dst = idx;
+    }
     const auto tr = ray_color(ro, dir0, select(GLOSS_IF_SHARP, GLOSS_ALWAYS, lead));
+    if (sv_dst != 0xffffffffu) {
+        // No diffuse hit of its own (sky, emitters, a lobe cut short): nothing
+        // for next frame to reuse here.
+        S.sv_geo[(S.sv_frame & 1u) * S.sv_px + idx] = SvGeo{packed_float3(0.0f), SV_NO_SURFACE << SV_COUNT_SHIFT};
+        sv_dst = 0xffffffffu;
+    }
 
     prof_inc(PROF_BVH_STEPS, bvh_steps_acc);
     prof_inc(PROF_PRIM_TESTS, prim_tests_acc);
 
-    const auto idx = pixel_index(gid.x, gid.y);
     const auto soft = params.soft_shadows != 0u;
     const auto filt = (params.refl_filter & 1u) != 0u;
 

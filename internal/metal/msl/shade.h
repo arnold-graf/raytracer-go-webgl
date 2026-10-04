@@ -483,6 +483,239 @@ float2 shadow_blocker_t(float3 origin, float3 dir, float max_t) {
     return float2(best, trans);
 }
 
+// --- shadow visibility reuse ---------------------------------------------------
+//
+// plans/shadow-visibility-reuse.md. In a still frame nearly every shadow ray a
+// primary diffuse hit casts returns exactly what it returned last frame, so
+// each pixel keeps its answers (sv_slot) and the surface they belong to
+// (sv_geo), and the next frame takes them instead of tracing wherever that
+// surface is still under it and nothing between it and the light moved.
+//
+// The answer kept is shadow_blocker_t's whole result, not a bit: the nearest
+// blocker sizes the penumbra. A reused answer is the traced one, so a still
+// frame is unchanged. Only opaque-or-clear results are kept; partly through
+// glass is traced every time.
+
+// A light is known by its position: what a shadow ray toward it depends on. A
+// light that moves, or a list that is reordered or grows, is a new key.
+uint sv_light_key(float3 pos) {
+    auto h = bounce_hash(as_type<uint>(pos.x));
+    h = bounce_hash(h ^ as_type<uint>(pos.y));
+    h = bounce_hash(h ^ as_type<uint>(pos.z));
+    return max(h, 1u);
+}
+
+uint sv_count(uint meta) {
+    return (meta >> SV_COUNT_SHIFT) & 15u;
+}
+
+uint sv_slot_at(uint set, uint k, uint px) {
+    return (set * SV_SLOTS + k) * S.sv_px + px;
+}
+
+// Octahedral, 10 bits per axis.
+uint sv_pack_normal(float3 n) {
+    auto p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z));
+    if (n.z < 0.0f) {
+        p = (1.0f - abs(p.yx)) * select(float2(-1.0f), float2(1.0f), p >= 0.0f);
+    }
+    const auto q = to_u32(clamp(p * 0.5f + 0.5f, 0.0f, 1.0f) * 1023.0f + 0.5f);
+    return q.x | (q.y << 10u);
+}
+
+float3 sv_unpack_normal(uint meta) {
+    const auto p = float2(float(meta & 1023u), float((meta >> 10u) & 1023u)) / 1023.0f * 2.0f - 1.0f;
+    auto n = float3(p, 1.0f - abs(p.x) - abs(p.y));
+    const auto t = max(-n.z, 0.0f);
+    n.xy = n.xy + select(float2(t), float2(-t), n.xy >= 0.0f);
+    return normalize(n);
+}
+
+// fx_reproject through sv_prev_*, which the host keeps whether or not MetalFX
+// runs.
+float3 sv_reproject(float3 wp) {
+    const auto d = wp - S.sv_prev_pos.xyz;
+    const auto pz = dot(d, S.sv_prev_fwd.xyz);
+    if (pz <= 1e-4f) {
+        return float3(0.0f, 0.0f, -1.0f);
+    }
+    const auto u = dot(d, S.sv_prev_right.xyz) / pz / (params.aspect * params.fov_scale);
+    const auto v = dot(d, S.sv_prev_up.xyz) / pz / params.fov_scale;
+    return float3((u * 0.5f + 0.5f) * float(params.width), (0.5f - v * 0.5f) * float(params.height), pz);
+}
+
+// Whole 8x8 tiles refresh together, spread over the screen by a 4x4 Bayer
+// order of tiles. Per pixel, the few lanes re-tracing every light would hold
+// their whole SIMD group for as long as a full trace, and save almost nothing.
+bool sv_refresh_tile(uint2 gid) {
+    const auto t = gid >> 3u;
+    const auto rank = SV_BAYER[(t.y & 3u) * 4u + (t.x & 3u)];
+    return (rank * S.sv_refresh) / 16u == S.sv_frame % S.sv_refresh;
+}
+
+// Picks last frame's record of this hit, if there is one to trust: the
+// pixel's own when it holds this very point (the camera and the surface
+// stood still), else the pixel the point reprojects to, if it lies on this
+// surface close by.
+void sv_begin(float3 hp, float3 n) {
+    sv_src = 0xffffffffu;
+    sv_shift = false;
+    sv_n = 0u;
+    if (S.sv_read == 0u) {
+        return;
+    }
+    if (S.sv_refresh > 0u && sv_refresh_tile(bounce_gid)) {
+        return;
+    }
+    const auto prev = ((S.sv_frame & 1u) ^ 1u) * S.sv_px;
+    const auto own = S.sv_geo[prev + sv_dst];
+    if (sv_count(own.meta) != SV_NO_SURFACE && all(float3(own.pos) == hp) &&
+        (own.meta & 0xfffffu) == sv_pack_normal(n)) {
+        sv_src = sv_dst;
+        sv_src_meta = own.meta;
+        return;
+    }
+    const auto pp = sv_reproject(hp);
+    if (pp.z <= 0.0f || pp.x < 0.0f || pp.y < 0.0f || pp.x >= float(params.width) || pp.y >= float(params.height)) {
+        return;
+    }
+    const auto pi = pixel_index(to_u32(pp.x), to_u32(pp.y));
+    const auto g = S.sv_geo[prev + pi];
+    if (sv_count(g.meta) == SV_NO_SURFACE || dot(sv_unpack_normal(g.meta), n) < SV_MIN_DOT) {
+        return;
+    }
+    const auto d = float3(g.pos) - hp;
+    const auto px = pixel_world_size(hp);
+    if (abs(dot(d, n)) > SV_PLANE_PX * px || dot(d, d) > (SV_LATERAL_PX * px) * (SV_LATERAL_PX * px)) {
+        return;
+    }
+    sv_src = pi;
+    sv_src_meta = g.meta;
+    sv_shift = true;
+}
+
+// Stamps the surface this pixel's slots belong to and disarms the pixel: one
+// own hit per pixel writes them.
+void sv_end(float3 hp, float3 n) {
+    S.sv_geo[(S.sv_frame & 1u) * S.sv_px + sv_dst] =
+        SvGeo{packed_float3(hp), sv_pack_normal(n) | (sv_n << SV_COUNT_SHIFT)};
+    sv_dst = 0xffffffffu;
+    sv_src = 0xffffffffu;
+}
+
+// Does the segment a..b cross a box a blocker swept since last frame?
+bool sv_dyn_hit(float3 a, float3 b) {
+    const auto d = b - a;
+    const auto inv = 1.0f / select(d, float3(1e-12f), abs(d) < 1e-12f);
+    for (auto i = 0u; i < S.sv_dyn_n; i = i + 1u) {
+        const auto t0 = (S.sv_dyn[2u * i].xyz - a) * inv;
+        const auto t1 = (S.sv_dyn[2u * i + 1u].xyz - a) * inv;
+        const auto lo = min(t0, t1);
+        const auto hi = max(t0, t1);
+        if (max(max(lo.x, lo.y), max(lo.z, 0.0f)) <= min(min(hi.x, hi.y), min(hi.z, 1.0f))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// shadow_blocker_t for a light at lpos, through the slots while sv_on.
+float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
+    if (!sv_on) {
+        return shadow_blocker_t(ep, ln, ldist);
+    }
+    const auto key = sv_light_key(lpos);
+    auto found = false;
+    auto nearest = 0.0f;
+    if (sv_src != 0xffffffffu && !(S.sv_dyn_n > 0u && sv_dyn_hit(ep, lpos))) {
+        const auto prev = (S.sv_frame & 1u) ^ 1u;
+        const auto cnt = min(sv_count(sv_src_meta), SV_SLOTS);
+        // Lights are shaded in the same order every frame, so the slot this
+        // one is about to be written to is where last frame's usually is.
+        auto k = select(0u, sv_n, sv_n < cnt);
+        for (auto i = 0u; i < cnt; i = i + 1u) {
+            const auto s = S.sv_slot[sv_slot_at(prev, k, sv_src)];
+            if (s.x == key) {
+                // A point other than the one traced, beside a neighbour that
+                // disagreed: the shadow's edge may lie between the two.
+                const auto edge = sv_shift && ((sv_src_meta >> (SV_EDGE_SHIFT + k)) & 1u) != 0u;
+                found = !edge;
+                nearest = as_type<float>(s.y);
+                break;
+            }
+            k = select(k + 1u, 0u, k + 1u >= cnt);
+        }
+    }
+    float2 blk;
+    if (found) {
+        blk = float2(nearest, select(0.0f, 1.0f, nearest < 0.0f));
+    } else {
+        blk = shadow_blocker_t(ep, ln, ldist);
+    }
+    const auto keep = (blk.x < 0.0f && blk.y >= 1.0f) || (blk.x >= 0.0f && blk.y <= 0.0f);
+    if (keep && sv_n < SV_SLOTS) {
+        S.sv_slot[sv_slot_at(S.sv_frame & 1u, sv_n, sv_dst)] = uint2(key, as_type<uint>(blk.x));
+        sv_n = sv_n + 1u;
+    }
+    return blk;
+}
+
+// sv_edges marks, in this frame's records, each slot whose light a neighbour
+// (of the 8) saw differently: where a shadow edge runs. Next frame, a hit
+// reusing a record from a point other than its own re-traces those lights.
+// Runs after trace_main; the count it reads from neighbours is never changed
+// by the edge bits it writes.
+void sv_edges(uint3 gid) {
+    if (gid.x >= params.width || gid.y >= params.height || S.sv_write == 0u) {
+        return;
+    }
+    const auto set = S.sv_frame & 1u;
+    const auto gb = set * S.sv_px;
+    const auto idx = pixel_index(gid.x, gid.y);
+    const auto me = S.sv_geo[gb + idx].meta;
+    const auto cnt = sv_count(me);
+    if (cnt == SV_NO_SURFACE || cnt == 0u) {
+        return;
+    }
+    array<uint, SV_SLOTS> keys;
+    auto blocked = 0u;
+    for (auto k = 0u; k < SV_SLOTS; k = k + 1u) {
+        keys[k] = 0u;
+        if (k < cnt) {
+            const auto s = S.sv_slot[sv_slot_at(set, k, idx)];
+            keys[k] = s.x;
+            blocked = blocked | (select(0u, 1u, as_type<float>(s.y) >= 0.0f) << k);
+        }
+    }
+    auto edge = 0u;
+    for (auto dy = -1; dy <= 1; dy = dy + 1) {
+        for (auto dx = -1; dx <= 1; dx = dx + 1) {
+            const auto nx = int(gid.x) + dx;
+            const auto ny = int(gid.y) + dy;
+            if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= int(params.width) || ny >= int(params.height)) {
+                continue;
+            }
+            const auto ni = pixel_index(uint(nx), uint(ny));
+            const auto nc = sv_count(S.sv_geo[gb + ni].meta);
+            if (nc == SV_NO_SURFACE) {
+                continue;
+            }
+            for (auto j = 0u; j < min(nc, SV_SLOTS); j = j + 1u) {
+                const auto s = S.sv_slot[sv_slot_at(set, j, ni)];
+                const auto nb = select(0u, 1u, as_type<float>(s.y) >= 0.0f);
+                for (auto k = 0u; k < cnt; k = k + 1u) {
+                    if (keys[k] == s.x && ((blocked >> k) & 1u) != nb) {
+                        edge = edge | (1u << k);
+                    }
+                }
+            }
+        }
+    }
+    if (edge != 0u) {
+        S.sv_geo[gb + idx].meta = me | (edge << SV_EDGE_SHIFT);
+    }
+}
+
 // Blocked at all, whatever the transmittance. Callers of this want a yes/no and
 // have no way to spend a fraction.
 bool shadowed(float3 origin, float3 dir, float max_t) {
@@ -664,7 +897,7 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
             rr = 1.0 / p;
         }
     }
-    const auto blk = shadow_blocker_t(ep, ln, ldist);
+    const auto blk = sv_shadow(ep, ln, ldist, pos);
     const auto t_block = blk.x;
     // 0 behind anything opaque, GLASS_SHADOW_TRANSMIT behind a casting pane.
     const auto trans = blk.y;
@@ -901,6 +1134,11 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     sh_rr_on = rr_seed != 0u;
     sh_rr_state = rr_seed;
     sh_record = record && params.soft_shadows != 0u;
+    const auto sv_live = record && sv_dst != 0xffffffffu;
+    if (sv_live) {
+        sv_begin(hp, n);
+    }
+    sv_on = sv_live;
     const auto ambient = alb * scene_ambient_at(hp, n);
     auto lit = ambient;
     const auto wide = wide_span();
@@ -910,6 +1148,10 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     const auto span = light_span(hp);
     for (auto i = span.x; i < span.y; i = i + 1u) {
         lit = add_point_light(lit, hp, alb, n, ep, S.lights[S.idx_tables[i]], tw, rd, spec, shine, true);
+    }
+    sv_on = false;
+    if (sv_live) {
+        sv_end(hp, n);
     }
     // FEAT_CAMPFIRE folds to false in scenes with no campfire, so the compiler
     // drops this whole loop — including the sub-light and flame-cull helpers it

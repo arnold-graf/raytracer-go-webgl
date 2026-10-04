@@ -21,7 +21,10 @@ type Interactable struct {
 	DocumentID  string  // links handler "document" to a [[document]] id
 	ScreenID    string  // links handler "screen" to a [[screen]] id
 	StateAction string  // state mutation expression when Handler == "state"
-	index       int     // index in Scene.Interactables; set by RegisterInteractable
+	// Pickup is the physics body a "pickup" handler carries; picking tests
+	// its primitives, wherever the simulation has moved them.
+	Pickup DynamicBody
+	index  int // index in Scene.Interactables; set by RegisterInteractable
 }
 
 // Index returns this interactable's index in Scene.Interactables.
@@ -136,7 +139,14 @@ func (s *Scene) MergeInteractables(sub *Scene, boxOffset int) {
 	iaOffset := len(s.Interactables)
 	s.Interactables = append(s.Interactables, sub.Interactables...)
 	for i := iaOffset; i < len(s.Interactables); i++ {
-		s.Interactables[i].index = i
+		ia := &s.Interactables[i]
+		ia.index = i
+		if ia.Handler == "pickup" {
+			ia.Pickup = ia.Pickup.Offset(boxOffset,
+				len(s.Cylinders)-len(sub.Cylinders),
+				len(s.Spheres)-len(sub.Spheres),
+				len(s.Lights)-len(sub.Lights))
+		}
 	}
 	s.ApplyInteractBindings(sub, InteractBindingOffsets{
 		Boxes:         boxOffset,
@@ -218,6 +228,19 @@ func (s *Scene) PickInteractable(ray vec.Ray) *Interactable {
 			bestLight = lightIdx
 		}
 	}
+	for iaIdx := range s.Interactables {
+		ia := &s.Interactables[iaIdx]
+		if ia.Handler != "pickup" {
+			continue
+		}
+		t := pickupHit(s, ia.Pickup, ray)
+		if t <= 0 || t >= bestT || t > interactMaxDist(s, iaIdx) {
+			continue
+		}
+		bestT = t
+		bestIA = iaIdx
+		bestBox, bestSphere, bestLight = -1, -1, -1
+	}
 	if bestIA < 0 {
 		return nil
 	}
@@ -265,6 +288,50 @@ func interactLightHit(l *Light, ray vec.Ray) float64 {
 	r += interactPickMargin
 	sp := Sphere{Center: l.Pos, Radius: r}
 	return sp.Intersect(ray)
+}
+
+// pickupPickMargin is smaller than interactPickMargin: pickups are small
+// things that sit next to each other on desks and shelves.
+const pickupPickMargin = 0.05
+
+// pickupHit is the nearest hit along ray on the boxes, spheres and cylinders
+// of db (cylinders by their bounding box), each grown by pickupPickMargin.
+func pickupHit(s *Scene, db DynamicBody, ray vec.Ray) float64 {
+	if !db.Attached(s) {
+		return Inf
+	}
+	best := Inf
+	m := vec.New(pickupPickMargin, pickupPickMargin, pickupPickMargin)
+	hitBox := func(b Box) {
+		b.Min, b.Max, b.Holes = b.Min.Sub(m), b.Max.Add(m), nil
+		if t := b.Intersect(b.Xform.LocalRay(ray)); t > 0 && t < best {
+			best = t
+		}
+	}
+	for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
+		hitBox(s.Boxes[i])
+	}
+	for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
+		c := &s.Cylinders[i]
+		r := c.MaxRadius()
+		var b Box
+		b.Min = vec.New(c.CX-r, c.YMin, c.CZ-r)
+		b.Max = vec.New(c.CX+r, c.YMax, c.CZ+r)
+		b.Xform = c.Xform
+		hitBox(b)
+	}
+	for i := db.Spheres[0]; i < db.Spheres[1]; i++ {
+		sp := s.Spheres[i]
+		sp.Radius += pickupPickMargin
+		lr := ray
+		if sp.Xform != nil {
+			lr = sp.Xform.LocalRay(ray)
+		}
+		if t := sp.Intersect(lr); t > 0 && t < best {
+			best = t
+		}
+	}
+	return best
 }
 
 // interactBoxHit raycasts against the box with interactPickMargin added on every

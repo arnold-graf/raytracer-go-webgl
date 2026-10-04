@@ -166,18 +166,58 @@ func shiftDynamicBody(db scene.DynamicBody, boxOff, sphereOff, cylinderOff, ligh
 	return out
 }
 
-func mergeIncludePhysics(dst *scene.Scene, sub *scene.Scene, inc includeDTO, incPath string, index int, before, after scene.PrimitiveCounts) error {
+func mergeIncludePhysics(dst *scene.Scene, sub *scene.Scene, inc includeDTO, incPath string, index int, before, after scene.PrimitiveCounts) (scene.PhysicsSpec, error) {
 	dto := mergePhysicsDTO(subFilePhysics(sub), inc.Physics)
 	spec, err := physicsFromDTO(dto)
 	if err != nil {
-		return err
+		return spec, err
 	}
 	if spec.Mode == scene.PhysicsStatic {
-		return nil
+		return spec, nil
 	}
 	base := strings.TrimSuffix(filepath.Base(incPath), filepath.Ext(incPath))
 	name := fmt.Sprintf("include_%d_%s", index, base)
 	registerPhysicsGroup(dst, name, spec, before, after)
+	return spec, nil
+}
+
+// registerIncludeInteract adds the interactable an include's interact field
+// asks for. Only "pickup" exists: the player carries the include's physics
+// body and throws it, so the include needs one dynamic body that every part
+// of the object follows.
+func registerIncludeInteract(dst *scene.Scene, inc includeDTO, spec scene.PhysicsSpec, before, after scene.PrimitiveCounts) error {
+	switch inc.Interact {
+	case "":
+		return nil
+	case "pickup":
+	default:
+		return fmt.Errorf("unknown interact %q (want \"pickup\")", inc.Interact)
+	}
+	if spec.Mode != scene.PhysicsCompound && spec.Mode != scene.PhysicsDynamic {
+		mode := spec.Mode
+		if mode == "" {
+			mode = scene.PhysicsStatic
+		}
+		return fmt.Errorf("interact = \"pickup\" needs physics mode \"compound\" or \"dynamic\" ([include.physics] or the object's [physics]), have %q", mode)
+	}
+	if after.Cones != before.Cones || after.Tori != before.Tori || after.Rings != before.Rings ||
+		after.Lenses != before.Lenses || after.Campfires != before.Campfires {
+		return fmt.Errorf("interact = \"pickup\": only boxes, cylinders, spheres and lights follow a physics body; this object has other primitives")
+	}
+	hint := inc.Hint
+	if hint == "" {
+		hint = "pick up"
+	}
+	dst.RegisterInteractable(scene.Interactable{
+		Hint:    hint,
+		Handler: "pickup",
+		Pickup: scene.DynamicBody{
+			Boxes:     [2]int{before.Boxes, after.Boxes},
+			Cylinders: [2]int{before.Cylinders, after.Cylinders},
+			Spheres:   [2]int{before.Spheres, after.Spheres},
+			Lights:    [2]int{before.Lights, after.Lights},
+		},
+	})
 	return nil
 }
 

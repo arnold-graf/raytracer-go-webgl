@@ -95,6 +95,9 @@ func main() {
 	bounceClamp := flag.Float64("bounce-clamp", render.DefaultBounceClamp, "neighbourhood clamp width in standard deviations (0 = off)")
 	bounceShadowRR := flag.Float64("bounce-shadow-rr", render.DefaultBounceShadowRR, "display levels above which a bounce hit always traces a light's shadow ray (0 = trace every one)")
 	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering")
+	flag.StringVar(&abEnv, "ab-env", "", "with -metal/-puremetal: NAME=v1,v2 -- time -frames frames per value of an environment switch the renderer reads per frame (e.g. RT_SHADOW_REUSE=0,1), interleaved for -ab-rounds rounds in one process")
+	flag.IntVar(&abRounds, "ab-rounds", 5, "with -ab-env: rounds")
+	flag.IntVar(&doorToggleAt, "door-toggle-at", 0, "with -metal/-puremetal: toggle every [[door]] at this frame of the timed loop and animate it as the app does (a shadow sweeping across a floor)")
 	flag.Parse()
 
 	renderW, renderH := *width, *height
@@ -106,7 +109,18 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if *doorsOpen {
+	if doorToggleAt > 0 {
+		doorScene, doorMgr = sc, door.NewManager()
+		if err := doorMgr.Instantiate(sc); err != nil {
+			log.Fatal(err)
+		}
+		if *doorsOpen {
+			toggleDoors()
+			for i := 0; i < 600; i++ {
+				stepDoors()
+			}
+		}
+	} else if *doorsOpen {
 		if err := door.OpenAll(sc); err != nil {
 			log.Fatal(err)
 		}
@@ -193,6 +207,7 @@ func main() {
 
 	if *useMetal || *usePure {
 		view.MetalFXBounceQuarter = *metalFXQuarter
+		metalProfile = *profile
 		runMetal(renderW, renderH, cam, view, buf, *dump, *warmup, *frames, *usePure,
 			parseMotion(*camVel, *camYawVel), *pipelined, time.Duration(*cpuMs*float64(time.Millisecond)))
 		return
@@ -455,6 +470,88 @@ var holdFrames int
 // bounceOnAt is -bounce-on-at: the timed frame at which the bounce comes on.
 var bounceOnAt int
 
+// abEnv and abRounds are -ab-env and -ab-rounds: an in-process A/B over an
+// environment switch the renderer reads every frame.
+var (
+	abEnv    string
+	abRounds int
+)
+
+// abSettle frames run before each timed block, unmeasured, so a variant that
+// keeps history across frames starts the block with it.
+const abSettle = 5
+
+// runAB times -frames frames per variant of abEnv, alternating which goes
+// first each round, all in this process: a new process recompiles every
+// pipeline (most of a minute), which is what made one process per sample
+// unaffordable. Each block walks the same camera path to the same pose.
+func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, frames int, motion camMotion, pipelined bool) {
+	name, list, ok := strings.Cut(abEnv, "=")
+	vals := strings.Split(list, ",")
+	if !ok || name == "" || len(vals) < 2 {
+		log.Fatalf("-ab-env %q: want NAME=v1,v2[,...]", abEnv)
+	}
+	sums := make([]time.Duration, len(vals))
+	for r := 0; r < abRounds; r++ {
+		for k := range vals {
+			vi := (k + r) % len(vals)
+			os.Setenv(name, vals[vi])
+			step, restore := motion.rewind(cam, abSettle+frames)
+			for i := 0; i < abSettle; i++ {
+				mr.Render(buf, cam, view, 1)
+				view.Time += timeStep
+				step()
+			}
+			mr.SetPipelined(pipelined)
+			t0 := time.Now()
+			for i := 0; i < frames; i++ {
+				mr.Render(buf, cam, view, 1)
+				view.Time += timeStep
+				if i < frames-1 {
+					step()
+				}
+			}
+			mr.SetPipelined(false)
+			d := time.Since(t0) / time.Duration(frames)
+			restore()
+			sums[vi] += d
+			fmt.Printf("ab %d %s=%-6s %5.2f ms\n", r+1, name, vals[vi], float64(d.Microseconds())/1000)
+		}
+	}
+	for i, v := range vals {
+		fmt.Printf("ab mean %s=%-6s %5.2f ms over %d rounds\n", name, v,
+			float64((sums[i] / time.Duration(abRounds)).Microseconds())/1000, abRounds)
+	}
+}
+
+// metalProfile is -profile on the Metal path: the last timed frame is
+// profiled and its shadow rays reported.
+var metalProfile bool
+
+// doorToggleAt is -door-toggle-at: the timed frame at which every door is
+// toggled. doorMgr animates them from then on, one 60 Hz step per frame.
+var (
+	doorToggleAt int
+	doorMgr      *door.Manager
+	doorScene    *scene.Scene
+)
+
+// doorFar is where the doors are told the player stands: as door.OpenAll does,
+// far below, so both-way doors pick a side and none waits on the player.
+var doorFar = vec.New(0, -1e6, 0)
+
+func toggleDoors() {
+	for _, ds := range doorScene.DoorSpecs {
+		doorMgr.Toggle(doorScene, ds.ID, doorFar)
+	}
+}
+
+func stepDoors() {
+	if doorMgr != nil {
+		doorMgr.Update(doorScene, doorFar, doorFar.Y, doorFar.Y, 1.0/60.0)
+	}
+}
+
 func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int, pure bool, motion camMotion, pipelined bool, cpu time.Duration) {
 	newR, label := metal.New, "metal"
 	if pure {
@@ -500,6 +597,11 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		view.Time += timeStep
 		step()
 	}
+	if abEnv != "" {
+		restore()
+		runAB(mr, buf, cam, view, frames, motion, pipelined)
+		return
+	}
 	mr.SetPipelined(pipelined)
 	best := time.Duration(0)
 	loopStart := time.Now()
@@ -510,10 +612,23 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		if bounceOnAt > 0 && i == bounceOnAt {
 			view.BounceRays = bounceRays
 		}
+		if doorMgr != nil {
+			if i == doorToggleAt {
+				toggleDoors()
+			}
+			stepDoors()
+		}
+		last := i == frames-1
+		if metalProfile && last {
+			mr.SetProfiling(true)
+		}
 		t0 := time.Now()
 		mr.Render(buf, cam, view, 1)
 		view.Time += timeStep
 		d := time.Since(t0)
+		if metalProfile && last {
+			mr.SetProfiling(false)
+		}
 		if best == 0 || d < best {
 			best = d
 		}
@@ -544,6 +659,14 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	}
 	if err := mr.Err(); err != nil {
 		log.Fatalf("metal render: %v", err)
+	}
+	if metalProfile {
+		// The last timed frame was profiled. Its counters' atomics slow it,
+		// and with it the loop average: time with -profile off.
+		p := mr.LastGPUProfile()
+		px := float64(max(p.Pixels, 1))
+		fmt.Printf("shadow   %d rays (%.2f per pixel), %d blocked, last frame\n",
+			p.ShadowRays, float64(p.ShadowRays)/px, p.ShadowBlock)
 	}
 	fmt.Printf("%-9s%5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
 		label, float64(best.Microseconds())/1000.0, frames)

@@ -21,6 +21,13 @@ type simBinding struct {
 	prims    []primBinding
 	isDoor   bool
 	kinematic bool
+
+	// Dynamic groups only: what spawned the body, so a carried one (body nil
+	// while held) can be put back into the world when it is thrown.
+	span  scene.DynamicBody
+	shape *jolt.Shape
+	spec  scene.PhysicsSpec
+	mass  float64
 }
 
 type bodyMap struct {

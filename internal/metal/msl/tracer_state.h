@@ -95,6 +95,23 @@
     // the centre's filtered indirect instead.
     bool bounce_allowed = true;
 
+    // --- shadow visibility reuse (plans/shadow-visibility-reuse.md)
+    // This pixel's index while its own diffuse hit is still to be shaded; set
+    // only by trace_main, so AA taps, bounce hits and every other kernel's
+    // shading never touch the slots. ~0u otherwise.
+    uint sv_dst = 0xffffffffu;
+    // Last frame's pixel whose slots this hit may reuse (~0u: none), its
+    // SvGeo meta, and whether it recorded a different point (a moved camera),
+    // which makes its edge bits count.
+    uint sv_src = 0xffffffffu;
+    uint sv_src_meta = 0u;
+    bool sv_shift = false;
+    // Slots written so far, and whether the light being shaded goes through
+    // them: the static lights of the own hit, never campfire sub-lights, whose
+    // positions flicker every frame.
+    uint sv_n = 0u;
+    bool sv_on = false;
+
     // Threadgroup variables, declared in the one kernel that uses them
     // (see tracer.metal) and reached through these pointers.
     threadgroup atomic_uint* aa_wg_count = nullptr;

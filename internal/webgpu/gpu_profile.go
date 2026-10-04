@@ -40,6 +40,18 @@ const (
 
 const profileCounterBytes = profCounterCount * 4
 
+// For backends that upload the packer's bytes themselves (internal/metal): the
+// counters' binding and size, and the params byte that switches them on
+// (paramsBytesFor's profile_enabled).
+const (
+	ProfileBinding       = 16
+	ProfileCounterBytes  = profileCounterBytes
+	ProfileEnabledOffset = 320
+)
+
+// DecodeProfileCounters reads the counters binding's bytes.
+func DecodeProfileCounters(raw []byte) GPUProfileCounters { return decodeProfileCounters(raw) }
+
 // GPUProfileCounters holds atomic counter readback from the trace shader.
 // Counts accumulate over one profiled frame (all pixels × path segments).
 type GPUProfileCounters struct {
