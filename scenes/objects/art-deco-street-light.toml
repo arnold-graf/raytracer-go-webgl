@@ -107,6 +107,7 @@ material = "emit"
 radius = 0.08
 
 [[light]]
+interactive = true
 brightness = 'brightness'
 color = [2,1.2,1]
 pos = [0.0, 'orb_y', 0.0]

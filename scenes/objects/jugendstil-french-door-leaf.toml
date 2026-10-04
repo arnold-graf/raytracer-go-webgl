@@ -33,6 +33,7 @@ bar_pitch = 'glazed_h / (bars + 1)'
 [[box]] # pane (first box: the door uses it for its facing and centre)
 albedo = 'glass_albedo'
 material = "glass"
+ior = 1.04
 pos_x = 'x0'
 pos_y = 0
 pos_z = 'z - 0.015'

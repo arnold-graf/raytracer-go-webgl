@@ -58,7 +58,7 @@ float hash3(float x, float y, float z) {
     return s - floor(s);
 }
 
-float star_field(float3 d, float scale) {
+float star_field(float3 d, float scale, float time) {
     const auto x = d.x * scale;
     const auto y = d.y * scale;
     const auto z = d.z * scale;
@@ -77,15 +77,26 @@ float star_field(float3 d, float scale) {
     const auto dz = z - iz - jz;
     const auto d2 = dx * dx + dy * dy + dz * dz;
     const auto bright = (h - 0.94) / 0.06;
-    return bright * bright * max(0.0, 1.0 - d2 * 16.0);
+    auto twinkle = 1.0;
+    // Half the stars twinkle: two incommensurate sines with random rates and
+    // phases, so each fades in and out at its own irregular interval.
+    if (hash3(ix, iy + 3.7, iz + 9.2) < 0.5) {
+        const auto f1 = 0.4 + 1.8 * hash3(ix + 4.1, iy, iz + 6.3);
+        const auto f2 = f1 * (1.3 + 0.9 * hash3(ix + 8.9, iy + 2.2, iz));
+        const auto p1 = 6.2832 * hash3(ix + 7.7, iy + 1.9, iz);
+        const auto p2 = 6.2832 * hash3(ix, iy + 8.3, iz + 4.4);
+        const auto w = 0.5 + 0.25 * sin(time * f1 + p1) + 0.25 * sin(time * f2 + p2);
+        twinkle = w * w;
+    }
+    return bright * bright * twinkle * max(0.0, 1.0 - d2 * 16.0);
 }
 
 // night_stars_sky: deep-blue gradient with a sparse starfield.
-float3 night_stars_sky(float3 d) {
+float3 night_stars_sky(float3 d, float time) {
     const auto up = smoothstepf(0.0, 0.7, d.y);
     auto base = mix3(float3(0.020, 0.030, 0.060), float3(0.004, 0.008, 0.022), up);
     if (d.y > 0.0) {
-        const auto s = star_field(d, 90.0);
+        const auto s = star_field(d, 90.0, time);
         base = base + float3(s, s, s * 1.08);
     }
     const auto moon = max(0.0, dot(d, body_or(float3(-0.3, 0.85, -0.4))));
@@ -181,7 +192,7 @@ float3 sky(float3 d) {
     float3 base = {};
     switch (params.sky) {
         case 1u: { base = cloudy_sky(d, scene_time()); break; }
-        case 2u: { base = night_stars_sky(d); break; }
+        case 2u: { base = night_stars_sky(d, scene_time()); break; }
         case 3u: { base = night_storm_sky(d, scene_time()); break; }
         case 4u: { base = sunset_sky(d, scene_time()); break; }
         default: { base = clear_sky(d); break; }

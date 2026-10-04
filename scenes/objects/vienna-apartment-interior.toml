@@ -76,6 +76,9 @@ transform_origin = [0, 0, 0]
 width = 'in_w'
 depth = 'in_d'
 thickness = 0.03
+reflect = 0.2
+rough = 0.01
+reflect_blur = 0.1
 finish_material = "checker"
 finish_texture = "marble"
 finish_albedo = 'hall_albedo'
@@ -96,6 +99,8 @@ well_x = 'well_x'
 well_z = 'well_z'
 well_w = 'st_len'
 well_d = 'st_w'
+reflect = 0.1
+reflect_blur = 0.3
 # endfor
 
 # ===================================================================== STAIRS ==
@@ -150,7 +155,7 @@ file = "jugendstil-lantern.toml"
 at = ['lantern_x', 'lv_1 - slab_t + i * storey_h', 'st_z']
 transform_origin = [0, 0, 0]
 [include.props]
-drop = 1.0
+drop = 0.5
 globe = 0.16
 brightness = 'lantern_brightness'
 range = 'lantern_range'
