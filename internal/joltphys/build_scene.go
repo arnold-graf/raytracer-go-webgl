@@ -87,12 +87,12 @@ func (w *World) buildFromScene(sc *scene.Scene) error {
 		if len(b.Holes) > 0 {
 			for _, frag := range b.SolidFragments() {
 				part := scene.Box{Min: frag.Min, Max: frag.Max, Surface: b.Surface}
-				p, s := boxCompoundPart(part, inv)
+				p, s := boxCompoundPart(part, inv, true)
 				w.appendStaticCompoundPart(batch, p, s)
 			}
 			continue
 		}
-		p, s := boxCompoundPart(*b, inv)
+		p, s := boxCompoundPart(*b, inv, true)
 		w.appendStaticCompoundPart(batch, p, s)
 	}
 	for i := range sc.Cylinders {

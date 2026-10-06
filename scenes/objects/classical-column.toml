@@ -1,0 +1,96 @@
+# Classical (Tuscan) column — square plinth, torus base, tapered shaft,
+# astragal, flared echinus and square abacus. Stucco by default.
+#
+# Origin (0,0,0) is the centre of the plinth's underside; the column is round,
+# so it has no facing.
+#
+#   [[include]]
+#   file = "objects/classical-column.toml"
+#   transform_origin = [0, 0, 0]
+#   at = [2.3, 1.2, 7.5]
+#   [include.props]
+#   height = 4.65
+#   diameter = 0.5
+#
+# Props (all optional):
+#   height     plinth underside to abacus top   (4.5)
+#   diameter   shaft diameter at the base       (0.5)
+#   taper      top / bottom shaft diameter      (0.84)
+
+[props]
+height = 4.5
+diameter = 0.5
+taper = 0.84
+stucco_albedo = [0.96, 0.94, 0.88]
+
+[const]
+plinth_s = 'diameter * 1.35'
+plinth_h = 'diameter * 0.3'
+# base torus tube radius
+base_r = 'diameter * 0.12'
+shaft_y = 'plinth_h + base_r * 1.6'
+abacus_s = 'diameter * 1.3'
+abacus_h = 'diameter * 0.22'
+echinus_h = 'diameter * 0.22'
+shaft_h = 'height - shaft_y - abacus_h - echinus_h'
+top_d = 'diameter * taper'
+
+[[box]] # plinth
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 0
+center_z = 0
+width = 'plinth_s'
+height = 'plinth_h'
+depth = 'plinth_s'
+texture = "cement"
+
+[[torus]] # base moulding
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 'plinth_h + base_r', 0.0]
+major = 'diameter / 2 + base_r * 0.3'
+minor = 'base_r'
+texture = "cement"
+
+[[cylinder]] # shaft
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'plinth_h'
+center_z = 0
+width_bottom = 'diameter'
+width_top = 'top_d'
+height = 'shaft_h + shaft_y - plinth_h'
+texture = "cement"
+
+[[torus]] # astragal
+albedo = 'stucco_albedo'
+material = "diffuse"
+center = [0.0, 'shaft_y + shaft_h - diameter * 0.12', 0.0]
+major = 'top_d / 2'
+minor = 'diameter * 0.05'
+texture = "cement"
+
+[[cylinder]] # echinus
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'shaft_y + shaft_h'
+center_z = 0
+width_bottom = 'top_d'
+width_top = 'abacus_s * 0.95'
+height = 'echinus_h'
+texture = "cement"
+
+[[box]] # abacus
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'height - abacus_h'
+center_z = 0
+width = 'abacus_s'
+height = 'abacus_h'
+depth = 'abacus_s'
+texture = "cement"

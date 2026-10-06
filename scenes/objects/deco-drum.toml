@@ -1,0 +1,195 @@
+# Art Deco lift core: a fat round drum wrapped in reeds, ringed by a brass
+# band at every floor, with a brass lift door on each floor and a stepped
+# crown (setback rings, a neon band and a spire). Meant to rise through
+# stacked decks (deco-deck.toml with core_clear) and top out above them.
+#
+# Origin (0,0,0) is the centre of the drum on the ground. Lift doors face
+# -Z (rotate the include to aim them).
+#
+# Props (all optional):
+#   height        drum height to the top of the shaft      (16)
+#   radius        drum radius                              (3)
+#   reeds         reeds round the drum                     (16)
+#   reed_radius                                            (0.22)
+#   floors        floors with a band and a lift door       (4)
+#   floor0        y of the first floor                     (0)
+#   floor_h       floor-to-floor height                    (4.2)
+#   crown         stepped crown, neon ring and spire       (true)
+#   spire_h       spire height above the crown             (3)
+#   albedo        drum colour (cream)
+#   band          floor bands and lift doors (brass)
+#   neon          crown neon colour (emissive teal)
+#
+#   [[include]]
+#   file = "objects/deco-drum.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { height = 18, floors = 4, floor0 = 0.45 }
+
+[props]
+height = 16.0
+radius = 3.0
+reeds = 16
+reed_radius = 0.22
+floors = 4
+floor0 = 0.0
+floor_h = 4.2
+crown = true
+spire_h = 3.0
+albedo = [0.92, 0.86, 0.76]
+band = [0.82, 0.55, 0.24]
+neon = [0.6, 2.4, 2.2]
+
+[const]
+reed_ring = 'radius + reed_radius * 0.3'
+outer = 'reed_ring + reed_radius'
+door_w = 1.5
+door_h = 2.5
+
+[[cylinder]] # drum
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 0
+center_z = 0
+width = 'radius * 2'
+height = 'height'
+
+# for i in range(reeds)
+[[cylinder]] # reed
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 'reed_ring * cos(i * 360 / reeds + 180 / reeds)'
+pos_y = 0
+center_z = 'reed_ring * sin(i * 360 / reeds + 180 / reeds)'
+width = 'reed_radius * 2'
+height = 'height'
+# endfor
+
+# for f in range(floors)
+# let fy = floor0 + f * floor_h
+[[cylinder]] # brass band just above the floor slab
+material = "diffuse"
+albedo = 'band'
+reflect = 0.2
+specular = 1
+shininess = 40
+center_x = 0
+pos_y = 'fy + door_h + 0.35'
+center_z = 0
+width = 'outer * 2 + 0.1'
+height = 0.22
+
+[[box]] # lift door frame
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'fy'
+center_z = '-radius - 0.1'
+width = 'door_w + 0.6'
+height = 'door_h + 0.3'
+depth = 1.0
+
+[[box]] # stepped head over the door
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'fy + door_h + 0.3'
+center_z = '-radius - 0.1'
+width = 'door_w * 0.6'
+height = 0.3
+depth = 1.0
+
+[[box]] # brass lift door
+material = "diffuse"
+albedo = 'band'
+reflect = 0.25
+specular = 2
+shininess = 60
+center_x = 0
+pos_y = 'fy'
+center_z = '-radius - 0.55'
+width = 'door_w'
+height = 'door_h'
+depth = 0.12
+
+[[box]] # door split
+material = "diffuse"
+albedo = [0.1, 0.08, 0.06]
+center_x = 0
+pos_y = 'fy'
+center_z = '-radius - 0.6'
+width = 0.05
+height = 'door_h'
+depth = 0.12
+# endfor
+
+# ---- crown ---------------------------------------------------------------
+# if crown
+[[cylinder]] # crown cornice
+material = "diffuse"
+albedo = 'band'
+reflect = 0.2
+specular = 1
+shininess = 40
+center_x = 0
+pos_y = 'height'
+center_z = 0
+width = 'outer * 2 + 0.3'
+height = 0.35
+
+[[cylinder]] # setback 1
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'height + 0.35'
+center_z = 0
+width = 'radius * 1.7'
+height = 1.0
+
+[[cylinder]] # neon ring
+material = "emit"
+albedo = 'neon'
+center_x = 0
+pos_y = 'height + 1.35'
+center_z = 0
+width = 'radius * 1.7 + 0.08'
+height = 0.18
+
+[[cylinder]] # setback 2
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'height + 1.53'
+center_z = 0
+width = 'radius * 1.2'
+height = 0.8
+
+[[cylinder]] # setback 3
+material = "diffuse"
+albedo = 'band'
+reflect = 0.2
+center_x = 0
+pos_y = 'height + 2.33'
+center_z = 0
+width = 'radius * 0.7'
+height = 0.6
+
+[[cone]] # spire
+material = "diffuse"
+albedo = 'band'
+reflect = 0.25
+specular = 2
+shininess = 60
+center_x = 0
+pos_y = 'height + 2.93'
+center_z = 0
+width = 'radius * 0.45'
+height = 'spire_h'
+# endif

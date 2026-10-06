@@ -227,6 +227,11 @@ constant uint BOUNCE_FLAG_NO_DEMOD = 1024u;
 // backend only (RAYSEG_THRU).
 constant uint BOUNCE_FLAG_GLASS = 2048u;
 
+// BOUNCE_FLAG_LIGHT_SAMPLE traces one shadow ray per bounce hit, for a light
+// picked by its contribution, instead of the per-light roulette below. Pure
+// Metal only; see light_sample_decl.h.
+constant uint BOUNCE_FLAG_LIGHT_SAMPLE = 4096u;
+
 // BOUNCE_FLAG_ADAPT spends extra rays on a point that was outside the previous
 // frame's frustum, and so has no history to average however long it waits.
 //

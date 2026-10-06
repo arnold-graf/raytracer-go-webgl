@@ -1,0 +1,129 @@
+# Art Deco revival column: a round shaft wrapped in a few fat reeds, on a
+# stepped square plinth, under a stepped square capital with a brass band.
+# Deliberately chunky — few, thick reeds read at low resolution where real
+# fluting would turn to noise.
+#
+# Origin (0,0,0) is the centre of the base on the floor; the column rises
+# +Y to `height` (the underside of whatever it carries).
+#
+# Props (all optional):
+#   height       floor to soffit                           (4.0)
+#   radius       shaft radius                              (0.32)
+#   reeds        reeds round the shaft; 0 for a plain shaft (8)
+#   reed_radius  reed radius                               (0.09)
+#   base_h       plinth height (two steps)                 (0.4)
+#   cap_h        capital height (two steps)                (0.45)
+#   albedo, texture, reflect   shaft, plinth and capital   (cream cement)
+#   band         brass band colour under the capital
+#   band_reflect                                           (0.2)
+#
+#   [[include]]
+#   file = "objects/deco-column.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { height = 4.2 }
+
+[props]
+height = 4.0
+radius = 0.32
+reeds = 8
+reed_radius = 0.09
+base_h = 0.4
+cap_h = 0.45
+albedo = [0.92, 0.86, 0.76]
+texture = "cement"
+reflect = 0.03
+band = [0.82, 0.55, 0.24]
+band_reflect = 0.2
+
+[const]
+base_w = 'radius * 3.0'
+cap_w = 'radius * 3.2'
+shaft_y = 'base_h'
+shaft_h = 'height - base_h - cap_h'
+band_h = 0.14
+reed_ring = 'radius + reed_radius * 0.35'
+
+[[box]] # plinth, lower step
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center_x = 0
+pos_y = 0
+center_z = 0
+width = 'base_w'
+height = 'base_h * 0.55'
+depth = 'base_w'
+
+[[box]] # plinth, upper step
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center_x = 0
+pos_y = 'base_h * 0.55'
+center_z = 0
+width = 'base_w * 0.78'
+height = 'base_h * 0.45'
+depth = 'base_w * 0.78'
+
+[[cylinder]] # shaft
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center_x = 0
+pos_y = 'shaft_y'
+center_z = 0
+width = 'radius * 2'
+height = 'shaft_h'
+
+# for i in range(reeds)
+[[cylinder]] # reed
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center_x = 'reed_ring * cos(i * 360 / reeds)'
+pos_y = 'shaft_y'
+center_z = 'reed_ring * sin(i * 360 / reeds)'
+width = 'reed_radius * 2'
+height = 'shaft_h - band_h'
+# endfor
+
+[[cylinder]] # brass band under the capital
+material = "diffuse"
+albedo = 'band'
+reflect = 'band_reflect'
+specular = 1
+shininess = 40
+center_x = 0
+pos_y = 'height - cap_h - band_h'
+center_z = 0
+width = '(reed_ring + reed_radius) * 2 + 0.04'
+height = 'band_h'
+
+[[box]] # capital, lower step
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center_x = 0
+pos_y = 'height - cap_h'
+center_z = 0
+width = 'cap_w * 0.72'
+height = 'cap_h * 0.45'
+depth = 'cap_w * 0.72'
+
+[[box]] # capital, upper step
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center_x = 0
+pos_y = 'height - cap_h * 0.55'
+center_z = 0
+width = 'cap_w'
+height = 'cap_h * 0.55'
+depth = 'cap_w'

@@ -105,6 +105,9 @@ func NewPure(w, h int) (*Renderer, error) {
 		pure:   true,
 		chain:  chainPure,
 	}
+	// The pure shaders trace Apple's structures and never read the packed
+	// BVH: dynamic bodies get a structure of their own (syncAccelSplit).
+	r.packer.SetMetalTracing(true)
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
 	r.b = C.mtl_new(unsafe.Pointer(&pureLib[0]), C.size_t(len(pureLib)),
 		errp, C.int(len(r.errBuf)))

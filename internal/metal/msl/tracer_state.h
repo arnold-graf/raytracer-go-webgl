@@ -71,6 +71,18 @@
     // section in trace.wesl.
     float3 sh_ambient = float3(0.0, 0.0, 0.0);
 
+    // --- light_sample.h (pure Metal only)
+    // The bounce-hit light sampler's one-slot reservoir. ls_on: armed for this
+    // hit's light loop. ls_wsum / ls_sum: the offered lights' weights and
+    // unshadowed sum. ls_kept: the kept light's contribution over its weight;
+    // ls_ln / ls_dist: where its shadow ray goes.
+    bool ls_on = false;
+    float ls_wsum = 0.0;
+    float3 ls_sum = float3(0.0, 0.0, 0.0);
+    float3 ls_kept = float3(0.0, 0.0, 0.0);
+    float3 ls_ln = float3(0.0, 1.0, 0.0);
+    float ls_dist = 0.0;
+
     // --- from trace.wesl
     // The pixel this invocation is shading, for the screen-space half of the
     // low-discrepancy sampler. Set once in main(); never read on the AA path,

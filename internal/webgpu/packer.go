@@ -28,6 +28,7 @@ import (
 type Packer struct {
 	cache  sceneCache
 	maxDim int
+	metal  bool // SetMetalTracing
 
 	bounceHist bounceHistory
 
@@ -78,6 +79,33 @@ type Frame struct {
 	// spans moved, which a refit covers.
 	StaticChanged     bool
 	TransformsChanged bool
+
+	// Set only in Metal tracing mode (SetMetalTracing). Writes replaces the
+	// whole-array prims/blockers bindings on a transform-only frame: just the
+	// moved primitives, at their offsets. Prims, Blockers, DynPrims and
+	// DynBlockers let the renderer bound the dynamic bodies' primitives for
+	// their own acceleration structure (AccelDynamicLeaves).
+	Writes                []BindingWrite
+	Prims, Blockers       []GPUPrimitive
+	DynPrims, DynBlockers []uint32
+}
+
+// BindingWrite is a partial buffer update: Data at byte Offset of Binding.
+type BindingWrite struct {
+	Binding uint32
+	Offset  int
+	Data    []byte
+}
+
+// SetMetalTracing is for a renderer that traces Apple's acceleration
+// structures rather than the packed BVH: a transform update then skips the CPU
+// refit of the whole tree, uploads only the moved primitives, and the frame
+// carries what the renderer needs to keep dynamic bodies in their own small
+// structure. A moving body then costs in proportion to its own size, not the
+// scene's.
+func (p *Packer) SetMetalTracing(on bool) {
+	p.metal = on
+	p.cache.metal = on
 }
 
 // NewPacker returns a packer sized for a maxDim x maxDim working set, matching
@@ -180,12 +208,26 @@ func (p *Packer) Pack(cam *camera.Camera, v *render.View, w, h int) *Frame {
 	full := rp.uploadStatic || !p.packed
 	p.packed = true
 
+	if p.metal {
+		f.Prims, f.Blockers = rp.prims, rp.blockers
+		f.DynPrims, f.DynBlockers = c.dynPrims, c.dynBlockers
+	}
 	// Geometry that moves. On a transform-only frame these are the whole cost,
 	// and they are small: prims and the BVH together are a few hundred KB.
-	if full || rp.uploadPartial {
+	switch {
+	case full || (rp.uploadPartial && !p.metal):
 		set(2, primBytes(rp.prims))
 		set(4, primBytes(rp.blockers))
 		set(5, nodeBytes(rp.bvhNodes))
+	case rp.uploadPartial:
+		// Metal tracing: only the moved primitives, and no nodes, which the
+		// Metal shaders never read.
+		for _, sp := range rp.partialPrimSpans {
+			f.Writes = append(f.Writes, BindingWrite{2, sp[0] * primStride, primBytes(rp.prims[sp[0]:sp[1]])})
+		}
+		for _, sp := range rp.partialBlockerSpans {
+			f.Writes = append(f.Writes, BindingWrite{4, sp[0] * primStride, primBytes(rp.blockers[sp[0]:sp[1]])})
+		}
 	}
 	if full || rp.uploadLights {
 		set(3, lightBytes(rp.lights))

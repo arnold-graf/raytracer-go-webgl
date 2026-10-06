@@ -22,6 +22,7 @@
 #include "terrain_decl.h"
 #include "terrain_zone_decl.h"
 #include "flame_decl.h"
+#include "light_sample_decl.h"
 #include "shade_decl.h"
 #include "trace_decl.h"
 
@@ -46,6 +47,7 @@ struct Tracer {
 #include "terrain_zone.h"
 #include "sky.h"
 #include "flame.h"
+#include "light_sample.h"
 #include "shade.h"
 #include "trace.h"
 };

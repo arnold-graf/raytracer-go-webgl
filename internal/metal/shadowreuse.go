@@ -61,13 +61,13 @@ func (r *Renderer) svNoteAccel(p *webgpu.AccelPack, replaced bool) {
 	r.sv.dyn = svMerge(moved, int(C.SV_DYN_MAX))
 }
 
-// svMoved returns, for every static blocker leaf whose bounds changed, the box
-// covering both its old and new bounds: a shadow ray that crosses neither
-// cannot have changed its answer. False when the two packs differ in a way
+// svMoved returns, for every static or dynamic-body blocker leaf whose bounds
+// changed, the box covering both its old and new bounds: a shadow ray that
+// crosses neither cannot have changed its answer. False when the two packs differ in a way
 // this cannot place in the world -- different shapes, a moved placement, a
 // changed template -- which the caller answers by dropping every answer.
 func svMoved(o, p *webgpu.AccelPack) ([]svBox, bool) {
-	if o == nil || len(o.Blockers) != len(p.Blockers) || len(o.Instances) != len(p.Instances) {
+	if o == nil || o.Dynamic != p.Dynamic || len(o.Blockers) != len(p.Blockers) || len(o.Instances) != len(p.Instances) {
 		return nil, false
 	}
 	for i := range p.Instances {
@@ -80,7 +80,16 @@ func svMoved(o, p *webgpu.AccelPack) ([]svBox, bool) {
 			return nil, false
 		}
 	}
+	// Leaves that may move: the static set's, and with a split pack the
+	// dynamic bodies' (the last). Templates must be unchanged.
+	dyn := -1
+	if p.Dynamic {
+		dyn = len(p.Blockers) - 1
+	}
 	for s := 1; s < len(p.Blockers); s++ {
+		if s == dyn {
+			continue
+		}
 		for i, l := range p.Blockers[s].Leaves {
 			if o.Blockers[s].Leaves[i] != l {
 				return nil, false
@@ -88,17 +97,26 @@ func svMoved(o, p *webgpu.AccelPack) ([]svBox, bool) {
 		}
 	}
 	var out []svBox
-	for i, l := range p.Blockers[0].Leaves {
-		ol := o.Blockers[0].Leaves[i]
-		if ol == l {
-			continue
+	moved := func(ol, nl []webgpu.AccelLeaf) {
+		if len(nl) > 0 && &ol[0] == &nl[0] {
+			return // the same leaves, carried over unchanged (refitDynamic)
 		}
-		var b svBox
-		for k := 0; k < 3; k++ {
-			b.min[k] = min(ol.Min[k], l.Min[k])
-			b.max[k] = max(ol.Max[k], l.Max[k])
+		for i, l := range nl {
+			old := ol[i]
+			if old == l {
+				continue
+			}
+			var b svBox
+			for k := 0; k < 3; k++ {
+				b.min[k] = min(old.Min[k], l.Min[k])
+				b.max[k] = max(old.Max[k], l.Max[k])
+			}
+			out = append(out, b)
 		}
-		out = append(out, b)
+	}
+	moved(o.Blockers[0].Leaves, p.Blockers[0].Leaves)
+	if dyn > 0 {
+		moved(o.Blockers[dyn].Leaves, p.Blockers[dyn].Leaves)
 	}
 	return out, true
 }

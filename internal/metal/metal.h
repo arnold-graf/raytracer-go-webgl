@@ -17,6 +17,9 @@ int mtl_supported(void);
 // which is what makes a static scene cost nothing to re-upload.
 int mtl_alloc(MTLBackend *b, int binding, size_t size);
 int mtl_write(MTLBackend *b, int binding, const void *data, size_t len);
+// mtl_write_at copies len bytes to byte offset off of a binding: a partial
+// update of a buffer the rest of which keeps what it had.
+int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_t len);
 int mtl_zero(MTLBackend *b, int binding, size_t len);
 int mtl_read(MTLBackend *b, int binding, void *dst, size_t len);
 
@@ -29,6 +32,10 @@ int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
 int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
 int mtl_accel_refit(MTLBackend *b, char *err, int errn);
+// mtl_accel_refit_slot refits one geometry and one blocker BLAS (the dynamic
+// bodies' structures), then both top levels: what a moving body changes when
+// it has a structure of its own.
+int mtl_accel_refit_slot(MTLBackend *b, int geom_slot, int block_slot, char *err, int errn);
 
 // Kernels are added once, in dispatch order. map[i] is the WGSL binding for
 // Metal argument i; indirect is the binding holding dispatch arguments, or -1.

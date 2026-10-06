@@ -820,7 +820,7 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     // radiance already accumulated at this hit. A dim light landing on an
     // already-lit surface cannot darken it perceptibly no matter what occludes
     // it, while the same light against near-black is the only thing there.
-    const auto step_levels = display_step_levels(twm * tw_peak(lit), twm * peak);
+    const auto step_levels = display_step_levels(twm * tw_peak(ls_gate_lit(lit)), twm * peak);
     // The display-level gate is only sound while nothing downstream reads the
     // shadow record, so it is off exactly where something does: `sh_record`, the
     // primary diffuse hit with soft shadows on. Every other caller — every
@@ -874,6 +874,12 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     }
     if (params.shadows == 0u) {
         return lit + total;
+    }
+    // Bounce hits with the light sampler armed, which replaces the roulette
+    // below: defer this light's shadow to the one ray ls_resolve traces after
+    // the loop (light_sample.h).
+    if (ls_offer(total, peak, ln, ldist)) {
+        return lit;
     }
     // Roulette, bounce hits only. `step_levels` is already the right importance
     // measure: it is how far this light's contribution moves the pixel in
@@ -1133,6 +1139,7 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     shadow_aux_reset();
     sh_rr_on = rr_seed != 0u;
     sh_rr_state = rr_seed;
+    ls_begin(sh_rr_on && params.bounce_shadow_rr > 0.0 && (params.bounce_flags & BOUNCE_FLAG_LIGHT_SAMPLE) != 0u);
     sh_record = record && params.soft_shadows != 0u;
     const auto sv_live = record && sv_dst != 0xffffffffu;
     if (sv_live) {
@@ -1149,6 +1156,9 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     for (auto i = span.x; i < span.y; i = i + 1u) {
         lit = add_point_light(lit, hp, alb, n, ep, S.lights[S.idx_tables[i]], tw, rd, spec, shine, true);
     }
+    // The lights the sampler took, as one traced shadow ray. The campfire
+    // below keeps the roulette.
+    lit = lit + ls_resolve(ep);
     sv_on = false;
     if (sv_live) {
         sv_end(hp, n);

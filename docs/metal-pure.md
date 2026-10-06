@@ -37,7 +37,7 @@ WGSL), the quarter-resolution MetalFX bounce with `fxq_grad` and `fxq_stab`,
 ReSTIR GI on that bounce (opt-in, `RT_GI`; [restir-gi.md](restir-gi.md)), and
 frame interpolation.
 
-## The quarter-resolution bounce today (2026-10-03)
+## The quarter-resolution bounce today (2026-10-03, light sampling 2026-10-06)
 
 The sections below are a lab notebook in date order, and several describe
 designs that were later removed. This is what runs now, per frame, with the
@@ -47,7 +47,7 @@ bounce on (key 8; the game starts with it on since 2026-10-03):
 |---|---|---|
 | `trace_main` | Full resolution: primary hit, direct light, reflections, the `ShadowAux` record. No gather in this mode. | |
 | `fxq_grad` | Replays one kept sample per 4×4 tile from last frame; the difference is pure lighting change. | `RT_FXQ_GRAD=0` turns it off |
-| `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1) |
+| `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. Each bounce hit traces one shadow ray, for a light picked by its contribution (`light_sample.h`, since 2026-10-06). | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1), light sampling: key L / `RAYTRACER_BOUNCE_LS` (1), `RT_BOUNCE_LS=0` forces off |
 | `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
 | MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
 | `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
@@ -149,6 +149,51 @@ double-buffered uploads.
 The saving is min(CPU time, GPU time) per frame. What the game actually spends
 on the CPU per frame has not been measured, so the in-game number is not known.
 A drained pipelined frame is bit-identical to a synchronous one.
+
+### Moving bodies get their own acceleration structure (2026-10-06)
+
+Pipelining hides the GPU behind the game loop, not behind `Render`'s own CPU
+work, and that work used to scale with the whole scene whenever anything moved.
+Holding a bottle in office-sunset cost, per frame, with the GPU idle:
+
+| | pack | accel sync | frame |
+|---|---|---|---|
+| nothing moving | 0.1 ms | 0 | |
+| holding a bottle (app, `RAYTRACER_FRAME_LOG=1`) | 2.9 ms | 3.5 ms | 27.6 ms at 19.8 ms GPU |
+
+A transform update refit the whole software BVH on the CPU, re-uploaded every
+primitive, blocker and node, rebuilt the leaf lists of every Metal structure,
+refit all of them and waited for it. The pure shaders never read the software
+BVH, so all of it bought nothing but the refit of the one moved body.
+
+Now (`Packer.SetMetalTracing`, on for the pure backend only):
+
+- the packer skips the CPU BVH refit and uploads only the moved primitives, as
+  offset writes (`Frame.Writes`, `mtl_write_at`);
+- dynamic bodies' primitives live in a structure of their own, the last
+  geometry and blocker BLAS under an identity instance after every placement
+  (`webgpu.AccelPackSplit`). `rt_nearest` maps that instance, one past
+  `inst_count`, to "no template";
+- a transform-only frame bounds just those primitives (`AccelDynamicLeaves`)
+  and refits that pair and the two top levels (`mtl_accel_refit_slot`). The
+  static structure is built once per scene change and left alone. A body that
+  gains or loses a primitive falls back to a full build;
+- shadow reuse's invalidation reads moved boxes from the dynamic structure as
+  it did from the static one (`svMoved`).
+
+gpuprof with the server room's cupboard doors swinging (`-door-toggle-at 1`,
+60 frames, means over all frames):
+
+| | pack | accel | still scene |
+|---|---|---|---|
+| before | 2.53 ms | 3.48 ms | 0.13 / 0 |
+| after | 0.67 ms | 1.19 ms | 0.13 / 0 |
+
+A bounce-off frame mid-swing is bit-identical before and after (0 of 163,840
+pixels). What remains of the accel time is mostly the synchronous wait on the
+small refit's command buffer; encoding it into the frame's own command buffer
+would remove that, and double-buffering the uploads would overlap the rest with
+the GPU. The naga backend keeps the old path.
 
 ## MetalFX denoising: built, measured, failed its gate
 

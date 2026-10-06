@@ -1,0 +1,83 @@
+# Meeting group: a rectangular table with office chairs round it, every
+# chair facing the table. Built from simple-table.toml and office-chair.toml.
+#
+# Origin (0,0,0) is the centre of the table on the floor; the long sides run
+# along X.
+#
+# Props (all optional):
+#   length, width     table top size                           (2.6, 1.2)
+#   height            table top height                         (0.74)
+#   per_side          chairs on each long side                 (3)
+#   end_chairs        a chair at each end                      (true)
+#   pull              chair distance out from the table edge   (0.45)
+#   seed              varies chair angles (±15°)               (0)
+#   albedo            table top colour (walnut)
+#
+#   [[include]]
+#   file = "objects/meeting-table.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 20
+#   props = { per_side = 2 }
+
+[props]
+length = 2.6
+width = 1.2
+height = 0.74
+per_side = 3
+end_chairs = true
+pull = 0.45
+seed = 0
+albedo = [0.55, 0.42, 0.30]
+
+[const]
+pitch = 'length / per_side'
+hl = 'length / 2'
+hw = 'width / 2'
+n_side = 'per_side * 2'
+
+[[include]]
+file = "simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { width = 'length', depth = 'width', height = 'height', top = 0.07, leg_radius = 0.05, albedo = 'albedo', reflect = 0.03 }
+
+# for i in range(n_side)
+# let row = floor(i / per_side)
+# let col = i - row * per_side
+# let sz = row < 1 ? 1 : -1
+# let jitter = floor(hash01(i, seed) * 3) * 15 - 15
+[[include]] # side chair; row 0 sits on +Z facing -Z, row 1 on -Z facing +Z
+file = "office-chair.toml"
+transform_origin = [0, 0, 0]
+at = ['-hl + (col + 0.5) * pitch', 0, 'sz * (hw + pull)']
+rotate_y = '(row < 1 ? 0 : 180) + jitter'
+interact = "pickup"
+[include.physics]
+mode = "compound"
+sleep = true
+# endfor
+
+# if end_chairs
+[[include]] # end chair at -X, facing +X
+file = "office-chair.toml"
+transform_origin = [0, 0, 0]
+at = ['-hl - pull', 0, 0]
+rotate_y = -90
+interact = "pickup"
+[include.physics]
+mode = "compound"
+sleep = true
+
+
+[[include]] # end chair at +X, facing -X
+file = "office-chair.toml"
+transform_origin = [0, 0, 0]
+at = ['hl + pull', 0, 0]
+rotate_y = 90
+interact = "pickup"
+[include.physics]
+mode = "compound"
+sleep = true
+
+# endif

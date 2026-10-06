@@ -146,6 +146,12 @@ type View struct {
 	// keeps the ambient constant. Pure Metal backend only.
 	BounceGlass bool
 
+	// BounceLightSample traces one shadow ray per bounce hit, for a light
+	// picked in proportion to its unshadowed contribution, instead of
+	// rouletting every light in reach. RT_BOUNCE_LS=0 forces it off, so
+	// gpuprof -ab-env can A/B it in one process. Pure Metal backend only.
+	BounceLightSample bool
+
 	// BounceClamp is how many standard deviations of the current neighbourhood
 	// the reprojected history may sit outside before it is pulled back in.
 	// 0 disables the clamp. See DefaultBounceClamp.
@@ -266,7 +272,11 @@ type SquareCapturer interface {
 // (milliseconds). Only the WebGPU backend implements PhaseTimingsProvider.
 type PhaseTimings struct {
 	Pack, Upload, GPU, Readback, Total float64
-	Prims, Blockers, BVHNodes, Holes   int
+	// CPU time a pipelined Metal frame spends waiting for the previous frame
+	// (Wait), syncing acceleration structures (Accel), and encoding and
+	// committing the kernel chain (Submit), in ms. Zero where not measured.
+	Wait, Accel, Submit              float64
+	Prims, Blockers, BVHNodes, Holes int
 }
 
 // FrameInterpolator is optionally implemented by a renderer that can build the

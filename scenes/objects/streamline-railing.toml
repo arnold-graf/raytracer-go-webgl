@@ -1,0 +1,106 @@
+# Streamline Moderne balustrade: a solid upstand with a coloured stripe,
+# capped by two fat chrome tube rails on round posts.
+#
+# Origin (0,0,0) is the start of the run on the floor, on the railing's
+# centre line; the run extends +X by `length`. Zero length draws nothing.
+#
+# Props (all optional):
+#   length        run length                               (6.0)
+#   height        top of the upper rail                    (1.1)
+#   wall_h        solid upstand height                     (0.45)
+#   wall_t        upstand thickness                        (0.22)
+#   post_spacing  maximum post spacing                     (2.0)
+#   tube          rail and post diameter                   (0.09)
+#   wall_albedo, wall_texture                              (cream cement)
+#   stripe        stripe colour on the upstand             (teal)
+#   chrome        rail colour                              (bright steel)
+#   chrome_reflect                                         (0.35)
+#
+#   [[include]]
+#   file = "objects/streamline-railing.toml"
+#   at = [0, 4.2, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 90
+#   props = { length = 12 }
+
+[props]
+length = 6.0
+height = 1.1
+wall_h = 0.45
+wall_t = 0.22
+post_spacing = 2.0
+tube = 0.09
+wall_albedo = [0.92, 0.86, 0.76]
+wall_texture = "cement"
+stripe = [0.25, 0.55, 0.55]
+chrome = [0.75, 0.75, 0.78]
+chrome_reflect = 0.35
+
+[const]
+posts = 'length > 0.01 ? floor(length / post_spacing) + 2 : 0'
+gap = 'length / (posts - 1)'
+mid_rail = 'wall_h + (height - wall_h) * 0.45'
+
+# if length > 0.01
+[[box]] # solid upstand
+material = "diffuse"
+albedo = 'wall_albedo'
+texture = 'wall_texture'
+pos_x = 0
+pos_y = 0
+center_z = 0
+width = 'length'
+height = 'wall_h'
+depth = 'wall_t'
+
+[[box]] # stripe band, proud of both faces
+material = "diffuse"
+albedo = 'stripe'
+reflect = 0.05
+pos_x = 0
+pos_y = 'wall_h * 0.55'
+center_z = 0
+width = 'length'
+height = 0.1
+depth = 'wall_t + 0.03'
+
+[[cylinder]] # upper rail
+material = "diffuse"
+albedo = 'chrome'
+reflect = 'chrome_reflect'
+specular = 2
+shininess = 80
+center_x = 'length / 2'
+center_y = 'height - tube / 2'
+center_z = 0
+width = 'tube'
+height = 'length'
+rotate_z = 90
+
+[[cylinder]] # middle rail
+material = "diffuse"
+albedo = 'chrome'
+reflect = 'chrome_reflect'
+specular = 2
+shininess = 80
+center_x = 'length / 2'
+center_y = 'mid_rail'
+center_z = 0
+width = 'tube'
+height = 'length'
+rotate_z = 90
+
+# for i in range(posts)
+[[cylinder]] # post
+material = "diffuse"
+albedo = 'chrome'
+reflect = 'chrome_reflect'
+specular = 2
+shininess = 80
+center_x = 'i * gap'
+pos_y = 'wall_h'
+center_z = 0
+width = 'tube'
+height = 'height - wall_h'
+# endfor
+# endif

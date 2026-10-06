@@ -20,6 +20,9 @@
 #   light_brightness point light brightness      (default 0.3)
 #   light_range      point light range           (default 7.0)
 #   on               include point lights        (default true; panels always)
+#   single_light     one light at the grid centre instead of the
+#                    corner subset — cheaper for big grids; raise
+#                    light_brightness / light_range to match (default false)
 #
 # Example:
 #
@@ -44,6 +47,7 @@ emit_albedo = [1, 0.5, 0.5]
 light_color = [0.5, 0.5, 1]
 light_brightness = 0.5
 light_range = 7.0
+single_light = false
 
 [const]
 light_offset = 'panel_width / 2'
@@ -84,6 +88,17 @@ stride_j = '(z_count - 1) * (light_z_count - 1)'
   # endfor
 # endfor
 
+# if single_light
+  # if on
+      [[light]]
+      pos = ['origin_x + ((x_count - 1) * spacing + panel_width) / 2', 'y', 'origin_z + ((z_count - 1) * spacing + panel_depth) / 2']
+      color = 'light_color'
+      brightness = 'light_brightness'
+      range = 'light_range'
+  # endif
+# endif
+
+# if not single_light
 # if on
   # for li in range(light_x_count)
     # for lj in range(light_z_count)
@@ -94,4 +109,5 @@ stride_j = '(z_count - 1) * (light_z_count - 1)'
       range = 'light_range'
     # endfor
   # endfor
+# endif
 # endif

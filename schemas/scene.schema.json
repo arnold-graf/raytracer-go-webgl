@@ -1384,7 +1384,7 @@
           "description": "Light center."
         },
         "color": {
-          "$ref": "#/definitions/rgb",
+          "$ref": "#/definitions/rgb_or_expr",
           "description": "Emissive color (HDR allowed)."
         },
         "radius": {

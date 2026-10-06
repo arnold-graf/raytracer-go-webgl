@@ -1,0 +1,74 @@
+# In-ground / bed spotlight: a chunky brass can with a glowing lens and a
+# spot light aimed up, tilted toward a target (a tree crown, a facade).
+#
+# Origin (0,0,0) is the centre of the can's foot on the ground. The can
+# stands upright; only the beam tilts: `tilt` degrees off vertical, leaning
+# toward `heading` (degrees in the XZ plane, 0 = +Z, 90 = +X).
+#
+# Props (all optional):
+#   tilt          beam angle off vertical, degrees          (15)
+#   heading       direction the beam leans, degrees         (0)
+#   cone          full beam cone angle, degrees             (70)
+#   brightness                                              (3)
+#   range                                                   (16)
+#   color         beam colour (warm white)
+#   can           can colour (brass)
+#
+#   [[include]]
+#   file = "objects/ground-spot.toml"
+#   at = [1.5, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { tilt = 20, heading = -90 }
+
+[props]
+tilt = 15
+heading = 0
+cone = 70
+brightness = 3
+range = 16
+color = [1.6, 1.4, 1.0]
+can = [0.82, 0.55, 0.24]
+
+[const]
+can_h = 0.32
+lens_y = 'can_h + 0.02'
+
+[[cylinder]] # foot ring
+material = "diffuse"
+albedo = 'can'
+reflect = 0.2
+center_x = 0
+pos_y = 0
+center_z = 0
+width = 0.34
+height = 0.05
+
+[[cylinder]] # can
+material = "diffuse"
+albedo = 'can'
+reflect = 0.25
+specular = 2
+shininess = 60
+center_x = 0
+pos_y = 0.05
+center_z = 0
+width = 0.24
+height = 'can_h - 0.05'
+
+[[cylinder]] # glowing lens
+material = "emit"
+albedo = [2.4, 2.1, 1.5]
+center_x = 0
+pos_y = 'can_h'
+center_z = 0
+width = 0.18
+height = 0.02
+
+[[light]]
+pos = [0, 'lens_y + 0.05', 0]
+dir = ['sin(tilt) * sin(heading)', 'cos(tilt)', 'sin(tilt) * cos(heading)']
+cone_angle = 'cone'
+color = 'color'
+brightness = 'brightness'
+range = 'range'
+radius = 0.1

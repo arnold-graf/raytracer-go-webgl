@@ -89,6 +89,7 @@ func main() {
 	bounceSpread := flag.Float64("bounce-spread", 0.15, "fraction of the per-pixel rotation kept inside a coherent tile")
 	bounceTile := flag.Float64("bounce-tile", 4, "coherent sampling tile edge in pixels (0 = shader default)")
 	bounceNoDemod := flag.Bool("bounce-no-demod", false, "filter albedo-modulated radiance, as before demodulation (A/B)")
+	bounceLS := flag.Bool("bounce-ls", true, "with -puremetal: one sampled shadow ray per bounce hit instead of the per-light roulette (key L in the app; RT_BOUNCE_LS=0 forces it off)")
 	bounceGlass := flag.Bool("bounce-glass", false, "with -puremetal: the first diffuse surface behind clear glass gets the bounce, as if seen directly (RAYTRACER_BOUNCE_GLASS in the app)")
 	bounceAdapt := flag.Bool("bounce-adapt", true, "extra bounce rays where the previous frustum had no history")
 	bounceReuse := flag.Bool("bounce-reuse", false, "seed disoccluded pixels from a converged neighbour")
@@ -191,6 +192,7 @@ func main() {
 		BounceAdapt:       *bounceAdapt,
 		BounceNoDemod:     *bounceNoDemod,
 		BounceGlass:       *bounceGlass,
+		BounceLightSample: *bounceLS,
 		BounceCoherent:    *bounceCoherent,
 		BounceTile:        *bounceTile,
 		BounceSpread:      *bounceSpread,
@@ -482,7 +484,8 @@ var (
 const abSettle = 5
 
 // runAB times -frames frames per variant of abEnv, alternating which goes
-// first each round, all in this process: a new process recompiles every
+// first each round, and reports each block's shadow rays from one extra
+// profiled frame, all in this process: a new process recompiles every
 // pipeline (most of a minute), which is what made one process per sample
 // unaffordable. Each block walks the same camera path to the same pose.
 func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, frames int, motion camMotion, pipelined bool) {
@@ -513,9 +516,15 @@ func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View
 			}
 			mr.SetPipelined(false)
 			d := time.Since(t0) / time.Duration(frames)
+			// One untimed, profiled frame at the block's last pose: its shadow
+			// ray count shows each round that the switch actually took effect.
+			mr.SetProfiling(true)
+			mr.Render(buf, cam, view, 1)
+			mr.SetProfiling(false)
+			rays := mr.LastGPUProfile().ShadowRays
 			restore()
 			sums[vi] += d
-			fmt.Printf("ab %d %s=%-6s %5.2f ms\n", r+1, name, vals[vi], float64(d.Microseconds())/1000)
+			fmt.Printf("ab %d %s=%-6s %5.2f ms  (%d shadow rays)\n", r+1, name, vals[vi], float64(d.Microseconds())/1000, rays)
 		}
 	}
 	for i, v := range vals {
@@ -604,6 +613,9 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	}
 	mr.SetPipelined(pipelined)
 	best := time.Duration(0)
+	// The CPU side of each Render (renderer.go's phases): what a frame spends
+	// packing and syncing acceleration structures while the GPU waits.
+	var phSum render.PhaseTimings
 	loopStart := time.Now()
 	for i := 0; i < frames; i++ {
 		if stepShadow > 0 && i == stepShadow {
@@ -626,6 +638,11 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		mr.Render(buf, cam, view, 1)
 		view.Time += timeStep
 		d := time.Since(t0)
+		ph := mr.LastPhaseTimings()
+		phSum.Pack += ph.Pack
+		phSum.Upload += ph.Upload
+		phSum.Accel += ph.Accel
+		phSum.Submit += ph.Submit
 		if metalProfile && last {
 			mr.SetProfiling(false)
 		}
@@ -670,6 +687,9 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	}
 	fmt.Printf("%-9s%5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
 		label, float64(best.Microseconds())/1000.0, frames)
+	nf := float64(frames)
+	fmt.Printf("cpu      pack %.2f  write %.2f  accel %.2f  submit %.2f ms per frame (mean)\n",
+		phSum.Pack/nf, phSum.Upload/nf, phSum.Accel/nf, phSum.Submit/nf)
 	if cpu > 0 || pipelined {
 		fmt.Printf("loop     %5.1f ms per frame with %.1f ms of CPU work between frames, pipelined=%v\n",
 			float64(perFrame.Microseconds())/1000.0, float64(cpu.Microseconds())/1000.0, pipelined)

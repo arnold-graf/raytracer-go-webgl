@@ -29,6 +29,15 @@ type sceneCache struct {
 	gridDirty           bool // lightGrid changed since its last upload
 	campfiresDirty      bool
 
+	// metal: the GPU traces Apple's acceleration structures and never reads
+	// bvhNodes, so a transform update skips the CPU refit (Packer.SetMetalTracing).
+	metal bool
+	// dynPrims / dynBlockers: the prims[] and blockers[] indices of every
+	// dynamic body's primitives, which the Metal backend keeps in their own
+	// small acceleration structure. Recomputed on every rebuild.
+	dynPrims    []uint32
+	dynBlockers []uint32
+
 	prims    []GPUPrimitive
 	blockers []GPUPrimitive
 	// planeIdx / blockerPlaneIdx list the indices of infinite planes within
@@ -131,12 +140,45 @@ afterPack:
 	if len(c.layout.gpu.sphere) == 0 && len(c.layout.gpu.box) == 0 && len(c.layout.gpu.cylinder) == 0 {
 		c.layout = computePrimLayout(v.Scene)
 	}
+	c.dynPrims, c.dynBlockers = c.dynamicIndices(v.Scene)
 	c.partialPrimSpans = nil
 	c.partialBlockerSpans = nil
 	c.lightsDirty = false
 	c.gridDirty = false
 	c.campfiresDirty = false
 	c.valid = true
+}
+
+// dynamicIndices lists the GPU indices of every dynamic body's primitives and
+// of their blocker copies, in the order updateDynamicTransforms repacks them.
+func (c *sceneCache) dynamicIndices(s *scene.Scene) (prims, blockers []uint32) {
+	if s == nil {
+		return nil, nil
+	}
+	add := func(gi int, ok bool) {
+		if !ok || gi < 0 || gi >= len(c.prims) {
+			return
+		}
+		prims = append(prims, uint32(gi))
+		if bi, ok := c.layout.gpu.primToBlocker[gi]; ok && bi >= 0 && bi < len(c.blockers) {
+			blockers = append(blockers, uint32(bi))
+		}
+	}
+	for _, db := range s.DynamicBodies {
+		for i := db.Spheres[0]; i < db.Spheres[1]; i++ {
+			add(c.layout.sphereGPU(i))
+		}
+		for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
+			add(c.layout.boxGPU(i))
+		}
+		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
+			add(c.layout.cylinderGPU(i))
+		}
+		for i := db.Lenses[0]; i < db.Lenses[1]; i++ {
+			add(c.layout.lensGPU(i))
+		}
+	}
+	return prims, blockers
 }
 
 // updateDynamicTransforms re-packs moved dynamic primitives, refits the BVH, and
@@ -187,7 +229,10 @@ func (c *sceneCache) updateDynamicTransforms(s *scene.Scene) {
 		c.partialBlockerSpans = nil
 		return
 	}
-	if c.hasInstancing() {
+	if c.metal {
+		// Nothing on the GPU reads the software tree; the Metal backend
+		// bounds the moved primitives itself (AccelDynamicLeaves).
+	} else if c.hasInstancing() {
 		if int(c.bvhNodeCount) <= len(c.bvhNodes) {
 			RefitBVH(c.bvhNodes[:c.bvhNodeCount], c.prims)
 		}

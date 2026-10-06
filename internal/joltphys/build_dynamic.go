@@ -165,7 +165,7 @@ func compoundPartsForBody(sc *scene.Scene, db scene.DynamicBody, origin *scene.T
 	var parts []jolt.CompoundPart
 	var shapes []*jolt.Shape
 	for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
-		p, s := boxCompoundPart(sc.Boxes[i], inv)
+		p, s := boxCompoundPart(sc.Boxes[i], inv, false)
 		if p.Shape != nil {
 			parts = append(parts, p)
 			shapes = append(shapes, s)
@@ -188,7 +188,12 @@ func compoundPartsForBody(sc *scene.Scene, db scene.DynamicBody, origin *scene.T
 	return parts, shapes
 }
 
-func boxCompoundPart(b scene.Box, bodyInv *scene.Transform) (jolt.CompoundPart, *jolt.Shape) {
+// boxCompoundPart builds the collider for b. A box thinner than the minimum
+// collider grows away from the face that matters: below its top for static
+// geometry, since that top is a floor that is walked on and that props are
+// authored to stand on, and above its bottom for parts of a dynamic body,
+// which stand on that bottom.
+func boxCompoundPart(b scene.Box, bodyInv *scene.Transform, static bool) (jolt.CompoundPart, *jolt.Shape) {
 	if !b.Collides() {
 		return jolt.CompoundPart{}, nil
 	}
@@ -198,7 +203,11 @@ func boxCompoundPart(b scene.Box, bodyInv *scene.Transform) (jolt.CompoundPart, 
 		return jolt.CompoundPart{}, nil
 	}
 	if hy < minColliderHalfY {
-		localCenter.Y = b.Min.Y + float64(collHy)
+		if static {
+			localCenter.Y = b.Max.Y - float64(collHy)
+		} else {
+			localCenter.Y = b.Min.Y + float64(collHy)
+		}
 	}
 	shape := jolt.CreateBox(jolt.Vec3{X: hx, Y: collHy, Z: hz})
 	if shape == nil {

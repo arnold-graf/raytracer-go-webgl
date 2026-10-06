@@ -1,0 +1,256 @@
+# Classical window surround — architrave frame, sill on two blocks, optional
+# apron panel, and a hood: a straight cornice on a frieze, or a pediment, with
+# optional scroll consoles. Trim only; the host wall owns the opening and glass.
+#
+# Origin (0,0,0) is the bottom-centre of the opening on the wall's front face;
+# the facade faces -Z, so trim projects toward -Z.
+#
+#   [[include]]
+#   file = "objects/classical-window.toml"
+#   transform_origin = [0, 0, 0]
+#   at = [-5.4, 6.4, -6.55]
+#   [include.props]
+#   width = 2.4
+#   height = 2.8
+#   hood = 2
+#
+# Props (all optional):
+#   width, height   opening size                               (1.2 x 2.8)
+#   frame_w         architrave width                           (0.16)
+#   hood            0 none, 1 straight cornice, 2 pediment     (1)
+#   consoles        scroll brackets beside the hood            (true)
+#   apron           panel height under the sill, 0 = none      (0)
+#   mullions        vertical glazing bars, evenly spaced       (1)
+#   transom         glazing bar height above the sill, 0=none  (0)
+
+[props]
+width = 1.2
+height = 2.8
+frame_w = 0.16
+hood = 1
+consoles = true
+apron = 0
+mullions = 1
+transom = 0
+stucco_albedo = [0.96, 0.94, 0.88]
+bar_albedo = [0.92, 0.91, 0.87]
+
+[const]
+proj = 0.1
+half = 'width / 2'
+outer = 'half + frame_w'
+frieze_h = 0.28
+hood_y = 'height + frame_w'
+cornice_y = 'hood_y + frieze_h'
+sill_h = 0.12
+bar = 0.07
+pane_pitch = 'width / (mullions + 1)'
+
+# ---- architrave ----
+
+[[box]] # left jamb
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = '-outer'
+pos_y = 0
+pos_z = '-proj'
+width = 'frame_w'
+height = 'hood_y'
+depth = 'proj'
+texture = "cement"
+
+[[box]] # right jamb
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = 'half'
+pos_y = 0
+pos_z = '-proj'
+width = 'frame_w'
+height = 'hood_y'
+depth = 'proj'
+texture = "cement"
+
+[[box]] # lintel
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = '-outer'
+pos_y = 'height'
+pos_z = '-proj'
+width = 'outer * 2'
+height = 'frame_w'
+depth = 'proj'
+texture = "cement"
+
+# ---- glazing bars (sit just inside the opening) ----
+
+# for i in range(mullions)
+[[box]]
+albedo = 'bar_albedo'
+material = "diffuse"
+center_x = '-half + pane_pitch * (i + 1)'
+pos_y = 0
+pos_z = 0.02
+width = 'bar'
+height = 'height'
+depth = 0.06
+collision = false
+# endfor
+
+# if transom > 0
+[[box]]
+albedo = 'bar_albedo'
+material = "diffuse"
+pos_x = '-half'
+center_y = 'transom'
+pos_z = 0.02
+width = 'width'
+height = 'bar'
+depth = 0.06
+collision = false
+# endif
+
+# ---- sill ----
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = '-sill_h'
+pos_z = '-proj - 0.12'
+width = 'outer * 2 + 0.16'
+height = 'sill_h'
+depth = 'proj + 0.12'
+texture = "cement"
+
+[[box]] # left sill block
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = '-half - frame_w / 2'
+pos_y = '-sill_h - 0.22'
+pos_z = '-proj - 0.04'
+width = 'frame_w'
+height = 0.22
+depth = 'proj + 0.04'
+texture = "cement"
+
+[[box]] # right sill block
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 'half + frame_w / 2'
+pos_y = '-sill_h - 0.22'
+pos_z = '-proj - 0.04'
+width = 'frame_w'
+height = 0.22
+depth = 'proj + 0.04'
+texture = "cement"
+
+# if apron > 0
+[[box]] # raised apron panel between the sill blocks
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = '-sill_h - apron'
+pos_z = -0.05
+width = 'width - 0.1'
+height = 'apron - 0.06'
+depth = 0.05
+texture = "cement"
+# endif
+
+# ---- hood ----
+
+# if hood > 0
+[[box]] # frieze
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos_x = '-outer'
+pos_y = 'hood_y'
+pos_z = '-proj * 0.6'
+width = 'outer * 2'
+height = 'frieze_h'
+depth = 'proj * 0.6'
+texture = "cement"
+# endif
+
+# if hood == 1
+[[box]] # straight cornice
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'cornice_y'
+pos_z = -0.3
+width = 'outer * 2 + 0.4'
+height = 0.16
+depth = 0.3
+texture = "cement"
+
+[[box]] # cornice crown
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'cornice_y + 0.16'
+pos_z = -0.24
+width = 'outer * 2 + 0.28'
+height = 0.06
+depth = 0.24
+texture = "cement"
+# endif
+
+# if hood == 2
+[[include]]
+file = "classical-pediment.toml"
+transform_origin = [0, 0, 0]
+at = [0.0, 'cornice_y', 0.0]
+[include.props]
+width = 'outer * 2 + 0.4'
+rise = '(outer * 2 + 0.4) * 0.18'
+proj = 0.3
+cornice_h = 0.14
+stucco_albedo = 'stucco_albedo'
+# endif
+
+# if consoles
+[[box]] # left console
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = '-outer - 0.08'
+pos_y = 'hood_y - 0.3'
+pos_z = -0.22
+width = 0.15
+height = '0.3 + frieze_h'
+depth = 0.22
+texture = "cement"
+
+[[box]] # left console scroll
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = '-outer - 0.08'
+pos_y = 'hood_y - 0.45'
+pos_z = -0.13
+width = 0.12
+height = 0.15
+depth = 0.13
+texture = "cement"
+
+[[box]] # right console
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 'outer + 0.08'
+pos_y = 'hood_y - 0.3'
+pos_z = -0.22
+width = 0.15
+height = '0.3 + frieze_h'
+depth = 0.22
+texture = "cement"
+
+[[box]] # right console scroll
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 'outer + 0.08'
+pos_y = 'hood_y - 0.45'
+pos_z = -0.13
+width = 0.12
+height = 0.15
+depth = 0.13
+texture = "cement"
+# endif

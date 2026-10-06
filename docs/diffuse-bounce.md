@@ -11,7 +11,7 @@ reconstructions:
 | Backend | Gather | Denoiser |
 |---|---|---|
 | WebGPU, naga Metal (`-backend auto` / `metal` / `webgpu`) | in `trace_main`, full resolution, half rate | the temporal + à-trous filter this document describes (called "SVGF" elsewhere) |
-| pure Metal (`-backend puremetal`, the game's default since 2026-10-03), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-quarter-resolution-bounce-today-2026-10-03) |
+| pure Metal (`-backend puremetal`, the game's default since 2026-10-03), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-quarter-resolution-bounce-today-2026-10-03-light-sampling-2026-10-06) |
 | pure Metal, `RAYTRACER_METALFX=0` | as WebGPU | as WebGPU (parity) |
 
 The pure-Metal path also has the fixes this document lists as open problems:

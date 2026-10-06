@@ -283,6 +283,13 @@ int mtl_write(MTLBackend *b, int binding, const void *data, size_t len) {
     return 1;
 }
 
+int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_t len) {
+    if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
+    if (off + len > [b->buffers[binding] length]) return 0;
+    memcpy((char *)[b->buffers[binding] contents] + off, data, len);
+    return 1;
+}
+
 int mtl_zero(MTLBackend *b, int binding, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (len > [b->buffers[binding] length]) len = [b->buffers[binding] length];
@@ -530,6 +537,53 @@ int mtl_accel_refit(MTLBackend *b, char *err, int errn) {
         [cb waitUntilCompleted];
         if ([cb error]) {
             set_err(err, errn, [NSString stringWithFormat:@"refit: %@", [cb error]]);
+            return 0;
+        }
+        return 1;
+    }
+}
+
+// The rules above apply unchanged: each refit its own scratch, and the top
+// levels in a second encoder, after the bottom level has finished.
+int mtl_accel_refit_slot(MTLBackend *b, int geom_slot, int block_slot, char *err, int errn) {
+    @autoreleasepool {
+        if (!b->geom_tlas || !b->block_tlas) { set_err(err, errn, @"refit before build"); return 0; }
+        if (geom_slot < 0 || geom_slot >= b->n_geom || block_slot < 0 || block_slot >= b->n_blocker) {
+            set_err(err, errn, @"refit slot out of range"); return 0;
+        }
+        NSMutableArray *g = [NSMutableArray array], *bl = [NSMutableArray array];
+        for (int i = 0; i < b->n_geom; i++) [g addObject:b->geom[i].as];
+        for (int i = 0; i < b->n_blocker; i++) [bl addObject:b->block[i].as];
+
+        size_t total = 0;
+        size_t go = total; total += refit_need(b, bbox_desc(&b->geom[geom_slot]));
+        size_t bo = total; total += refit_need(b, bbox_desc(&b->block[block_slot]));
+        size_t tg_off = total; total += refit_need(b, inst_desc(b, g));
+        size_t tb_off = total; total += refit_need(b, inst_desc(b, bl));
+        if (total > b->refit_scratch_len) {
+            if (b->refit_scratch) CFRelease((__bridge CFTypeRef)b->refit_scratch);
+            b->refit_scratch = keep([b->dev newBufferWithLength:total
+                                                       options:MTLResourceStorageModePrivate]);
+            b->refit_scratch_len = total;
+        }
+
+        id<MTLCommandBuffer> cb = [b->queue commandBuffer];
+        id<MTLAccelerationStructureCommandEncoder> bot = [cb accelerationStructureCommandEncoder];
+        [bot refitAccelerationStructure:b->geom[geom_slot].as descriptor:bbox_desc(&b->geom[geom_slot])
+                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:go];
+        [bot refitAccelerationStructure:b->block[block_slot].as descriptor:bbox_desc(&b->block[block_slot])
+                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:bo];
+        [bot endEncoding];
+        id<MTLAccelerationStructureCommandEncoder> top = [cb accelerationStructureCommandEncoder];
+        [top refitAccelerationStructure:b->geom_tlas descriptor:inst_desc(b, g)
+                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:tg_off];
+        [top refitAccelerationStructure:b->block_tlas descriptor:inst_desc(b, bl)
+                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:tb_off];
+        [top endEncoding];
+        [cb commit];
+        [cb waitUntilCompleted];
+        if ([cb error]) {
+            set_err(err, errn, [NSString stringWithFormat:@"refit slot: %@", [cb error]]);
             return 0;
         }
         return 1;

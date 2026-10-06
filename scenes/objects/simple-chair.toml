@@ -9,9 +9,11 @@
 
 [props]
 albedo = [0.58, 0.44, 0.30]
-reflect = 0.01
+reflect = 0.005
 specular = 0.5
 shininess = 50
+reflect_blur = 0
+
 
 [[box]] # leg (front right)
 pos_x = 0.17
@@ -27,6 +29,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # leg (back left)
 pos_x = -0.31
@@ -42,6 +45,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # leg (front left)
 pos_x = 0.17
@@ -57,6 +61,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # leg (back right)
 pos_x = -0.31
@@ -72,6 +77,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # seat
 pos_x = -0.33
@@ -87,6 +93,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # back post (left)
 pos_x = -0.31
@@ -102,6 +109,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # back post (right)
 pos_x = 0.17
@@ -117,6 +125,7 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'
 
 [[box]] # back top rail
 pos_x = -0.31
@@ -132,3 +141,4 @@ reflect = 'reflect'
 rough = 0.02
 specular = 'specular'
 shininess = 'shininess'
+reflect_blur = 'reflect_blur'

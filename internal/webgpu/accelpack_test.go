@@ -135,3 +135,47 @@ func TestBlockerSectionUsesRelativeChildren(t *testing.T) {
 		}
 	}
 }
+
+// TestAccelPackSplitMovesDynamicPrims: with dynamic bodies split out, every
+// primitive is still in exactly one structure, the dynamic ones only in the
+// last, bounded from their current data rather than the (stale) tree, under an
+// identity instance placed after every template placement.
+func TestAccelPackSplitMovesDynamicPrims(t *testing.T) {
+	sphere := func(x float32) GPUPrimitive {
+		var p GPUPrimitive
+		p.Meta[0] = primSphere
+		p.GeoA = [4]float32{x, 0, 0, 0.5}
+		return p
+	}
+	prims := []GPUPrimitive{sphere(0), sphere(2), sphere(40)} // prim 2 has moved far from its leaf
+	nodes := []GPUBVHNode{
+		{Info: [4]uint32{1, 2, 0, 0}},
+		{Min: [4]float32{-0.5, -0.5, -0.5}, Max: [4]float32{2.5, 0.5, 0.5}, Info: [4]uint32{0, 1, 0, 2}},
+		{Min: [4]float32{3.5, -0.5, -0.5}, Max: [4]float32{4.5, 0.5, 0.5}, Info: [4]uint32{2, 0, 0, 1}},
+	}
+	p := AccelPackSplit(nodes, nil, nil, uint32(len(nodes)), prims, prims, []uint32{2}, []uint32{2})
+	if !p.Dynamic || len(p.Geom) != 2 || len(p.Blockers) != 2 {
+		t.Fatalf("want a static and a dynamic structure, got geom %d blockers %d dynamic %v", len(p.Geom), len(p.Blockers), p.Dynamic)
+	}
+	for _, l := range p.Geom[0].Leaves {
+		if l.Prim == 2 {
+			t.Fatalf("dynamic prim 2 is still in the static structure")
+		}
+	}
+	if len(p.Geom[0].Leaves) != 2 {
+		t.Fatalf("static structure has %d leaves, want prims 0 and 1", len(p.Geom[0].Leaves))
+	}
+	dyn := p.Geom[1].Leaves
+	if len(dyn) != 1 || dyn[0].Prim != 2 || dyn[0].Min != [3]float32{39.5, -0.5, -0.5} || dyn[0].Max != [3]float32{40.5, 0.5, 0.5} {
+		t.Fatalf("dynamic leaf %+v, want prim 2 bounded at its current position", dyn)
+	}
+	last := p.Instances[len(p.Instances)-1]
+	if len(p.Instances) != 2 || last.BLAS != 1 || last.Xf != [12]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0} {
+		t.Fatalf("instances %+v, want the static one and an identity one for the dynamic structure", p.Instances)
+	}
+
+	// No dynamic bodies: exactly AccelPackFrom.
+	if q := AccelPackSplit(nodes, nil, nil, uint32(len(nodes)), prims, prims, nil, nil); q.Dynamic || len(q.Geom) != 1 {
+		t.Fatalf("a scene without dynamic bodies grew a dynamic structure")
+	}
+}

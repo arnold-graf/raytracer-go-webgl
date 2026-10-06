@@ -1,6 +1,8 @@
 package joltphys
 
 import (
+	"math"
+
 	"github.com/bbitechnologies/jolt-go/jolt"
 
 	"raytracer/internal/scene"
@@ -87,6 +89,41 @@ func (w *World) HeldRadius(sc *scene.Scene, span scene.DynamicBody, pose *scene.
 		grow(sc.Spheres[i].WorldBounds())
 	}
 	return r
+}
+
+// ClearPath is the point on the segment from -> to farthest from from where a
+// sphere of the given radius overlaps no body; to itself when that is clear,
+// and to as well when even from is blocked, since nothing on the segment is
+// better. A carried object placed there cannot sink into a floor or wall,
+// which the solver could not undo once it is let go: pushed out along the
+// shortest way, an object more than halfway into a slab is held inside it.
+func (w *World) ClearPath(from, to vec.V, radius float64) vec.V {
+	if w == nil || w.ps == nil || radius <= 0 {
+		return to
+	}
+	// A little smaller, so resting against a surface is not an overlap.
+	shape := jolt.CreateSphere(float32(math.Max(radius-0.01, 0.005)))
+	if shape == nil {
+		return to
+	}
+	defer shape.Destroy()
+	free := func(t float64) bool {
+		p := from.Add(to.Sub(from).Scale(t))
+		return !w.ps.CollideShape(shape, toJoltVec(p), 0)
+	}
+	if free(1) || !free(0) {
+		return to
+	}
+	lo, hi := 0.0, 1.0
+	for i := 0; i < 10; i++ {
+		mid := (lo + hi) / 2
+		if free(mid) {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	return from.Add(to.Sub(from).Scale(lo))
 }
 
 func (w *World) dynamicBySpan(span scene.DynamicBody) *simBinding {

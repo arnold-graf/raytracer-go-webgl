@@ -43,10 +43,13 @@ type AccelInstance struct {
 }
 
 // AccelPack is everything the Metal harness needs to build its structures.
+// With Dynamic set (AccelPackSplit), the last Geom and Blockers entries hold
+// the dynamic bodies' primitives, under the last instance at identity.
 type AccelPack struct {
 	Geom      []AccelBLAS
 	Blockers  []AccelBLAS
 	Instances []AccelInstance
+	Dynamic   bool
 }
 
 // collectLeaves walks one tree and returns its geometry leaves. TLAS nodes are
@@ -188,4 +191,72 @@ func AccelDebug(s *scene.Scene) ([]GPUBVHNode, []GPUTemplateRecord, []GPUInstanc
 		return nil, nil, nil, 0, 0, 0, false
 	}
 	return nodes, isp.templates, isp.instances, isp.blockerSectionStart, len(prims), len(blockers), true
+}
+
+// AccelPackSplit is AccelPackFrom with the dynamic bodies' primitives moved out
+// of the static structure into one of their own, appended last (Geom, Blockers,
+// and an identity instance after every placement). A moving body then refits a
+// structure the size of the body, and the static one never changes after it is
+// built. Leaves a dynamic primitive shared with a static one keep their
+// build-time bounds, which still contain the static primitive.
+//
+// The shader must map that last instance to "no template": it is the one
+// instance_id past inst_count (bvh.h, rt_nearest).
+func AccelPackSplit(nodes []GPUBVHNode, templates []GPUTemplateRecord, instances []GPUInstanceRecord, blockerSectionStart uint32,
+	prims, blockers []GPUPrimitive, dynPrims, dynBlockers []uint32) *AccelPack {
+	p := AccelPackFrom(nodes, templates, instances, blockerSectionStart)
+	if len(dynPrims) == 0 && len(dynBlockers) == 0 {
+		return p
+	}
+	p.Geom[0].Leaves = withoutPrims(p.Geom[0].Leaves, dynPrims)
+	p.Blockers[0].Leaves = withoutPrims(p.Blockers[0].Leaves, dynBlockers)
+	p.Geom = append(p.Geom, AccelBLAS{Leaves: AccelDynamicLeaves(prims, dynPrims)})
+	p.Blockers = append(p.Blockers, AccelBLAS{Leaves: AccelDynamicLeaves(blockers, dynBlockers)})
+	p.Instances = append(p.Instances, AccelInstance{
+		Xf:   [12]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0},
+		BLAS: uint32(len(p.Geom) - 1),
+	})
+	p.Dynamic = true
+	return p
+}
+
+// AccelDynamicLeaves bounds each listed primitive from its current packed
+// data, the same bounds the BVH builder gives a leaf (primBounds). This is the
+// per-frame half of AccelPackSplit: it reads the moved primitives directly
+// instead of a CPU refit of the whole tree.
+func AccelDynamicLeaves(prims []GPUPrimitive, idx []uint32) []AccelLeaf {
+	out := make([]AccelLeaf, 0, len(idx))
+	for _, i := range idx {
+		if int(i) >= len(prims) {
+			continue
+		}
+		ref, ok := primBounds(i, &prims[i])
+		if !ok {
+			continue
+		}
+		out = append(out, AccelLeaf{
+			Prim: i,
+			Min:  [3]float32{float32(ref.min.X), float32(ref.min.Y), float32(ref.min.Z)},
+			Max:  [3]float32{float32(ref.max.X), float32(ref.max.Y), float32(ref.max.Z)},
+		})
+	}
+	return out
+}
+
+// withoutPrims drops the leaves whose primitive is listed.
+func withoutPrims(leaves []AccelLeaf, drop []uint32) []AccelLeaf {
+	if len(drop) == 0 {
+		return leaves
+	}
+	set := make(map[uint32]struct{}, len(drop))
+	for _, d := range drop {
+		set[d] = struct{}{}
+	}
+	out := leaves[:0:0]
+	for _, l := range leaves {
+		if _, ok := set[l.Prim]; !ok {
+			out = append(out, l)
+		}
+	}
+	return out
 }

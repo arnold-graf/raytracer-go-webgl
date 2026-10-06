@@ -1,0 +1,87 @@
+# Round café table on a pedestal with chairs set round it, every chair
+# facing the table. Chairs are simple-chair.toml.
+#
+# Origin (0,0,0) is the centre of the table on the floor.
+#
+# Props (all optional):
+#   radius        table top radius                         (0.45)
+#   height        table top height                         (0.74)
+#   chairs        chairs round the table                   (3)
+#   start         angle of the first chair, degrees        (0)
+#   pull          chair centre distance from the table edge (0.35)
+#   top_albedo    table top (salmon laminate)
+#   trim          edge band and pedestal (brass)
+#   chair_albedo  chair wood tint
+#
+#   [[include]]
+#   file = "objects/bistro-table.toml"
+#   at = [2, 0, 3]
+#   transform_origin = [0, 0, 0]
+#   props = { chairs = 4, start = 45 }
+
+[props]
+radius = 0.45
+height = 0.74
+chairs = 3
+start = 0
+pull = 0.35
+top_albedo = [0.85, 0.42, 0.36]
+trim = [0.82, 0.55, 0.24]
+chair_albedo = [0.58, 0.44, 0.30]
+
+[const]
+ring = 'radius + pull'
+
+[[cylinder]] # base disc
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+center_x = 0
+pos_y = 0
+center_z = 0
+width = 'radius * 1.2'
+height = 0.04
+
+[[cylinder]] # pedestal
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+specular = 1
+shininess = 40
+center_x = 0
+pos_y = 0.04
+center_z = 0
+width = 0.09
+height = 'height - 0.08'
+
+[[cylinder]] # top
+material = "diffuse"
+albedo = 'top_albedo'
+reflect = 0.06
+specular = 2
+shininess = 40
+center_x = 0
+pos_y = 'height - 0.04'
+center_z = 0
+width = 'radius * 2'
+height = 0.04
+
+[[cylinder]] # edge band
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+center_x = 0
+pos_y = 'height - 0.06'
+center_z = 0
+width = 'radius * 2 + 0.03'
+height = 0.03
+
+# for i in range(chairs)
+# let a = start + i * 360 / chairs
+[[include]] # chair at angle a, turned so its front (-Z) faces the table
+file = "simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = ['ring * sin(a)', 0, 'ring * cos(a)']
+rotate_y = 'a'
+props = { albedo = 'chair_albedo' }
+# endfor

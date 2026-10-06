@@ -103,7 +103,9 @@ type tgBinding struct {
 
 // Renderer implements render.Renderer.
 type Renderer struct {
-	b      *C.MTLBackend
+	b *C.MTLBackend
+	// phase is the CPU side of the last Render, for LastPhaseTimings.
+	phase  render.PhaseTimings
 	packer *webgpu.Packer
 	w, h   int
 	maxDim int
@@ -227,6 +229,8 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	}
 	n := r.w * r.h * 4
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
+	t0 := time.Now()
+	var tWait, tRead time.Time
 	// Pipelined: finish the frame the GPU was rendering while the game ran its
 	// update and draw, and hand it back. This has to happen before packing:
 	// the buffers are shared-storage and written in place, and so are the
@@ -238,12 +242,17 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 			r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
 			return
 		}
+		tWait = time.Now()
 		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
 		r.readInterpolated()
 		r.readProfile()
+		tRead = time.Now()
+	} else {
+		tWait, tRead = t0, t0
 	}
 	fv := r.fxView(v)
 	f := r.packer.Pack(cam, fv, r.w, r.h)
+	tPack := time.Now()
 	if r.profiling {
 		// params.profile_enabled, which the packer only sets for the wgpu
 		// renderer's own sample frames.
@@ -257,10 +266,21 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 			return
 		}
 	}
+	for _, w := range f.Writes {
+		if len(w.Data) == 0 {
+			continue
+		}
+		if C.mtl_write_at(r.b, C.int(w.Binding), C.size_t(w.Offset), unsafe.Pointer(&w.Data[0]), C.size_t(len(w.Data))) == 0 {
+			r.fail(buf, fmt.Errorf("write binding %d at %d", w.Binding, w.Offset))
+			return
+		}
+	}
+	tUpload := time.Now()
 	if err := r.syncAccel(f); err != nil {
 		r.fail(buf, err)
 		return
 	}
+	tAccel := time.Now()
 	C.mtl_write(r.b, C.int(aaDispatchBinding), unsafe.Pointer(&r.aaReset[0]), C.size_t(len(r.aaReset)))
 
 	if r.pure {
@@ -287,6 +307,13 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	if ok == 0 {
 		r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
 		return
+	}
+	tSubmit := time.Now()
+	ms := func(a, b time.Time) float64 { return float64(b.Sub(a).Microseconds()) / 1000 }
+	r.phase = render.PhaseTimings{
+		Wait: ms(t0, tWait), Readback: ms(tWait, tRead), Pack: ms(tRead, tPack),
+		Upload: ms(tPack, tUpload), Accel: ms(tUpload, tAccel), Submit: ms(tAccel, tSubmit),
+		Total: ms(t0, tSubmit),
 	}
 	if wait == 0 {
 		// buf keeps the previous frame, read above; this one is collected
@@ -354,13 +381,16 @@ func (r *Renderer) readProfile() {
 	r.prof = webgpu.DecodeProfileCounters(raw)
 }
 
-// LastPhaseTimings reports the last completed frame's GPU time; the Metal
-// backends time nothing else.
+// LastPhaseTimings reports the last completed frame's GPU time and the CPU
+// phases of the last Render call. A synchronous frame's wait for its own
+// result falls after Submit and is not counted.
 func (r *Renderer) LastPhaseTimings() render.PhaseTimings {
 	if r.b == nil {
 		return render.PhaseTimings{}
 	}
-	return render.PhaseTimings{GPU: float64(C.mtl_gpu_ms(r.b))}
+	p := r.phase
+	p.GPU = float64(C.mtl_gpu_ms(r.b))
+	return p
 }
 
 // readInterpolated collects the interpolated frame belonging to the frame just
@@ -398,6 +428,9 @@ func (r *Renderer) fiFrame(enabled []C.int) {
 // bvh_refit.go makes on the CPU side, and it is the CPU-side BVH refit that
 // decides when a rebuild is due, since these structures are derived from it.
 func (r *Renderer) syncAccel(f *webgpu.Frame) error {
+	if r.pure {
+		return r.syncAccelSplit(f)
+	}
 	rebuild := !r.built || f.StaticChanged
 	if !refitEnabled() {
 		// Rebuilding on every transform change is slower but cannot wedge the
@@ -435,6 +468,85 @@ func (r *Renderer) syncAccel(f *webgpu.Frame) error {
 	return nil
 }
 
+// syncAccelSplit is syncAccel for the pure backend, whose packer runs in Metal
+// tracing mode. Dynamic bodies live in a structure of their own (the last
+// geometry and blocker BLAS, under the last instance; AccelPackSplit), so a
+// frame where only they moved bounds just their primitives, re-uploads those
+// two small structures and refits them and the top levels. The static
+// structure, which holds nearly everything, is built once per scene change and
+// then left alone. Before this, one held bottle refit and re-uploaded every
+// structure each frame: ~6 ms of CPU while the GPU waited.
+func (r *Renderer) syncAccelSplit(f *webgpu.Frame) error {
+	full := !r.built || f.StaticChanged
+	if !full && !f.TransformsChanged {
+		return nil
+	}
+	if !full {
+		last := r.lastAcc
+		switch {
+		case last == nil || !last.Dynamic:
+			if len(f.DynPrims) == 0 && len(f.DynBlockers) == 0 {
+				// No dynamic bodies: a transform-only frame is a light or
+				// campfire change, and every structure stays as it is.
+				return nil
+			}
+			full = true
+		default:
+			if ok, err := r.refitDynamic(f, last); ok || err != nil {
+				return err
+			}
+			full = true
+		}
+	}
+	pack := webgpu.AccelPackSplit(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart,
+		f.Prims, f.Blockers, f.DynPrims, f.DynBlockers)
+	r.svNoteAccel(pack, true)
+	if err := r.uploadAccel(pack, true); err != nil {
+		return err
+	}
+	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
+	if C.mtl_accel_build(r.b, errp, C.int(len(r.errBuf))) == 0 {
+		return fmt.Errorf("accel build: %s", cstr(r.errBuf))
+	}
+	r.built = true
+	r.builds++
+	r.lastAcc = pack
+	return nil
+}
+
+// refitDynamic updates only the dynamic bodies' structures. False, with no
+// error, when they cannot be refit -- refit disabled, or a body gained or lost
+// a primitive -- and the caller rebuilds instead.
+func (r *Renderer) refitDynamic(f *webgpu.Frame, last *webgpu.AccelPack) (bool, error) {
+	if !refitEnabled() {
+		return false, nil
+	}
+	gs, bs := len(last.Geom)-1, len(last.Blockers)-1
+	geom := webgpu.AccelBLAS{Leaves: webgpu.AccelDynamicLeaves(f.Prims, f.DynPrims)}
+	blk := webgpu.AccelBLAS{Leaves: webgpu.AccelDynamicLeaves(f.Blockers, f.DynBlockers)}
+	if len(geom.Leaves) != len(last.Geom[gs].Leaves) || len(blk.Leaves) != len(last.Blockers[bs].Leaves) {
+		return false, nil
+	}
+	pack := *last
+	pack.Geom = append([]webgpu.AccelBLAS(nil), last.Geom...)
+	pack.Blockers = append([]webgpu.AccelBLAS(nil), last.Blockers...)
+	pack.Geom[gs], pack.Blockers[bs] = geom, blk
+	r.svNoteAccel(&pack, false)
+	if err := r.putBLAS(0, gs, geom); err != nil {
+		return false, err
+	}
+	if err := r.putBLAS(1, bs, blk); err != nil {
+		return false, err
+	}
+	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
+	if C.mtl_accel_refit_slot(r.b, C.int(gs), C.int(bs), errp, C.int(len(r.errBuf))) == 0 {
+		return false, fmt.Errorf("accel refit: %s", cstr(r.errBuf))
+	}
+	r.refits++
+	r.lastAcc = &pack
+	return true, nil
+}
+
 func (r *Renderer) sameShape(p *webgpu.AccelPack) bool {
 	o := r.lastAcc
 	if o == nil || len(o.Geom) != len(p.Geom) || len(o.Blockers) != len(p.Blockers) ||
@@ -463,22 +575,8 @@ func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
 	}
 	put := func(blocker int, sets []webgpu.AccelBLAS) error {
 		for slot, bl := range sets {
-			bounds := make([]float32, len(bl.Leaves)*6)
-			gidx := make([]uint32, len(bl.Leaves))
-			for i, l := range bl.Leaves {
-				gidx[i] = l.Prim
-				copy(bounds[i*6:], l.Min[:])
-				copy(bounds[i*6+3:], l.Max[:])
-			}
-			var bp *C.float
-			var gp *C.uint32_t
-			if len(bl.Leaves) > 0 {
-				bp = (*C.float)(unsafe.Pointer(&bounds[0]))
-				gp = (*C.uint32_t)(unsafe.Pointer(&gidx[0]))
-			}
-			if C.mtl_accel_blas(r.b, C.int(blocker), C.int(slot), bp, gp,
-				C.int(len(bl.Leaves))) == 0 {
-				return fmt.Errorf("accel blas %d", slot)
+			if err := r.putBLAS(blocker, slot, bl); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -497,6 +595,27 @@ func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
 				return fmt.Errorf("accel instance")
 			}
 		}
+	}
+	return nil
+}
+
+// putBLAS hands one bottom-level structure's leaves to the harness.
+func (r *Renderer) putBLAS(blocker, slot int, bl webgpu.AccelBLAS) error {
+	bounds := make([]float32, len(bl.Leaves)*6)
+	gidx := make([]uint32, len(bl.Leaves))
+	for i, l := range bl.Leaves {
+		gidx[i] = l.Prim
+		copy(bounds[i*6:], l.Min[:])
+		copy(bounds[i*6+3:], l.Max[:])
+	}
+	var bp *C.float
+	var gp *C.uint32_t
+	if len(bl.Leaves) > 0 {
+		bp = (*C.float)(unsafe.Pointer(&bounds[0]))
+		gp = (*C.uint32_t)(unsafe.Pointer(&gidx[0]))
+	}
+	if C.mtl_accel_blas(r.b, C.int(blocker), C.int(slot), bp, gp, C.int(len(bl.Leaves))) == 0 {
+		return fmt.Errorf("accel blas %d", slot)
 	}
 	return nil
 }

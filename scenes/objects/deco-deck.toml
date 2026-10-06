@@ -1,0 +1,417 @@
+# One open storey of an Art Deco terrace building: a slab with a stepped
+# soffit and a coloured fascia band, carried on deco-column.toml columns,
+# edged with streamline-railing.toml and stepped corner pylons. Stack decks
+# of shrinking size for a ziggurat; the slab top of one deck is the floor
+# the next deck's columns stand on.
+#
+# Origin (0,0,0) is the centre of the deck's footprint at the level its
+# columns stand on; the finished floor on top is at y = height.
+#
+# Columns sit on a cols_x × cols_z grid inset `col_inset` from the edge. With
+# interior = false only the perimeter ring is built. Columns closer than
+# core_clear to the centre are skipped (a lift core passes through there).
+#
+# Each railing side may have one opening for a stair landing:
+#   gap_n / gap_s   opening width on the -Z / +Z side (runs along X)
+#   gap_w / gap_e   opening width on the -X / +X side (runs along Z)
+#   gap_*_at        opening centre, offset from the side's midpoint
+# A gap as wide as the side removes that railing.
+#
+# Props (all optional):
+#   width, depth        footprint                              (20, 20)
+#   height              floor to finished floor above          (4.2)
+#   slab                slab thickness, finish included        (0.5)
+#   soffit              stepped soffit depth under the slab    (0.2)
+#   soffit_inset        soffit step back from the edge         (0.4)
+#   cols_x, cols_z      column grid                            (3, 3)
+#   col_inset           column inset from the edge             (1.5)
+#   interior            build interior columns too             (true)
+#   core_clear          skip columns within this radius        (0)
+#   col_radius, col_reeds                                      (0.32, 8)
+#   finish_texture, finish_albedo   floor finish               (marble)
+#   slab_albedo         slab and soffit (cream)
+#   band                fascia band colour                     (brass)
+#   stripe              railing stripe colour                  (teal)
+#   railings            build the balustrade                   (true)
+#   rail_inset          railing set back from the edge        (0.3)
+#   pylons              stepped corner pylons                  (true)
+#   pylon_cap           pylon cap colour                       (salmon)
+#
+# Stairwell: an opening through the slab for a stair climbing up from the
+# deck's own columns level (e.g. staircase-simple.toml underneath):
+#   well                cut the opening                        (false)
+#   well_x, well_z      opening's min corner, deck-local       (0, 0)
+#   well_w, well_d      opening's extent in X / Z              (2, 4)
+#   well_rail           balustrade round the opening           (true)
+#   well_open           side left open to step off the stair:
+#                       "n" (-Z), "s" (+Z), "w" (-X), "e" (+X), "" (none)
+#
+# Court: a centred opening (a light court or tree pit) with a balustrade all
+# round; columns that would stand under it are left out.
+#   court_w, court_d    opening size; 0 for none               (0, 0)
+#   court_rail          balustrade round the court             (true)
+#
+#   col_drop            extend the columns this far below the deck's
+#                       origin, e.g. down through a court in the floor
+#                       below to the one under that              (0)
+#
+#   [[include]]
+#   file = "objects/deco-deck.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 40, depth = 40, cols_x = 5, cols_z = 5, gap_n = 3.2 }
+
+[props]
+width = 20.0
+depth = 20.0
+height = 4.2
+slab = 0.5
+soffit = 0.2
+soffit_inset = 0.4
+cols_x = 3
+cols_z = 3
+col_inset = 1.5
+interior = true
+core_clear = 0.0
+col_radius = 0.32
+col_reeds = 8
+finish_texture = "marble_2"
+finish_albedo = [0.75, 0.72, 0.68]
+slab_albedo = [0.92, 0.86, 0.76]
+band = [0.82, 0.55, 0.24]
+stripe = [0.25, 0.55, 0.55]
+railings = true
+rail_inset = 0.3
+pylons = true
+pylon_cap = [0.85, 0.42, 0.36]
+gap_n = 0.0
+gap_n_at = 0.0
+gap_s = 0.0
+gap_s_at = 0.0
+gap_w = 0.0
+gap_w_at = 0.0
+gap_e = 0.0
+gap_e_at = 0.0
+well = false
+well_x = 0.0
+well_z = 0.0
+well_w = 2.0
+well_d = 4.0
+well_rail = true
+well_open = "e"
+court_w = 0.0
+court_d = 0.0
+court_rail = true
+col_drop = 0.0
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+finish = 0.04
+slab_y = 'height - slab'
+col_h = 'slab_y - soffit'
+step_x = '(width - col_inset * 2) / (cols_x - 1)'
+step_z = '(depth - col_inset * 2) / (cols_z - 1)'
+n_cols = 'cols_x * cols_z'
+hlx = 'hw - rail_inset'
+hlz = 'hd - rail_inset'
+pylon = 0.9
+rail_off = 0.12
+has_court = 'court_w > 0.01'
+hcw = 'court_w / 2'
+hcd = 'court_d / 2'
+
+# ---- slab ----------------------------------------------------------------
+[[box]] # structural slab
+material = "diffuse"
+albedo = 'slab_albedo'
+texture = "cement"
+pos_x = '-hw'
+pos_y = 'slab_y'
+pos_z = '-hd'
+width = 'width'
+height = 'slab - finish'
+depth = 'depth'
+# if well
+[[box.hole]]
+pos_x = 'well_x'
+pos_y = 'slab_y - 0.1'
+pos_z = 'well_z'
+width = 'well_w'
+height = 'slab + 0.2'
+depth = 'well_d'
+# endif
+# if has_court
+[[box.hole]]
+center_x = 0
+pos_y = 'slab_y - 0.1'
+center_z = 0
+width = 'court_w'
+height = 'slab + 0.2'
+depth = 'court_d'
+# endif
+
+[[box]] # floor finish
+material = "diffuse"
+albedo = 'finish_albedo'
+texture = 'finish_texture'
+reflect = 0.05
+reflect_blur = 0.05
+specular = 2
+shininess = 30
+pos_x = '-hw'
+pos_y = 'height - finish'
+pos_z = '-hd'
+width = 'width'
+height = 'finish'
+depth = 'depth'
+# if well
+[[box.hole]]
+pos_x = 'well_x'
+pos_y = 'height - finish - 0.1'
+pos_z = 'well_z'
+width = 'well_w'
+height = 'finish + 0.2'
+depth = 'well_d'
+# endif
+# if has_court
+[[box.hole]]
+center_x = 0
+pos_y = 'height - finish - 0.1'
+center_z = 0
+width = 'court_w'
+height = 'finish + 0.2'
+depth = 'court_d'
+# endif
+
+[[box]] # fascia band, proud of the slab edge all round
+material = "diffuse"
+albedo = 'band'
+reflect = 0.15
+specular = 1
+shininess = 40
+center_x = 0
+center_y = 'slab_y + slab * 0.45'
+center_z = 0
+width = 'width + 0.08'
+height = 0.14
+depth = 'depth + 0.08'
+# if well
+[[box.hole]]
+pos_x = 'well_x'
+pos_y = 'slab_y - 0.1'
+pos_z = 'well_z'
+width = 'well_w'
+height = 'slab + 0.2'
+depth = 'well_d'
+# endif
+# if has_court
+[[box.hole]]
+center_x = 0
+pos_y = 'slab_y - 0.1'
+center_z = 0
+width = 'court_w'
+height = 'slab + 0.2'
+depth = 'court_d'
+# endif
+
+[[box]] # stepped soffit
+material = "diffuse"
+albedo = 'slab_albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'col_h'
+center_z = 0
+width = 'width - soffit_inset * 2'
+height = 'soffit'
+depth = 'depth - soffit_inset * 2'
+# if well
+[[box.hole]]
+pos_x = 'well_x'
+pos_y = 'col_h - 0.1'
+pos_z = 'well_z'
+width = 'well_w'
+height = 'soffit + 0.2'
+depth = 'well_d'
+# endif
+# if has_court
+[[box.hole]]
+center_x = 0
+pos_y = 'col_h - 0.1'
+center_z = 0
+width = 'court_w'
+height = 'soffit + 0.2'
+depth = 'court_d'
+# endif
+
+# ---- columns -------------------------------------------------------------
+# for k in range(n_cols)
+# let ci = floor(k / cols_z)
+# let cj = k - ci * cols_z
+# let cx = -hw + col_inset + ci * step_x
+# let cz = -hd + col_inset + cj * step_z
+# let edge = ci < 1 ? true : (ci > cols_x - 2 ? true : (cj < 1 ? true : cj > cols_z - 2))
+# let in_court = has_court ? (cx * cx < (hcw + col_radius * 2) * (hcw + col_radius * 2) ? cz * cz < (hcd + col_radius * 2) * (hcd + col_radius * 2) : false) : false
+# let show = (interior ? true : edge) ? (hypot(cx, cz) >= core_clear ? !in_court : false) : false
+# if show
+[[include]]
+file = "deco-column.toml"
+transform_origin = [0, 0, 0]
+at = ['cx', '-col_drop', 'cz']
+props = { height = 'col_h + col_drop', radius = 'col_radius', reeds = 'col_reeds', albedo = 'slab_albedo', band = 'band' }
+# endif
+# endfor
+
+# ---- railings: two segments per side, split at the side's opening --------
+# if railings
+[[include]] # north (-Z), first segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['-hlx', 'height', '-hlz']
+props = { length = 'hlx + gap_n_at - gap_n / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # north (-Z), second segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['gap_n_at + gap_n / 2', 'height', '-hlz']
+props = { length = 'hlx - gap_n_at - gap_n / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # south (+Z), first segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['-hlx', 'height', 'hlz']
+props = { length = 'hlx + gap_s_at - gap_s / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # south (+Z), second segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['gap_s_at + gap_s / 2', 'height', 'hlz']
+props = { length = 'hlx - gap_s_at - gap_s / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # west (-X), first segment, runs +Z
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['-hlx', 'height', '-hlz']
+rotate_y = -90
+props = { length = 'hlz + gap_w_at - gap_w / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # west (-X), second segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['-hlx', 'height', 'gap_w_at + gap_w / 2']
+rotate_y = -90
+props = { length = 'hlz - gap_w_at - gap_w / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # east (+X), first segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['hlx', 'height', '-hlz']
+rotate_y = -90
+props = { length = 'hlz + gap_e_at - gap_e / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # east (+X), second segment
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['hlx', 'height', 'gap_e_at + gap_e / 2']
+rotate_y = -90
+props = { length = 'hlz - gap_e_at - gap_e / 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+
+# ---- balustrade round the stairwell, open on the well_open side ---------
+# if well
+# if well_rail
+# if well_open != "n"
+[[include]] # -Z side
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well_x', 'height', 'well_z - rail_off']
+props = { length = 'well_w', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# if well_open != "s"
+[[include]] # +Z side
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well_x', 'height', 'well_z + well_d + rail_off']
+props = { length = 'well_w', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# if well_open != "w"
+[[include]] # -X side, runs +Z
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well_x - rail_off', 'height', 'well_z']
+rotate_y = -90
+props = { length = 'well_d', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# if well_open != "e"
+[[include]] # +X side, runs +Z
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well_x + well_w + rail_off', 'height', 'well_z']
+rotate_y = -90
+props = { length = 'well_d', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# endif
+# endif
+
+# ---- balustrade round the court ------------------------------------------
+# if has_court
+# if court_rail
+# for k in range(2)
+# let s = k < 1 ? -1 : 1
+[[include]] # court side along X
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['-hcw - rail_off', 'height', 's * (hcd + rail_off)']
+props = { length = 'court_w + rail_off * 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+
+[[include]] # court side along Z
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['s * (hcw + rail_off)', 'height', '-hcd - rail_off']
+rotate_y = -90
+props = { length = 'court_d + rail_off * 2', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endfor
+# endif
+# endif
+
+# ---- stepped corner pylons -----------------------------------------------
+# if pylons
+# for k in range(4)
+# let sx = k < 2 ? -1 : 1
+# let sz = k - floor(k / 2) * 2 < 1 ? -1 : 1
+[[box]] # pylon shaft
+material = "diffuse"
+albedo = 'slab_albedo'
+texture = "cement"
+center_x = 'sx * hlx'
+pos_y = 'height'
+center_z = 'sz * hlz'
+width = 'pylon'
+height = 1.3
+depth = 'pylon'
+
+[[box]] # pylon step
+material = "diffuse"
+albedo = 'band'
+reflect = 0.15
+specular = 1
+shininess = 40
+center_x = 'sx * hlx'
+pos_y = 'height + 1.3'
+center_z = 'sz * hlz'
+width = 'pylon * 0.7'
+height = 0.25
+depth = 'pylon * 0.7'
+
+[[box]] # pylon cap
+material = "emit"
+albedo = 'pylon_cap'
+reflect = 0.05
+center_x = 'sx * hlx'
+pos_y = 'height + 1.55'
+center_z = 'sz * hlz'
+width = 'pylon * 0.4'
+height = 0.35
+depth = 'pylon * 0.4'
+# endfor
+# endif

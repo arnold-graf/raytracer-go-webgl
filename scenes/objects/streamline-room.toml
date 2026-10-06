@@ -1,0 +1,399 @@
+# Streamline Moderne pavilion room: rounded corners, a continuous ribbon
+# window between cream spandrels, a brass portal door, and a flat roof with
+# an overhanging cornice and a stepped parapet. The roof can leave a round
+# opening's worth of space for a core (deco-drum.toml) to pass through —
+# set core_clear and the roof is built as a ring of four slabs around it.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The door is on
+# the -Z wall (rotate the include to aim it).
+#
+# Props (all optional):
+#   width, depth      outside footprint                         (12, 10)
+#   height            floor to roof top                          (3.6)
+#   corner_r          corner radius                              (0.9)
+#   wall_t            wall thickness                             (0.3)
+#   sill_h            top of the lower spandrel                 (0.9)
+#   window_h          ribbon window height                      (1.6)
+#   mullion_spacing   maximum spacing of the window mullions    (2.2)
+#   door_w            door opening width; 0 for no door         (1.8)
+#   door_at           door centre, offset along X               (0)
+#   core_clear        half-size of a square roof opening        (0)
+#   parapet           stepped parapet tiers on the roof         (true)
+#   albedo            walls (cream)
+#   trim              cornice band, mullions, portal (brass)
+#   stripe            spandrel speed stripes (teal)
+#   glass_tint        window glass colour
+#   glass_transmit                                               (0.85)
+#
+#   [[include]]
+#   file = "objects/streamline-room.toml"
+#   at = [0, 13, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 14, depth = 14, core_clear = 3.5 }
+
+[props]
+width = 12.0
+depth = 10.0
+height = 3.6
+corner_r = 0.9
+wall_t = 0.3
+sill_h = 0.9
+window_h = 1.6
+mullion_spacing = 2.2
+door_w = 1.8
+door_at = 0.0
+core_clear = 0.0
+parapet = true
+albedo = [0.92, 0.86, 0.76]
+trim = [0.82, 0.55, 0.24]
+stripe = [0.25, 0.55, 0.55]
+glass_tint = [0.80, 0.92, 0.92]
+glass_transmit = 0.85
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+win_y = 'sill_h'
+head_y = 'sill_h + window_h'
+roof_t = 0.35
+wall_top = 'height - roof_t'
+run_x = 'width - corner_r * 2'
+run_z = 'depth - corner_r * 2'
+mull_x = 'floor(run_x / mullion_spacing) + 1'
+mull_z = 'floor(run_z / mullion_spacing) + 1'
+gap_x = 'run_x / mull_x'
+gap_z = 'run_z / mull_z'
+door_h = 'head_y'
+dl = 'door_at - door_w / 2'
+dr = 'door_at + door_w / 2'
+has_door = 'door_w > 0.01'
+core = 'core_clear > 0.01'
+
+# ---- rounded corners: full-height cylinders --------------------------------
+# for k in range(4)
+# let sx = k < 2 ? -1 : 1
+# let sz = k - floor(k / 2) * 2 < 1 ? -1 : 1
+[[cylinder]] # corner drum
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 'sx * (hw - corner_r)'
+pos_y = 0
+center_z = 'sz * (hd - corner_r)'
+width = 'corner_r * 2'
+height = 'wall_top'
+
+[[cylinder]] # corner speed stripe
+material = "diffuse"
+albedo = 'stripe'
+center_x = 'sx * (hw - corner_r)'
+pos_y = 'head_y + 0.25'
+center_z = 'sz * (hd - corner_r)'
+width = 'corner_r * 2 + 0.04'
+height = 0.12
+# endfor
+
+# ---- long walls along X (-Z with door, +Z plain) ----------------------------
+# for k in range(2)
+# let sz = k < 1 ? -1 : 1
+# let door_here = k < 1 ? has_door : false
+# if not door_here
+[[box]] # lower spandrel
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 0
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'run_x'
+height = 'win_y'
+depth = 'wall_t'
+
+[[box]] # ribbon window
+material = "glass"
+albedo = 'glass_tint'
+transmit = 'glass_transmit'
+ior = 1.05
+center_x = 0
+pos_y = 'win_y'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'run_x'
+height = 'window_h'
+depth = 0.06
+# endif
+# if door_here
+[[box]] # lower spandrel, left of door
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+pos_x = '-hw + corner_r'
+pos_y = 0
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'dl + hw - corner_r'
+height = 'win_y'
+depth = 'wall_t'
+
+[[box]] # lower spandrel, right of door
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+pos_x = 'dr'
+pos_y = 0
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'hw - corner_r - dr'
+height = 'win_y'
+depth = 'wall_t'
+
+[[box]] # ribbon window, left of door
+material = "glass"
+albedo = 'glass_tint'
+transmit = 'glass_transmit'
+ior = 1.05
+pos_x = '-hw + corner_r'
+pos_y = 'win_y'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'dl + hw - corner_r'
+height = 'window_h'
+depth = 0.06
+
+[[box]] # ribbon window, right of door
+material = "glass"
+albedo = 'glass_tint'
+transmit = 'glass_transmit'
+ior = 1.05
+pos_x = 'dr'
+pos_y = 'win_y'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'hw - corner_r - dr'
+height = 'window_h'
+depth = 0.06
+
+[[box]] # portal jamb, left
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+specular = 1
+shininess = 40
+center_x = 'dl - 0.15'
+pos_y = 0
+center_z = 'sz * (hd - wall_t / 2)'
+width = 0.3
+height = 'door_h'
+depth = 'wall_t + 0.2'
+
+[[box]] # portal jamb, right
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+specular = 1
+shininess = 40
+center_x = 'dr + 0.15'
+pos_y = 0
+center_z = 'sz * (hd - wall_t / 2)'
+width = 0.3
+height = 'door_h'
+depth = 'wall_t + 0.2'
+
+[[box]] # portal stepped head
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+specular = 1
+shininess = 40
+center_x = 'door_at'
+pos_y = 'door_h'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'door_w + 0.6'
+height = 0.25
+depth = 'wall_t + 0.2'
+
+[[box]] # portal crest
+material = "diffuse"
+albedo = 'stripe'
+center_x = 'door_at'
+pos_y = 'door_h + 0.25'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'door_w * 0.5'
+height = 0.3
+depth = 'wall_t + 0.2'
+# endif
+
+[[box]] # upper spandrel
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'head_y'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'run_x'
+height = 'wall_top - head_y'
+depth = 'wall_t'
+
+[[box]] # speed stripe
+material = "diffuse"
+albedo = 'stripe'
+center_x = 0
+pos_y = 'head_y + 0.25'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 'run_x'
+height = 0.12
+depth = 'wall_t + 0.04'
+
+# for m in range(mull_x - 1)
+[[box]] # mullion
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+center_x = '-run_x / 2 + (m + 1) * gap_x'
+pos_y = 'win_y'
+center_z = 'sz * (hd - wall_t / 2)'
+width = 0.14
+height = 'window_h'
+depth = 0.16
+# endfor
+# endfor
+
+# ---- short walls along Z ----------------------------------------------------
+# for k in range(2)
+# let sx = k < 1 ? -1 : 1
+[[box]] # lower spandrel
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 'sx * (hw - wall_t / 2)'
+pos_y = 0
+center_z = 0
+width = 'wall_t'
+height = 'win_y'
+depth = 'run_z'
+
+[[box]] # ribbon window
+material = "glass"
+albedo = 'glass_tint'
+transmit = 'glass_transmit'
+ior = 1.05
+center_x = 'sx * (hw - wall_t / 2)'
+pos_y = 'win_y'
+center_z = 0
+width = 0.06
+height = 'window_h'
+depth = 'run_z'
+
+[[box]] # upper spandrel
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 'sx * (hw - wall_t / 2)'
+pos_y = 'head_y'
+center_z = 0
+width = 'wall_t'
+height = 'wall_top - head_y'
+depth = 'run_z'
+
+[[box]] # speed stripe
+material = "diffuse"
+albedo = 'stripe'
+center_x = 'sx * (hw - wall_t / 2)'
+pos_y = 'head_y + 0.25'
+center_z = 0
+width = 'wall_t + 0.04'
+height = 0.12
+depth = 'run_z'
+
+# for m in range(mull_z - 1)
+[[box]] # mullion
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+center_x = 'sx * (hw - wall_t / 2)'
+pos_y = 'win_y'
+center_z = '-run_z / 2 + (m + 1) * gap_z'
+width = 0.16
+height = 'window_h'
+depth = 0.14
+# endfor
+# endfor
+
+# ---- roof: cornice slab (whole, or a ring of four around the core) ---------
+# if not core
+[[box]] # roof slab with overhang
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'wall_top'
+center_z = 0
+width = 'width + 0.6'
+height = 'roof_t'
+depth = 'depth + 0.6'
+# endif
+# if core
+# for k in range(2)
+# let sz = k < 1 ? -1 : 1
+[[box]] # roof slab, -Z / +Z strip
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'wall_top'
+center_z = 'sz * (core_clear + (hd + 0.3 - core_clear) / 2)'
+width = 'width + 0.6'
+height = 'roof_t'
+depth = 'hd + 0.3 - core_clear'
+
+[[box]] # roof slab, -X / +X strip
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 'sz * (core_clear + (hw + 0.3 - core_clear) / 2)'
+pos_y = 'wall_top'
+center_z = 0
+width = 'hw + 0.3 - core_clear'
+height = 'roof_t'
+depth = 'core_clear * 2'
+# endfor
+# endif
+
+[[box]] # cornice band
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.15
+specular = 1
+shininess = 40
+center_x = 0
+pos_y = 'wall_top + 0.08'
+center_z = 0
+width = 'width + 0.66'
+height = 0.12
+depth = 'depth + 0.66'
+
+# ---- stepped parapet: two hollow tiers, the inner one taller ------------------
+# if parapet
+# for q in range(4)
+# let tier = floor(q / 2)
+# let s = q - tier * 2 < 1 ? -1 : 1
+# let inset = 0.5 + tier * 0.9
+# let ph = 0.55 + tier * 0.4
+[[box]] # parapet tier, X run
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 0
+pos_y = 'height'
+center_z = 's * (hd - inset)'
+width = 'width - inset * 2'
+height = 'ph'
+depth = 0.35
+
+[[box]] # parapet tier, Z run
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center_x = 's * (hw - inset)'
+pos_y = 'height'
+center_z = 0
+width = 0.35
+height = 'ph'
+depth = 'depth - inset * 2'
+# endfor
+# endif

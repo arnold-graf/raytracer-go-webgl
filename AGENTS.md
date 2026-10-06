@@ -60,7 +60,10 @@ purpose. Tests should not fail because authored art changes.
 
 The machine’s performance can vary based on thermals. Always do interleaved
 tests when comparing performance for a GPU code change. Make sure to run renders
-in the app’s resolution when it makes sense (currently 512x320).
+in the app’s resolution when it makes sense (currently 512x320). When you plan a
+long interleaved run that take several minutes, make sure to not re-compile
+metal each time. Long runs also need some form of progress and correctness
+indication as they run.
 
 ### Long-running commands
 

@@ -52,6 +52,11 @@ const (
 	bounceFlagNoDemod     = 1024
 	// Pure Metal only (msl/types.h); the WGSL shader ignores it.
 	bounceFlagGlass = 2048
+	// Pure Metal only: one sampled shadow ray per bounce hit instead of the
+	// per-light roulette (BOUNCE_FLAG_LIGHT_SAMPLE). Set from
+	// View.BounceLightSample unless RT_BOUNCE_LS=0, which is read every frame
+	// so gpuprof -ab-env can A/B it in one process.
+	bounceFlagLightSample = 4096
 	// Bits 2 and up of params.bounce_temporal carry a free-running frame
 	// counter; the sampler mixes it in so successive frames draw independent
 	// directions. Must match BOUNCE_TEMPORAL_FRAME_SHIFT in types.wesl.
@@ -863,6 +868,9 @@ func packParams(r *sceneCache, v *render.View) renderParams {
 			}
 			if v.BounceAdapt {
 				bounceFlags |= bounceFlagAdapt
+			}
+			if v.BounceLightSample && os.Getenv("RT_BOUNCE_LS") != "0" {
+				bounceFlags |= bounceFlagLightSample
 			}
 			if v.BounceNoDemod {
 				bounceFlags |= bounceFlagNoDemod

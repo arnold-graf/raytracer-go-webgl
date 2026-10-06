@@ -86,6 +86,8 @@ type Game struct {
 	// RAYTRACER_BOUNCE_GLASS (default 1): the first diffuse surface behind
 	// clear glass gets the bounce too (pure Metal backend only).
 	bounceGlass bool
+	// bounceLS: one sampled shadow ray per bounce hit (key L).
+	bounceLS bool
 	// colorQuant: 0 = 8-bit dither, 1 = 15-bit (default), 2 = crush (24 levels/ch),
 	// 4 = path-tracer grain. Key 5 cycles quantCycle; 3 (raw RGB) is reserved for
 	// portal capture and deliberately left out of the cycle.
@@ -151,6 +153,8 @@ type Game struct {
 	portalPhase      portalPhase
 
 	hudSmooth hudSmoother
+	// frameStats: RAYTRACER_FRAME_LOG=1 logs where frame time goes (framestats.go).
+	frameStats frameStats
 
 	// hudPos is the throttled world-position string shown on the dev overlay.
 	hudPos   string
@@ -237,11 +241,13 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		bounceBlue:           envInt("RAYTRACER_BOUNCE_BLUE", 1, 0, 1) != 0,
 		bounceHalf:           envInt("RAYTRACER_BOUNCE_HALF", 1, 0, 1) != 0,
 		bounceGlass:          envInt("RAYTRACER_BOUNCE_GLASS", 1, 0, 1) != 0,
+		bounceLS:             envInt("RAYTRACER_BOUNCE_LS", 1, 0, 1) != 0,
 		colorQuant:           1,
 		buf:                  make([]byte, rw*rh*4),
 		frame:                ebiten.NewImage(rw, rh),
 		pixSize:              1,
 		fpsCap:               60, // default cap: cuts GPU power vs uncapped, still smooth
+		frameStats:           newFrameStats(),
 		fiAuto:               true,
 		scenePath:            scenePath,
 		playerPath:           playerPath,
@@ -389,6 +395,7 @@ func (g *Game) view() *render.View {
 		BounceBlueNoise:      g.bounceBlue,
 		BounceHalf:           g.bounceHalf,
 		BounceGlass:          g.bounceGlass,
+		BounceLightSample:    g.bounceLS,
 		// Workgroup granularity always: the per-pixel checkerboard halves the
 		// ray count and saves 13%, because traced and skipped pixels share a
 		// SIMD group. Per workgroup it saves 37% for the same rays.
@@ -608,6 +615,10 @@ func depTimes(paths []string) map[string]time.Time {
 
 // Update advances input and camera state once per tick (60 Hz).
 func (g *Game) Update() error {
+	if g.frameStats.on {
+		t0 := time.Now()
+		defer func() { g.frameStats.update(time.Since(t0)) }()
+	}
 	g.checkReload()
 	// Read before handleCapture: the click that captures the mouse is not a throw.
 	clicked := g.locked && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
@@ -968,6 +979,13 @@ func (g *Game) handleToggles() {
 			map[bool]string{true: "on", false: "off"}[g.bounce], g.bounceRays, g.bounceAmbient,
 			g.bounceTemporal, g.bounceAtrous, g.bounceHalf, g.bounceBlue, g.bounceShadowRR)
 	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyL) {
+		// Bounce-hit light sampling: one shadow ray per bounce hit for a light
+		// picked by its contribution, against the per-light roulette. For
+		// judging the noise it adds against the time it saves.
+		g.bounceLS = !g.bounceLS
+		log.Printf("bounce light sampling: %s", onOff(g.bounceLS))
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit9) {
 		// Virtual point lights on/off. The set is generated once and attached or
 		// detached, so the two states are the same lights and differ only in
@@ -1050,6 +1068,9 @@ func (g *Game) recordTrace(now time.Time) {
 
 // Draw renders the scene into the framebuffer and blits it with the HUD.
 func (g *Game) Draw(screen *ebiten.Image) {
+	drawStart := time.Now()
+	traced := false
+	var renderDur, uploadDur time.Duration
 	if wl, ok := g.ren.(render.LiveWorkloadController); ok {
 		wl.SetLiveWorkload(!g.hudHidden)
 	}
@@ -1060,14 +1081,18 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.frame.WritePixels(g.buf)
 		g.fiHeld = false
 	} else if g.shouldTrace() {
+		traced = true
 		fi := g.updateFrameInterp()
+		t0 := time.Now()
 		g.ren.Render(g.buf, g.cam, g.view(), g.pixSize)
+		t1 := time.Now()
 		if fi != nil && g.fiActive && fi.InterpolatedFrame(g.fiBuf) {
 			g.frame.WritePixels(g.fiBuf)
 			g.fiHeld = true
 		} else {
 			g.frame.WritePixels(g.buf)
 		}
+		renderDur, uploadDur = t1.Sub(t0), time.Since(t1)
 	}
 	screen.DrawImage(g.frame, nil)
 
@@ -1108,6 +1133,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	// Briefly surface the result of a hot-reload (kept even when the HUD is off).
 	if g.reloadMsg != "" && time.Since(g.reloadMsgAt) < 3*time.Second {
 		ebitenutil.DebugPrintAt(screen, g.reloadMsg, 4, y)
+	}
+
+	if g.frameStats.on {
+		var ph render.PhaseTimings
+		if prof, ok := g.ren.(render.PhaseTimingsProvider); ok {
+			ph = prof.LastPhaseTimings()
+		}
+		g.frameStats.draw(drawStart, time.Since(drawStart), traced, renderDur, uploadDur, ph)
 	}
 }
 
@@ -1176,8 +1209,8 @@ func (g *Game) backendName() string {
 
 func (g *Game) statusLine() string {
 	if g.locked {
-		return fmt.Sprintf("mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s AA[7]:%s bounce[8]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
-			onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), onOff(g.adaptiveAA), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
+		return fmt.Sprintf("mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s AA[7]:%s bounce[8]:%s ls[L]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
+			onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), onOff(g.adaptiveAA), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
 	}
 	return "click to capture mouse"
 }

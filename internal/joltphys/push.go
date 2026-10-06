@@ -11,7 +11,7 @@ import (
 const characterMaxStrength = 450
 
 // walkPushScale scales walk intent into contact impulses on dynamic props.
-const walkPushScale = 0.02
+const walkPushScale = 0.5
 
 // characterMassKg is used by CharacterVirtual when resolving contacts.
 const characterMassKg = 80
@@ -29,11 +29,11 @@ func (w *World) applyWalkPush(walkVel jolt.Vec3, dt float32) {
 	}
 	dirX := walkVel.X / float32(mag)
 	dirZ := walkVel.Z / float32(mag)
-	impulseMag := characterMaxStrength * dt * walkPushScale
-	if impulseMag <= 0 {
-		return
-	}
-	impulse := jolt.Vec3{X: dirX * impulseMag, Z: dirZ * impulseMag}
+	// impulseMag := characterMaxStrength * dt * walkPushScale
+	// if impulseMag <= 0 {
+	// 	return
+	// }
+	impulse := jolt.Vec3{X: dirX * walkPushScale, Z: dirZ * walkPushScale}
 	contacts := w.character.GetActiveContacts(16)
 	for _, c := range contacts {
 		if !c.HadCollision || c.BodyB == nil || c.IsSensorB {

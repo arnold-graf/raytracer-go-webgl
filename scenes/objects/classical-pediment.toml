@@ -1,0 +1,144 @@
+# Classical triangular pediment — horizontal cornice, two raking cornices and a
+# recessed tympanum, with optional dentils and acroteria.
+#
+# Origin (0,0,0) is the centre of the horizontal cornice's underside on the
+# wall's front face; the facade faces -Z, so the cornices project toward -Z.
+# The tympanum is a stack of thin steps; the raking cornices hang low enough
+# to hide their teeth.
+#
+#   [[include]]
+#   file = "objects/classical-pediment.toml"
+#   transform_origin = [0, 0, 0]
+#   at = [0.0, 10.15, -4.0]
+#   [include.props]
+#   width = 6.4
+#   rise = 1.3
+#
+# Props (all optional):
+#   width       horizontal cornice length        (2.0)
+#   rise        cornice top to apex (raking top) (0.5)
+#   proj        cornice projection from wall     (0.3)
+#   cornice_h   cornice thickness                (0.16)
+#   dentils     dentil blocks under the cornice  (0)
+#   acroteria   plinths at apex and corners      (false)
+
+[props]
+width = 2.0
+rise = 0.5
+proj = 0.3
+cornice_h = 0.16
+dentils = 0
+acroteria = false
+stucco_albedo = [0.96, 0.94, 0.88]
+tympanum_albedo = [0.90, 0.86, 0.76]
+
+[const]
+half = 'width / 2'
+ang = 'atan(rise / half)'
+slope_len = 'hypot(half, rise)'
+# the raking cornices hang this far below their slope line
+cover = 0.05
+steps = 'floor(rise / 0.04) + 2'
+step_h = 'rise / steps'
+rake_cx = 'half / 2'
+rake_cy = 'cornice_h + rise / 2 - cover + cos(ang) * cornice_h / 2'
+dentil_pitch = 'width / (dentils + 0.5)'
+
+[[box]] # horizontal cornice
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 0
+pos_z = '-proj'
+width = 'width'
+height = 'cornice_h'
+depth = 'proj'
+texture = "cement"
+
+[[box]] # left raking cornice
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = '-rake_cx - sin(ang) * cornice_h / 2'
+center_y = 'rake_cy'
+center_z = '-proj / 2 - 0.02'
+width = 'slope_len + 0.06'
+height = 'cornice_h'
+depth = 'proj + 0.04'
+rotate_z = 'ang'
+texture = "cement"
+
+[[box]] # right raking cornice
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 'rake_cx + sin(ang) * cornice_h / 2'
+center_y = 'rake_cy'
+center_z = '-proj / 2 - 0.02'
+width = 'slope_len + 0.06'
+height = 'cornice_h'
+depth = 'proj + 0.04'
+rotate_z = '-ang'
+texture = "cement"
+
+# tympanum: steps sized at mid-height, so teeth fall under the raking cornices
+# for i in range(steps)
+[[box]]
+albedo = 'tympanum_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'cornice_h + i * step_h'
+pos_z = -0.08
+width = 'width * (1 - (i + 0.5) / steps) + 0.02'
+height = 'step_h'
+depth = 0.08
+texture = "cement"
+# endfor
+
+# if dentils > 0
+# for i in range(dentils)
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = '-half + dentil_pitch * (i + 0.75)'
+pos_y = '-cornice_h * 0.7'
+pos_z = '-proj * 0.7'
+width = 'dentil_pitch * 0.5'
+height = 'cornice_h * 0.7'
+depth = 'proj * 0.7'
+texture = "cement"
+# endfor
+# endif
+
+# if acroteria
+[[box]] # apex
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 0
+pos_y = 'cornice_h + rise + cornice_h * 0.6'
+center_z = '-proj / 2'
+width = 'cornice_h * 2.2'
+height = 'cornice_h * 2'
+depth = 'proj * 0.8'
+texture = "cement"
+
+[[box]] # left corner
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = '-half + cornice_h * 0.9'
+pos_y = 'cornice_h'
+center_z = '-proj / 2'
+width = 'cornice_h * 1.8'
+height = 'cornice_h * 2.2'
+depth = 'proj * 0.8'
+texture = "cement"
+
+[[box]] # right corner
+albedo = 'stucco_albedo'
+material = "diffuse"
+center_x = 'half - cornice_h * 0.9'
+pos_y = 'cornice_h'
+center_z = '-proj / 2'
+width = 'cornice_h * 1.8'
+height = 'cornice_h * 2.2'
+depth = 'proj * 0.8'
+texture = "cement"
+# endif

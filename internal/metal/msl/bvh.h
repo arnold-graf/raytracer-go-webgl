@@ -31,8 +31,11 @@ Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
         out.idx = *(const device uint*)res.primitive_data;
         out.kind = 0u;
         // Instance 0 is the static geometry at identity; instance k is
-        // placement k-1, the numbering inst_records uses.
-        out.inst_idx = res.instance_id == 0u ? HIT_NO_INSTANCE : res.instance_id - 1u;
+        // placement k-1, the numbering inst_records uses. One past the last
+        // placement is the dynamic bodies' structure, also at identity
+        // (webgpu.AccelPackSplit).
+        out.inst_idx = (res.instance_id == 0u || res.instance_id > params.inst_count)
+            ? HIT_NO_INSTANCE : res.instance_id - 1u;
     }
     return out;
 }

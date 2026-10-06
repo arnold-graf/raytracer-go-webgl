@@ -136,12 +136,19 @@ func (w *World) UpdatePlayer(cam *camera.Camera, m camera.Move, dt float64) {
 	moveX := (strafe*cy - fwd*sy) * speed
 	moveZ := (-strafe*sy - fwd*cy) * speed
 
+	// Jolt runs on wall-clock time, while the game's dt is 0.1 per 60 Hz tick
+	// (see physicsTick). Velocities cross over scaled by k, so the character
+	// moves exactly as in game units but pushes and stands on props with real
+	// forces; driven in game time it would press on them six times too hard
+	// and could bury a chair in a floor slab.
+	k := float32(dt / physicsTick)
 	var vel jolt.Vec3
 	if w.character.IsSupported() {
 		vel = w.character.GetGroundVelocity()
 	} else {
 		vel = w.character.GetLinearVelocity()
 	}
+	vel = jolt.Vec3{X: vel.X / k, Y: vel.Y / k, Z: vel.Z / k}
 	vel.X = float32(moveX)
 	vel.Z = float32(moveZ)
 
@@ -151,10 +158,10 @@ func (w *World) UpdatePlayer(cam *camera.Camera, m camera.Move, dt float64) {
 		vel.Y -= float32(cfg.Gravity * dt)
 	}
 
-	w.character.SetLinearVelocity(vel)
+	w.character.SetLinearVelocity(jolt.Vec3{X: vel.X * k, Y: vel.Y * k, Z: vel.Z * k})
 	// Game gravity is per fixed tick (dt); convert to m/s² for Jolt's integrator.
-	gravity := jolt.Vec3{Y: float32(-cfg.Gravity / dt)}
-	w.character.ExtendedUpdate(float32(dt), gravity)
+	gravity := jolt.Vec3{Y: float32(-cfg.Gravity/dt) * k * k}
+	w.character.ExtendedUpdate(physicsTick, gravity)
 	w.applyWalkPush(vel, float32(dt))
 	// The rigid bodies run on wall-clock time, not the game's dt: dt is 0.1
 	// per 60 Hz tick, which would play props back at six times real speed
