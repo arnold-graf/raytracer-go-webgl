@@ -69,53 +69,33 @@ ajar_r = 'ajar * open_sign'
 [[box]] # jamb (-X)
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'width / -2'
-pos_y = 0
-pos_z = 'recess - 0.04'
-width = 'jamb'
-height = 'height'
-depth = 0.08
+pos = ['width / -2', 0, 'recess - 0.04']
+size = ['jamb', 'height', 0.08]
 
 [[box]] # jamb (+X)
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x_right'
-pos_y = 0
-pos_z = 'recess - 0.04'
-width = 'jamb'
-height = 'height'
-depth = 0.08
+pos = ['x_right', 0, 'recess - 0.04']
+size = ['jamb', 'height', 0.08]
 
 [[box]] # head rail
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x_left'
-pos_y = 'height - jamb'
-pos_z = 'recess - 0.04'
-width = 'width - jamb * 2'
-height = 'jamb'
-depth = 0.08
+pos = ['x_left', 'height - jamb', 'recess - 0.04']
+size = ['width - jamb * 2', 'jamb', 0.08]
 
 # if fanlight > 0
 [[box]] # transom bar
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x_left'
-pos_y = 'leaf_h'
-pos_z = 'recess - 0.04'
-width = 'width - jamb * 2'
-height = 'jamb'
-depth = 0.08
+pos = ['x_left', 'leaf_h', 'recess - 0.04']
+size = ['width - jamb * 2', 'jamb', 0.08]
 
 [[box]] # fanlight
 albedo = 'glass_albedo'
 material = "glass"
-pos_x = 'x_left'
-pos_y = 'leaf_h + jamb'
-pos_z = 'recess - 0.015'
-width = 'width - jamb * 2'
-height = 'fanlight - jamb'
-depth = 0.03
+pos = ['x_left', 'leaf_h + jamb', 'recess - 0.015']
+size = ['width - jamb * 2', 'fanlight - jamb', 0.03]
 texture = "cement"
 reflect = 0.12
 rough = 0.03
@@ -185,12 +165,9 @@ handle_albedo = 'handle_albedo'
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'height'
-pos_z = -0.12
-width = 'trim_w'
-height = 'trim_h'
-depth = 0.22
+pos = [0, 'height', -0.12]
+anchor = [0.5, 0, 0]
+size = ['trim_w', 'trim_h', 0.22]
 texture = "cement"
 # endif
 

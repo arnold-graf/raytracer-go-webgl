@@ -63,8 +63,17 @@ func TestOfficeLightGridExpand(t *testing.T) {
 			t.Fatalf("expected light position component %q in expanded output", want)
 		}
 	}
-	if strings.Contains(s, "pos = [4,") || strings.Contains(s, "pos = [7,") {
-		t.Fatalf("light positions should align with panel centers, not gaps")
+	// Boxes use pos = [...] too, so only look inside [[light]] tables.
+	inLight := false
+	for _, line := range strings.Split(s, "\n") {
+		trim := strings.TrimSpace(line)
+		if strings.HasPrefix(trim, "[") {
+			inLight = strings.HasPrefix(trim, "[[light]]")
+			continue
+		}
+		if inLight && (strings.HasPrefix(trim, "pos = [4,") || strings.HasPrefix(trim, "pos = [7,")) {
+			t.Fatalf("light positions should align with panel centers, not gaps: %s", trim)
+		}
 	}
 }
 

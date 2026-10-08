@@ -1009,6 +1009,7 @@ func (g *Game) handleToggles() {
 	if inpututil.IsKeyJustPressed(ebiten.KeyF) {
 		g.torch.Toggle()
 	}
+	g.handleInspect()
 	if inpututil.IsKeyJustPressed(ebiten.KeyH) {
 		switch g.fpsCap {
 		case 0:
@@ -1216,7 +1217,7 @@ func (g *Game) statusLine() string {
 }
 
 func (g *Game) helpLine() string {
-	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   6 NPC debug   P pose dump+report   pad: sticks move/look, triggers crouch/run, A jump, X use"
+	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (Shift: outer include)   6 NPC debug   P pose dump+report   pad: sticks move/look, triggers crouch/run, A jump, X use"
 }
 
 func onOff(b bool) string {

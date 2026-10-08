@@ -1,0 +1,206 @@
+# Longcase ("grandfather") clock, historicist: a stepped plinth, a trunk
+# with a glazed door showing the brass pendulum, a hood with a cream dial
+# between two turned columns, a round crest and three brass finials.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z (against the wall); the dial faces -Z.
+#
+#   [[include]]
+#   file = "objects/grandfather-clock.toml"
+#   at = [0.0, 0.0, 0.0]
+#   transform_origin = [0, 0, 0]
+#   props = { height = 2.4 }
+#
+# Props (all optional):
+#   height        to the top of the crest                    (2.35)
+#   width         hood width                                  (0.6)
+#   depth         hood depth                                  (0.36)
+#   hour, minute  hand angles in degrees, clockwise from 12  (300, 60)
+#   wood_albedo, dial_albedo, brass, hand_albedo
+
+[props]
+height = 2.35
+width = 0.6
+depth = 0.36
+hour = 300
+minute = 60
+wood_albedo = [0.30, 0.17, 0.09]
+dial_albedo = [0.95, 0.92, 0.80]
+brass = [0.82, 0.58, 0.26]
+hand_albedo = [0.05, 0.05, 0.05]
+
+[const]
+hd = 'depth / 2'
+plinth_h = 0.32
+trunk_w = 'width * 0.72'
+hood_y = 'height * 0.66'
+hood_h = 'height * 0.25'
+dial_r = 'width * 0.33'
+dial_y = 'hood_y + hood_h / 2'
+front = '-hd - 0.02'
+trunk_h = 'hood_y - plinth_h'
+
+[[box]] # plinth
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.04', 'plinth_h', 'depth + 0.04']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # plinth cap
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'plinth_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.05, 'depth']
+texture = "wood"
+
+[[box]] # trunk
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'plinth_h', 0.02]
+anchor = [0.5, 0, 0.5]
+size = ['trunk_w', 'trunk_h', 'depth - 0.08']
+texture = "wood"
+specular = 0.3
+shininess = 60
+[[box.hole]] # pendulum case
+pos = [0, 'plinth_h + 0.2', 0]
+anchor = [0.5, 0, 0.5]
+size = ['trunk_w - 0.16', 'trunk_h - 0.35', 'depth - 0.2']
+[[box.hole]] # door opening
+pos = [0, 'plinth_h + 0.2', '-hd']
+anchor = [0.5, 0, 0.5]
+size = ['trunk_w - 0.16', 'trunk_h - 0.35', 0.3]
+
+[[box]] # door glass
+albedo = [0.85, 0.85, 0.80]
+material = "glass"
+pos = [0, 'plinth_h + 0.2', '-hd + 0.07']
+anchor = [0.5, 0, 0.5]
+size = ['trunk_w - 0.16', 'trunk_h - 0.35', 0.02]
+transmit = 0.85
+thin = true
+rough = 0.02
+collision = false
+
+[[box]] # waist moulding under the hood
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'hood_y - 0.06', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.04', 0.06, 'depth - 0.02']
+texture = "wood"
+
+# ---- pendulum ----
+
+[[cylinder]] # rod
+albedo = 'brass'
+material = "metal"
+pos = [0, 'plinth_h + 0.6', 0.0]
+anchor = [0.5, 0, 0.5]
+width = 0.025
+height = 'trunk_h - 0.75'
+rough = 0.1
+
+[[cylinder]] # bob
+albedo = 'brass'
+material = "metal"
+center = [0, 'plinth_h + 0.6', 0.0]
+width = 'trunk_w * 0.45'
+height = 0.03
+rotate_x = 90
+rough = 0.08
+
+# ---- hood ----
+
+[[box]] # hood
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'hood_y', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'hood_h', 'depth']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[cylinder]] # dial
+albedo = 'dial_albedo'
+material = "diffuse"
+center = [0, 'dial_y', '-hd - 0.01']
+width = 'dial_r * 2'
+height = 0.02
+rotate_x = 90
+specular = 0.5
+shininess = 90
+
+[[torus]] # brass bezel
+albedo = 'brass'
+material = "metal"
+center = [0.0, 'dial_y', '-hd - 0.02']
+major = 'dial_r'
+minor = 0.018
+rotate_x = 90
+rough = 0.1
+
+[[box]] # hour hand
+albedo = 'hand_albedo'
+material = "diffuse"
+pos = [0, 'dial_y', '-hd - 0.03']
+anchor = [0.5, 0, 0.5]
+size = [0.025, 'dial_r * 0.55', 0.01]
+rotate_z = '-hour'
+transform_origin = [0.0, 'dial_y', '-hd - 0.03']
+collision = false
+
+[[box]] # minute hand
+albedo = 'hand_albedo'
+material = "diffuse"
+pos = [0, 'dial_y', '-hd - 0.035']
+anchor = [0.5, 0, 0.5]
+size = [0.018, 'dial_r * 0.85', 0.01]
+rotate_z = '-minute'
+transform_origin = [0.0, 'dial_y', '-hd - 0.035']
+collision = false
+
+# for i in range(2)
+[[cylinder]] # hood column
+albedo = 'brass'
+material = "metal"
+pos = ['(i * 2 - 1) * (width / 2 - 0.03)', 'hood_y', '-hd + 0.03']
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 'hood_h'
+rough = 0.15
+# endfor
+
+[[box]] # hood cornice
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'hood_y + hood_h', -0.02]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.08', 0.06, 'depth + 0.06']
+texture = "wood"
+
+[[cylinder]] # round crest
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0, 'hood_y + hood_h + 0.06', 0.0]
+width = 'width * 0.8'
+height = 'depth - 0.04'
+rotate_x = 90
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+# for i in range(3)
+[[sphere]] # finial
+albedo = 'brass'
+material = "metal"
+center = ['(i - 1) * (width / 2)', '(i == 1) ? height : hood_y + hood_h + 0.12', 0.0]
+radius = 0.045
+rough = 0.12
+# endfor

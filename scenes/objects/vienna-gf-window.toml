@@ -51,31 +51,19 @@ transom_y = 'opening_bottom + height / 3'
 [[box]] # plaster wall slice
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = 0.0
-pos_y = 0.0
-pos_z = 0.05
-width = 'module_width'
-height = 'wall_height'
-depth = 'wall_depth'
+pos = [0.0, 0.0, 0.05]
+size = ['module_width', 'wall_height', 'wall_depth']
 texture = "cement"
 texture_scale = 0.35
 [[box.hole]]
-pos_x = 'hole_x'
-pos_y = 'opening_bottom'
-pos_z = 0.0
-width = 'width'
-height = 'height'
-depth = 'hole_depth'
+pos = ['hole_x', 'opening_bottom', 0.0]
+size = ['width', 'height', 'hole_depth']
 
 [[box]] # glass
 albedo = [0.78, 0.86, 0.94]
 material = "glass"
-pos_x = 'hole_x'
-pos_y = 'opening_bottom'
-pos_z = 'glass_z'
-width = 'width'
-height = 'height'
-depth = 'glass_depth'
+pos = ['hole_x', 'opening_bottom', 'glass_z']
+size = ['width', 'height', 'glass_depth']
 rough = 0.01
 ior = 1.1
 shininess = 50
@@ -86,33 +74,21 @@ transmit = 0.75
 [[box]] # transom mullion
 albedo = 'wood_albedo'
 material = "diffuse"
-pos_x = 'hole_x'
-pos_y = 'transom_y'
-pos_z = 'mullion_z'
-width = 'width'
-height = 'mullion_t'
-depth = 0.08
+pos = ['hole_x', 'transom_y', 'mullion_z']
+size = ['width', 'mullion_t', 0.08]
 texture = "wood"
 # endif
 
 [[box]] # stucco sill
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 'hole_x - pad'
-pos_y = 'sill_y'
-pos_z = 'ornament_z'
-width = 'frame_w'
-height = 'frame_h'
-depth = 0.12
+pos = ['hole_x - pad', 'sill_y', 'ornament_z']
+size = ['frame_w', 'frame_h', 0.12]
 texture = "cement"
 
 [[box]] # stucco head
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 'hole_x - pad'
-pos_y = 'head_y'
-pos_z = 'ornament_z'
-width = 'frame_w'
-height = 'frame_h'
-depth = 0.12
+pos = ['hole_x - pad', 'head_y', 'ornament_z']
+size = ['frame_w', 'frame_h', 0.12]
 texture = "cement"

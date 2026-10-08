@@ -65,12 +65,8 @@ door_w = 'length / doors'
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 0
-pos_y = 0
-pos_z = 0
-width = 'run_w'
-height = 'wall_h'
-depth = 'wall_t'
+pos = [0, 0, 0]
+size = ['run_w', 'wall_h', 'wall_t']
 
 [[box]] # tiled backsplash
 material = "diffuse"
@@ -79,54 +75,35 @@ texture = "tiles"
 reflect = 0.08
 specular = 2
 shininess = 60
-pos_x = 0
-pos_y = 'top_h'
-pos_z = 'wall_t'
-width = 'length'
-height = 'upper_y - top_h'
-depth = 0.02
+pos = [0, 'top_h', 'wall_t']
+size = ['length', 'upper_y - top_h', 0.02]
 
 [[box]] # wall cap stripe
 material = "diffuse"
 albedo = 'top_albedo'
-pos_x = 0
-pos_y = 'wall_h - 0.12'
-pos_z = -0.02
-width = 'run_w'
-height = 0.12
-depth = 'wall_t + 0.04'
+pos = [0, 'wall_h - 0.12', -0.02]
+size = ['run_w', 0.12, 'wall_t + 0.04']
 
 # ---- base cabinets ---------------------------------------------------------
 [[box]] # toe kick
 material = "diffuse"
 albedo = [0.18, 0.15, 0.13]
-pos_x = 0
-pos_y = 0
-pos_z = 'wall_t'
-width = 'length'
-height = 0.1
-depth = 'cab_d - 0.06'
+pos = [0, 0, 'wall_t']
+size = ['length', 0.1, 'cab_d - 0.06']
 
 [[box]] # cabinet body / doors
 material = "diffuse"
 albedo = 'door_albedo'
-pos_x = 0
-pos_y = 0.1
-pos_z = 'wall_t'
-width = 'length'
-height = 'top_h - top_t - 0.1'
-depth = 'cab_d'
+pos = [0, 0.1, 'wall_t']
+size = ['length', 'top_h - top_t - 0.1', 'cab_d']
 
 # for i in range(doors - 1)
 [[box]] # door groove
 material = "diffuse"
 albedo = [0.25, 0.21, 0.17]
-center_x = '(i + 1) * door_w'
-pos_y = 0.14
-pos_z = 'front - 0.01'
-width = 0.025
-height = 'top_h - top_t - 0.18'
-depth = 0.02
+pos = ['(i + 1) * door_w', 0.14, 'front - 0.01']
+anchor = [0.5, 0, 0]
+size = [0.025, 'top_h - top_t - 0.18', 0.02]
 # endfor
 
 [[box]] # long drawer-pull rail under the worktop
@@ -135,12 +112,8 @@ albedo = 'trim'
 reflect = 0.25
 specular = 2
 shininess = 60
-pos_x = 0.1
-pos_y = 'top_h - top_t - 0.12'
-pos_z = 'front'
-width = 'length - 0.2'
-height = 0.04
-depth = 0.03
+pos = [0.1, 'top_h - top_t - 0.12', 'front']
+size = ['length - 0.2', 0.04, 0.03]
 
 [[box]] # laminate worktop
 material = "diffuse"
@@ -148,43 +121,31 @@ albedo = 'top_albedo'
 reflect = 0.06
 specular = 2
 shininess = 40
-pos_x = 0
-pos_y = 'top_h - top_t'
-pos_z = 'wall_t'
-width = 'length'
-height = 'top_t'
-depth = 'cab_d + 0.04'
+pos = [0, 'top_h - top_t', 'wall_t']
+size = ['length', 'top_t', 'cab_d + 0.04']
 
 [[box]] # worktop edge band
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.2
-pos_x = 0
-pos_y = 'top_h - top_t'
-pos_z = 'front + 0.04'
-width = 'length'
-height = 'top_t'
-depth = 0.015
+pos = [0, 'top_h - top_t', 'front + 0.04']
+size = ['length', 'top_t', 0.015]
 
 # ---- sink, tap, microwave, coffee machine ------------------------------------
 [[box]] # sink basin (dark steel, sits just proud of the top)
 material = "metal"
 albedo = [0.45, 0.45, 0.47]
 rough = 0.2
-center_x = 'length * 0.35'
-pos_y = 'top_h'
-center_z = 'wall_t + cab_d / 2'
-width = 0.7
-height = 0.015
-depth = 0.42
+pos = ['length * 0.35', 'top_h', 'wall_t + cab_d / 2']
+anchor = [0.5, 0, 0.5]
+size = [0.7, 0.015, 0.42]
 
 [[cylinder]] # tap
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.3
-center_x = 'length * 0.35'
-pos_y = 'top_h'
-center_z = 'wall_t + 0.08'
+pos = ['length * 0.35', 'top_h', 'wall_t + 0.08']
+anchor = [0.5, 0, 0.5]
 width = 0.05
 height = 0.32
 
@@ -192,51 +153,38 @@ height = 0.32
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.3
-center_x = 'length * 0.35'
-pos_y = 'top_h + 0.28'
-pos_z = 'wall_t + 0.06'
-width = 0.05
-height = 0.04
-depth = 0.22
+pos = ['length * 0.35', 'top_h + 0.28', 'wall_t + 0.06']
+anchor = [0.5, 0, 0]
+size = [0.05, 0.04, 0.22]
 
 [[box]] # microwave
 material = "diffuse"
 albedo = 'appliance'
-center_x = 'length * 0.78'
-pos_y = 'top_h'
-pos_z = 'wall_t + 0.05'
-width = 0.55
-height = 0.32
-depth = 0.4
+pos = ['length * 0.78', 'top_h', 'wall_t + 0.05']
+anchor = [0.5, 0, 0]
+size = [0.55, 0.32, 0.4]
 
 [[box]] # microwave window
 material = "diffuse"
 albedo = [0.06, 0.06, 0.07]
 reflect = 0.15
-center_x = 'length * 0.78 - 0.07'
-pos_y = 'top_h + 0.06'
-pos_z = 'wall_t + 0.45'
-width = 0.34
-height = 0.2
-depth = 0.01
+pos = ['length * 0.78 - 0.07', 'top_h + 0.06', 'wall_t + 0.45']
+anchor = [0.5, 0, 0]
+size = [0.34, 0.2, 0.01]
 
 [[box]] # coffee machine body
 material = "diffuse"
 albedo = 'appliance'
-center_x = 'length * 0.1'
-pos_y = 'top_h'
-pos_z = 'wall_t + 0.06'
-width = 0.24
-height = 0.38
-depth = 0.28
+pos = ['length * 0.1', 'top_h', 'wall_t + 0.06']
+anchor = [0.5, 0, 0]
+size = [0.24, 0.38, 0.28]
 
 [[cylinder]] # coffee carafe
 material = "diffuse"
 albedo = [0.12, 0.07, 0.04]
 reflect = 0.2
-center_x = 'length * 0.1'
-pos_y = 'top_h'
-center_z = 'wall_t + 0.38'
+pos = ['length * 0.1', 'top_h', 'wall_t + 0.38']
+anchor = [0.5, 0, 0.5]
 width = 0.16
 height = 0.2
 
@@ -245,35 +193,23 @@ height = 0.2
 [[box]] # wall cupboards
 material = "diffuse"
 albedo = 'door_albedo'
-pos_x = 0
-pos_y = 'upper_y'
-pos_z = 'wall_t'
-width = 'length'
-height = 'upper_h'
-depth = 'upper_d'
+pos = [0, 'upper_y', 'wall_t']
+size = ['length', 'upper_h', 'upper_d']
 
 [[box]] # cupboard pull rail
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.25
-pos_x = 0.1
-pos_y = 'upper_y + 0.05'
-pos_z = 'wall_t + upper_d'
-width = 'length - 0.2'
-height = 0.04
-depth = 0.03
+pos = [0.1, 'upper_y + 0.05', 'wall_t + upper_d']
+size = ['length - 0.2', 0.04, 0.03]
 # endif
 
 # if glow
 [[box]] # under-cupboard light strip
 material = "emit"
 albedo = [1.6, 1.3, 0.9]
-pos_x = 0.15
-pos_y = 'upper_y - 0.02'
-pos_z = 'wall_t + 0.05'
-width = 'length - 0.3'
-height = 0.02
-depth = 0.08
+pos = [0.15, 'upper_y - 0.02', 'wall_t + 0.05']
+size = ['length - 0.3', 0.02, 0.08]
 
 [[light]]
 pos = ['length / 2', 'upper_y - 0.1', 'wall_t + 0.3']
@@ -290,33 +226,21 @@ albedo = 'appliance'
 reflect = 0.04
 specular = 1
 shininess = 30
-pos_x = 'length'
-pos_y = 0
-pos_z = 'wall_t'
-width = 'fridge_w'
-height = 'fridge_h'
-depth = 0.7
+pos = ['length', 0, 'wall_t']
+size = ['fridge_w', 'fridge_h', 0.7]
 
 [[box]] # freezer split
 material = "diffuse"
 albedo = [0.3, 0.27, 0.22]
-pos_x = 'length + 0.02'
-pos_y = 'fridge_h * 0.68'
-pos_z = 'wall_t + 0.69'
-width = 'fridge_w - 0.04'
-height = 0.025
-depth = 0.02
+pos = ['length + 0.02', 'fridge_h * 0.68', 'wall_t + 0.69']
+size = ['fridge_w - 0.04', 0.025, 0.02]
 
 [[box]] # long fridge handle
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.25
-pos_x = 'length + 0.08'
-pos_y = 'fridge_h * 0.25'
-pos_z = 'wall_t + 0.7'
-width = 0.04
-height = 'fridge_h * 0.6'
-depth = 0.04
+pos = ['length + 0.08', 'fridge_h * 0.25', 'wall_t + 0.7']
+size = [0.04, 'fridge_h * 0.6', 0.04]
 # endif
 
 # ---- half-height pass-through wall with a breakfast ledge ------------------
@@ -325,31 +249,23 @@ depth = 0.04
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = -0.15
-pos_y = 0
-pos_z = 0
-width = 0.15
-height = 1.1
-depth = 'side_depth'
+pos = [-0.15, 0, 0]
+size = [0.15, 1.1, 'side_depth']
 
 [[box]] # breakfast ledge
 material = "diffuse"
 albedo = 'top_albedo'
 reflect = 0.06
-center_x = -0.075
-pos_y = 1.1
-pos_z = 0
-width = 0.45
-height = 0.05
-depth = 'side_depth + 0.05'
+pos = [-0.075, 1.1, 0]
+anchor = [0.5, 0, 0]
+size = [0.45, 0.05, 'side_depth + 0.05']
 
 [[cylinder]] # rounded end of the side wall
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-center_x = -0.075
-pos_y = 0
-center_z = 'side_depth'
+pos = [-0.075, 0, 'side_depth']
+anchor = [0.5, 0, 0.5]
 width = 0.15
 height = 1.1
 # endif

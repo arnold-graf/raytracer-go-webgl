@@ -33,6 +33,10 @@ type ReactiveFragment struct {
 
 	// Instanced marks fragments whose GPU geometry comes from InstancingCatalog templates.
 	Instanced bool
+
+	// Src is the include chain enclosing SourcePath. A rebuilt fragment's
+	// primitives only know their own file's lines and are rerooted under it.
+	Src int32
 }
 
 // BoundStateProp wires an include prop to a parent-scope state variable.

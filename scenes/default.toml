@@ -102,141 +102,91 @@ albedo = [0.7, 0.7, 0.72]
 # ------------------------------------------------------------------ boxes ----
 
 [[box]] # tall pillar left
-pos_x = -4.2
-pos_y = 0
-pos_z = -1.5
-width = 0.8
-height = 3.5
-depth = 0.8
+pos = [-4.2, 0, -1.5]
+size = [0.8, 3.5, 0.8]
 material = "diffuse"
 albedo = [0.7, 0.6, 0.5]
 
 [[box]] # tall pillar right
-pos_x = 3.4
-pos_y = 0
-pos_z = -1.5
-width = 0.8
-height = 3.5
-depth = 0.8
+pos = [3.4, 0, -1.5]
+size = [0.8, 3.5, 0.8]
 material = "diffuse"
 albedo = [0.7, 0.6, 0.5]
 
 [[box]] # low plinth under mirror ball
-pos_x = -0.5
-pos_y = 0
-pos_z = -0.5
-width = 1
-height = 0.18
-depth = 1
+pos = [-0.5, 0, -0.5]
+size = [1, 0.18, 1]
 material = "metal"
 albedo = [0.8, 0.8, 0.85]
 rough = 0.1
 
 [[box]] # stepped platform back-left (base)
-pos_x = -4
-pos_y = 0
-pos_z = -5
-width = 2.5
-height = 0.4
-depth = 1.5
+pos = [-4, 0, -5]
+size = [2.5, 0.4, 1.5]
 material = "diffuse"
 albedo = [0.55, 0.5, 0.65]
 
 [[box]] # stepped platform (mid)
-pos_x = -3.5
-pos_y = 0.4
-pos_z = -4.8
-width = 1.5
-height = 0.4
-depth = 1.1
+pos = [-3.5, 0.4, -4.8]
+size = [1.5, 0.4, 1.1]
 material = "diffuse"
 albedo = [0.6, 0.55, 0.7]
 
 [[box]] # stepped platform (top)
-pos_x = -3
-pos_y = 0.8
-pos_z = -4.6
-width = 0.5
-height = 0.4
-depth = 0.7
+pos = [-3, 0.8, -4.6]
+size = [0.5, 0.4, 0.7]
 material = "metal"
 albedo = [0.9, 0.7, 0.2]
 rough = 0.08
 
 [[box]] # long low bench right
-pos_x = 2.8
-pos_y = 0
-pos_z = 0.2
-width = 1.5
-height = 0.45
-depth = 1.8
+pos = [2.8, 0, 0.2]
+size = [1.5, 0.45, 1.8]
 material = "diffuse"
 albedo = [0.6, 0.35, 0.25]
 
 [[box]] # mirror slab standing
-pos_x = -1.5
-pos_y = 0
-pos_z = 3.2
-width = 1
-height = 2.2
-depth = 0.4
+pos = [-1.5, 0, 3.2]
+size = [1, 2.2, 0.4]
 material = "mirror"
 albedo = [0.92, 0.92, 0.96]
 
 [[box]] # arch left foot
-pos_x = -2.2
-pos_y = 0
-pos_z = -0.3
-width = 0.6
-height = 2.5
-depth = 0.6
+pos = [-2.2, 0, -0.3]
+size = [0.6, 2.5, 0.6]
 material = "diffuse"
 albedo = [0.65, 0.62, 0.7]
 
 [[box]] # arch right foot
-pos_x = 1.6
-pos_y = 0
-pos_z = -0.3
-width = 0.6
-height = 2.5
-depth = 0.6
+pos = [1.6, 0, -0.3]
+size = [0.6, 2.5, 0.6]
 material = "diffuse"
 albedo = [0.65, 0.62, 0.7]
 
 [[box]] # arch lintel
-pos_x = -2.2
-pos_y = 2.3
-pos_z = -0.35
-width = 4.4
-height = 0.6
-depth = 0.7
+pos = [-2.2, 2.3, -0.35]
+size = [4.4, 0.6, 0.7]
 material = "diffuse"
 albedo = [0.65, 0.62, 0.7]
 
 # -------------------------------------------------------------- cylinders ----
 
 [[cylinder]] # corner column (back-left)
-pos_x = -3.7800000000000002
-pos_y = 0
-pos_z = -3.7800000000000002
+pos = [-3.7800000000000002, 0, -3.7800000000000002]
 width = 0.56
 height = 4
 material = "diffuse"
 albedo = [0.72, 0.68, 0.75]
 
 [[cylinder]] # corner column (back-right)
-pos_x = 3.2199999999999998
-pos_y = 0
-pos_z = -3.7800000000000002
+pos = [3.2199999999999998, 0, -3.7800000000000002]
 width = 0.56
 height = 4
 material = "diffuse"
 albedo = [0.72, 0.68, 0.75]
 
 [[cylinder]] # corner column (front-left)
-pos_x = -3.7800000000000002
-pos_y = 0
-pos_z = 3.2199999999999998
+pos = [-3.7800000000000002, 0, 3.2199999999999998]
 width = 0.56
 height = 4
 material = "metal"
@@ -244,9 +194,7 @@ albedo = [0.8, 0.82, 0.85]
 rough = 0.05
 
 [[cylinder]] # corner column (front-right)
-pos_x = 3.2199999999999998
-pos_y = 0
-pos_z = 3.2199999999999998
+pos = [3.2199999999999998, 0, 3.2199999999999998]
 width = 0.56
 height = 4
 material = "metal"
@@ -254,9 +202,7 @@ albedo = [0.8, 0.82, 0.85]
 rough = 0.05
 
 [[cylinder]] # thin decorative column center-back
-pos_x = -0.18
-pos_y = 0
-pos_z = -3.98
+pos = [-0.18, 0, -3.98]
 width = 0.36
 height = 3.5
 material = "mirror"
@@ -266,27 +212,21 @@ rough = 0.02
 # ------------------------------------------------------------------ cones ----
 
 [[cone]] # cap on back-left column
-pos_x = -3.95
-pos_y = 4.0
-pos_z = -3.95
+pos = [-3.95, 4.0, -3.95]
 width = 0.9
 height = 0.9
 material = "diffuse"
 albedo = [0.72, 0.68, 0.75]
 
 [[cone]] # cap on back-right column
-pos_x = 3.05
-pos_y = 4.0
-pos_z = -3.95
+pos = [3.05, 4.0, -3.95]
 width = 0.9
 height = 0.9
 material = "diffuse"
 albedo = [0.72, 0.68, 0.75]
 
 [[cone]] # cap on front-left column
-pos_x = -3.95
-pos_y = 4.0
-pos_z = 3.05
+pos = [-3.95, 4.0, 3.05]
 width = 0.9
 height = 0.9
 material = "metal"
@@ -294,9 +234,7 @@ albedo = [0.8, 0.82, 0.85]
 rough = 0.05
 
 [[cone]] # cap on front-right column
-pos_x = 3.05
-pos_y = 4.0
-pos_z = 3.05
+pos = [3.05, 4.0, 3.05]
 width = 0.9
 height = 0.9
 material = "metal"
@@ -304,9 +242,7 @@ albedo = [0.8, 0.82, 0.85]
 rough = 0.05
 
 [[cone]] # dunce hat on stepped platform
-pos_x = -3.35
-pos_y = 1.2
-pos_z = -4.85
+pos = [-3.35, 1.2, -4.85]
 width = 1.2
 height = 1.2
 material = "diffuse"

@@ -50,12 +50,9 @@ trim_h = 0.18
 [[box]]
 albedo = 'glow'
 material = "emit"
-center_x = 0
-pos_y = 0
-pos_z = 'recess'
-width = 'width'
-height = 'height'
-depth = 0.05
+pos = [0, 0, 'recess']
+anchor = [0.5, 0, 0]
+size = ['width', 'height', 0.05]
 # endif
 
 # if !lit
@@ -63,12 +60,9 @@ depth = 0.05
 albedo = 'curtain_albedo'
 material = "glass"
 ior = 1.04
-center_x = 0
-pos_y = 0
-pos_z = 'recess'
-width = 'width'
-height = 'height'
-depth = 0.05
+pos = [0, 0, 'recess']
+anchor = [0.5, 0, 0]
+size = ['width', 'height', 0.05]
 texture = "cement"
 reflect = 0.12
 rough = 0.03
@@ -82,24 +76,18 @@ shininess = 80
 [[box]]
 albedo = 'frame_albedo'
 material = "diffuse"
-center_x = 'x0 + (i + 1) * width / (mullions + 1)'
-pos_y = 0
-pos_z = 'recess - 0.06'
-width = 'bar'
-height = 'height'
-depth = 0.06
+pos = ['x0 + (i + 1) * width / (mullions + 1)', 0, 'recess - 0.06']
+anchor = [0.5, 0, 0]
+size = ['bar', 'height', 0.06]
 # endfor
 
 # if transom
 [[box]]
 albedo = 'frame_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'transom'
-pos_z = 'recess - 0.06'
-width = 'width'
-height = 'bar'
-depth = 0.06
+pos = [0, 'transom', 'recess - 0.06']
+anchor = [0.5, 0, 0]
+size = ['width', 'bar', 0.06]
 # endif
 
 # ---- stucco trim ----
@@ -108,12 +96,9 @@ depth = 0.06
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = '-trim_h'
-pos_z = -0.16
-width = 'trim_w'
-height = 'trim_h'
-depth = 0.26
+pos = [0, '-trim_h', -0.16]
+anchor = [0.5, 0, 0]
+size = ['trim_w', 'trim_h', 0.26]
 texture = "cement"
 # endif
 
@@ -121,12 +106,9 @@ texture = "cement"
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'height'
-pos_z = -0.12
-width = 'trim_w'
-height = 'trim_h'
-depth = 0.22
+pos = [0, 'height', -0.12]
+anchor = [0.5, 0, 0]
+size = ['trim_w', 'trim_h', 0.22]
 texture = "cement"
 # endif
 

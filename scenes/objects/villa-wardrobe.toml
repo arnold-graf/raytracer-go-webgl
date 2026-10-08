@@ -1,0 +1,211 @@
+# Historicist (Gruenderzeit) case piece: a walnut wardrobe by default, or —
+# made low with drawers on — a sideboard. Moulded plinth, fluted pilasters
+# between panelled doors, a frieze and an overhanging cornice, and a
+# pediment crest on top. The doors are fixed (decoration only).
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back
+# stands at +Z (against the wall); the doors face -Z.
+#
+#   [[include]]
+#   file = "objects/villa-wardrobe.toml"
+#   at = [0.0, 0.0, 0.0]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 1.9, mirror = true }
+#
+#   # a sideboard
+#   props = { width = 2.2, height = 1.05, depth = 0.55, doors = 3, drawers = true, crest = false, top_albedo = [0.92, 0.90, 0.86] }
+#
+# Props (all optional):
+#   width, height, depth   outside dimensions                  (1.8, 2.4, 0.65)
+#   doors                  door leaves across the front          (2)
+#   mirror                 mirrored upper door panels            (false)
+#   drawers                a row of drawers above the doors      (false)
+#   crest                  pediment crest on the cornice         (true)
+#   wood_albedo            carcass, cornice, pilasters (walnut)
+#   panel_albedo           raised panels (lighter burl)
+#   top_albedo             a marble top instead of the plain cornice when
+#                          set brighter than the wood (sideboards); only
+#                          used with crest = false
+#   brass                  knobs and escutcheons
+
+[props]
+width = 1.8
+height = 2.4
+depth = 0.65
+doors = 2
+mirror = false
+drawers = false
+crest = true
+wood_albedo = [0.30, 0.17, 0.09]
+panel_albedo = [0.48, 0.30, 0.16]
+top_albedo = [0.30, 0.17, 0.09]
+brass = [0.82, 0.58, 0.26]
+mirror_albedo = [0.90, 0.90, 0.92]
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+plinth_h = 0.14
+cornice_h = 0.1
+frieze_h = 0.14
+body_top = 'height - cornice_h - frieze_h'
+drawer_h = 'drawers ? 0.2 : 0'
+door_top = 'body_top - drawer_h - 0.04'
+door_bot = 'plinth_h + 0.05'
+door_h = 'door_top - door_bot'
+pil = 0.08
+# a pilaster at each end and between every pair of doors
+leaf = '(width - pil * (doors + 1)) / doors'
+# front face of the carcass
+fz = '-hd'
+upper_h = 'door_h * 0.58'
+lower_h = 'door_h - upper_h - 0.14'
+crest_w = 'width * 0.62'
+crest_rise = 'crest_w * 0.16'
+slope_len = 'crest_w / 2 / 0.988 + 0.05'
+
+[[box]] # plinth
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 0, -0.02]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.06', 'plinth_h', 'depth + 0.04']
+texture = "wood"
+
+[[box]] # carcass
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'plinth_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'body_top - plinth_h', 'depth']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # frieze
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'body_top', -0.015]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.03', 'frieze_h', 'depth + 0.03']
+texture = "wood"
+
+[[box]] # cornice
+albedo = 'crest ? wood_albedo : top_albedo'
+material = "diffuse"
+pos = [0, 'height - cornice_h', -0.05]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.14', 'cornice_h', 'depth + 0.1']
+texture = 'crest ? "wood" : "marble"'
+specular = 0.4
+shininess = 70
+
+# ---- pilasters, doors ----
+
+# for i in range(doors + 1)
+[[box]] # pilaster
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['-hw + i * (leaf + pil)', 'plinth_h', 'fz - 0.04']
+size = ['pil', 'body_top - plinth_h', 0.04]
+texture = "wood"
+
+[[box]] # pilaster capital
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['-hw + i * (leaf + pil) - 0.015', 'body_top - 0.1', 'fz - 0.06']
+size = ['pil + 0.03', 0.1, 0.06]
+texture = "wood"
+# endfor
+
+# for i in range(doors)
+# let lx = -hw + pil + i * (leaf + pil)
+[[box]] # door leaf
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['lx + 0.01', 'door_bot', 'fz - 0.025']
+size = ['leaf - 0.02', 'door_h', 0.025]
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # upper panel (or mirror)
+albedo = 'mirror ? mirror_albedo : panel_albedo'
+material = 'mirror ? "mirror" : "diffuse"'
+pos = ['lx + 0.08', 'door_bot + lower_h + 0.21', 'fz - 0.045']
+size = ['leaf - 0.16', 'upper_h - 0.07', 0.02]
+texture = 'mirror ? "none" : "wood"'
+specular = 0.4
+shininess = 80
+
+[[box]] # lower panel
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['lx + 0.08', 'door_bot + 0.07', 'fz - 0.045']
+size = ['leaf - 0.16', 'lower_h', 0.02]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[sphere]] # knob
+albedo = 'brass'
+material = "metal"
+center = ['lx + (i - floor(i / 2) * 2 == 0 ? leaf - 0.06 : 0.06)', 'door_bot + lower_h + 0.14', 'fz - 0.05']
+radius = 0.03
+rough = 0.15
+
+# if drawers
+[[box]] # drawer front
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['lx + 0.02', 'door_top + 0.02', 'fz - 0.03']
+size = ['leaf - 0.04', 'drawer_h - 0.03', 0.03]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[sphere]] # drawer knob
+albedo = 'brass'
+material = "metal"
+center = ['lx + leaf / 2', 'door_top + 0.02 + drawer_h / 2', 'fz - 0.05']
+radius = 0.03
+rough = 0.15
+# endif
+# endfor
+
+# ---- pediment crest ----
+
+# if crest
+[[box]] # crest base
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'height', '-hd + 0.12']
+anchor = [0.5, 0, 0.5]
+size = ['crest_w', 0.08, 0.18]
+texture = "wood"
+
+[[box]] # tympanum
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = [0, 'height + 0.08', '-hd + 0.12']
+anchor = [0.5, 0, 0.5]
+size = ['crest_w * 0.5', 'crest_rise * 0.7', 0.1]
+texture = "wood"
+
+# for i in range(2)
+[[box]] # raking cornice
+albedo = 'wood_albedo'
+material = "diffuse"
+center = ['(i * 2 - 1) * crest_w / 4', 'height + 0.08 + crest_rise / 2', '-hd + 0.12']
+size = ['slope_len', 0.07, 0.2]
+rotate_z = '(1 - i * 2) * 9'
+texture = "wood"
+# endfor
+
+[[sphere]] # finial
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0.0, 'height + 0.15 + crest_rise', '-hd + 0.12']
+radius = 0.07
+texture = "wood"
+# endif

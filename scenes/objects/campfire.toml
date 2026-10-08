@@ -78,9 +78,7 @@ radius = 'sound_radius'
 # Three logs in a teepee — tapered cylinders leaning toward the centre.
 
 [[cylinder]] # log (+X)
-pos_x = 0.14
-pos_y = 0.0
-pos_z = -0.04
+pos = [0.14, 0.0, -0.04]
 width = 0.2
 height = 0.52
 rotate_z = 67.0
@@ -94,9 +92,7 @@ on_use = 'toggle(is_on)'
 hint = "fire"
 
 [[cylinder]] # log (+X)
-pos_x = -0.4
-pos_y = 0.0
-pos_z = -0.04
+pos = [-0.4, 0.0, -0.04]
 width = 0.2
 height = 0.3
 rotate_z = -40.0
@@ -108,9 +104,7 @@ shininess = 'shininess'
 texture = "wood"
 
 [[cylinder]] # log (back-left)
-pos_x = -0.12
-pos_y = 0.0
-pos_z = 0.12
+pos = [-0.12, 0.0, 0.12]
 width = 0.2
 height = 0.50
 rotate_x = 87.0
@@ -123,9 +117,7 @@ albedo = 'albedo'
 texture = "wood"
 
 [[cylinder]] # log (back-right)
-pos_x = -0.04
-pos_y = 0.0
-pos_z = -0.14
+pos = [-0.04, 0.0, -0.14]
 width = 0.2
 height = 0.48
 rotate_x = -64.0

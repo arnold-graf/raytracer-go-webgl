@@ -33,93 +33,61 @@ material = "diffuse"
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = '-hw'
-pos_y = 0.0
-pos_z = '-hd'
-width = 'w - chamfer'
-height = 'h'
-depth = 'd'
+pos = ['-hw', 0.0, '-hd']
+size = ['w - chamfer', 'h', 'd']
 
 [[box]]
 material = "diffuse"
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 'hw - chamfer'
-pos_y = 0.0
-pos_z = '-hd'
-width = 'chamfer'
-height = 'h'
-depth = 'd - chamfer'
+pos = ['hw - chamfer', 0.0, '-hd']
+size = ['chamfer', 'h', 'd - chamfer']
 
 [[box]]
 material = "metal"
 albedo = 'shutter_albedo'
 reflect = 0.45
 rough = 0.08
-pos_x = -0.038
-pos_y = 'h'
-pos_z = 0.032
-width = 0.076
-height = 0.0012
-depth = 0.014
+pos = [-0.038, 'h', 0.032]
+size = [0.076, 0.0012, 0.014]
 
 [[box]]
 material = "diffuse"
 albedo = [0.12, 0.10, 0.08]
 reflect = 0.01
 rough = 0.9
-pos_x = -0.022
-pos_y = 'h - 0.0002'
-pos_z = 0.036
-width = 0.036
-height = 0.0002
-depth = 0.008
+pos = [-0.022, 'h - 0.0002', 0.036]
+size = [0.036, 0.0002, 0.008]
 
 [[box]]
 material = "diffuse"
 albedo = [0.93, 0.93, 0.90]
 reflect = 0.01
 rough = 0.85
-pos_x = -0.036
-pos_y = 'h'
-pos_z = -0.038
-width = 0.072
-height = 0.0003
-depth = 0.058
+pos = [-0.036, 'h', -0.038]
+size = [0.072, 0.0003, 0.058]
 
 [[box]]
 material = "diffuse"
 albedo = [0.08, 0.08, 0.09]
 reflect = 0.02
 rough = 0.7
-pos_x = -0.008
-pos_y = 'h'
-pos_z = -0.012
-width = 0.016
-height = 0.0002
-depth = 0.016
+pos = [-0.008, 'h', -0.012]
+size = [0.016, 0.0002, 0.016]
 
 [[box]]
 material = "diffuse"
 albedo = [0.04, 0.04, 0.05]
 reflect = 0.01
 rough = 0.9
-pos_x = '-hw - 0.001'
-pos_y = 'h'
-pos_z = '-hd - 0.001'
-width = 0.004
-height = 0.0004
-depth = 0.004
+pos = ['-hw - 0.001', 'h', '-hd - 0.001']
+size = [0.004, 0.0004, 0.004]
 
 [[document]]
 id = "floppy_label"
 headline = 'label'
-pos_x = -0.036
-pos_y = 'h'
-pos_z = -0.038
-width = 0.072
-height = 0.058
-depth = 0.0003
+pos = [-0.036, 'h', -0.038]
+size = [0.072, 0.058, 0.0003]
 rotate_x = -90
 albedo = [0.93, 0.93, 0.90]

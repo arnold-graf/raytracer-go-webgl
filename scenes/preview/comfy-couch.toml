@@ -10,12 +10,8 @@ sun_color = [1.2, 0.95, 0.75]
 material = "diffuse"
 texture = "cement"
 albedo = [0.55, 0.54, 0.56]
-pos_x = -2.0
-pos_y = -0.02
-pos_z = -1.2
-width = 4.0
-height = 0.02
-depth = 3.0
+pos = [-2.0, -0.02, -1.2]
+size = [4.0, 0.02, 3.0]
 
 [[light]]
 pos = [1.5, 2.5, 1.0]

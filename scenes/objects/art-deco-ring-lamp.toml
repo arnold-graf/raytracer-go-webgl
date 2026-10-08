@@ -36,9 +36,7 @@ bulb_y = '-(stem_len + ring_spacing * (rings + 1) / 2)'
 bulb_y_hi = 'bulb_y + 1'
 
 [[cylinder]] # ceiling canopy (copper)
-pos_x = -0.18
-pos_y = -0.08
-pos_z = -0.18
+pos = [-0.18, -0.08, -0.18]
 width = 0.36
 height = 0.08
 albedo = 'copper'
@@ -46,9 +44,7 @@ material = "metal"
 rough = 0.16
 
 [[cylinder]] # stem / suspension rod (copper)
-pos_x = -0.045
-pos_y = '-stem_len'
-pos_z = -0.045
+pos = [-0.045, '-stem_len', -0.045]
 width = 0.09
 height = 'stem_len'
 albedo = 'copper'

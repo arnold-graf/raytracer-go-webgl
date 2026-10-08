@@ -48,9 +48,8 @@ sill_y = 'slab_h + window_y'
 [[cylinder]] # flared corbel (half buried in the host wall)
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = '-corbel_h'
-center_z = 0
+pos = [0, '-corbel_h', 0]
+anchor = [0.5, 0, 0.5]
 width_bottom = 0.5
 width_top = 'width'
 height = 'corbel_h'
@@ -66,12 +65,9 @@ texture = "cement"
 [[box]] # floor slab
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 0
-pos_z = '-depth - 0.15'
-width = 'width + 0.2'
-height = 'slab_h'
-depth = 'depth + 0.15'
+pos = [0, 0, '-depth - 0.15']
+anchor = [0.5, 0, 0]
+size = ['width + 0.2', 'slab_h', 'depth + 0.15']
 texture = "cement"
 
 # ---- bay walls ----
@@ -79,59 +75,39 @@ texture = "cement"
 [[box]] # front wall
 albedo = 'plaster_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'slab_h'
-pos_z = '-depth'
-width = 'width'
-height = 'height'
-depth = 'wall'
+pos = [0, 'slab_h', '-depth']
+anchor = [0.5, 0, 0]
+size = ['width', 'height', 'wall']
 texture = "cement"
 texture_scale = 0.35
 [[box.hole]]
-center_x = 0
-pos_y = 'sill_y'
-pos_z = '-depth - 0.05'
-width = 'window_w'
-height = 'window_h'
-depth = 0.3
+pos = [0, 'sill_y', '-depth - 0.05']
+anchor = [0.5, 0, 0]
+size = ['window_w', 'window_h', 0.3]
 
 [[box]] # side wall (+X)
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = 'hw - wall'
-pos_y = 'slab_h'
-pos_z = '-depth'
-width = 'wall'
-height = 'height'
-depth = 'depth'
+pos = ['hw - wall', 'slab_h', '-depth']
+size = ['wall', 'height', 'depth']
 texture = "cement"
 texture_scale = 0.35
 [[box.hole]]
-pos_x = 'hw - wall - 0.05'
-pos_y = 'sill_y'
-center_z = 'depth / -2'
-width = 0.3
-height = 'window_h'
-depth = 'side_w'
+pos = ['hw - wall - 0.05', 'sill_y', 'depth / -2']
+anchor = [0, 0, 0.5]
+size = [0.3, 'window_h', 'side_w']
 
 [[box]] # side wall (-X)
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = '-hw'
-pos_y = 'slab_h'
-pos_z = '-depth'
-width = 'wall'
-height = 'height'
-depth = 'depth'
+pos = ['-hw', 'slab_h', '-depth']
+size = ['wall', 'height', 'depth']
 texture = "cement"
 texture_scale = 0.35
 [[box.hole]]
-pos_x = '-hw - 0.05'
-pos_y = 'sill_y'
-center_z = 'depth / -2'
-width = 0.3
-height = 'window_h'
-depth = 'side_w'
+pos = ['-hw - 0.05', 'sill_y', 'depth / -2']
+anchor = [0, 0, 0.5]
+size = [0.3, 'window_h', 'side_w']
 
 # ---- windows ----
 
@@ -152,36 +128,27 @@ lit = 'lit'
 [[box]] # side pane (+X)
 albedo = 'curtain_albedo'
 material = "diffuse"
-pos_x = 'hw - wall + 0.06'
-pos_y = 'sill_y'
-center_z = 'depth / -2'
-width = 0.05
-height = 'window_h'
-depth = 'side_w'
+pos = ['hw - wall + 0.06', 'sill_y', 'depth / -2']
+anchor = [0, 0, 0.5]
+size = [0.05, 'window_h', 'side_w']
 reflect = 0.12
 rough = 0.03
 
 [[box]] # side pane (-X)
 albedo = 'curtain_albedo'
 material = "diffuse"
-pos_x = '-hw + wall - 0.11'
-pos_y = 'sill_y'
-center_z = 'depth / -2'
-width = 0.05
-height = 'window_h'
-depth = 'side_w'
+pos = ['-hw + wall - 0.11', 'sill_y', 'depth / -2']
+anchor = [0, 0, 0.5]
+size = [0.05, 'window_h', 'side_w']
 reflect = 0.12
 rough = 0.03
 
 [[box]] # sill band
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'sill_y - 0.18'
-pos_z = '-depth - 0.1'
-width = 'width + 0.1'
-height = 0.18
-depth = 'depth + 0.1'
+pos = [0, 'sill_y - 0.18', '-depth - 0.1']
+anchor = [0.5, 0, 0]
+size = ['width + 0.1', 0.18, 'depth + 0.1']
 texture = "cement"
 
 # ---- corner colonnettes with bulb capitals ----
@@ -189,9 +156,8 @@ texture = "cement"
 [[cylinder]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'hw'
-pos_y = 'slab_h'
-center_z = '-depth'
+pos = ['hw', 'slab_h', '-depth']
+anchor = [0.5, 0, 0.5]
 width = 0.28
 height = 'height'
 texture = "cement"
@@ -199,9 +165,8 @@ texture = "cement"
 [[cylinder]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-hw'
-pos_y = 'slab_h'
-center_z = '-depth'
+pos = ['-hw', 'slab_h', '-depth']
+anchor = [0.5, 0, 0.5]
 width = 0.28
 height = 'height'
 texture = "cement"
@@ -225,12 +190,9 @@ texture = "cement"
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'top'
-pos_z = '-depth - 0.18'
-width = 'width + 0.36'
-height = 0.25
-depth = 'depth + 0.18'
+pos = [0, 'top', '-depth - 0.18']
+anchor = [0.5, 0, 0]
+size = ['width + 0.36', 0.25, 'depth + 0.18']
 texture = "cement"
 
 [[sphere]] # half-dome hood (back half buried in the host wall)

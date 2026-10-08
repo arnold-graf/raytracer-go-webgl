@@ -64,12 +64,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w + leg_inset'
-pos_y = 0.0
-pos_z = '-half_d + leg_inset'
-width = 'leg_w'
-height = 'leg_h'
-depth = 'leg_w'
+pos = ['-half_w + leg_inset', 0.0, '-half_d + leg_inset']
+size = ['leg_w', 'leg_h', 'leg_w']
 
 [[box]]
 material = "diffuse"
@@ -77,12 +73,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = 'half_w - leg_inset - leg_w'
-pos_y = 0.0
-pos_z = '-half_d + leg_inset'
-width = 'leg_w'
-height = 'leg_h'
-depth = 'leg_w'
+pos = ['half_w - leg_inset - leg_w', 0.0, '-half_d + leg_inset']
+size = ['leg_w', 'leg_h', 'leg_w']
 
 [[box]]
 material = "diffuse"
@@ -90,12 +82,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w + leg_inset'
-pos_y = 0.0
-pos_z = 'half_d - leg_inset - leg_w'
-width = 'leg_w'
-height = 'leg_h'
-depth = 'leg_w'
+pos = ['-half_w + leg_inset', 0.0, 'half_d - leg_inset - leg_w']
+size = ['leg_w', 'leg_h', 'leg_w']
 
 [[box]]
 material = "diffuse"
@@ -103,12 +91,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = 'half_w - leg_inset - leg_w'
-pos_y = 0.0
-pos_z = 'half_d - leg_inset - leg_w'
-width = 'leg_w'
-height = 'leg_h'
-depth = 'leg_w'
+pos = ['half_w - leg_inset - leg_w', 0.0, 'half_d - leg_inset - leg_w']
+size = ['leg_w', 'leg_h', 'leg_w']
 
 # base platform
 [[box]]
@@ -117,12 +101,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w'
-pos_y = 'leg_h'
-pos_z = '-half_d'
-width = 'width'
-height = 'base_h'
-depth = 'depth'
+pos = ['-half_w', 'leg_h', '-half_d']
+size = ['width', 'base_h', 'depth']
 
 # front skirt
 [[box]]
@@ -131,12 +111,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w'
-pos_y = 'leg_h'
-pos_z = '-half_d'
-width = 'width'
-height = 0.06
-depth = 0.07
+pos = ['-half_w', 'leg_h', '-half_d']
+size = ['width', 0.06, 0.07]
 
 # seat deck
 [[box]]
@@ -145,12 +121,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w + arm_width'
-pos_y = 'base_top - 0.05'
-pos_z = '-half_d + 0.14'
-width = 'inner_w'
-height = 0.06
-depth = 'seat_depth'
+pos = ['-half_w + arm_width', 'base_top - 0.05', '-half_d + 0.14']
+size = ['inner_w', 0.06, 'seat_depth']
 
 # back frame
 [[box]]
@@ -159,12 +131,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w + arm_width'
-pos_y = 'base_top'
-pos_z = 'half_d - back_thick'
-width = 'inner_w'
-height = 'back_height'
-depth = 'back_thick'
+pos = ['-half_w + arm_width', 'base_top', 'half_d - back_thick']
+size = ['inner_w', 'back_height', 'back_thick']
 
 # arms (wood core)
 [[box]]
@@ -173,12 +141,8 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = '-half_w'
-pos_y = 'leg_h'
-pos_z = '-half_d + 0.06'
-width = 'arm_width'
-height = 'arm_h'
-depth = 'depth - 0.12'
+pos = ['-half_w', 'leg_h', '-half_d + 0.06']
+size = ['arm_width', 'arm_h', 'depth - 0.12']
 
 [[box]]
 material = "diffuse"
@@ -186,35 +150,23 @@ albedo = 'frame_albedo'
 texture = 'frame_texture'
 reflect = 0.03
 rough = 0.35
-pos_x = 'half_w - arm_width'
-pos_y = 'leg_h'
-pos_z = '-half_d + 0.06'
-width = 'arm_width'
-height = 'arm_h'
-depth = 'depth - 0.12'
+pos = ['half_w - arm_width', 'leg_h', '-half_d + 0.06']
+size = ['arm_width', 'arm_h', 'depth - 0.12']
 
 # arm upholstery caps
 [[box]]
 material = "diffuse"
 albedo = 'albedo'
 texture = 'texture'
-pos_x = '-half_w'
-pos_y = 'base_top + back_height - 0.14'
-pos_z = '-half_d + 0.08'
-width = 'arm_width'
-height = 0.16
-depth = 'depth - 0.16'
+pos = ['-half_w', 'base_top + back_height - 0.14', '-half_d + 0.08']
+size = ['arm_width', 0.16, 'depth - 0.16']
 
 [[box]]
 material = "diffuse"
 albedo = 'albedo'
 texture = 'texture'
-pos_x = 'half_w - arm_width'
-pos_y = 'base_top + back_height - 0.14'
-pos_z = '-half_d + 0.08'
-width = 'arm_width'
-height = 0.16
-depth = 'depth - 0.16'
+pos = ['half_w - arm_width', 'base_top + back_height - 0.14', '-half_d + 0.08']
+size = ['arm_width', 0.16, 'depth - 0.16']
 
 # seat cushions
 # for i in range(seat_count)
@@ -222,12 +174,8 @@ depth = 'depth - 0.16'
 material = "diffuse"
 albedo = 'albedo'
 texture = 'texture'
-pos_x = '-half_w + arm_width + cushion_gap + i * (cushion_w + cushion_gap)'
-pos_y = 'seat_height - cushion_thickness'
-pos_z = '-half_d'
-width = 'cushion_w'
-height = 'cushion_thickness'
-depth = 'seat_cushion_d'
+pos = ['-half_w + arm_width + cushion_gap + i * (cushion_w + cushion_gap)', 'seat_height - cushion_thickness', '-half_d']
+size = ['cushion_w', 'cushion_thickness', 'seat_cushion_d']
 # endfor
 
 # back cushions
@@ -236,11 +184,7 @@ depth = 'seat_cushion_d'
 material = "diffuse"
 albedo = 'albedo'
 texture = 'texture'
-pos_x = '-half_w + arm_width + cushion_gap + i * (cushion_w + cushion_gap)'
-pos_y = 'seat_height - 0.02'
-pos_z = 'half_d - back_thick - back_cushion_d + 0.1'
-width = 'cushion_w'
-height = 'cushion_thickness + 0.2'
-depth = 'back_cushion_d'
+pos = ['-half_w + arm_width + cushion_gap + i * (cushion_w + cushion_gap)', 'seat_height - 0.02', 'half_d - back_thick - back_cushion_d + 0.1']
+size = ['cushion_w', 'cushion_thickness + 0.2', 'back_cushion_d']
 rotate_x = 3
 # endfor

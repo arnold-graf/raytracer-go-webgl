@@ -16,9 +16,7 @@ lamp_on = true
 [[cylinder]]
 material = "diffuse"
 albedo = 'albedo'
-pos_x = -0.04
-pos_y = 0.04
-pos_z = -0.04
+pos = [-0.04, 0.04, -0.04]
 width = 0.08
 height = 0.03
 

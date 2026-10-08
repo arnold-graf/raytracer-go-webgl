@@ -81,12 +81,8 @@ props = { steps = 'steps', run = 'run', rise = 'rise', width = 'flight_w', albed
 [[box]] # half landing
 albedo = 'albedo'
 material = "diffuse"
-pos_x = 'run_len'
-pos_y = 'half - landing_t'
-pos_z = '-gap - flight_w'
-width = 'landing'
-height = 'landing_t'
-depth = 'span_z'
+pos = ['run_len', 'half - landing_t', '-gap - flight_w']
+size = ['landing', 'landing_t', 'span_z']
 texture = 'texture'
 texture_normal_map = true
 texture_normal_bump = 0.015

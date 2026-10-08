@@ -1,0 +1,251 @@
+# Interior showcase: the material test room's furniture and props — mirror,
+# glass, marble, gold and stone balls, stone and metal columns, a stepped
+# platform, tori, the round tiled stove and two indirect ceiling lamps.
+#
+# Origin (0,0,0) is the room centre at floor level. The props fill roughly
+# x = [-4.2, 4.35], z = [-5.35, 3.8], so the room wants a clear 9 x 9.5 m; the
+# stove stands in the -Z / +X corner. Formerly inlined in building.toml.
+#
+#   [[include]]
+#   file = "objects/interior-showcase.toml"
+#   at = [0.0, 0.4, 0.0]
+#   transform_origin = [0, 0, 0]
+#   props = { lamp_a_mount = 4.45, lamp_b_mount = 4.45 }
+#
+# Props (all optional; defaults are building.toml's room):
+#   lamp_a_mount, lamp_b_mount   ceiling height above the floor that each lamp
+#                                hangs from                (5.406, 4.906)
+#   lamp_brightness              both lamps                (0.25)
+#   lamp_range                   both lamps                (16)
+
+[props]
+lamp_a_mount = 5.406
+lamp_b_mount = 4.906
+lamp_brightness = 0.25
+lamp_range = 16.0
+
+# ---------------------------------------------------------------- spheres ----
+
+[[sphere]] # mirror ball
+albedo = [0.95, 0.95, 0.98]
+center = [0.0, 0.9, 0.0]
+material = "mirror"
+radius = 0.9
+
+[[sphere]] # glass ball
+albedo = [0.88, 0.94, 1.0]
+center = [2.2, 0.5, 0.5]
+material = "glass"
+radius = 0.5
+
+[[sphere]] # marble ball
+albedo = [1.0, 1.0, 1.0]
+center = [-2.1, 0.45, -0.3]
+material = "diffuse"
+radius = 0.45
+texture = "marble"
+
+[[sphere]] # gold metal ball
+albedo = [1.0, 0.78, 0.2]
+center = [-0.9, 0.35, 2.0]
+material = "metal"
+radius = 0.35
+rough = 0.06
+
+[[sphere]] # red ball
+albedo = [1, 0, 0]
+center = [-2, 0.35, 2.0]
+shininess = 100
+specular = 0.5
+material = "diffuse"
+radius = 0.35
+reflect = 0.1
+rough = 0.06
+
+[[sphere]] # stone ball
+albedo = [1.0, 1.0, 1.0]
+center = [1.6, 0.3, -2.0]
+material = "diffuse"
+radius = 0.3
+texture = "stone"
+
+[[sphere]] # small mirror ball
+albedo = [0.9, 0.9, 0.9]
+center = [2.0, 0.22, 1.8]
+material = "mirror"
+radius = 0.22
+rough = 0.01
+
+# ------------------------------------------------------------- furniture ----
+
+[[box]] # tall pillar left: stone
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+pos = [-4.2, 0, -1.5]
+size = [0.8, 3.5, 0.8]
+texture = "stone"
+
+[[box]] # tall pillar right: stone
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+pos = [3.4, 0, -1.5]
+size = [0.8, 3.5, 0.8]
+texture = "stone"
+
+[[box]] # low plinth under mirror ball (metal)
+albedo = [0.8, 0.8, 0.85]
+material = "metal"
+pos = [-0.5, 0, -0.5]
+size = [1, 0.18, 1]
+rough = 0.1
+
+[[box]] # stepped platform (base): cement
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+pos = [-4, 0, -5]
+size = [2.5, 0.4, 1.5]
+texture = "cement"
+
+[[box]] # stepped platform (mid): cement
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+pos = [-3.5, 0.4, -4.8]
+size = [1.5, 0.4, 1.1]
+texture = "cement"
+
+[[box]] # stepped platform (top): wood
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+pos = [-3, 0.8, -4.6]
+size = [0.5, 0.4, 0.7]
+texture = "wood"
+
+[[box]] # long low bench right: wood
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+pos = [2.8, 0, 0.2]
+size = [1.5, 0.45, 1.8]
+texture = "wood"
+
+[[box]] # mirror slab standing (moved aside so it doesn't block the door)
+albedo = [0.92, 0.92, 0.96]
+material = "mirror"
+pos = [-4, 0, 3.2]
+size = [1, 2.2, 0.4]
+
+# -------------------------------------------------------------- columns ----
+
+[[cylinder]] # back-left column: stone
+pos = [-3.7800000000000002, 0, -3.7800000000000002]
+width = 0.56
+height = 4
+albedo = [1.0, 1.0, 1.0]
+material = "diffuse"
+texture = "stone"
+
+# (back-right column removed: replaced by the round tiled stove in that corner.)
+
+[[cylinder]] # front-left column (metal)
+pos = [-3.7800000000000002, 0, 3.2199999999999998]
+width = 0.56
+height = 4
+albedo = [0.8, 0.82, 0.85]
+material = "metal"
+rough = 0.05
+
+[[cylinder]] # front-right column (metal)
+pos = [3.2199999999999998, 0, 3.2199999999999998]
+width = 0.56
+height = 4
+albedo = [0.8, 0.82, 0.85]
+material = "metal"
+rough = 0.05
+
+[[cylinder]] # thin decorative column center-back (mirror)
+pos = [-0.18, 0, -3.98]
+width = 0.36
+height = 3.5
+albedo = [0.9, 0.88, 0.92]
+material = "mirror"
+rough = 0.02
+
+# ---------------------------------------------------------------- cones ----
+
+[[cone]] # cap on back-left column: stone
+albedo = [1.0, 1.0, 1.0]
+pos = [-3.95, 4, -3.95]
+width = 0.9
+height = 0.9
+material = "diffuse"
+texture = "stone"
+
+# (back-right column cap removed along with its column.)
+
+[[cone]] # cap on front-left column (metal)
+albedo = [0.8, 0.82, 0.85]
+pos = [-3.95, 4, 3.05]
+width = 0.9
+height = 0.9
+material = "metal"
+rough = 0.05
+
+[[cone]] # cap on front-right column (metal)
+albedo = [0.8, 0.82, 0.85]
+pos = [3.05, 4, 3.05]
+width = 0.9
+height = 0.9
+material = "metal"
+rough = 0.05
+
+[[cone]] # dunce hat on stepped platform: brick
+albedo = [1.0, 1.0, 1.0]
+pos = [-3.35, 1.2, -4.85]
+width = 1.2
+height = 1.2
+material = "diffuse"
+texture = "brick"
+
+# ----------------------------------------------------------------- tori ----
+
+[[torus]] # metal
+albedo = [1.0, 0.6, 0.1]
+center = [0.0, 1.5, -3.0]
+major = 0.8
+material = "metal"
+minor = 0.22
+rough = 0.05
+
+[[torus]] # mirror
+albedo = [0.9, 0.9, 0.95]
+center = [3.2, 0.5, -2.5]
+major = 0.45
+material = "mirror"
+minor = 0.12
+rough = 0.01
+
+# --------------------------------------------- round tiled stove (corner) ----
+# Stands in the -Z / +X corner.
+
+[[include]]
+at = [3.7, 1.535, -4.7]
+file = "tiled-stove-round.toml"
+# migrated-center-at
+rotate_y = -45
+
+# ------------------------------------------------- ceiling pendant lamps ----
+# Two indirect ceiling lamps hang from the room ceiling and light the
+# interior. Each include carries its own bronze stem, shade and warm point
+# light (range-limited so it culls when you walk out).
+
+[[include]]
+at = [-1.5, 'lamp_a_mount', 2.0]
+file = "indirect-ceiling-lamp.toml"
+transform_origin = [0, 0, 0]
+props = { stem_len = 2.1, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+[[include]]
+at = [1.5, 'lamp_b_mount', 0.0]
+file = "indirect-ceiling-lamp.toml"
+transform_origin = [0, 0, 0]
+rotate_y = -90
+props = { orb_radius = 0.5, brightness = 'lamp_brightness', range = 'lamp_range' }

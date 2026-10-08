@@ -126,29 +126,18 @@ hcd = 'court_d / 2'
 material = "diffuse"
 albedo = 'slab_albedo'
 texture = "cement"
-pos_x = '-hw'
-pos_y = 'slab_y'
-pos_z = '-hd'
-width = 'width'
-height = 'slab - finish'
-depth = 'depth'
+pos = ['-hw', 'slab_y', '-hd']
+size = ['width', 'slab - finish', 'depth']
 # if well
 [[box.hole]]
-pos_x = 'well_x'
-pos_y = 'slab_y - 0.1'
-pos_z = 'well_z'
-width = 'well_w'
-height = 'slab + 0.2'
-depth = 'well_d'
+pos = ['well_x', 'slab_y - 0.1', 'well_z']
+size = ['well_w', 'slab + 0.2', 'well_d']
 # endif
 # if has_court
 [[box.hole]]
-center_x = 0
-pos_y = 'slab_y - 0.1'
-center_z = 0
-width = 'court_w'
-height = 'slab + 0.2'
-depth = 'court_d'
+pos = [0, 'slab_y - 0.1', 0]
+anchor = [0.5, 0, 0.5]
+size = ['court_w', 'slab + 0.2', 'court_d']
 # endif
 
 [[box]] # floor finish
@@ -159,29 +148,18 @@ reflect = 0.05
 reflect_blur = 0.05
 specular = 2
 shininess = 30
-pos_x = '-hw'
-pos_y = 'height - finish'
-pos_z = '-hd'
-width = 'width'
-height = 'finish'
-depth = 'depth'
+pos = ['-hw', 'height - finish', '-hd']
+size = ['width', 'finish', 'depth']
 # if well
 [[box.hole]]
-pos_x = 'well_x'
-pos_y = 'height - finish - 0.1'
-pos_z = 'well_z'
-width = 'well_w'
-height = 'finish + 0.2'
-depth = 'well_d'
+pos = ['well_x', 'height - finish - 0.1', 'well_z']
+size = ['well_w', 'finish + 0.2', 'well_d']
 # endif
 # if has_court
 [[box.hole]]
-center_x = 0
-pos_y = 'height - finish - 0.1'
-center_z = 0
-width = 'court_w'
-height = 'finish + 0.2'
-depth = 'court_d'
+pos = [0, 'height - finish - 0.1', 0]
+anchor = [0.5, 0, 0.5]
+size = ['court_w', 'finish + 0.2', 'court_d']
 # endif
 
 [[box]] # fascia band, proud of the slab edge all round
@@ -190,58 +168,37 @@ albedo = 'band'
 reflect = 0.15
 specular = 1
 shininess = 40
-center_x = 0
-center_y = 'slab_y + slab * 0.45'
-center_z = 0
-width = 'width + 0.08'
-height = 0.14
-depth = 'depth + 0.08'
+center = [0, 'slab_y + slab * 0.45', 0]
+size = ['width + 0.08', 0.14, 'depth + 0.08']
 # if well
 [[box.hole]]
-pos_x = 'well_x'
-pos_y = 'slab_y - 0.1'
-pos_z = 'well_z'
-width = 'well_w'
-height = 'slab + 0.2'
-depth = 'well_d'
+pos = ['well_x', 'slab_y - 0.1', 'well_z']
+size = ['well_w', 'slab + 0.2', 'well_d']
 # endif
 # if has_court
 [[box.hole]]
-center_x = 0
-pos_y = 'slab_y - 0.1'
-center_z = 0
-width = 'court_w'
-height = 'slab + 0.2'
-depth = 'court_d'
+pos = [0, 'slab_y - 0.1', 0]
+anchor = [0.5, 0, 0.5]
+size = ['court_w', 'slab + 0.2', 'court_d']
 # endif
 
 [[box]] # stepped soffit
 material = "diffuse"
 albedo = 'slab_albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'col_h'
-center_z = 0
-width = 'width - soffit_inset * 2'
-height = 'soffit'
-depth = 'depth - soffit_inset * 2'
+pos = [0, 'col_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - soffit_inset * 2', 'soffit', 'depth - soffit_inset * 2']
 # if well
 [[box.hole]]
-pos_x = 'well_x'
-pos_y = 'col_h - 0.1'
-pos_z = 'well_z'
-width = 'well_w'
-height = 'soffit + 0.2'
-depth = 'well_d'
+pos = ['well_x', 'col_h - 0.1', 'well_z']
+size = ['well_w', 'soffit + 0.2', 'well_d']
 # endif
 # if has_court
 [[box.hole]]
-center_x = 0
-pos_y = 'col_h - 0.1'
-center_z = 0
-width = 'court_w'
-height = 'soffit + 0.2'
-depth = 'court_d'
+pos = [0, 'col_h - 0.1', 0]
+anchor = [0.5, 0, 0.5]
+size = ['court_w', 'soffit + 0.2', 'court_d']
 # endif
 
 # ---- columns -------------------------------------------------------------
@@ -383,12 +340,9 @@ props = { length = 'court_d + rail_off * 2', stripe = 'stripe', wall_albedo = 's
 material = "diffuse"
 albedo = 'slab_albedo'
 texture = "cement"
-center_x = 'sx * hlx'
-pos_y = 'height'
-center_z = 'sz * hlz'
-width = 'pylon'
-height = 1.3
-depth = 'pylon'
+pos = ['sx * hlx', 'height', 'sz * hlz']
+anchor = [0.5, 0, 0.5]
+size = ['pylon', 1.3, 'pylon']
 
 [[box]] # pylon step
 material = "diffuse"
@@ -396,22 +350,16 @@ albedo = 'band'
 reflect = 0.15
 specular = 1
 shininess = 40
-center_x = 'sx * hlx'
-pos_y = 'height + 1.3'
-center_z = 'sz * hlz'
-width = 'pylon * 0.7'
-height = 0.25
-depth = 'pylon * 0.7'
+pos = ['sx * hlx', 'height + 1.3', 'sz * hlz']
+anchor = [0.5, 0, 0.5]
+size = ['pylon * 0.7', 0.25, 'pylon * 0.7']
 
 [[box]] # pylon cap
 material = "emit"
 albedo = 'pylon_cap'
 reflect = 0.05
-center_x = 'sx * hlx'
-pos_y = 'height + 1.55'
-center_z = 'sz * hlz'
-width = 'pylon * 0.4'
-height = 0.35
-depth = 'pylon * 0.4'
+pos = ['sx * hlx', 'height + 1.55', 'sz * hlz']
+anchor = [0.5, 0, 0.5]
+size = ['pylon * 0.4', 0.35, 'pylon * 0.4']
 # endfor
 # endif

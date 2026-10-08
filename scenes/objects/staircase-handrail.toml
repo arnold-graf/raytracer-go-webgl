@@ -24,9 +24,7 @@ instance = true
 rough = 'rough'
 height = 'pole_height - 0.2'
 width = 0.1
-pos_x = 'i * run + run / 2'
-pos_y = '(i + 1) * rise + rise'
-pos_z = 0.05
+pos = ['i * run + run / 2', '(i + 1) * rise', 0.05]
 albedo = 'albedo'
 material = 'material'
 reflect = 'reflect'
@@ -39,9 +37,7 @@ instance = true
 rough = 'rough'
 height = '0.2'
 width = 0.03
-pos_x = 'i * run + run / 2 + 0.03'
-pos_y = '(i + 1) * rise + rise + pole_height - 0.2'
-pos_z = 0.085
+pos = ['i * run + run / 2 + 0.03', '(i + 1) * rise + pole_height - 0.2', 0.085]
 albedo = 'albedo'
 material = 'material'
 reflect = 'reflect'
@@ -51,12 +47,8 @@ texture = 'texture'
 [[box]]
 instance = true
 rough = 'rough'
-height = 'pole_height'
-width = 0.1
-depth = 0.1
-pos_x = 'i * run + run / 2'
-pos_y = '(i + 1) * rise + rise'
-pos_z = 0.05
+size = [0.1, 'pole_height', 0.1]
+pos = ['i * run + run / 2', '(i + 1) * rise', 0.05]
 albedo = 'albedo'
 material = 'material'
 reflect = 'reflect'
@@ -67,7 +59,7 @@ texture = 'texture'
 # if primitive is "cylinder"
 # bottom sphere
 [[sphere]]
-center = [0.1, 'rise * 2 + pole_height - 0.1', 0.1]
+center = [0.1, 'rise + pole_height - 0.1', 0.1]
 radius = 0.1
 material = 'material'
 reflect = 0.5
@@ -75,7 +67,7 @@ texture = 'texture'
 albedo = 'albedo'
 # top sphere
 [[sphere]]
-center = ['poles * run - 0.1', '(steps + 1) * rise + pole_height + 0.1', 0.1]
+center = ['poles * run - 0.1', 'steps * rise + pole_height + 0.1', 0.1]
 radius = 0.1
 material = 'material'
 reflect = 0.5
@@ -84,9 +76,7 @@ albedo = 'albedo'
 [[cylinder]]
 width = 'rail_width'
 height = 'rail_len + rail_overhang'
-pos_x = 'poles * run / 2 - rail_width / 2'
-pos_y = '((poles + 3) * rise + 2 * pole_height) / 2 - (rail_len + rail_overhang) / 2'
-pos_z = 0.05
+pos = ['poles * run / 2 - rail_width / 2', '((poles + 1) * rise + 2 * pole_height) / 2 - (rail_len + rail_overhang) / 2', 0.05]
 rotate_z = 'pitch - 90'
 albedo = 'albedo'
 material = 'material'
@@ -98,12 +88,8 @@ texture = "wood"
 
 # if primitive is "box"
 [[box]]
-width = 'rail_width + rail_overhang'
-depth = 0.1
-height = 'rail_len'
-pos_x = 'poles * run / 2 - rail_width / 2'
-pos_y = '((poles + 3) * rise + 2 * pole_height) / 2 - (rail_len + rail_overhang) / 2'
-pos_z = 0.05
+size = ['rail_width + rail_overhang', 'rail_len', 0.1]
+pos = ['poles * run / 2 - rail_width / 2', '((poles + 1) * rise + 2 * pole_height) / 2 - (rail_len + rail_overhang) / 2', 0.05]
 rotate_z = 'pitch - 90'
 albedo = 'albedo'
 material = 'material'

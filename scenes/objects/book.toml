@@ -45,12 +45,8 @@ material = "diffuse"
 albedo = [0.92, 0.90, 0.86]
 reflect = 0.02
 rough = 0.92
-pos_x = '-half_t + cover_t'
-pos_y = 0.0
-pos_z = 'cover_t'
-width = 'paper_w'
-height = 'paper_h'
-depth = 'paper_d'
+pos = ['-half_t + cover_t', 0.0, 'cover_t']
+size = ['paper_w', 'paper_h', 'paper_d']
 
 # back cover (-X)
 [[box]]
@@ -58,12 +54,8 @@ material = "diffuse"
 albedo = ['albedo_r', 'albedo_g', 'albedo_b']
 reflect = 0.02
 rough = 0.92
-pos_x = 0
-pos_y = 0.0
-pos_z = 'cover_t'
-width = 'paper_w'
-height = 'paper_h'
-depth = 'paper_d'
+pos = [0, 0.0, 'cover_t']
+size = ['paper_w', 'paper_h', 'paper_d']
 
 # front cover (+X)
 [[box]]
@@ -71,12 +63,8 @@ material = "diffuse"
 albedo = ['albedo_r', 'albedo_g', 'albedo_b']
 reflect = 0.02
 rough = 0.92
-pos_x = '-thickness + 0.01'
-pos_y = 0.0
-pos_z = 'cover_t'
-width = '0.01'
-height = 'paper_h'
-depth = 'paper_d'
+pos = ['-thickness + 0.01', 0.0, 'cover_t']
+size = ['0.01', 'paper_h', 'paper_d']
 
 # Spine cover (-Z)
 [[box]]
@@ -84,10 +72,6 @@ material = "diffuse"
 albedo = ['albedo_r', 'albedo_g', 'albedo_b']
 reflect = 'reflect'
 rough = 'rough'
-pos_x = '-half_t'
-pos_y = 0.0
-pos_z = 0.0
-width = 'thickness'
-height = 'height'
-depth = 'cover_t'
+pos = ['-half_t', 0.0, 0.0]
+size = ['thickness', 'height', 'cover_t']
 

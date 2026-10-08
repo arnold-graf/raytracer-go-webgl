@@ -49,12 +49,8 @@
 [[box]] # rough stone base (full footprint incl. bay)
 albedo = [0.58, 0.54, 0.48]
 material = "diffuse"
-pos_x = -7.6
-pos_y = 0
-pos_z = -5.6
-width = 15.2
-height = 1.2
-depth = 13.4
+pos = [-7.6, 0, -5.6]
+size = [15.2, 1.2, 13.4]
 texture = "stone_wall"
 texture_normal_map = true
 texture_normal_bump = 0.02
@@ -66,12 +62,8 @@ specular = 0.1
 [[box]] # interior ground floor (herringbone parquet)
 albedo = [0.95, 0.92, 0.88]
 material = "diffuse"
-pos_x = -7
-pos_y = 1.2
-pos_z = -5.2
-width = 14
-height = 0.08
-depth = 12
+pos = [-7, 1.2, -5.2]
+size = [14, 0.08, 12]
 texture = "parquet_floor"
 texture_normal_map = true
 texture_normal_bump = 0.01
@@ -87,12 +79,8 @@ specular = 0.25
 [[box]]
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.2
-pos_y = 1.2
-pos_z = -5.6
-width = 14.4
-height = 4.65
-depth = 0.45
+pos = [-7.2, 1.2, -5.6]
+size = [14.4, 4.65, 0.45]
 texture = "cement"
 
 # ================================ ENTRANCE STAIRCASE ====
@@ -115,37 +103,21 @@ shininess = 64
 [[box]]
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.15
-pos_y = 1.2
-pos_z = 6.1
-width = 4.1
-height = 4.65
-depth = 0.45
+pos = [-7.15, 1.2, 6.1]
+size = [4.1, 4.65, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = -5.4
-pos_y = 1.6
-pos_z = 6.05
-width = 1.4
-height = 3.2
-depth = 0.6
+pos = [-5.4, 1.6, 6.05]
+size = [1.4, 3.2, 0.6]
 [[box.hole]]
-pos_x = -6.8
-pos_y = 1.6
-pos_z = 6.05
-width = 1.2
-height = 3.2
-depth = 0.6
+pos = [-6.8, 1.6, 6.05]
+size = [1.2, 3.2, 0.6]
 
 [[box]] # left wing glass L
 albedo = [0.80, 0.88, 0.96]
 material = "glass"
-pos_x = -5.4
-pos_y = 1.6
-pos_z = 6.12
-width = 1.4
-height = 3.2
-depth = 0.4
+pos = [-5.4, 1.6, 6.12]
+size = [1.4, 3.2, 0.4]
 transmit = 0.82
 rough = 0.01
 ior = 1.45
@@ -153,12 +125,8 @@ ior = 1.45
 [[box]] # left wing glass R
 albedo = [0.80, 0.88, 0.96]
 material = "glass"
-pos_x = -6.8
-pos_y = 1.6
-pos_z = 6.12
-width = 1.2
-height = 3.2
-depth = 0.4
+pos = [-6.8, 1.6, 6.12]
+size = [1.2, 3.2, 0.4]
 transmit = 0.82
 rough = 0.01
 ior = 1.45
@@ -168,37 +136,21 @@ ior = 1.45
 [[box]]
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 3.05
-pos_y = 1.2
-pos_z = 6.1
-width = 4.1
-height = 4.65
-depth = 0.45
+pos = [3.05, 1.2, 6.1]
+size = [4.1, 4.65, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = 4
-pos_y = 1.6
-pos_z = 6.05
-width = 1.4
-height = 3.2
-depth = 0.6
+pos = [4, 1.6, 6.05]
+size = [1.4, 3.2, 0.6]
 [[box.hole]]
-pos_x = 5.6
-pos_y = 1.6
-pos_z = 6.05
-width = 1.2
-height = 3.2
-depth = 0.6
+pos = [5.6, 1.6, 6.05]
+size = [1.2, 3.2, 0.6]
 
 [[box]]
 albedo = [0.80, 0.88, 0.96]
 material = "glass"
-pos_x = 4
-pos_y = 1.6
-pos_z = 6.12
-width = 1.4
-height = 3.2
-depth = 0.4
+pos = [4, 1.6, 6.12]
+size = [1.4, 3.2, 0.4]
 transmit = 0.82
 rough = 0.03
 ior = 1.45
@@ -206,12 +158,8 @@ ior = 1.45
 [[box]]
 albedo = [0.80, 0.88, 0.96]
 material = "glass"
-pos_x = 5.6
-pos_y = 1.6
-pos_z = 6.12
-width = 1.2
-height = 3.2
-depth = 0.4
+pos = [5.6, 1.6, 6.12]
+size = [1.2, 3.2, 0.4]
 transmit = 0.82
 rough = 0.03
 ior = 1.45
@@ -221,34 +169,22 @@ ior = 1.45
 [[box]] # central block front, left of door
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -3.05
-pos_y = 1.2
-pos_z = 4.1
-width = 2.15
-height = 4.65
-depth = 0.45
+pos = [-3.05, 1.2, 4.1]
+size = [2.15, 4.65, 0.45]
 texture = "cement"
 
 [[box]] # central block front, right of door
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 0.9
-pos_y = 1.2
-pos_z = 4.1
-width = 2.15
-height = 4.65
-depth = 0.45
+pos = [0.9, 1.2, 4.1]
+size = [2.15, 4.65, 0.45]
 texture = "cement"
 
 [[box]] # door lintel
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -0.9
-pos_y = 4
-pos_z = 4.1
-width = 1.8
-height = 2.45
-depth = 0.45
+pos = [-0.9, 4, 4.1]
+size = [1.8, 2.45, 0.45]
 texture = "cement"
 
 [[include]]
@@ -278,80 +214,44 @@ knob_y = 1
 [[box]] # projecting bay side (left)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -2.5
-pos_y = 1.2
-pos_z = 4.45
-width = 0.45
-height = 4.65
-depth = 3.1
+pos = [-2.5, 1.2, 4.45]
+size = [0.45, 4.65, 3.1]
 texture = "cement"
 [[box.hole]]
-pos_x = -2.45
-pos_y = 1.6
-pos_z = 6.2
-width = 0.45
-height = 3
-depth = 1.45
+pos = [-2.45, 1.6, 6.2]
+size = [0.45, 3, 1.45]
 
 [[box]] # projecting bay side (right)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 2.05
-pos_y = 1.2
-pos_z = 4.45
-width = 0.45
-height = 4.65
-depth = 3.1
+pos = [2.05, 1.2, 4.45]
+size = [0.45, 4.65, 3.1]
 texture = "cement"
 [[box.hole]]
-pos_x = 2
-pos_y = 1.6
-pos_z = 6.2
-width = 0.45
-height = 3
-depth = 1.45
+pos = [2, 1.6, 6.2]
+size = [0.45, 3, 1.45]
 
 [[box]] # bay front
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -2.05
-pos_y = 1.2
-pos_z = 7.1
-width = 4.1
-height = 4.65
-depth = 0.45
+pos = [-2.05, 1.2, 7.1]
+size = [4.1, 4.65, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = -0.7
-pos_y = 1.6
-pos_z = 7.05
-width = 1.4
-height = 3
-depth = 0.6
+pos = [-0.7, 1.6, 7.05]
+size = [1.4, 3, 0.6]
 [[box.hole]]
-pos_x = 0.85
-pos_y = 1.6
-pos_z = 7.05
-width = 1.15
-height = 3
-depth = 0.6
+pos = [0.85, 1.6, 7.05]
+size = [1.15, 3, 0.6]
 [[box.hole]]
-pos_x = -2
-pos_y = 1.6
-pos_z = 7.05
-width = 1.15
-height = 3
-depth = 0.6
+pos = [-2, 1.6, 7.05]
+size = [1.15, 3, 0.6]
 
 [[box]] # bay glass right
 albedo = [0.82, 0.90, 0.98]
 material = "glass"
-pos_x = 0.85
-pos_y = 1.6
-pos_z = 7.12
-width = 1.15
-height = 3
-depth = 0.4
+pos = [0.85, 1.6, 7.12]
+size = [1.15, 3, 0.4]
 transmit = 0.85
 rough = 0.02
 reflect = 1
@@ -360,12 +260,8 @@ ior = 1.45
 [[box]] # bay glass left
 albedo = [0.82, 0.90, 0.98]
 material = "glass"
-pos_x = -2
-pos_y = 1.6
-pos_z = 7.12
-width = 1.15
-height = 3
-depth = 0.4
+pos = [-2, 1.6, 7.12]
+size = [1.15, 3, 0.4]
 transmit = 0.85
 rough = 0.02
 ior = 1.45
@@ -373,12 +269,8 @@ ior = 1.45
 [[box]] # small curved bay roof (dark tiles)
 albedo = [0.38, 0.24, 0.18]
 material = "diffuse"
-pos_x = -2.3
-pos_y = 5.85
-pos_z = 4.35
-width = 4.6
-height = 0.3
-depth = 3.35
+pos = [-2.3, 5.85, 4.35]
+size = [4.6, 0.3, 3.35]
 texture = "brick"
 
 # ---- side walls (±X) ----
@@ -386,12 +278,8 @@ texture = "brick"
 [[box]] # west (-X) wall, left wing
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.15
-pos_y = 1.2
-pos_z = -5.15
-width = 0.45
-height = 4.65
-depth = 11.25
+pos = [-7.15, 1.2, -5.15]
+size = [0.45, 4.65, 11.25]
 texture = "cement"
 
 # [[box]] # west wall, centre
@@ -408,12 +296,8 @@ texture = "cement"
 [[box]] # east (+X) wall, right wing
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 6.7
-pos_y = 1.2
-pos_z = -5.15
-width = 0.45
-height = 4.65
-depth = 11.25
+pos = [6.7, 1.2, -5.15]
+size = [0.45, 4.65, 11.25]
 texture = "cement"
 
 # [[box]] # east wall, centre
@@ -432,31 +316,21 @@ texture = "cement"
 [[box]] # left wing inner return (+Z step)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -3.5
-pos_y = 1.2
-pos_z = 4.05
-width = 0.45
-height = 4.65
-depth = 2.05
+pos = [-3.5, 1.2, 4.05]
+size = [0.45, 4.65, 2.05]
 texture = "cement"
 
 [[box]] # right wing inner return
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 3.05
-pos_y = 1.2
-pos_z = 4.05
-width = 0.45
-height = 4.65
-depth = 2.05
+pos = [3.05, 1.2, 4.05]
+size = [0.45, 4.65, 2.05]
 texture = "cement"
 
 # ---- facade corner cylinders (softened corners) ----
 
 [[cylinder]] # left wing front corner
-pos_x = -2.65
-pos_y = 1.2
-pos_z = 7.15
+pos = [-2.65, 1.2, 7.15]
 width = 0.7
 height = 4.6499999999999995
 albedo = [0.94, 0.93, 0.90]
@@ -464,9 +338,7 @@ material = "diffuse"
 texture = "cement"
 
 [[cylinder]] # right wing front corner
-pos_x = 1.9499999999999997
-pos_y = 1.2
-pos_z = 7.15
+pos = [1.9499999999999997, 1.2, 7.15]
 width = 0.7
 height = 4.6499999999999995
 albedo = [0.94, 0.93, 0.90]
@@ -479,42 +351,26 @@ texture = "cement"
 [[box]] # 2F back wall
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.2
-pos_y = 5.7
-pos_z = -5.6
-width = 14.4
-height = 4.45
-depth = 0.45
+pos = [-7.2, 5.7, -5.6]
+size = [14.4, 4.45, 0.45]
 texture = "cement"
 
 [[box]] # 2F left wing front — large arched window (rect opening + arch lintel)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.15
-pos_y = 5.7
-pos_z = 6.1
-width = 4.1
-height = 4.45
-depth = 0.45
+pos = [-7.15, 5.7, 6.1]
+size = [4.1, 4.45, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = -6.6
-pos_y = 6.4
-pos_z = 6.05
-width = 2.4
-height = 2.8
-depth = 0.6
+pos = [-6.6, 6.4, 6.05]
+size = [2.4, 2.8, 0.6]
 
 
 [[box]] # 2F left arch glass
 albedo = [0.80, 0.88, 0.96]
 material = "glass"
-pos_x = -6.6
-pos_y = 6.4
-pos_z = 6.12
-width = 2.4
-height = 2.6
-depth = 0.4
+pos = [-6.6, 6.4, 6.12]
+size = [2.4, 2.6, 0.4]
 transmit = 0.80
 rough = 0.03
 ior = 1.45
@@ -522,31 +378,19 @@ ior = 1.45
 [[box]] # 2F right wing front
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 3.05
-pos_y = 5.7
-pos_z = 6.1
-width = 4.1
-height = 4.45
-depth = 0.45
+pos = [3.05, 5.7, 6.1]
+size = [4.1, 4.45, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = 4.2
-pos_y = 6.4
-pos_z = 6.05
-width = 2.4
-height = 2.8
-depth = 0.6
+pos = [4.2, 6.4, 6.05]
+size = [2.4, 2.8, 0.6]
 
 
 [[box]] # 2F right arch glass
 albedo = [0.80, 0.88, 0.96]
 material = "glass"
-pos_x = 4.2
-pos_y = 6.4
-pos_z = 6.12
-width = 2.4
-height = 2.6
-depth = 0.4
+pos = [4.2, 6.4, 6.12]
+size = [2.4, 2.6, 0.4]
 transmit = 0.80
 rough = 0.03
 ior = 1.45
@@ -556,99 +400,59 @@ ior = 1.45
 [[box]] # left wing upper front (small windows band)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.15
-pos_y = 9.2
-pos_z = 6.1
-width = 4.1
-height = 0.95
-depth = 0.45
+pos = [-7.15, 9.2, 6.1]
+size = [4.1, 0.95, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = -6.3
-pos_y = 9.35
-pos_z = 6.05
-width = 1.8
-height = 0.5
-depth = 0.6
+pos = [-6.3, 9.35, 6.05]
+size = [1.8, 0.5, 0.6]
 
 [[box]] # right wing upper front
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 3.05
-pos_y = 9.2
-pos_z = 6.1
-width = 4.1
-height = 0.95
-depth = 0.45
+pos = [3.05, 9.2, 6.1]
+size = [4.1, 0.95, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = 4.5
-pos_y = 9.35
-pos_z = 6.05
-width = 1.8
-height = 0.5
-depth = 0.6
+pos = [4.5, 9.35, 6.05]
+size = [1.8, 0.5, 0.6]
 
 [[box]] # 2F central front
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -3.05
-pos_y = 5.7
-pos_z = 4.1
-width = 6.1
-height = 4.45
-depth = 0.45
+pos = [-3.05, 5.7, 4.1]
+size = [6.1, 4.45, 0.45]
 texture = "cement"
 [[box.hole]]
-pos_x = -1.8
-pos_y = 6.2
-pos_z = 4.05
-width = 3.6
-height = 2.6
-depth = 0.6
+pos = [-1.8, 6.2, 4.05]
+size = [3.6, 2.6, 0.6]
 
 [[box]] # 2F side walls (west/east)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.15
-pos_y = 5.7
-pos_z = -5.15
-width = 0.45
-height = 4.45
-depth = 11.25
+pos = [-7.15, 5.7, -5.15]
+size = [0.45, 4.45, 11.25]
 texture = "cement"
 
 [[box]]
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 6.7
-pos_y = 5.7
-pos_z = -5.15
-width = 0.45
-height = 4.45
-depth = 11.25
+pos = [6.7, 5.7, -5.15]
+size = [0.45, 4.45, 11.25]
 texture = "cement"
 
 [[box]]
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -7.15
-pos_y = 5.7
-pos_z = -5.15
-width = 4.1
-height = 4.45
-depth = 9.25
+pos = [-7.15, 5.7, -5.15]
+size = [4.1, 4.45, 9.25]
 texture = "cement"
 
 [[box]]
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 3.05
-pos_y = 5.7
-pos_z = -5.15
-width = 4.1
-height = 4.45
-depth = 9.25
+pos = [3.05, 5.7, -5.15]
+size = [4.1, 4.45, 9.25]
 texture = "cement"
 
 # =========================================================== SECOND FLOOR SLAB ====
@@ -656,12 +460,8 @@ texture = "cement"
 [[box]] # upper floor deck (with stairwell opening)
 albedo = [0.78, 0.62, 0.48]
 material = "diffuse"
-pos_x = -3
-pos_y = 5.7
-pos_z = -6
-width = 6
-height = 0.08
-depth = 3
+pos = [-3, 5.7, -6]
+size = [6, 0.08, 3]
 texture = "wood"
 
 
@@ -672,12 +472,8 @@ texture = "wood"
 [[box]] # hearth floor slab
 albedo = [0.55, 0.52, 0.48]
 material = "diffuse"
-pos_x = -6.8
-pos_y = 1.2
-pos_z = 1.2
-width = 1
-height = 0.15
-depth = 2.3
+pos = [-6.8, 1.2, 1.2]
+size = [1, 0.15, 2.3]
 texture = "stone_wall"
 texture_normal_bump = 0.01
 texture_normal_map = true
@@ -687,12 +483,8 @@ specular = 0.2
 [[box]] # firebox back
 albedo = [0.45, 0.42, 0.40]
 material = "diffuse"
-pos_x = -7.05
-pos_y = 1.2
-pos_z = 1.3
-width = 0.3
-height = 2
-depth = 2.1
+pos = [-7.05, 1.2, 1.3]
+size = [0.3, 2, 2.1]
 texture = "stone_wall"
 texture_normal_bump = 0.01
 texture_normal_map = true
@@ -702,12 +494,8 @@ specular = 0.2
 [[box]] # firebox left jamb
 albedo = [0.50, 0.47, 0.44]
 material = "diffuse"
-pos_x = -6.75
-pos_y = 1.2
-pos_z = 1.25
-width = 0.75
-height = 1.8
-depth = 0.3
+pos = [-6.75, 1.2, 1.25]
+size = [0.75, 1.8, 0.3]
 texture = "stone_wall"
 texture_normal_bump = 0.01
 texture_normal_map = true
@@ -717,12 +505,8 @@ specular = 0.2
 [[box]] # firebox right jamb
 albedo = [0.50, 0.47, 0.44]
 material = "diffuse"
-pos_x = -6.75
-pos_y = 1.2
-pos_z = 3.15
-width = 0.75
-height = 1.8
-depth = 0.3
+pos = [-6.75, 1.2, 3.15]
+size = [0.75, 1.8, 0.3]
 texture = "stone_wall"
 texture_normal_bump = 0.01
 texture_normal_map = true
@@ -732,12 +516,8 @@ specular = 0.2
 [[box]] # mantel shelf
 albedo = [0.55, 0.52, 0.48]
 material = "diffuse"
-pos_x = -7
-pos_y = 3
-pos_z = 1.1
-width = 1.4
-height = 0.15
-depth = 2.5
+pos = [-7, 3, 1.1]
+size = [1.4, 0.15, 2.5]
 texture = "stone_wall"
 texture_normal_bump = 0.01
 texture_normal_map = true
@@ -747,13 +527,9 @@ specular = 0.2
 [[box]] # chimney breast (interior, rises through both floors)
 albedo = [0.55, 0.52, 0.48]
 material = "diffuse"
-pos_x = -6.9
-pos_y = 3
-pos_z = 1
-width = 1.4
+pos = [-6.9, 3, 1]
+size = [1.4, 7, 2.6]
 texture_normal_map = true
-height = 7
-depth = 2.6
 texture = "stone_wall"
 texture_normal_bump = 0.01
 shininess = 64
@@ -837,68 +613,44 @@ handrail_material = "diffuse"
 [[box]] # left wing flat roof cap
 albedo = [0.38, 0.24, 0.18]
 material = "diffuse"
-pos_x = -7.1
-pos_y = 10.15
-pos_z = -5
-width = 4.1
-height = 0.2
-depth = 11.8
+pos = [-7.1, 10.15, -5]
+size = [4.1, 0.2, 11.8]
 texture = "brick"
 
 [[box]] # left roof overhang (eaves)
 albedo = [0.38, 0.24, 0.18]
 material = "diffuse"
-pos_x = -7
-pos_y = 10.05
-pos_z = 6.4
-width = 4.1
-height = 0.2
-depth = 0.6
+pos = [-7, 10.05, 6.4]
+size = [4.1, 0.2, 0.6]
 texture = "brick"
 
 [[box]] # right wing flat roof cap
 albedo = [0.38, 0.24, 0.18]
 material = "diffuse"
-pos_x = 3
-pos_y = 10.15
-pos_z = -5
-width = 4.1
-height = 0.2
-depth = 11.8
+pos = [3, 10.15, -5]
+size = [4.1, 0.2, 11.8]
 texture = "brick"
 
 [[box]] # right roof overhang
 albedo = [0.38, 0.24, 0.18]
 material = "diffuse"
-pos_x = 2.9
-pos_y = 10.05
-pos_z = 6.4
-width = 4.1
-height = 0.2
-depth = 0.6
+pos = [2.9, 10.05, 6.4]
+size = [4.1, 0.2, 0.6]
 texture = "brick"
 
 [[box]] # central gable roof (sloped)
 albedo = [0.38, 0.24, 0.18]
 material = "diffuse"
-pos_x = -3.2
-pos_y = 10.15
-pos_z = -5
-width = 6.4
-height = 0.4
-depth = 9.2
+pos = [-3.2, 10.15, -5]
+size = [6.4, 0.4, 9.2]
 rotate_x = -18.0
 texture = "brick"
 
 [[box]] # central attic vent (arched slats suggestion)
 albedo = [0.30, 0.20, 0.16]
 material = "diffuse"
-pos_x = -0.8
-pos_y = 9.9
-pos_z = 3.2
-width = 1.6
-height = 0.55
-depth = 0.6
+pos = [-0.8, 9.9, 3.2]
+size = [1.6, 0.55, 0.6]
 texture = "wood"
 
 # ============================================================== CHIMNEYS ====
@@ -906,23 +658,15 @@ texture = "wood"
 [[box]] # left chimney stack (exterior)
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = -5.2
-pos_y = 10.15
-pos_z = -1.9
-width = 1.4
-height = 2.85
-depth = 1.4
+pos = [-5.2, 10.15, -1.9]
+size = [1.4, 2.85, 1.4]
 texture = "cement"
 
 [[box]] # right chimney stack
 albedo = [0.94, 0.93, 0.90]
 material = "diffuse"
-pos_x = 3.8
-pos_y = 10.15
-pos_z = -1.9
-width = 1.4
-height = 2.85
-depth = 1.4
+pos = [3.8, 10.15, -1.9]
+size = [1.4, 2.85, 1.4]
 texture = "cement"
 
 # =========================================================== INTERIOR LIGHT ====

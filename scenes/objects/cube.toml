@@ -37,9 +37,7 @@ rough = 0.0
 
 [[cylinder]]
 material = "metal"
-pos_x = 1.45
-pos_y = 1.95
-pos_z = 1.47
+pos = [1.45, 1.95, 1.47]
 width = 0.05
 height = 0.7
 rotate_z = 40
@@ -58,9 +56,7 @@ rough = 0.0
 
 [[cylinder]]
 material = "metal"
-pos_x = 1.45
-pos_y = 2.5
-pos_z = 1.47
+pos = [1.45, 2.5, 1.47]
 width = 0.05
 height = 0.7
 rotate_z = -40
@@ -79,9 +75,7 @@ rough = 0.0
 
 [[cylinder]]
 material = "metal"
-pos_x = 1.7
-pos_y = 3.15
-pos_z = 1.47
+pos = [1.7, 3.15, 1.47]
 width = 0.05
 height = 0.9
 depth = 0.3
@@ -100,12 +94,8 @@ rough = 0.0
 # Front wall (interior face +Z)
 [[box]]
 material = "diffuse"
-pos_x = -1
-pos_y = -1
-pos_z = -1
-width = 5
-height = 5
-depth = 0.5
+pos = [-1, -1, -1]
+size = [5, 5, 0.5]
 albedo = [0.01, 0.01, 0.01]
 texture_front = "capture_forward"
 
@@ -124,72 +114,48 @@ lights = 1
 # Left wall (interior face +X)
 [[box]]
 material = "diffuse"
-pos_x = -1
-pos_y = -1
-pos_z = -1
-width = 0.5
-height = 5
-depth = 5
+pos = [-1, -1, -1]
+size = [0.5, 5, 5]
 albedo = [0.01, 0.01, 0.01]
 texture_right = "capture_left"
 
 # Left wall metal cover
 [[box]]
 material = "diffuse"
-pos_x = -1.1
-pos_y = -1
-pos_z = -1
-width = 0.1
-height = 5.5
-depth = 5
+pos = [-1.1, -1, -1]
+size = [0.1, 5.5, 5]
 rough = 0.01
 albedo = [0.1, 0.1, 0.1]
 
 # Right wall (interior face -X)
 [[box]]
 material = "diffuse"
-pos_x = 4
-pos_y = -1
-pos_z = -1
-width = 0.5
-height = 5.5
-depth = 5
+pos = [4, -1, -1]
+size = [0.5, 5.5, 5]
 albedo = [0.01, 0.01, 0.01]
 texture_left = "capture_right"
 
 # Right wall metal cover
 [[box]]
 material = "diffuse"
-pos_x = 4.5
-pos_y = -1
-pos_z = -1
-width = 0.1
-height = 5.5
-depth = 5
+pos = [4.5, -1, -1]
+size = [0.1, 5.5, 5]
 rough = 0.01
 albedo = [0.1, 0.1, 0.1]
 
 # Roof (interior face -Y)
 [[box]]
 material = "diffuse"
-pos_x = -1
-pos_y = 4
-pos_z = -1
-width = 5.5
-height = 0.5
-depth = 5
+pos = [-1, 4, -1]
+size = [5.5, 0.5, 5]
 albedo = [0.01, 0.01, 0.01]
 texture_bottom = "capture_up"
 
 # Roof metal cover
 [[box]]
 material = "diffuse"
-pos_x = -1.1
-pos_y = 4.5
-pos_z = -1
-width = 5.7
-height = 0.1
-depth = 5
+pos = [-1.1, 4.5, -1]
+size = [5.7, 0.1, 5]
 rough = 0.01
 albedo = [0.1, 0.1, 0.1]
 
@@ -199,9 +165,7 @@ material = "diffuse"
 reflect = 0.2
 rough = 0.01
 albedo = [1, 0, 0]
-pos_x = 1.4
-pos_y = 5
-pos_z = 3
+pos = [1.4, 5, 3]
 width = 0.2
 height = 2
 
@@ -210,9 +174,7 @@ material = "diffuse"
 reflect = 0.2
 rough = 0.01
 albedo = [0, 1, 0]
-pos_x = 0.7
-pos_y = 5
-pos_z = 3
+pos = [0.7, 5, 3]
 width = 0.2
 height = 2
 
@@ -221,21 +183,15 @@ material = "diffuse"
 reflect = 0.2
 rough = 0.01
 albedo = [1, 1, 0]
-pos_x = 2
-pos_y = 5
-pos_z = 3
+pos = [2, 5, 3]
 width = 0.2
 height = 2
 
 # Floor (interior face +Y)
 [[box]]
 material = "diffuse"
-pos_x = -1
-pos_y = 0
-pos_z = -1
-width = 5
-height = 0.25
-depth = 5
+pos = [-1, 0, -1]
+size = [5, 0.25, 5]
 albedo = [0.01, 0.01, 0.01]
 texture_top = "capture_down"
 

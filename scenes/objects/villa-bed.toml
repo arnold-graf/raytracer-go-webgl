@@ -1,0 +1,296 @@
+# Historicist (Gruenderzeit) double bed: a tall walnut headboard with a
+# raised panel, a rosette and a round crest over a moulded crown, turned
+# corner posts with ball finials, a lower footboard, a made-up mattress with
+# a coloured coverlet folded back over the sheet, two pillows and, optionally,
+# a marble-topped nightstand on each side.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The headboard
+# stands at +Z (against the wall); the foot faces -Z, like the chairs.
+#
+#   [[include]]
+#   file = "objects/villa-bed.toml"
+#   at = [0.0, 0.0, 0.0]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 1.8, cover_albedo = [0.20, 0.30, 0.55] }
+#
+# Props (all optional):
+#   width, length     frame outside, X / Z                     (1.8, 2.15)
+#   head_h            headboard post height                     (1.75)
+#   foot_h            footboard post height                     (1.0)
+#   deck              mattress top above the floor             (0.62)
+#   nightstands       a nightstand each side of the head        (true)
+#   wood_albedo       frame, stands (walnut)
+#   panel_albedo      headboard / footboard raised panels (lighter burl)
+#   linen_albedo      sheet and pillows
+#   cover_albedo      coverlet (burgundy)
+#   marble_albedo     nightstand tops
+#   brass             knobs
+
+[props]
+width = 1.8
+length = 2.15
+head_h = 1.75
+foot_h = 1.0
+deck = 0.62
+nightstands = true
+wood_albedo = [0.30, 0.17, 0.09]
+panel_albedo = [0.48, 0.30, 0.16]
+linen_albedo = [0.95, 0.93, 0.88]
+cover_albedo = [0.50, 0.10, 0.13]
+marble_albedo = [0.92, 0.90, 0.86]
+brass = [0.82, 0.58, 0.26]
+
+[const]
+hw = 'width / 2'
+hl = 'length / 2'
+post = 0.13
+# inside of the frame, between the posts
+in_w = 'width - post * 2'
+mat_t = 0.24
+mat_y = 'deck - mat_t'
+head_z = 'hl - post'
+crest_d = 'width * 0.42'
+stand_x = 'hw + 0.33'
+
+# ===================================================================== POSTS ==
+
+# for i in range(2)
+[[box]] # head post
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * (hw - post / 2)', 0, 'hl - post / 2']
+anchor = [0.5, 0, 0.5]
+size = ['post', 'head_h', 'post']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[sphere]] # head finial
+albedo = 'wood_albedo'
+material = "diffuse"
+center = ['(i * 2 - 1) * (hw - post / 2)', 'head_h + 0.08', 'hl - post / 2']
+radius = 0.1
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[box]] # foot post
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * (hw - post / 2)', 0, '-hl + post / 2']
+anchor = [0.5, 0, 0.5]
+size = ['post', 'foot_h', 'post']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[sphere]] # foot finial
+albedo = 'wood_albedo'
+material = "diffuse"
+center = ['(i * 2 - 1) * (hw - post / 2)', 'foot_h + 0.07', '-hl + post / 2']
+radius = 0.09
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[box]] # side rail
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * (hw - post / 2)', 0.22, '-hl + post']
+anchor = [0.5, 0, 0]
+size = [0.08, 0.26, 'length - post * 2']
+texture = "wood"
+# endfor
+
+# ================================================================= HEADBOARD ==
+
+[[box]] # headboard
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 0.3, 'head_z + 0.03']
+anchor = [0.5, 0, 0.5]
+size = ['in_w', 'head_h - 0.5', 0.07]
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # raised panel
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = [0, 'deck + 0.15', 'head_z - 0.02']
+anchor = [0.5, 0, 0.5]
+size = ['in_w - 0.3', 'head_h - deck - 0.85', 0.05]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[sphere]] # carved rosette
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0.0, 'head_h - 0.55', 'head_z - 0.05']
+radius = 0.11
+texture = "wood"
+
+[[box]] # crown moulding
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'head_h - 0.2', 'hl - post / 2']
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.08', 0.12, 'post + 0.08']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[cylinder]] # round crest over the crown
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0, 'head_h - 0.08', 'hl - post / 2']
+width = 'crest_d'
+height = 0.08
+rotate_x = 90
+texture = "wood"
+
+[[box]] # crest cap rail
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'head_h - 0.08', 'hl - post / 2']
+anchor = [0.5, 0, 0.5]
+size = ['crest_d + 0.16', 0.05, 0.14]
+texture = "wood"
+
+# ================================================================= FOOTBOARD ==
+
+[[box]] # footboard
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 0.22, '-hl + post / 2']
+anchor = [0.5, 0, 0.5]
+size = ['in_w', 'foot_h - 0.32', 0.07]
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # footboard panel
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = [0, 0.34, '-hl + post / 2 - 0.04']
+anchor = [0.5, 0, 0.5]
+size = ['in_w - 0.26', 'foot_h - 0.58', 0.04]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[box]] # footboard top rail
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'foot_h - 0.1', '-hl + post / 2']
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.04', 0.08, 'post + 0.04']
+texture = "wood"
+
+# ==================================================================== BEDDING ==
+
+[[box]] # mattress and sheet
+albedo = 'linen_albedo'
+material = "diffuse"
+pos = [0, 'mat_y', '-hl + post']
+anchor = [0.5, 0, 0]
+size = ['in_w', 'mat_t', 'length - post * 2']
+specular = 0.1
+shininess = 10
+
+[[box]] # coverlet, hanging over the sides
+albedo = 'cover_albedo'
+material = "diffuse"
+pos = [0, 'mat_y + 0.06', '-hl + post - 0.02']
+anchor = [0.5, 0, 0]
+size = ['in_w + 0.06', 'mat_t - 0.02', 'length * 0.62']
+specular = 0.25
+shininess = 30
+
+[[box]] # coverlet folded back over the sheet
+albedo = 'linen_albedo'
+material = "diffuse"
+pos = [0, 'deck', '-hl + post + length * 0.6 - 0.22']
+anchor = [0.5, 0, 0]
+size = ['in_w + 0.04', 0.05, 0.24]
+
+# for i in range(2)
+[[box]] # pillow, propped against the headboard
+albedo = 'linen_albedo'
+material = "diffuse"
+center = ['(i * 2 - 1) * in_w / 4', 'deck + 0.14', 'head_z - 0.2']
+size = ['in_w / 2 - 0.1', 0.18, 0.38]
+rotate_x = -25
+specular = 0.1
+shininess = 10
+# endfor
+
+# ================================================================ NIGHTSTANDS ==
+
+# if nightstands
+# for i in range(2)
+[[box]] # carcass
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * stand_x', 0.06, 'hl - 0.3']
+anchor = [0.5, 0, 0.5]
+size = [0.46, 0.62, 0.42]
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # plinth
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * stand_x', 0, 'hl - 0.3']
+anchor = [0.5, 0, 0.5]
+size = [0.52, 0.08, 0.48]
+texture = "wood"
+
+[[box]] # marble top
+albedo = 'marble_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * stand_x', 0.68, 'hl - 0.3']
+anchor = [0.5, 0, 0.5]
+size = [0.54, 0.04, 0.48]
+texture = "marble"
+reflect = 0.12
+rough = 0.03
+
+[[box]] # door panel
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * stand_x', 0.14, 'hl - 0.52']
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.42, 0.03]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[sphere]] # knob
+albedo = 'brass'
+material = "metal"
+center = ['(i * 2 - 1) * stand_x', 0.46, 'hl - 0.55']
+radius = 0.025
+rough = 0.15
+
+[[cylinder]] # candlestick
+albedo = 'brass'
+material = "metal"
+pos = ['(i * 2 - 1) * stand_x', 0.72, 'hl - 0.3']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.12
+width_top = 0.04
+height = 0.18
+rough = 0.15
+
+[[cylinder]] # candle
+albedo = [0.96, 0.94, 0.86]
+material = "diffuse"
+pos = ['(i * 2 - 1) * stand_x', 0.9, 'hl - 0.3']
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.14
+# endfor
+# endif

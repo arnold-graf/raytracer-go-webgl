@@ -62,22 +62,14 @@ structure = 'thickness - finish'
 [[box]] # structural slab, plastered underside
 albedo = 'ceiling_albedo'
 material = "diffuse"
-pos_x = 0
-pos_y = '-thickness'
-pos_z = 0
-width = 'width'
-height = 'structure'
-depth = 'depth'
+pos = [0, '-thickness', 0]
+size = ['width', 'structure', 'depth']
 texture = "cement"
 texture_scale = 0.35
 # if well
 [[box.hole]]
-pos_x = 'well_x'
-pos_y = '-thickness - 0.1'
-pos_z = 'well_z'
-width = 'well_w'
-height = 'thickness + 0.2'
-depth = 'well_d'
+pos = ['well_x', '-thickness - 0.1', 'well_z']
+size = ['well_w', 'thickness + 0.2', 'well_d']
 # endif
 # endif
 
@@ -85,15 +77,11 @@ depth = 'well_d'
 albedo = 'finish_albedo'
 albedo2 = 'finish_albedo2'
 material = 'finish_material'
-pos_x = 0
+pos = [0, '-finish', 0]
 reflect = 'reflect'
 rough = 'rough'
 reflect_blur = 'reflect_blur'
-pos_y = '-finish'
-pos_z = 0
-width = 'width'
-height = 'finish'
-depth = 'depth'
+size = ['width', 'finish', 'depth']
 texture = 'finish_texture'
 texture_scale = 'finish_scale'
 texture_normal_map = true
@@ -102,10 +90,6 @@ shininess = 80
 specular = 0.25
 # if well
 [[box.hole]]
-pos_x = 'well_x'
-pos_y = '-finish - 0.1'
-pos_z = 'well_z'
-width = 'well_w'
-height = 'finish + 0.2'
-depth = 'well_d'
+pos = ['well_x', '-finish - 0.1', 'well_z']
+size = ['well_w', 'finish + 0.2', 'well_d']
 # endif

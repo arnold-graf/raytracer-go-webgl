@@ -14,12 +14,8 @@ pitch = -0.209
 [[box]]
 material = "diffuse"
 albedo = [0.2, 0.2, 0.22]
-pos_x = -1.0
-pos_y = 0.0
-pos_z = -1.0
-width = 3.0
-height = 0.02
-depth = 3.0
+pos = [-1.0, 0.0, -1.0]
+size = [3.0, 0.02, 3.0]
 
 [[include]]
 file = "../objects/simple-table.toml"

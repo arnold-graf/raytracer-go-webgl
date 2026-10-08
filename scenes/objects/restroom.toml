@@ -1,5 +1,5 @@
 # Windowless 1980s office restroom: a closed tiled room with a checker
-# floor, a row of stalls (raised partitions, coloured doors, toilets) along
+# floor, a row of stalls (raised partitions, swinging doors, toilets) along
 # the back wall, a vanity with basins and a mirror under a light strip, and —
 # for kind = "men" — urinals with privacy screens. A lit ceiling panel and
 # one small light inside; a brass pictogram plaque outside by the door.
@@ -12,6 +12,8 @@
 #
 # Props (all optional):
 #   kind            "women" or "men"                             ("women")
+#   id              prefix for the stall door ids; give each
+#                   restroom in a scene its own     (<kind>_restroom)
 #   width, depth    outside footprint                            (3.8, 4.6)
 #   height          wall height, roof included                   (2.7)
 #   door_x          door opening's left edge, from the corner    (0.35)
@@ -33,6 +35,7 @@
 
 [props]
 kind = "women"
+id = 'kind + "_restroom"'
 width = 3.8
 depth = 4.6
 height = 2.7
@@ -72,100 +75,64 @@ stall_albedo = 'is_men ? men_stall : women_stall'
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 0
-pos_y = 0
-pos_z = 0
-width = 'door_x'
-height = 'wall_top'
-depth = 't'
+pos = [0, 0, 0]
+size = ['door_x', 'wall_top', 't']
 
 [[box]] # front wall, right of the door
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 'door_x + door_w'
-pos_y = 0
-pos_z = 0
-width = 'width - door_x - door_w'
-height = 'wall_top'
-depth = 't'
+pos = ['door_x + door_w', 0, 0]
+size = ['width - door_x - door_w', 'wall_top', 't']
 
 [[box]] # front wall, over the door
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 'door_x'
-pos_y = 'door_h'
-pos_z = 0
-width = 'door_w'
-height = 'wall_top - door_h'
-depth = 't'
+pos = ['door_x', 'door_h', 0]
+size = ['door_w', 'wall_top - door_h', 't']
 
 [[box]] # back wall
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 0
-pos_y = 0
-pos_z = 'in_z1'
-width = 'width'
-height = 'wall_top'
-depth = 't'
+pos = [0, 0, 'in_z1']
+size = ['width', 'wall_top', 't']
 
 [[box]] # left wall
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 0
-pos_y = 0
-pos_z = 't'
-width = 't'
-height = 'wall_top'
-depth = 'depth - t * 2'
+pos = [0, 0, 't']
+size = ['t', 'wall_top', 'depth - t * 2']
 
 [[box]] # right wall
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = 'in_x1'
-pos_y = 0
-pos_z = 't'
-width = 't'
-height = 'wall_top'
-depth = 'depth - t * 2'
+pos = ['in_x1', 0, 't']
+size = ['t', 'wall_top', 'depth - t * 2']
 
 [[box]] # roof
 material = "diffuse"
 albedo = 'wall_albedo'
 texture = "cement"
-pos_x = -0.05
-pos_y = 'wall_top'
-pos_z = -0.05
-width = 'width + 0.1'
-height = 'roof_t'
-depth = 'depth + 0.1'
+pos = [-0.05, 'wall_top', -0.05]
+size = ['width + 0.1', 'roof_t', 'depth + 0.1']
 
 [[box]] # outside stripe, front
 material = "diffuse"
 albedo = 'tile'
-pos_x = 0
-pos_y = 'door_h + 0.15'
-pos_z = -0.02
-width = 'width'
-height = 0.12
-depth = 0.03
+pos = [0, 'door_h + 0.15', -0.02]
+size = ['width', 0.12, 0.03]
 
 [[box]] # checker floor
 material = "checker"
 albedo = [0.85, 0.82, 0.76]
 albedo2 = [0.18, 0.18, 0.22]
 texture_scale = 2
-pos_x = 'in_x0'
-pos_y = 0
-pos_z = 't'
-width = 'in_x1 - in_x0'
-height = 0.02
-depth = 'in_z1 - t'
+pos = ['in_x0', 0, 't']
+size = ['in_x1 - in_x0', 0.02, 'in_z1 - t']
 
 # ---- tiled wainscot inside (back, left, right) ------------------------------
 [[box]]
@@ -177,12 +144,8 @@ texture_normal_map = true
 reflect = 0.06
 specular = 2
 shininess = 60
-pos_x = 'in_x0'
-pos_y = 0
-pos_z = 'in_z1 - 0.02'
-width = 'in_x1 - in_x0'
-height = 'tile_h'
-depth = 0.02
+pos = ['in_x0', 0, 'in_z1 - 0.02']
+size = ['in_x1 - in_x0', 'tile_h', 0.02]
 
 [[box]]
 material = "diffuse"
@@ -193,12 +156,8 @@ texture_normal_bump = 0.01
 reflect = 0.06
 specular = 2
 shininess = 60
-pos_x = 'in_x0'
-pos_y = 0
-pos_z = 't'
-width = 0.02
-height = 'tile_h'
-depth = 'in_z1 - t'
+pos = ['in_x0', 0, 't']
+size = [0.02, 'tile_h', 'in_z1 - t']
 
 [[box]]
 material = "diffuse"
@@ -209,24 +168,16 @@ texture_normal_bump = 0.01
 reflect = 0.06
 specular = 2
 shininess = 60
-pos_x = 'in_x1 - 0.02'
-pos_y = 0
-pos_z = 't'
-width = 0.02
-height = 'tile_h'
-depth = 'in_z1 - t'
+pos = ['in_x1 - 0.02', 0, 't']
+size = [0.02, 'tile_h', 'in_z1 - t']
 
 # ---- open door leaf, hinged on the left jamb --------------------------------
 [[box]]
 material = "diffuse"
 albedo = 'stall_albedo'
 reflect = 0.04
-pos_x = 'door_x'
-pos_y = 0.02
-pos_z = 't'
-width = 0.05
-height = 'door_h - 0.04'
-depth = 'door_w'
+pos = ['door_x', 0.02, 't']
+size = [0.05, 'door_h - 0.04', 'door_w']
 
 # ---- pictogram plaque outside, right of the door ----------------------------
 [[box]] # plaque
@@ -235,12 +186,9 @@ albedo = 'trim'
 reflect = 0.2
 specular = 2
 shininess = 60
-center_x = 'door_x + door_w + 0.35'
-center_y = 1.55
-pos_z = -0.03
-width = 0.34
-height = 0.42
-depth = 0.03
+pos = ['door_x + door_w + 0.35', 1.55, -0.03]
+anchor = [0.5, 0.5, 0]
+size = [0.34, 0.42, 0.03]
 
 [[sphere]] # head
 material = "diffuse"
@@ -252,20 +200,16 @@ radius = 0.045
 [[box]] # body
 material = "diffuse"
 albedo = [0.08, 0.08, 0.1]
-center_x = 'door_x + door_w + 0.35'
-pos_y = 1.4
-pos_z = -0.05
-width = 0.1
-height = 0.21
-depth = 0.03
+pos = ['door_x + door_w + 0.35', 1.4, -0.05]
+anchor = [0.5, 0, 0]
+size = [0.1, 0.21, 0.03]
 # endif
 # if not is_men
 [[cone]] # dress
 material = "diffuse"
 albedo = [0.08, 0.08, 0.1]
-center_x = 'door_x + door_w + 0.35'
-pos_y = 1.4
-center_z = -0.045
+pos = ['door_x + door_w + 0.35', 1.4, -0.045]
+anchor = [0.5, 0, 0.5]
 width = 0.16
 height = 0.22
 # endif
@@ -276,56 +220,46 @@ height = 0.22
 material = "diffuse"
 albedo = 'stall_albedo'
 reflect = 0.04
-center_x = 'stall_x0 + i * stall_w'
-pos_y = 0.2
-pos_z = 'stall_z'
-width = 0.05
-height = 1.6
-depth = 'stall_d'
+pos = ['stall_x0 + i * stall_w', 0.2, 'stall_z']
+anchor = [0.5, 0, 0]
+size = [0.05, 1.6, 'stall_d']
 # endfor
 
 # for i in range(stalls)
 # let sx = stall_x0 + (i + 0.5) * stall_w
-[[box]] # stall door (closed, gap under it)
-material = "diffuse"
+[[door]] # stall door, swings into the stall
+id = 'id + "_stall_" + i'
+kind = "single"
+hinge = ['stall_x0 + i * stall_w + 0.04', 0, 'stall_z - 0.01']
+axis = "y"
+open_angle = 95
+swing = "one_way"
+open_sign = -1
+speed = 2.0
+panel_file = "restroom-stall-door.toml"
+use_range = 1.6
+hint = "DOOR"
+[door.panel_file_props]
+x0 = 'stall_x0 + i * stall_w + 0.04'
+z = 'stall_z - 0.03'
+w = 'stall_w - 0.08'
 albedo = 'stall_albedo'
-reflect = 0.04
-center_x = 'sx'
-pos_y = 0.2
-pos_z = 'stall_z - 0.03'
-width = 'stall_w - 0.08'
-height = 1.6
-depth = 0.04
-
-[[box]] # door pull
-material = "diffuse"
-albedo = 'trim'
-reflect = 0.2
-center_x = 'sx - stall_w * 0.3'
-pos_y = 1.0
-pos_z = 'stall_z - 0.07'
-width = 0.04
-height = 0.2
-depth = 0.04
+trim = 'trim'
 
 [[box]] # cistern
 material = "diffuse"
 albedo = 'porcelain'
 reflect = 0.08
-center_x = 'sx'
-pos_y = 0.4
-pos_z = 'in_z1 - 0.2'
-width = 0.45
-height = 0.38
-depth = 0.18
+pos = ['sx', 0.4, 'in_z1 - 0.2']
+anchor = [0.5, 0, 0]
+size = [0.45, 0.38, 0.18]
 
 [[cylinder]] # bowl
 material = "diffuse"
 albedo = 'porcelain'
 reflect = 0.08
-center_x = 'sx'
-pos_y = 0
-center_z = 'in_z1 - 0.48'
+pos = ['sx', 0, 'in_z1 - 0.48']
+anchor = [0.5, 0, 0.5]
 width = 0.38
 height = 0.42
 # endfor
@@ -334,36 +268,24 @@ height = 0.42
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.2
-pos_x = 'stall_x0'
-pos_y = 1.8
-pos_z = 'stall_z - 0.05'
-width = 'stalls * stall_w'
-height = 0.05
-depth = 0.05
+pos = ['stall_x0', 1.8, 'stall_z - 0.05']
+size = ['stalls * stall_w', 0.05, 0.05]
 
 # ---- vanity, basins and mirror on the left wall ------------------------------
 [[box]] # vanity counter
 material = "diffuse"
 albedo = 'stall_albedo'
 reflect = 0.06
-pos_x = 'in_x0'
-pos_y = 0
-pos_z = 1.4
-width = 0.55
-height = 0.85
-depth = 'stall_z - 1.55'
+pos = ['in_x0', 0, 1.4]
+size = [0.55, 0.85, 'stall_z - 1.55']
 
 [[box]] # counter top
 material = "diffuse"
 albedo = [0.9, 0.86, 0.8]
 texture = "marble_2"
 reflect = 0.08
-pos_x = 'in_x0'
-pos_y = 0.85
-pos_z = 1.38
-width = 0.6
-height = 0.04
-depth = 'stall_z - 1.51'
+pos = ['in_x0', 0.85, 1.38]
+size = [0.6, 0.04, 'stall_z - 1.51']
 
 # for i in range(sinks)
 # let bz = 1.4 + (i + 0.5) * (stall_z - 1.55) / sinks
@@ -371,9 +293,8 @@ depth = 'stall_z - 1.51'
 material = "diffuse"
 albedo = 'porcelain'
 reflect = 0.1
-center_x = 'in_x0 + 0.3'
-pos_y = 0.89
-center_z = 'bz'
+pos = ['in_x0 + 0.3', 0.89, 'bz']
+anchor = [0.5, 0, 0.5]
 width = 0.36
 height = 0.03
 
@@ -381,9 +302,8 @@ height = 0.03
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.3
-center_x = 'in_x0 + 0.06'
-pos_y = 0.89
-center_z = 'bz'
+pos = ['in_x0 + 0.06', 0.89, 'bz']
+anchor = [0.5, 0, 0.5]
 width = 0.04
 height = 0.2
 # endfor
@@ -391,48 +311,62 @@ height = 0.2
 [[box]] # mirror
 material = "mirror"
 albedo = [0.85, 0.85, 0.88]
-pos_x = 'in_x0'
-pos_y = 1.1
-pos_z = 1.45
-width = 0.025
-height = 0.8
-depth = 'stall_z - 1.65'
+pos = ['in_x0', 1.1, 1.45]
+size = [0.025, 0.8, 'stall_z - 1.65']
 
 [[box]] # light strip over the mirror
 material = "emit"
 albedo = [1.8, 1.6, 1.3]
-pos_x = 'in_x0'
-pos_y = 1.98
-pos_z = 1.45
-width = 0.06
-height = 0.06
-depth = 'stall_z - 1.65'
+pos = ['in_x0', 1.98, 1.45]
+size = [0.06, 0.06, 'stall_z - 1.65']
 
 # ---- urinals on the right wall (men) ------------------------------------------
 # if is_men
 # for i in range(urinals)
 # let uz = 0.75 + i * 0.8
-[[box]] # urinal
+[[box]] # urinal back plate, against the wall
 material = "diffuse"
 albedo = 'porcelain'
 reflect = 0.08
-pos_x = 'in_x1 - 0.32'
-pos_y = 0.4
-center_z = 'uz'
-width = 0.32
-height = 0.65
-depth = 0.4
+pos = ['in_x1 - 0.08', 0.45, 'uz']
+anchor = [0, 0, 0.5]
+size = [0.08, 0.75, 0.4]
+
+[[box]] # urinal bowl, a deep lip at the bottom
+material = "diffuse"
+albedo = 'porcelain'
+reflect = 0.08
+pos = ['in_x1 - 0.4', 0.45, 'uz']
+anchor = [0, 0, 0.5]
+size = [0.32, 0.17, 0.4]
+
+# for j in range(2)
+[[box]] # urinal side cheek
+material = "diffuse"
+albedo = 'porcelain'
+reflect = 0.08
+pos = ['in_x1 - 0.36', 0.62, 'uz + (j * 2 - 1) * 0.175']
+anchor = [0, 0, 0.5]
+size = [0.28, 0.42, 0.05]
+# endfor
+
+[[cylinder]] # flush pipe
+material = "metal"
+albedo = [0.88, 0.89, 0.92]
+reflect = 0.6
+rough = 0.05
+pos = ['in_x1 - 0.05', 1.2, 'uz']
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.35
 
 [[box]] # privacy screen
 material = "diffuse"
 albedo = 'stall_albedo'
 reflect = 0.04
-pos_x = 'in_x1 - 0.55'
-pos_y = 0.35
-center_z = 'uz + 0.4'
-width = 0.55
-height = 1.2
-depth = 0.04
+pos = ['in_x1 - 0.55', 0.35, 'uz + 0.4']
+anchor = [0, 0, 0.5]
+size = [0.55, 1.2, 0.04]
 # endfor
 # endif
 
@@ -441,12 +375,9 @@ depth = 0.04
 [[box]]
 material = "emit"
 albedo = [1.4, 1.35, 1.2]
-center_x = 'width / 2'
-pos_y = 'wall_top - 0.02'
-center_z = 'depth / 2'
-width = 1.2
-height = 0.02
-depth = 1.2
+pos = ['width / 2', 'wall_top - 0.02', 'depth / 2']
+anchor = [0.5, 0, 0.5]
+size = [1.2, 0.02, 1.2]
 
 [[light]]
 pos = ['width / 2', 'wall_top - 0.15', 'depth / 2']

@@ -9,8 +9,9 @@ import (
 )
 
 type documentDTO struct {
-	ID         string   `toml:"id"`
+	ID string `toml:"id"`
 	placementDTO
+	Size       *vec3    `toml:"size"`
 	Width      float64  `toml:"width"`
 	Height     float64  `toml:"height"`
 	Depth      float64  `toml:"depth"`
@@ -28,15 +29,16 @@ func (d documentDTO) build(parentDir string, slot int) (scene.DocumentSpec, erro
 	if id == "" {
 		id = fmt.Sprintf("document_%d", slot)
 	}
-	w := d.Width
+	w, h, dep, err := extentSize(d.Size, d.Width, d.Height, d.Depth)
+	if err != nil {
+		return scene.DocumentSpec{}, err
+	}
 	if w <= 0 {
 		w = 0.21
 	}
-	h := d.Height
 	if h <= 0 {
 		h = 0.297
 	}
-	dep := d.Depth
 	if dep <= 0 {
 		dep = 0.002
 	}

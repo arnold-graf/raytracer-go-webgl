@@ -47,35 +47,24 @@ dentil_pitch = 'width / (dentils + 0.5)'
 [[box]] # horizontal cornice
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 0
-pos_z = '-proj'
-width = 'width'
-height = 'cornice_h'
-depth = 'proj'
+pos = [0, 0, '-proj']
+anchor = [0.5, 0, 0]
+size = ['width', 'cornice_h', 'proj']
 texture = "cement"
 
 [[box]] # left raking cornice
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-rake_cx - sin(ang) * cornice_h / 2'
-center_y = 'rake_cy'
-center_z = '-proj / 2 - 0.02'
-width = 'slope_len + 0.06'
-height = 'cornice_h'
-depth = 'proj + 0.04'
+center = ['-rake_cx - sin(ang) * cornice_h / 2', 'rake_cy', '-proj / 2 - 0.02']
+size = ['slope_len + 0.06', 'cornice_h', 'proj + 0.04']
 rotate_z = 'ang'
 texture = "cement"
 
 [[box]] # right raking cornice
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'rake_cx + sin(ang) * cornice_h / 2'
-center_y = 'rake_cy'
-center_z = '-proj / 2 - 0.02'
-width = 'slope_len + 0.06'
-height = 'cornice_h'
-depth = 'proj + 0.04'
+center = ['rake_cx + sin(ang) * cornice_h / 2', 'rake_cy', '-proj / 2 - 0.02']
+size = ['slope_len + 0.06', 'cornice_h', 'proj + 0.04']
 rotate_z = '-ang'
 texture = "cement"
 
@@ -84,12 +73,9 @@ texture = "cement"
 [[box]]
 albedo = 'tympanum_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'cornice_h + i * step_h'
-pos_z = -0.08
-width = 'width * (1 - (i + 0.5) / steps) + 0.02'
-height = 'step_h'
-depth = 0.08
+pos = [0, 'cornice_h + i * step_h', -0.08]
+anchor = [0.5, 0, 0]
+size = ['width * (1 - (i + 0.5) / steps) + 0.02', 'step_h', 0.08]
 texture = "cement"
 # endfor
 
@@ -98,12 +84,9 @@ texture = "cement"
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-half + dentil_pitch * (i + 0.75)'
-pos_y = '-cornice_h * 0.7'
-pos_z = '-proj * 0.7'
-width = 'dentil_pitch * 0.5'
-height = 'cornice_h * 0.7'
-depth = 'proj * 0.7'
+pos = ['-half + dentil_pitch * (i + 0.75)', '-cornice_h * 0.7', '-proj * 0.7']
+anchor = [0.5, 0, 0]
+size = ['dentil_pitch * 0.5', 'cornice_h * 0.7', 'proj * 0.7']
 texture = "cement"
 # endfor
 # endif
@@ -112,33 +95,24 @@ texture = "cement"
 [[box]] # apex
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'cornice_h + rise + cornice_h * 0.6'
-center_z = '-proj / 2'
-width = 'cornice_h * 2.2'
-height = 'cornice_h * 2'
-depth = 'proj * 0.8'
+pos = [0, 'cornice_h + rise + cornice_h * 0.6', '-proj / 2']
+anchor = [0.5, 0, 0.5]
+size = ['cornice_h * 2.2', 'cornice_h * 2', 'proj * 0.8']
 texture = "cement"
 
 [[box]] # left corner
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-half + cornice_h * 0.9'
-pos_y = 'cornice_h'
-center_z = '-proj / 2'
-width = 'cornice_h * 1.8'
-height = 'cornice_h * 2.2'
-depth = 'proj * 0.8'
+pos = ['-half + cornice_h * 0.9', 'cornice_h', '-proj / 2']
+anchor = [0.5, 0, 0.5]
+size = ['cornice_h * 1.8', 'cornice_h * 2.2', 'proj * 0.8']
 texture = "cement"
 
 [[box]] # right corner
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'half - cornice_h * 0.9'
-pos_y = 'cornice_h'
-center_z = '-proj / 2'
-width = 'cornice_h * 1.8'
-height = 'cornice_h * 2.2'
-depth = 'proj * 0.8'
+pos = ['half - cornice_h * 0.9', 'cornice_h', '-proj / 2']
+anchor = [0.5, 0, 0.5]
+size = ['cornice_h * 1.8', 'cornice_h * 2.2', 'proj * 0.8']
 texture = "cement"
 # endif

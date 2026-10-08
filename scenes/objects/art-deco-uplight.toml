@@ -13,9 +13,8 @@ reflect = 0.1
 rough = 0.1
 albedo = 'albedo'
 height = 0.1
-center_x = 0.0
-pos_y = 0.0
-center_z = 0.0
+pos = [0.0, 0.0, 0.0]
+anchor = [0.5, 0, 0.5]
 width = 0.8
 
 [[cylinder]]
@@ -24,9 +23,8 @@ reflect = 0.1
 rough = 0.1
 albedo = 'albedo'
 height = 0.05
-center_x = 0
-pos_y = 0.1
-center_z = 0
+pos = [0, 0.1, 0]
+anchor = [0.5, 0, 0.5]
 width = 0.6
 
 [[cylinder]]
@@ -35,9 +33,8 @@ reflect = 0.1
 rough = 0.1
 albedo = 'albedo'
 height = 0.05
-center_x = 0
-pos_y = 0.15
-center_z = 0
+pos = [0, 0.15, 0]
+anchor = [0.5, 0, 0.5]
 width = 0.4
 
 
@@ -48,9 +45,8 @@ texture = "wood"
 reflect = 0.1
 albedo = 'albedo'
 height = 'stem_len'
-center_x = 0
-pos_y = 0.0
-center_z = 0
+pos = [0, 0.0, 0]
+anchor = [0.5, 0, 0.5]
 width_bottom = 0.05
 width_top = 0.2
 
@@ -62,9 +58,8 @@ shininess = 50
 albedo = 'albedo'
 height = 0.3
 width = 1
-center_x = 0
-pos_y = 'stem_len'
-center_z = 0
+pos = [0, 'stem_len', 0]
+anchor = [0.5, 0, 0.5]
 rotate_x = 180
 capped = false
 

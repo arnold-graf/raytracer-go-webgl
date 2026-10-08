@@ -38,9 +38,8 @@ r = 'pot_radius * leaf'
 [[cylinder]] # pot foot
 material = "diffuse"
 albedo = 'pot_albedo'
-center_x = 0
-pos_y = 0
-center_z = 0
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
 width = 'pot_radius * 1.6'
 height = 'pot_h * 0.3'
 
@@ -48,9 +47,8 @@ height = 'pot_h * 0.3'
 material = "diffuse"
 albedo = 'pot_albedo'
 reflect = 0.05
-center_x = 0
-pos_y = 'pot_h * 0.3'
-center_z = 0
+pos = [0, 'pot_h * 0.3', 0]
+anchor = [0.5, 0, 0.5]
 width = 'pot_radius * 2'
 height = 'pot_h * 0.7'
 
@@ -60,18 +58,16 @@ albedo = 'rim'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 0
-pos_y = 'pot_h'
-center_z = 0
+pos = [0, 'pot_h', 0]
+anchor = [0.5, 0, 0.5]
 width = 'pot_radius * 2 + 0.08'
 height = 0.08
 
 [[cylinder]] # stem
 material = "diffuse"
 albedo = [0.25, 0.18, 0.10]
-center_x = 0
-pos_y = 'top'
-center_z = 0
+pos = [0, 'top', 0]
+anchor = [0.5, 0, 0.5]
 width = 0.08
 height = 'plant_h * 0.8'
 

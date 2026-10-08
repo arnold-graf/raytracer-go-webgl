@@ -24,12 +24,8 @@ frame_protrusions = 0.05
 # frame
 # left leg
 [[box]]
-pos_x = 0
-pos_y = 0
-pos_z = 0
-depth = 'frame_thickness'
-height = 'height'
-width = 'frame_thickness'
+pos = [0, 0, 0]
+size = ['frame_thickness', 'height', 'frame_thickness']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'
@@ -39,12 +35,8 @@ reflect = 'reflect'
 
 # left leg (base)
 [[box]]
-pos_x = 'frame_protrusions / 2 * -1'
-pos_y = 0
-pos_z = 'frame_protrusions / 2 * -1'
-depth = 'frame_thickness + frame_protrusions'
-height = 'height / 4'
-width = 'frame_thickness + frame_protrusions'
+pos = ['frame_protrusions / 2 * -1', 0, 'frame_protrusions / 2 * -1']
+size = ['frame_thickness + frame_protrusions', 'height / 4', 'frame_thickness + frame_protrusions']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'
@@ -54,12 +46,8 @@ reflect = 'reflect'
 
 # right leg
 [[box]]
-pos_x = 'width - frame_thickness / 2'
-pos_y = 0
-pos_z = 0
-depth = 'frame_thickness'
-height = 'height'
-width = 'frame_thickness'
+pos = ['width - frame_thickness / 2', 0, 0]
+size = ['frame_thickness', 'height', 'frame_thickness']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'
@@ -69,12 +57,8 @@ reflect = 'reflect'
 
 # right leg (base)
 [[box]]
-pos_x = 'width - frame_thickness / 2 - frame_protrusions / 2' 
-pos_y = 0
-pos_z = -0.05
-depth = 'frame_thickness + frame_protrusions'
-height = 'height / 4'
-width = 'frame_thickness + frame_protrusions'
+pos = ['width - frame_thickness / 2 - frame_protrusions / 2', 0, -0.05]
+size = ['frame_thickness + frame_protrusions', 'height / 4', 'frame_thickness + frame_protrusions']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'
@@ -84,12 +68,8 @@ reflect = 'reflect'
 
 # top
 [[box]]
-pos_x = 0
-pos_y = 'height - frame_thickness'
-pos_z = 0
-depth = 'frame_thickness'
-height = 'frame_thickness'
-width = 'width'
+pos = [0, 'height - frame_thickness', 0]
+size = ['width', 'frame_thickness', 'frame_thickness']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'
@@ -99,12 +79,8 @@ reflect = 'reflect'
 
 # corner boxes (left)
 [[box]]
-pos_x = 'frame_protrusions / 2 * -1'
-pos_y = 'height - frame_thickness - frame_protrusions / 2'
-pos_z = 'frame_protrusions / 2 * -1'
-depth = 'frame_thickness + frame_protrusions'
-height = 'frame_thickness + frame_protrusions'
-width = 'frame_thickness + frame_protrusions'
+pos = ['frame_protrusions / 2 * -1', 'height - frame_thickness - frame_protrusions / 2', 'frame_protrusions / 2 * -1']
+size = ['frame_thickness + frame_protrusions', 'frame_thickness + frame_protrusions', 'frame_thickness + frame_protrusions']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'
@@ -124,12 +100,8 @@ reflect = 'reflect'
 
 # corner boxes (right)
 [[box]]
-pos_x = 'width - frame_thickness / 2 - frame_protrusions / 2' 
-pos_y = 'height - frame_thickness - frame_protrusions / 2'
-pos_z = 'frame_protrusions / 2 * -1'
-depth = 'frame_thickness + frame_protrusions'
-height = 'frame_thickness + frame_protrusions'
-width = 'frame_thickness + frame_protrusions'
+pos = ['width - frame_thickness / 2 - frame_protrusions / 2', 'height - frame_thickness - frame_protrusions / 2', 'frame_protrusions / 2 * -1']
+size = ['frame_thickness + frame_protrusions', 'frame_thickness + frame_protrusions', 'frame_thickness + frame_protrusions']
 material = 'material'
 albedo = 'albedo'
 texture = 'texture'

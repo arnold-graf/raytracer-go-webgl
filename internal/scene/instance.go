@@ -31,6 +31,9 @@ type InstancePlacement struct {
 	// YOffset is added above terrain when FollowTerrain is true.
 	YOffset       float64
 	FollowTerrain bool
+	// Src is the include line that placed this instance; materialized
+	// primitives are rerooted under it (see RerootSource).
+	Src int32
 }
 
 // InstanceFollow is deprecated: follow metadata lives on InstancePlacement.
@@ -126,6 +129,7 @@ func (s *Scene) materializeInstances() {
 		before := CountPrimitives(s)
 		iaBefore := len(s.Interactables)
 		mergeSceneInto(s, tmpl.Scene, pl.Xform)
+		s.RerootSources(before, pl.Src)
 		after := CountPrimitives(s)
 		iaAfter := len(s.Interactables)
 		s.mergeInstanceReactive(tmpl, pi, before, after, iaBefore, iaAfter, pl.Xform)

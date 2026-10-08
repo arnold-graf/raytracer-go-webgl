@@ -1,0 +1,41 @@
+# Moving leaf for a restroom.toml stall door (restroom-local coords). The
+# leaf hangs off the floor with its hinge on the left edge and a pull and
+# a latch on the right; it swings into the stall.
+#
+# Props (passed by restroom.toml):
+#   x0          hinge-side edge of the leaf
+#   z           front face of the leaf
+#   w           leaf width
+#   y0, h       bottom edge and height
+#   albedo      leaf colour
+#   trim        pull and latch
+
+[props]
+x0 = 0
+z = 0
+w = 0.87
+y0 = 0.2
+h = 1.6
+albedo = [0.25, 0.42, 0.45]
+trim = [0.82, 0.55, 0.24]
+
+[[box]] # leaf
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.04
+pos = ['x0', 'y0', 'z']
+size = ['w', 'h', 0.04]
+
+[[box]] # pull, outside
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+pos = ['x0 + w - 0.12', 'y0 + 0.75', 'z - 0.04']
+size = [0.04, 0.2, 0.04]
+
+[[box]] # latch, inside
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.2
+pos = ['x0 + w - 0.14', 'y0 + 0.85', 'z + 0.04']
+size = [0.1, 0.04, 0.03]

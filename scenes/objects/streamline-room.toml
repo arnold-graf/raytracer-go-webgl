@@ -77,18 +77,16 @@ core = 'core_clear > 0.01'
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 'sx * (hw - corner_r)'
-pos_y = 0
-center_z = 'sz * (hd - corner_r)'
+pos = ['sx * (hw - corner_r)', 0, 'sz * (hd - corner_r)']
+anchor = [0.5, 0, 0.5]
 width = 'corner_r * 2'
 height = 'wall_top'
 
 [[cylinder]] # corner speed stripe
 material = "diffuse"
 albedo = 'stripe'
-center_x = 'sx * (hw - corner_r)'
-pos_y = 'head_y + 0.25'
-center_z = 'sz * (hd - corner_r)'
+pos = ['sx * (hw - corner_r)', 'head_y + 0.25', 'sz * (hd - corner_r)']
+anchor = [0.5, 0, 0.5]
 width = 'corner_r * 2 + 0.04'
 height = 0.12
 # endfor
@@ -102,71 +100,53 @@ height = 0.12
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 0
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'run_x'
-height = 'win_y'
-depth = 'wall_t'
+pos = [0, 0, 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['run_x', 'win_y', 'wall_t']
 
 [[box]] # ribbon window
 material = "glass"
 albedo = 'glass_tint'
 transmit = 'glass_transmit'
 ior = 1.05
-center_x = 0
-pos_y = 'win_y'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'run_x'
-height = 'window_h'
-depth = 0.06
+pos = [0, 'win_y', 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['run_x', 'window_h', 0.06]
 # endif
 # if door_here
 [[box]] # lower spandrel, left of door
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-pos_x = '-hw + corner_r'
-pos_y = 0
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'dl + hw - corner_r'
-height = 'win_y'
-depth = 'wall_t'
+pos = ['-hw + corner_r', 0, 'sz * (hd - wall_t / 2)']
+anchor = [0, 0, 0.5]
+size = ['dl + hw - corner_r', 'win_y', 'wall_t']
 
 [[box]] # lower spandrel, right of door
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-pos_x = 'dr'
-pos_y = 0
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'hw - corner_r - dr'
-height = 'win_y'
-depth = 'wall_t'
+pos = ['dr', 0, 'sz * (hd - wall_t / 2)']
+anchor = [0, 0, 0.5]
+size = ['hw - corner_r - dr', 'win_y', 'wall_t']
 
 [[box]] # ribbon window, left of door
 material = "glass"
 albedo = 'glass_tint'
 transmit = 'glass_transmit'
 ior = 1.05
-pos_x = '-hw + corner_r'
-pos_y = 'win_y'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'dl + hw - corner_r'
-height = 'window_h'
-depth = 0.06
+pos = ['-hw + corner_r', 'win_y', 'sz * (hd - wall_t / 2)']
+anchor = [0, 0, 0.5]
+size = ['dl + hw - corner_r', 'window_h', 0.06]
 
 [[box]] # ribbon window, right of door
 material = "glass"
 albedo = 'glass_tint'
 transmit = 'glass_transmit'
 ior = 1.05
-pos_x = 'dr'
-pos_y = 'win_y'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'hw - corner_r - dr'
-height = 'window_h'
-depth = 0.06
+pos = ['dr', 'win_y', 'sz * (hd - wall_t / 2)']
+anchor = [0, 0, 0.5]
+size = ['hw - corner_r - dr', 'window_h', 0.06]
 
 [[box]] # portal jamb, left
 material = "diffuse"
@@ -174,12 +154,9 @@ albedo = 'trim'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 'dl - 0.15'
-pos_y = 0
-center_z = 'sz * (hd - wall_t / 2)'
-width = 0.3
-height = 'door_h'
-depth = 'wall_t + 0.2'
+pos = ['dl - 0.15', 0, 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = [0.3, 'door_h', 'wall_t + 0.2']
 
 [[box]] # portal jamb, right
 material = "diffuse"
@@ -187,12 +164,9 @@ albedo = 'trim'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 'dr + 0.15'
-pos_y = 0
-center_z = 'sz * (hd - wall_t / 2)'
-width = 0.3
-height = 'door_h'
-depth = 'wall_t + 0.2'
+pos = ['dr + 0.15', 0, 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = [0.3, 'door_h', 'wall_t + 0.2']
 
 [[box]] # portal stepped head
 material = "diffuse"
@@ -200,56 +174,41 @@ albedo = 'trim'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 'door_at'
-pos_y = 'door_h'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'door_w + 0.6'
-height = 0.25
-depth = 'wall_t + 0.2'
+pos = ['door_at', 'door_h', 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['door_w + 0.6', 0.25, 'wall_t + 0.2']
 
 [[box]] # portal crest
 material = "diffuse"
 albedo = 'stripe'
-center_x = 'door_at'
-pos_y = 'door_h + 0.25'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'door_w * 0.5'
-height = 0.3
-depth = 'wall_t + 0.2'
+pos = ['door_at', 'door_h + 0.25', 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['door_w * 0.5', 0.3, 'wall_t + 0.2']
 # endif
 
 [[box]] # upper spandrel
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'head_y'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'run_x'
-height = 'wall_top - head_y'
-depth = 'wall_t'
+pos = [0, 'head_y', 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['run_x', 'wall_top - head_y', 'wall_t']
 
 [[box]] # speed stripe
 material = "diffuse"
 albedo = 'stripe'
-center_x = 0
-pos_y = 'head_y + 0.25'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 'run_x'
-height = 0.12
-depth = 'wall_t + 0.04'
+pos = [0, 'head_y + 0.25', 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['run_x', 0.12, 'wall_t + 0.04']
 
 # for m in range(mull_x - 1)
 [[box]] # mullion
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.2
-center_x = '-run_x / 2 + (m + 1) * gap_x'
-pos_y = 'win_y'
-center_z = 'sz * (hd - wall_t / 2)'
-width = 0.14
-height = 'window_h'
-depth = 0.16
+pos = ['-run_x / 2 + (m + 2) * gap_x', 'win_y', 'sz * (hd - wall_t / 2)']
+anchor = [0.5, 0, 0.5]
+size = [0.14, 'window_h', 0.16]
 # endfor
 # endfor
 
@@ -260,57 +219,42 @@ depth = 0.16
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 'sx * (hw - wall_t / 2)'
-pos_y = 0
-center_z = 0
-width = 'wall_t'
-height = 'win_y'
-depth = 'run_z'
+pos = ['sx * (hw - wall_t / 2)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['wall_t', 'win_y', 'run_z']
 
 [[box]] # ribbon window
 material = "glass"
 albedo = 'glass_tint'
 transmit = 'glass_transmit'
 ior = 1.05
-center_x = 'sx * (hw - wall_t / 2)'
-pos_y = 'win_y'
-center_z = 0
-width = 0.06
-height = 'window_h'
-depth = 'run_z'
+pos = ['sx * (hw - wall_t / 2)', 'win_y', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.06, 'window_h', 'run_z']
 
 [[box]] # upper spandrel
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 'sx * (hw - wall_t / 2)'
-pos_y = 'head_y'
-center_z = 0
-width = 'wall_t'
-height = 'wall_top - head_y'
-depth = 'run_z'
+pos = ['sx * (hw - wall_t / 2)', 'head_y', 0]
+anchor = [0.5, 0, 0.5]
+size = ['wall_t', 'wall_top - head_y', 'run_z']
 
 [[box]] # speed stripe
 material = "diffuse"
 albedo = 'stripe'
-center_x = 'sx * (hw - wall_t / 2)'
-pos_y = 'head_y + 0.25'
-center_z = 0
-width = 'wall_t + 0.04'
-height = 0.12
-depth = 'run_z'
+pos = ['sx * (hw - wall_t / 2)', 'head_y + 0.25', 0]
+anchor = [0.5, 0, 0.5]
+size = ['wall_t + 0.04', 0.12, 'run_z']
 
 # for m in range(mull_z - 1)
 [[box]] # mullion
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.2
-center_x = 'sx * (hw - wall_t / 2)'
-pos_y = 'win_y'
-center_z = '-run_z / 2 + (m + 1) * gap_z'
-width = 0.16
-height = 'window_h'
-depth = 0.14
+pos = ['sx * (hw - wall_t / 2)', 'win_y', '-run_z / 2 + (m + 1) * gap_z']
+anchor = [0.5, 0, 0.5]
+size = [0.16, 'window_h', 0.14]
 # endfor
 # endfor
 
@@ -320,12 +264,9 @@ depth = 0.14
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'wall_top'
-center_z = 0
-width = 'width + 0.6'
-height = 'roof_t'
-depth = 'depth + 0.6'
+pos = [0, 'wall_top', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.6', 'roof_t', 'depth + 0.6']
 # endif
 # if core
 # for k in range(2)
@@ -334,23 +275,17 @@ depth = 'depth + 0.6'
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'wall_top'
-center_z = 'sz * (core_clear + (hd + 0.3 - core_clear) / 2)'
-width = 'width + 0.6'
-height = 'roof_t'
-depth = 'hd + 0.3 - core_clear'
+pos = [0, 'wall_top', 'sz * (core_clear + (hd + 0.3 - core_clear) / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.6', 'roof_t', 'hd + 0.3 - core_clear']
 
 [[box]] # roof slab, -X / +X strip
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 'sz * (core_clear + (hw + 0.3 - core_clear) / 2)'
-pos_y = 'wall_top'
-center_z = 0
-width = 'hw + 0.3 - core_clear'
-height = 'roof_t'
-depth = 'core_clear * 2'
+pos = ['sz * (core_clear + (hw + 0.3 - core_clear) / 2)', 'wall_top', 0]
+anchor = [0.5, 0, 0.5]
+size = ['hw + 0.3 - core_clear', 'roof_t', 'core_clear * 2']
 # endfor
 # endif
 
@@ -360,12 +295,9 @@ albedo = 'trim'
 reflect = 0.15
 specular = 1
 shininess = 40
-center_x = 0
-pos_y = 'wall_top + 0.08'
-center_z = 0
-width = 'width + 0.66'
-height = 0.12
-depth = 'depth + 0.66'
+pos = [0, 'wall_top + 0.08', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.66', 0.12, 'depth + 0.66']
 
 # ---- stepped parapet: two hollow tiers, the inner one taller ------------------
 # if parapet
@@ -378,22 +310,16 @@ depth = 'depth + 0.66'
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'height'
-center_z = 's * (hd - inset)'
-width = 'width - inset * 2'
-height = 'ph'
-depth = 0.35
+pos = [0, 'height', 's * (hd - inset)']
+anchor = [0.5, 0, 0.5]
+size = ['width - inset * 2', 'ph', 0.35]
 
 [[box]] # parapet tier, Z run
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 's * (hw - inset)'
-pos_y = 'height'
-center_z = 0
-width = 0.35
-height = 'ph'
-depth = 'depth - inset * 2'
+pos = ['s * (hw - inset)', 'height', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.35, 'ph', 'depth - inset * 2']
 # endfor
 # endif

@@ -18,12 +18,8 @@ rough = 0.02
 # Walk collider for Jolt (planes are render-only). Keep half-extents ≤ ~8 m per
 # Jolt box-shape limits; the checker plane above draws the floor.
 [[box]]
-pos_x = -8.0
-pos_y = 0.0
-pos_z = -8.0
-width = 16.0
-height = 0.1
-depth = 16.0
+pos = [-8.0, 0.0, -8.0]
+size = [16.0, 0.1, 16.0]
 material = "diffuse"
 albedo = [0.75, 0.7, 0.65]
 
@@ -46,12 +42,8 @@ at = [2.0, 0.0, -1.0]
 props = { steps = 8, run = 0.4, rise = 0.25, width = 1.6 }
 
 [[box]]
-pos_x = -0.5
-pos_y = 0.0
-pos_z = -0.5
-width = 1.0
-height = 0.18
-depth = 1.0
+pos = [-0.5, 0.0, -0.5]
+size = [1.0, 0.18, 1.0]
 material = "metal"
 albedo = [0.8, 0.8, 0.85]
 rough = 0.1

@@ -1,11 +1,7 @@
 [[box]]
 material = "diffuse"
-pos_x = 0
-pos_y = 0
-pos_z = 0
-width = 2
-height = 3.5
-depth = 0.3
+pos = [0, 0, 0]
+size = [2, 3.5, 0.3]
 albedo = [1, 1, 1]
 texture = "cement"
 hint = "exit"

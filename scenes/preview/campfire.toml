@@ -10,12 +10,8 @@ sun_color = [0.45, 0.32, 0.22]
 material = "diffuse"
 albedo = [0.52, 0.46, 0.34]
 texture = "stone"
-pos_x = -2.0
-pos_y = 0.0
-pos_z = -2.0
-width = 4.0
-height = 0.02
-depth = 4.0
+pos = [-2.0, 0.0, -2.0]
+size = [4.0, 0.02, 4.0]
 
 [[include]]
 file = "../objects/campfire.toml"

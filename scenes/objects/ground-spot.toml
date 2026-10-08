@@ -37,9 +37,8 @@ lens_y = 'can_h + 0.02'
 material = "diffuse"
 albedo = 'can'
 reflect = 0.2
-center_x = 0
-pos_y = 0
-center_z = 0
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
 width = 0.34
 height = 0.05
 
@@ -49,18 +48,16 @@ albedo = 'can'
 reflect = 0.25
 specular = 2
 shininess = 60
-center_x = 0
-pos_y = 0.05
-center_z = 0
+pos = [0, 0.05, 0]
+anchor = [0.5, 0, 0.5]
 width = 0.24
 height = 'can_h - 0.05'
 
 [[cylinder]] # glowing lens
 material = "emit"
 albedo = [2.4, 2.1, 1.5]
-center_x = 0
-pos_y = 'can_h'
-center_z = 0
+pos = [0, 'can_h', 0]
+anchor = [0.5, 0, 0.5]
 width = 0.18
 height = 0.02
 

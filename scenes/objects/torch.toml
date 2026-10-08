@@ -6,9 +6,7 @@
 # collision = false: camera-attached handheld, must not block player movement.
 
 [[cylinder]] # handle
-pos_x = -0.15
-pos_y = -0.2
-pos_z = 0.0
+pos = [-0.15, -0.2, 0.0]
 width_top = 0.07
 width_bottom = 0.04
 height = 0.42
@@ -20,9 +18,7 @@ texture = "wood"
 collision = false
 
 [[cylinder]] # charred binding at the tip
-pos_x = -0.15
-pos_y = 0.18
-pos_z = 0.0
+pos = [-0.15, 0.18, 0.0]
 width = 0.07
 height = 0.05
 open_min = true

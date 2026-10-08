@@ -165,20 +165,25 @@ type boxDTO struct {
 	interactPropsDTO
 }
 
-// boxExtentDTO defines a box by minimum corner (pos_x, pos_y, pos_z) or geometric
-// center (center_x, center_y, center_z), plus positive extents (width, height,
-// depth) along +X, +Y, +Z. Per axis, use pos_* or center_*, not both.
+// boxExtentDTO defines a box by its placement (see placementDTO: pos / center /
+// anchor vectors, or the per-axis pos_* / center_* fields) plus positive
+// extents along +X, +Y, +Z: size = [w, h, d], or width / height / depth.
 type boxExtentDTO struct {
 	placementDTO
+	Size   *vec3   `toml:"size"`
 	Width  float64 `toml:"width"`
 	Height float64 `toml:"height"`
 	Depth  float64 `toml:"depth"`
 }
 
 func (d boxExtentDTO) bounds() (min, max vec.V, err error) {
-	w := math.Abs(d.Width)
-	h := math.Abs(d.Height)
-	dep := math.Abs(d.Depth)
+	w, h, dep, err := extentSize(d.Size, d.Width, d.Height, d.Depth)
+	if err != nil {
+		return vec.V{}, vec.V{}, err
+	}
+	w = math.Abs(w)
+	h = math.Abs(h)
+	dep = math.Abs(dep)
 	if w <= 0 || h <= 0 || dep <= 0 {
 		return vec.V{}, vec.V{}, fmt.Errorf("width, height, and depth must be positive")
 	}
@@ -868,6 +873,9 @@ type sceneDTO struct {
 	// VPL is the `[vpl]` table: a bounce-light budget scoped to this file's
 	// own volume. See internal/sceneio/vplregion.go.
 	VPL *vplDTO `toml:"vpl"`
+
+	// src holds each [[table]] entry's authored line, for scene.Surface.Src.
+	src sourceLines
 }
 
 // tintOrWhite returns v as a color, defaulting an omitted (all-zero) vector to
@@ -973,11 +981,11 @@ func load(path string, params map[string]any, seen map[string]bool, deps *[]stri
 		}
 		var extendPlacements []scene.TerrainFollowPlacement
 		for i, inc := range dto.Include {
-			if err := mergeInclude(base, path, inc, filepath.Dir(path), i, seen, deps, &extendPlacements); err != nil {
+			if err := mergeInclude(base, path, inc, filepath.Dir(path), i, dto.src.id("include", i), seen, deps, &extendPlacements); err != nil {
 				return nil, err
 			}
 		}
-		if err := resolveDoors(base, dto.Door, filepath.Dir(path), params, seen, deps); err != nil {
+		if err := resolveDoors(base, dto.Door, dto.src, filepath.Dir(path), params, seen, deps); err != nil {
 			return nil, err
 		}
 		base.PrepareTerrains()
@@ -999,7 +1007,13 @@ func decodeSceneFile(path string, params map[string]any) (sceneDTO, map[string]a
 	if err != nil {
 		return sceneDTO{}, nil, nil, fmt.Errorf("read scene %q: %w", path, err)
 	}
-	rendered, resolved, reactive, err := sceneparam.ExpandWithReactive(path, raw, params, scopeIDForPath(path), nil)
+	return expandAndDecode(path, raw, params, nil)
+}
+
+// expandAndDecode expands parameterized syntax in raw and decodes the result,
+// recording each [[table]] entry's authored line in dto.src.
+func expandAndDecode(path string, raw []byte, params map[string]any, stateOverride map[string]sceneparam.StateValue) (sceneDTO, map[string]any, *sceneparam.ReactiveMeta, error) {
+	rendered, resolved, reactive, err := sceneparam.ExpandWithReactive(path, tagHeaders(raw), params, scopeIDForPath(path), stateOverride)
 	if err != nil {
 		return sceneDTO{}, nil, nil, err
 	}
@@ -1007,6 +1021,7 @@ func decodeSceneFile(path string, params map[string]any) (sceneDTO, map[string]a
 	if _, err := toml.Decode(string(rendered), &dto); err != nil {
 		return sceneDTO{}, nil, nil, fmt.Errorf("load scene %q: %w", path, err)
 	}
+	dto.src = scanHeaders(path, rendered)
 	return dto, resolved, reactive, nil
 }
 
@@ -1084,6 +1099,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		}
 		center := d.Center.toV()
 		surf.Xform = d.transformDTO.buildPlacement(center)
+		surf.Src = dto.src.id("sphere", i)
 		s.Spheres = append(s.Spheres, scene.Sphere{Center: center, Radius: d.Radius, CutOff: d.CutOff, Surface: surf})
 		if d.OnUse != "" {
 			iaIdx := s.RegisterInteractable(d.interactPropsDTO.build())
@@ -1096,6 +1112,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			return nil, fmt.Errorf("plane[%d]: %w", i, err)
 		}
 		surf.Xform = d.transformDTO.buildPlacement(vec.V{})
+		surf.Src = dto.src.id("plane", i)
 		s.Planes = append(s.Planes, scene.Plane{N: d.Normal.toV(), D: d.D, Surface: surf})
 	}
 	for i, d := range dto.Box {
@@ -1108,6 +1125,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			return nil, fmt.Errorf("box[%d]: %w", i, err)
 		}
 		surf.Xform = d.transformDTO.buildPlacement(boxCenter(min, max))
+		surf.Src = dto.src.id("box", i)
 		faceTex, err := d.faceTextureDTO.resolve()
 		if err != nil {
 			return nil, fmt.Errorf("box[%d]: %w", i, err)
@@ -1137,6 +1155,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		}
 		center := vec.New(cx, (ymin+ymax)/2, cz)
 		surf.Xform = d.transformDTO.buildPlacement(center)
+		surf.Src = dto.src.id("cylinder", i)
 		s.Cylinders = append(s.Cylinders, scene.Cylinder{
 			CX: cx, CZ: cz, Radius: radius, RadiusTop: radiusTop,
 			YMin: ymin, YMax: ymax, OpenMin: d.OpenMin, OpenMax: d.OpenMax,
@@ -1154,6 +1173,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		}
 		center := vec.New(cx, (ybase+ytip)/2, cz)
 		surf.Xform = d.transformDTO.buildPlacement(center)
+		surf.Src = dto.src.id("cone", i)
 		s.Cones = append(s.Cones, scene.Cone{
 			CX: cx, CZ: cz, YBase: ybase, YTip: ytip, RBase: rbase,
 			Capped: coneCappedFromDTO(d.Capped), Surface: surf,
@@ -1166,6 +1186,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		}
 		center := d.Center.toV()
 		surf.Xform = d.transformDTO.buildPlacement(center)
+		surf.Src = dto.src.id("torus", i)
 		s.Tori = append(s.Tori, scene.Torus{Center: center, R: d.Major, Rm: d.Minor, Surface: surf})
 	}
 	for i, d := range dto.Ring {
@@ -1178,6 +1199,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		}
 		center := vec.New(d.CX, d.CY, d.CZ)
 		surf.Xform = d.transformDTO.buildPlacement(center)
+		surf.Src = dto.src.id("ring", i)
 		s.Rings = append(s.Rings, scene.Ring{CX: d.CX, CZ: d.CZ, CY: d.CY, Radius: d.Radius, Height: d.Height, Surface: surf})
 	}
 	for i, d := range dto.Lens {
@@ -1190,6 +1212,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		}
 		center := vec.New(d.CX, d.CY, d.CZ)
 		surf.Xform = d.transformDTO.buildPlacement(center)
+		surf.Src = dto.src.id("lens", i)
 		s.Lenses = append(s.Lenses, scene.Lens{
 			CX: d.CX, CY: d.CY, CZ: d.CZ,
 			Aperture: d.Aperture, RFront: d.RFront, RBack: d.RBack, Thickness: d.Thickness,
@@ -1291,7 +1314,7 @@ func (dto sceneDTO) buildWithIncludes(path string, parentResolved map[string]any
 		return nil, err
 	}
 	attachReactive(s, reactive, path, scene.PrimitiveCounts{}, 0)
-	if err := resolveDoors(s, dto.Door, filepath.Dir(path), parentResolved, seen, deps); err != nil {
+	if err := resolveDoors(s, dto.Door, dto.src, filepath.Dir(path), parentResolved, seen, deps); err != nil {
 		return nil, err
 	}
 	if err := resolveDocuments(s, dto.Document, filepath.Dir(path)); err != nil {
@@ -1301,7 +1324,7 @@ func (dto sceneDTO) buildWithIncludes(path string, parentResolved map[string]any
 		return nil, err
 	}
 	for i, inc := range dto.Include {
-		if err := mergeInclude(s, path, inc, filepath.Dir(path), i, seen, deps, followPlacements); err != nil {
+		if err := mergeInclude(s, path, inc, filepath.Dir(path), i, dto.src.id("include", i), seen, deps, followPlacements); err != nil {
 			return nil, err
 		}
 	}
@@ -1312,7 +1335,9 @@ func (dto sceneDTO) buildWithIncludes(path string, parentResolved map[string]any
 	return s, nil
 }
 
-func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir string, index int, seen map[string]bool, deps *[]string, followPlacements *[]scene.TerrainFollowPlacement) error {
+// frame is the interned source of the [[include]] line; everything the include
+// adds is rerooted under it so picking can name the placing line.
+func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir string, index int, frame int32, seen map[string]bool, deps *[]string, followPlacements *[]scene.TerrainFollowPlacement) error {
 	incPath := inc.File
 	if !filepath.IsAbs(incPath) {
 		incPath = filepath.Join(parentDir, incPath)
@@ -1321,7 +1346,7 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 
 	// Instanced includes share BLAS templates; physics needs real primitives in dst.
 	if inc.Instance && inc.Physics == nil && inc.Interact == "" {
-		if err := registerLeafInstance(dst, inc, parentDir, seen, deps); err != nil {
+		if err := registerLeafInstance(dst, inc, parentDir, frame, seen, deps); err != nil {
 			return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 		}
 		return nil
@@ -1343,11 +1368,12 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 	before := scene.CountPrimitives(dst)
 	iaBefore := len(dst.Interactables)
 	mergeScene(dst, sub, xf)
+	dst.RerootSources(before, frame)
 	mergeScenePhysics(dst, sub, before)
 	after := scene.CountPrimitives(dst)
 	iaAfter := len(dst.Interactables)
-	mergeReactive(dst, sub, parentPath, index, incPath, inc.Props, before, after, iaBefore, iaAfter, xf)
-	if err := mergeBoundInclude(dst, parentPath, incPath, index, inc.Props, before, after, iaBefore, iaAfter, xf); err != nil {
+	mergeReactive(dst, sub, parentPath, index, incPath, inc.Props, before, after, iaBefore, iaAfter, xf, frame)
+	if err := mergeBoundInclude(dst, parentPath, incPath, index, inc.Props, before, after, iaBefore, iaAfter, xf, frame); err != nil {
 		return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 	}
 	spec, err := mergeIncludePhysics(dst, sub, inc, incPath, index, before, after)
@@ -1357,7 +1383,7 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 	if err := registerIncludeInteract(dst, inc, spec, before, after); err != nil {
 		return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 	}
-	mergeInstancingCatalog(dst, sub, xf)
+	mergeInstancingCatalog(dst, sub, xf, frame)
 	if followPlacements == nil {
 		return nil
 	}

@@ -41,32 +41,25 @@ bal_h = 'height - rail_h - base_h'
 [[box]] # base rail
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 0
-pos_y = 0
-center_z = 0
-width = 'length'
-height = 'base_h'
-depth = 'rail_w * 0.9'
+pos = [0, 0, 0]
+anchor = [0, 0, 0.5]
+size = ['length', 'base_h', 'rail_w * 0.9']
 texture = "cement"
 
 [[box]] # handrail
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -0.04
-pos_y = 'height - rail_h'
-center_z = 0
-width = 'length + 0.08'
-height = 'rail_h'
-depth = 'rail_w'
+pos = [-0.04, 'height - rail_h', 0]
+anchor = [0, 0, 0.5]
+size = ['length + 0.08', 'rail_h', 'rail_w']
 texture = "cement"
 
 # for i in range(count)
 [[cylinder]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'inset + (i + 0.5) * pitch'
-pos_y = 'base_h'
-center_z = 0
+pos = ['inset + (i + 0.5) * pitch', 'base_h', 0]
+anchor = [0.5, 0, 0.5]
 width_bottom = 'baluster_d'
 width_top = 'baluster_d * 0.6'
 height = 'bal_h'
@@ -77,23 +70,17 @@ texture = "cement"
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 0
-pos_y = 0
-center_z = 0
-width = 'post_w'
-height = 'height + 0.05'
-depth = 'post_w'
+pos = [0, 0, 0]
+anchor = [0, 0, 0.5]
+size = ['post_w', 'height + 0.05', 'post_w']
 texture = "cement"
 
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 'length - post_w'
-pos_y = 0
-center_z = 0
-width = 'post_w'
-height = 'height + 0.05'
-depth = 'post_w'
+pos = ['length - post_w', 0, 0]
+anchor = [0, 0, 0.5]
+size = ['post_w', 'height + 0.05', 'post_w']
 texture = "cement"
 # endif
 

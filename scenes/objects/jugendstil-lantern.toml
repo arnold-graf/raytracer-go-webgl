@@ -28,18 +28,16 @@ iron_albedo = [0.08, 0.08, 0.07]
 [[cylinder]] # rod
 albedo = 'iron_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = '-drop + globe / 2'
-center_z = 0
+pos = [0, '-drop + globe / 2', 0]
+anchor = [0.5, 0, 0.5]
 width = 0.05
 height = 'drop - globe / 2'
 
 [[cylinder]] # cap
 albedo = 'iron_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = '-drop + globe * 0.7'
-center_z = 0
+pos = [0, '-drop + globe * 0.7', 0]
+anchor = [0.5, 0, 0.5]
 width_bottom = 'globe * 2.4'
 width_top = 0.06
 height = 'globe * 0.8'

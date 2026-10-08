@@ -15,12 +15,8 @@ id = "test_door"
 [[box]]
 material = "diffuse"
 albedo = [0.5, 0.5, 0.5]
-pos_x = -2.0
-pos_y = -0.01
-pos_z = -2.0
-width = 4.0
-height = 0.02
-depth = 4.0
+pos = [-2.0, -0.01, -2.0]
+size = [4.0, 0.02, 4.0]
 
 [[light]]
 pos = [2.0, 4.0, 2.0]

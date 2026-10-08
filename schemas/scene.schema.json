@@ -468,7 +468,7 @@
     },
     "placement_pos_center": {
       "type": "object",
-      "description": "Per-axis placement for extent-based primitives. pos_* is the minimum corner (or anchor); center_* is the geometric center. On each axis use at most one; axes may be mixed. Omitted axes default to 0.",
+      "description": "Placement for extent-based primitives: pos = [x, y, z] (with optional anchor) or center = [x, y, z]; or per axis pos_* (minimum corner) / center_* (geometric center), at most one per axis. A table uses the vectors or the per-axis fields, not both. Omitted axes default to 0.",
       "properties": {
         "pos_x": {
           "$ref": "#/definitions/number_or_expr",
@@ -493,99 +493,184 @@
         "center_z": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Geometric center Z."
+        },
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+        },
+        "center": {
+          "$ref": "#/definitions/vec3",
+          "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+        },
+        "anchor": {
+          "$ref": "#/definitions/vec3",
+          "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
         }
       }
     },
     "placement_axis_exclusive": {
       "type": "object",
-      "description": "Per-axis exclusivity: pos_* and center_* cannot both be set on the same axis.",
+      "description": "Spelling exclusivity (draft-04: pairs that may not both be present). pos_* and center_* exclude each other per axis; the pos and center vectors exclude each other and every per-axis field; size excludes width/height/depth; anchor needs pos.",
       "additionalProperties": true,
       "allOf": [
         {
-          "if": {
+          "not": {
             "required": [
-              "pos_x"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "center_x"
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
+              "pos_x",
               "center_x"
             ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "pos_x"
-              ]
-            }
           }
         },
         {
-          "if": {
+          "not": {
             "required": [
-              "pos_y"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "center_y"
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
+              "pos_y",
               "center_y"
             ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "pos_y"
-              ]
-            }
           }
         },
         {
-          "if": {
+          "not": {
             "required": [
-              "pos_z"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "center_z"
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
+              "pos_z",
               "center_z"
             ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "pos_z"
-              ]
-            }
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "center"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "pos_x"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "pos_y"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "pos_z"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "center_x"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "center_y"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "pos",
+              "center_z"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "center",
+              "pos_x"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "center",
+              "pos_y"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "center",
+              "pos_z"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "center",
+              "center_x"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "center",
+              "center_y"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "center",
+              "center_z"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "size",
+              "width"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "size",
+              "height"
+            ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "size",
+              "depth"
+            ]
           }
         }
-      ]
+      ],
+      "dependencies": {
+        "anchor": [
+          "pos"
+        ]
+      }
     },
     "box_extent_pos_size": {
       "type": "object",
@@ -615,6 +700,18 @@
           "$ref": "#/definitions/number_or_expr",
           "description": "Geometric center Z."
         },
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+        },
+        "center": {
+          "$ref": "#/definitions/vec3",
+          "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+        },
+        "anchor": {
+          "$ref": "#/definitions/vec3",
+          "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
+        },
         "width": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Extent along +X."
@@ -626,13 +723,12 @@
         "depth": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Extent along +Z."
+        },
+        "size": {
+          "$ref": "#/definitions/vec3",
+          "description": "Extent [width, height, depth] along +X, +Y, +Z. Replaces width/height/depth."
         }
       },
-      "required": [
-        "width",
-        "height",
-        "depth"
-      ],
       "allOf": [
         {
           "$ref": "#/definitions/placement_axis_exclusive"
@@ -732,6 +828,18 @@
               "$ref": "#/definitions/number_or_expr",
               "description": "Geometric center Z."
             },
+            "pos": {
+              "$ref": "#/definitions/vec3",
+              "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+            },
+            "center": {
+              "$ref": "#/definitions/vec3",
+              "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+            },
+            "anchor": {
+              "$ref": "#/definitions/vec3",
+              "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
+            },
             "width": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Extent along +X."
@@ -743,6 +851,10 @@
             "depth": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Extent along +Z."
+            },
+            "size": {
+              "$ref": "#/definitions/vec3",
+              "description": "Extent [width, height, depth] along +X, +Y, +Z. Replaces width/height/depth."
             },
             "hole": {
               "type": "array",
@@ -770,11 +882,6 @@
               "$ref": "#/definitions/texture_or_expr"
             }
           },
-          "required": [
-            "width",
-            "height",
-            "depth"
-          ],
           "additionalProperties": true
         },
         {
@@ -819,6 +926,18 @@
             "center_z": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Footprint center Z."
+            },
+            "pos": {
+              "$ref": "#/definitions/vec3",
+              "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+            },
+            "center": {
+              "$ref": "#/definitions/vec3",
+              "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+            },
+            "anchor": {
+              "$ref": "#/definitions/vec3",
+              "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
             },
             "width": {
               "$ref": "#/definitions/number_or_expr",
@@ -889,6 +1008,18 @@
             "center_z": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Base footprint center Z."
+            },
+            "pos": {
+              "$ref": "#/definitions/vec3",
+              "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+            },
+            "center": {
+              "$ref": "#/definitions/vec3",
+              "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+            },
+            "anchor": {
+              "$ref": "#/definitions/vec3",
+              "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
             },
             "width": {
               "$ref": "#/definitions/number_or_expr",
@@ -1966,6 +2097,18 @@
           "$ref": "#/definitions/number_or_expr",
           "description": "Geometric center Z."
         },
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+        },
+        "center": {
+          "$ref": "#/definitions/vec3",
+          "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+        },
+        "anchor": {
+          "$ref": "#/definitions/vec3",
+          "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
+        },
         "width": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Paper width in meters. Default: 0.21 (A4 width)."
@@ -1977,6 +2120,10 @@
         "depth": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Paper thickness in meters. Default: 0.002."
+        },
+        "size": {
+          "$ref": "#/definitions/vec3",
+          "description": "Extent [width, height, depth] along +X, +Y, +Z. Replaces width/height/depth."
         },
         "rotate_x": {
           "$ref": "#/definitions/rotate_x"
@@ -2058,6 +2205,18 @@
           "$ref": "#/definitions/number_or_expr",
           "description": "Geometric center Z."
         },
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+        },
+        "center": {
+          "$ref": "#/definitions/vec3",
+          "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+        },
+        "anchor": {
+          "$ref": "#/definitions/vec3",
+          "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
+        },
         "width": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Panel width in meters. Default: 0.28."
@@ -2069,6 +2228,10 @@
         "depth": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Panel thickness in meters. Default: 0.002."
+        },
+        "size": {
+          "$ref": "#/definitions/vec3",
+          "description": "Extent [width, height, depth] along +X, +Y, +Z. Replaces width/height/depth."
         },
         "rotate_x": {
           "$ref": "#/definitions/rotate_x"

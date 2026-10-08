@@ -162,7 +162,10 @@ func parseMetaTables(raw string) (props map[string]metaEntry, consts map[string]
 }
 
 func parseMetaLine(line string) (string, metaEntry, error) {
-	eq := strings.Index(line, "=")
+	// A trailing comment is not part of the value: half = 'width / 2'  # note
+	line, _ = splitComment(line)
+	line = strings.TrimSpace(line)
+	eq := assignIndex(line)
 	if eq < 0 {
 		return "", metaEntry{}, fmt.Errorf("invalid meta line %q", line)
 	}
@@ -416,7 +419,9 @@ func substituteExprs(text string, env *Env, stateKeys map[string]struct{}) (stri
 		if trim == "" || strings.HasPrefix(trim, "#") {
 			continue
 		}
-		newLine, err := substituteLine(line, env, stateKeys)
+		newLine, err := withCode(line, func(code string) (string, error) {
+			return substituteLine(code, env, stateKeys)
+		})
 		if err != nil {
 			return "", fmt.Errorf("line %d: %w", i+1, err)
 		}
@@ -426,7 +431,7 @@ func substituteExprs(text string, env *Env, stateKeys map[string]struct{}) (stri
 }
 
 func substituteLine(line string, env *Env, stateKeys map[string]struct{}) (string, error) {
-	eq := strings.Index(line, "=")
+	eq := assignIndex(line)
 	if eq < 0 {
 		return line, nil
 	}
@@ -478,6 +483,10 @@ func substituteIncludePropExprs(s string, env *Env, stateKeys map[string]struct{
 	var out strings.Builder
 	i := 0
 	for i < len(s) {
+		if s[i] == '"' {
+			i = skipDoubleQuoted(s, i, &out)
+			continue
+		}
 		if s[i] != '\'' {
 			out.WriteByte(s[i])
 			i++
@@ -491,15 +500,15 @@ func substituteIncludePropExprs(s string, env *Env, stateKeys map[string]struct{
 			return "", fmt.Errorf("unterminated string in %q", s)
 		}
 		expr := s[i+1 : j]
-		if preserveIncludePropExpr(expr, stateKeys) {
-			out.WriteByte('\'')
-			out.WriteString(expr)
-			out.WriteByte('\'')
-			i = j + 1
-			continue
-		}
 		v, err := evalExpr(expr, env)
 		if err != nil {
+			if passThroughIncludeProp(expr, stateKeys) {
+				out.WriteByte('\'')
+				out.WriteString(expr)
+				out.WriteByte('\'')
+				i = j + 1
+				continue
+			}
 			return "", fmt.Errorf("%q: %w", expr, err)
 		}
 		formatted, err := formatTOML(v)
@@ -512,7 +521,12 @@ func substituteIncludePropExprs(s string, env *Env, stateKeys map[string]struct{
 	return out.String(), nil
 }
 
-func preserveIncludePropExpr(expr string, stateKeys map[string]struct{}) bool {
+// passThroughIncludeProp reports whether an include prop that does not
+// evaluate here is passed on as text instead of failing the load: a runtime
+// action (on_use = 'toggle(light_on)') or prose that happens to be in single
+// quotes. Everything that does evaluate — function calls and comparisons
+// included — is passed as its value.
+func passThroughIncludeProp(expr string, stateKeys map[string]struct{}) bool {
 	_ = stateKeys
 	return strings.Contains(expr, "(") || strings.Contains(expr, "=")
 }
@@ -539,6 +553,10 @@ func replaceQuotedExprs(s string, env *Env) (string, error) {
 	var out strings.Builder
 	i := 0
 	for i < len(s) {
+		if s[i] == '"' {
+			i = skipDoubleQuoted(s, i, &out)
+			continue
+		}
 		if s[i] != '\'' {
 			out.WriteByte(s[i])
 			i++

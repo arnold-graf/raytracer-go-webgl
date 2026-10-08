@@ -69,12 +69,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 0.0
-pos_y = 0.0
-pos_z = 0.0
-width = 'side'
-height = 'height'
-depth = 'depth'
+pos = [0.0, 0.0, 0.0]
+size = ['side', 'height', 'depth']
 
 [[box]] # right side
 material = 'material'
@@ -84,12 +80,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 'width - side'
-pos_y = 0.0
-pos_z = 0.0
-width = 'side'
-height = 'height'
-depth = 'depth'
+pos = ['width - side', 0.0, 0.0]
+size = ['side', 'height', 'depth']
 
 [[box]] # back
 material = 'material'
@@ -99,12 +91,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 'side'
-pos_y = 0.0
-pos_z = 'depth - back'
-width = 'inner_w'
-height = 'height'
-depth = 'back'
+pos = ['side', 0.0, 'depth - back']
+size = ['inner_w', 'height', 'back']
 
 [[box]] # top
 material = 'material'
@@ -114,12 +102,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 0.0
-pos_y = 'height - top'
-pos_z = 0.0
-width = 'width'
-height = 'top'
-depth = 'depth'
+pos = [0.0, 'height - top', 0.0]
+size = ['width', 'top', 'depth']
 
 # for i in range(shelves)
 # let n = i + 1
@@ -131,10 +115,6 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 'side'
-pos_y = 'shelf_y0 + shelf_step * n'
-pos_z = 0.02
-width = 'shelf_w'
-height = 'shelf_th'
-depth = 'shelf_d'
+pos = ['side', 'shelf_y0 + shelf_step * n', 0.02]
+size = ['shelf_w', 'shelf_th', 'shelf_d']
 # endfor

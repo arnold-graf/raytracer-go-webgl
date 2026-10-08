@@ -50,9 +50,8 @@ door_h = 2.5
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 0
-center_z = 0
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 2'
 height = 'height'
 
@@ -61,9 +60,8 @@ height = 'height'
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 'reed_ring * cos(i * 360 / reeds + 180 / reeds)'
-pos_y = 0
-center_z = 'reed_ring * sin(i * 360 / reeds + 180 / reeds)'
+pos = ['reed_ring * cos(i * 360 / reeds + 180 / reeds)', 0, 'reed_ring * sin(i * 360 / reeds + 180 / reeds)']
+anchor = [0.5, 0, 0.5]
 width = 'reed_radius * 2'
 height = 'height'
 # endfor
@@ -76,9 +74,8 @@ albedo = 'band'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 0
-pos_y = 'fy + door_h + 0.35'
-center_z = 0
+pos = [0, 'fy + door_h + 0.35', 0]
+anchor = [0.5, 0, 0.5]
 width = 'outer * 2 + 0.1'
 height = 0.22
 
@@ -86,23 +83,17 @@ height = 0.22
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'fy'
-center_z = '-radius - 0.1'
-width = 'door_w + 0.6'
-height = 'door_h + 0.3'
-depth = 1.0
+pos = [0, 'fy', '-radius - 0.1']
+anchor = [0.5, 0, 0.5]
+size = ['door_w + 0.6', 'door_h + 0.3', 1.0]
 
 [[box]] # stepped head over the door
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'fy + door_h + 0.3'
-center_z = '-radius - 0.1'
-width = 'door_w * 0.6'
-height = 0.3
-depth = 1.0
+pos = [0, 'fy + door_h + 0.3', '-radius - 0.1']
+anchor = [0.5, 0, 0.5]
+size = ['door_w * 0.6', 0.3, 1.0]
 
 [[box]] # brass lift door
 material = "diffuse"
@@ -110,22 +101,16 @@ albedo = 'band'
 reflect = 0.25
 specular = 2
 shininess = 60
-center_x = 0
-pos_y = 'fy'
-center_z = '-radius - 0.55'
-width = 'door_w'
-height = 'door_h'
-depth = 0.12
+pos = [0, 'fy', '-radius - 0.55']
+anchor = [0.5, 0, 0.5]
+size = ['door_w', 'door_h', 0.12]
 
 [[box]] # door split
 material = "diffuse"
 albedo = [0.1, 0.08, 0.06]
-center_x = 0
-pos_y = 'fy'
-center_z = '-radius - 0.6'
-width = 0.05
-height = 'door_h'
-depth = 0.12
+pos = [0, 'fy', '-radius - 0.6']
+anchor = [0.5, 0, 0.5]
+size = [0.05, 'door_h', 0.12]
 # endfor
 
 # ---- crown ---------------------------------------------------------------
@@ -136,9 +121,8 @@ albedo = 'band'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 0
-pos_y = 'height'
-center_z = 0
+pos = [0, 'height', 0]
+anchor = [0.5, 0, 0.5]
 width = 'outer * 2 + 0.3'
 height = 0.35
 
@@ -146,18 +130,16 @@ height = 0.35
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'height + 0.35'
-center_z = 0
+pos = [0, 'height + 0.35', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 1.7'
 height = 1.0
 
 [[cylinder]] # neon ring
 material = "emit"
 albedo = 'neon'
-center_x = 0
-pos_y = 'height + 1.35'
-center_z = 0
+pos = [0, 'height + 1.35', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 1.7 + 0.08'
 height = 0.18
 
@@ -165,9 +147,8 @@ height = 0.18
 material = "diffuse"
 albedo = 'albedo'
 texture = "cement"
-center_x = 0
-pos_y = 'height + 1.53'
-center_z = 0
+pos = [0, 'height + 1.53', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 1.2'
 height = 0.8
 
@@ -175,9 +156,8 @@ height = 0.8
 material = "diffuse"
 albedo = 'band'
 reflect = 0.2
-center_x = 0
-pos_y = 'height + 2.33'
-center_z = 0
+pos = [0, 'height + 2.33', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 0.7'
 height = 0.6
 
@@ -187,9 +167,8 @@ albedo = 'band'
 reflect = 0.25
 specular = 2
 shininess = 60
-center_x = 0
-pos_y = 'height + 2.93'
-center_z = 0
+pos = [0, 'height + 2.93', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 0.45'
 height = 'spire_h'
 # endif

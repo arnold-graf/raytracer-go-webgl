@@ -1,0 +1,105 @@
+# Classical urn on a pedestal: a moulded square pedestal (base, die, cap)
+# carrying a footed, bellied urn with a lid and knob. Stucco pedestal, the urn
+# glazed by default. For halls, stair landings and garden terraces.
+#
+# Origin (0,0,0) is the centre of the pedestal's underside; it is round on
+# top and square below, so it has no facing.
+#
+#   [[include]]
+#   file = "objects/urn-pedestal.toml"
+#   at = [1.5, 1.28, -5.1]
+#   transform_origin = [0, 0, 0]
+#   props = { height = 1.0, urn_albedo = [0.20, 0.32, 0.45] }
+#
+# Props (all optional):
+#   height          pedestal height                         (1.0)
+#   size            pedestal die width                      (0.42)
+#   urn_h           urn height, foot to knob                (0.7)
+#   stucco_albedo   pedestal
+#   urn_albedo      urn body (cobalt glaze)
+#   urn_reflect     glaze shine                             (0.15)
+
+[props]
+height = 1.0
+size = 0.42
+urn_h = 0.7
+stucco_albedo = [0.96, 0.94, 0.88]
+urn_albedo = [0.16, 0.26, 0.48]
+urn_reflect = 0.15
+
+[const]
+base_h = 0.12
+cap_h = 0.08
+belly_r = 'urn_h * 0.3'
+foot_h = 'urn_h * 0.18'
+belly_y = 'height + foot_h + belly_r * 0.8'
+neck_y = 'belly_y + belly_r * 0.7'
+
+[[box]] # base
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['size + 0.12', 'base_h', 'size + 0.12']
+texture = "cement"
+
+[[box]] # die
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [0, 'base_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['size', 'height - base_h - cap_h', 'size']
+texture = "cement"
+
+[[box]] # cap
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [0, 'height - cap_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['size + 0.1', 'cap_h', 'size + 0.1']
+texture = "cement"
+
+[[cylinder]] # urn foot
+albedo = 'urn_albedo'
+material = "diffuse"
+pos = [0, 'height', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 'belly_r * 1.1'
+width_top = 'belly_r * 0.6'
+height = 'foot_h'
+reflect = 'urn_reflect'
+rough = 0.03
+
+[[sphere]] # belly
+albedo = 'urn_albedo'
+material = "diffuse"
+center = [0.0, 'belly_y', 0.0]
+radius = 'belly_r'
+reflect = 'urn_reflect'
+rough = 0.03
+
+[[cylinder]] # neck, flaring to the lip
+albedo = 'urn_albedo'
+material = "diffuse"
+pos = [0, 'neck_y - 0.02', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 'belly_r * 1.1'
+width_top = 'belly_r * 1.45'
+height = 'urn_h * 0.14'
+reflect = 'urn_reflect'
+rough = 0.03
+
+[[torus]] # gilt band round the belly
+albedo = [0.82, 0.62, 0.30]
+material = "metal"
+center = [0.0, 'belly_y', 0.0]
+major = 'belly_r * 0.98'
+minor = 0.018
+rough = 0.15
+
+[[sphere]] # lid knob
+albedo = [0.82, 0.62, 0.30]
+material = "metal"
+center = [0.0, 'neck_y + urn_h * 0.14 + 0.03', 0.0]
+radius = 0.045
+rough = 0.15

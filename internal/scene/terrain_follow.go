@@ -6,6 +6,7 @@ import "raytracer/internal/vec"
 type PrimitiveCounts struct {
 	Spheres, Boxes, Cylinders, Cones, Tori, Rings, Lenses int
 	Lights, Campfires, Ambiences int
+	Planes                       int
 }
 
 // CountPrimitives returns current primitive slice lengths in s.
@@ -19,6 +20,7 @@ func CountPrimitives(s *Scene) PrimitiveCounts {
 		Lenses: len(s.Lenses),
 		Lights: len(s.Lights), Campfires: len(s.Campfires),
 		Ambiences: len(s.Ambiences),
+		Planes:    len(s.Planes),
 	}
 }
 

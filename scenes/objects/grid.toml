@@ -44,12 +44,8 @@ h_count = 'floor((height + unit_size) / period)'
 
 # for i in range(v_count)
 [[box]] # vertical beam
-pos_x = 'i * period'
-pos_y = 0.0
-pos_z = 0.0
-width = 'beam_size'
-height = 'height'
-depth = 'depth'
+pos = ['i * period', 0.0, 0.0]
+size = ['beam_size', 'height', 'depth']
 material = 'material'
 albedo = 'albedo'
 reflect = 'reflect'
@@ -60,12 +56,8 @@ shininess = 'shininess'
 
 # for j in range(h_count)
 [[box]] # horizontal beam
-pos_x = 0.0
-pos_y = 'j * period'
-pos_z = 0.0
-width = 'width'
-height = 'beam_size'
-depth = 'depth'
+pos = [0.0, 'j * period', 0.0]
+size = ['width', 'beam_size', 'depth']
 material = 'material'
 albedo = 'albedo'
 reflect = 'reflect'

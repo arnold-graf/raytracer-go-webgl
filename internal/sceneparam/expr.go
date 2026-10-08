@@ -49,6 +49,20 @@ func (v value) asNumber() (float64, error) {
 	return 0, fmt.Errorf("expected number, got %s", v.describe())
 }
 
+// concatText is a value's text when joined to a string with +.
+func (v value) concatText() string {
+	switch v.kind {
+	case valString:
+		return v.str
+	case valBool:
+		return strconv.FormatBool(v.boolean)
+	case valNumber:
+		return strconv.FormatFloat(v.number, 'g', -1, 64)
+	default:
+		return v.describe()
+	}
+}
+
 func (v value) describe() string {
 	switch v.kind {
 	case valString:
@@ -328,6 +342,12 @@ func (p *parser) parseAdd() (value, error) {
 			right, err := p.parseTerm()
 			if err != nil {
 				return value{}, err
+			}
+			// A string on either side concatenates, so ids can be built
+			// in loops: 'id + "_stall_" + i'.
+			if left.kind == valString || right.kind == valString {
+				left = value{kind: valString, str: left.concatText() + right.concatText()}
+				continue
 			}
 			a, err := left.asNumber()
 			if err != nil {

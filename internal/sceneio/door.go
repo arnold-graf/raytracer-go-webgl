@@ -218,12 +218,14 @@ func mergeDoorPanel(dst *scene.Scene, parentDir, relPath string, params map[stri
 	}, nil
 }
 
-func resolveDoors(s *scene.Scene, doors []doorDTO, parentDir string, params map[string]any, seen map[string]bool, deps *[]string) error {
+func resolveDoors(s *scene.Scene, doors []doorDTO, src sourceLines, parentDir string, params map[string]any, seen map[string]bool, deps *[]string) error {
 	for i, d := range doors {
+		before := scene.CountPrimitives(s)
 		spec, err := d.resolve(s, parentDir, params, seen, deps)
 		if err != nil {
 			return fmt.Errorf("door[%d]: %w", i, err)
 		}
+		s.RerootSources(before, src.id("door", i))
 		s.DoorSpecs = append(s.DoorSpecs, spec)
 	}
 	return nil

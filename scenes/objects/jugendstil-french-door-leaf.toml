@@ -34,12 +34,8 @@ bar_pitch = 'glazed_h / (bars + 1)'
 albedo = 'glass_albedo'
 material = "glass"
 ior = 1.04
-pos_x = 'x0'
-pos_y = 0
-pos_z = 'z - 0.015'
-width = 'w'
-height = 'h'
-depth = 0.03
+pos = ['x0', 0, 'z - 0.015']
+size = ['w', 'h', 0.03]
 texture = "cement"
 reflect = 0.12
 rough = 0.03
@@ -49,53 +45,33 @@ shininess = 80
 [[box]] # stile (-X)
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x0'
-pos_y = 0
-pos_z = 'z - 0.03'
-width = 'stile'
-height = 'h'
-depth = 0.06
+pos = ['x0', 0, 'z - 0.03']
+size = ['stile', 'h', 0.06]
 
 [[box]] # stile (+X)
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x0 + w - stile'
-pos_y = 0
-pos_z = 'z - 0.03'
-width = 'stile'
-height = 'h'
-depth = 0.06
+pos = ['x0 + w - stile', 0, 'z - 0.03']
+size = ['stile', 'h', 0.06]
 
 [[box]] # top rail
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x0'
-pos_y = 'h - stile'
-pos_z = 'z - 0.03'
-width = 'w'
-height = 'stile'
-depth = 0.06
+pos = ['x0', 'h - stile', 'z - 0.03']
+size = ['w', 'stile', 0.06]
 
 [[box]] # kick panel
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x0'
-pos_y = 0
-pos_z = 'z - 0.035'
-width = 'w'
-height = 'kick'
-depth = 0.07
+pos = ['x0', 0, 'z - 0.035']
+size = ['w', 'kick', 0.07]
 
 # for i in range(bars)
 [[box]] # glazing bar
 albedo = 'frame_albedo'
 material = "diffuse"
-pos_x = 'x0'
-pos_y = 'kick + (i + 1) * bar_pitch'
-pos_z = 'z - 0.025'
-width = 'w'
-height = 0.04
-depth = 0.05
+pos = ['x0', 'kick + (i + 1) * bar_pitch', 'z - 0.025']
+size = ['w', 0.04, 0.05]
 # endfor
 
 [[sphere]] # knob, outside

@@ -1,0 +1,165 @@
+# High-tank water closet (c. 1890): a porcelain pedestal bowl with a round
+# mahogany seat and raised lid, a mahogany cistern high on the wall on cast
+# brackets, a brass flush pipe down to the bowl and a pull chain with a
+# porcelain handle.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z (against the wall); the user faces -Z.
+#
+#   [[include]]
+#   file = "objects/high-tank-toilet.toml"
+#   at = [0.0, 0.0, 0.0]
+#   transform_origin = [0, 0, 0]
+#   props = { cistern_y = 2.1 }
+#
+# Props (all optional):
+#   seat_h        seat top above the floor              (0.44)
+#   cistern_y     cistern bottom above the floor        (1.95)
+#   depth         bowl centre to wall                   (0.42)
+#   wood_albedo, porcelain, brass, iron
+
+[props]
+seat_h = 0.44
+cistern_y = 1.95
+depth = 0.42
+wood_albedo = [0.34, 0.14, 0.08]
+porcelain = [0.97, 0.97, 0.95]
+brass = [0.82, 0.58, 0.26]
+iron = [0.10, 0.10, 0.09]
+
+[const]
+# bowl centre
+bz = '0.25 - depth'
+wall = 0.25
+bowl_top = 'seat_h - 0.04'
+cis_h = 0.26
+pipe_x = 0.0
+
+[[cylinder]] # pedestal
+albedo = 'porcelain'
+material = "diffuse"
+pos = [0, 0, 'bz + 0.05']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.3
+width_top = 0.22
+height = 'bowl_top - 0.16'
+reflect = 0.15
+rough = 0.02
+specular = 0.8
+shininess = 120
+
+[[cylinder]] # bowl
+albedo = 'porcelain'
+material = "diffuse"
+pos = [0, 'bowl_top - 0.16', 'bz']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.26
+width_top = 0.42
+height = 0.16
+reflect = 0.15
+rough = 0.02
+specular = 0.8
+shininess = 120
+
+[[box]] # bowl back, to the wall
+albedo = 'porcelain'
+material = "diffuse"
+pos = [0, 'bowl_top - 0.22', 'bz']
+anchor = [0.5, 0, 0]
+size = [0.22, 0.22, 'wall - bz - 0.02']
+reflect = 0.15
+rough = 0.02
+
+[[torus]] # seat ring
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0.0, 'seat_h - 0.02', 'bz']
+major = 0.17
+minor = 0.035
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[box]] # lid, raised against the flush pipe
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0, 'seat_h + 0.2', 'wall - 0.14']
+size = [0.4, 0.42, 0.035]
+rotate_x = 8
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+# ---- cistern ----
+
+[[box]] # cistern
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'cistern_y', 'wall - 0.26']
+anchor = [0.5, 0, 0]
+size = [0.56, 'cis_h', 0.24]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[box]] # cistern cap moulding
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'cistern_y + cis_h', 'wall - 0.28']
+anchor = [0.5, 0, 0]
+size = [0.62, 0.05, 0.28]
+texture = "wood"
+
+[[box]] # brass band
+albedo = 'brass'
+material = "metal"
+pos = [0, 'cistern_y + 0.06', 'wall - 0.27']
+anchor = [0.5, 0, 0]
+size = [0.57, 0.03, 0.01]
+rough = 0.12
+
+# for i in range(2)
+[[box]] # cast bracket
+albedo = 'iron'
+material = "diffuse"
+pos = ['(i * 2 - 1) * 0.22', 'cistern_y - 0.2', 'wall - 0.22']
+anchor = [0.5, 0, 0]
+size = [0.04, 0.2, 0.22]
+# endfor
+
+# ---- flush pipe, chain ----
+
+[[cylinder]] # flush pipe
+albedo = 'brass'
+material = "metal"
+pos = ['pipe_x', 'bowl_top - 0.12', 'wall - 0.06']
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 'cistern_y - bowl_top + 0.12'
+rough = 0.1
+
+[[box]] # flush lever
+albedo = 'iron'
+material = "diffuse"
+pos = [0.2, 'cistern_y + 0.12', 'wall - 0.32']
+size = [0.12, 0.025, 0.08]
+
+[[cylinder]] # chain
+albedo = 'brass'
+material = "metal"
+pos = [0.29, 'cistern_y - 0.65', 'wall - 0.29']
+anchor = [0.5, 0, 0.5]
+width = 0.012
+height = 0.8
+rough = 0.2
+collision = false
+
+[[cylinder]] # porcelain pull handle
+albedo = 'porcelain'
+material = "diffuse"
+pos = [0.29, 'cistern_y - 0.8', 'wall - 0.29']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.05
+width_top = 0.03
+height = 0.15
+collision = false

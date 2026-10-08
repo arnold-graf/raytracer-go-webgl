@@ -29,9 +29,7 @@ orb_y = '-(stem_len + orb_radius * 0.875)'
 filament_r = 'orb_radius * 0.15'
 
 [[cylinder]] # ceiling canopy (bronze)
-pos_x = -0.18
-pos_y = -0.08
-pos_z = -0.18
+pos = [-0.18, -0.08, -0.18]
 width = 0.36
 height = 0.08
 albedo = [0.66, 0.45, 0.24]
@@ -39,9 +37,7 @@ material = "metal"
 rough = 0.22
 
 [[cylinder]] # stem / suspension rod (bronze)
-pos_x = -0.045
-pos_y = '-stem_len'
-pos_z = -0.045
+pos = [-0.045, '-stem_len', -0.045]
 width = 0.09
 height = 'stem_len'
 albedo = [0.70, 0.48, 0.26]

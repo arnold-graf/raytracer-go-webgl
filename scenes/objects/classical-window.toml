@@ -51,34 +51,22 @@ pane_pitch = 'width / (mullions + 1)'
 [[box]] # left jamb
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-outer'
-pos_y = 0
-pos_z = '-proj'
-width = 'frame_w'
-height = 'hood_y'
-depth = 'proj'
+pos = ['-outer', 0, '-proj']
+size = ['frame_w', 'hood_y', 'proj']
 texture = "cement"
 
 [[box]] # right jamb
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 'half'
-pos_y = 0
-pos_z = '-proj'
-width = 'frame_w'
-height = 'hood_y'
-depth = 'proj'
+pos = ['half', 0, '-proj']
+size = ['frame_w', 'hood_y', 'proj']
 texture = "cement"
 
 [[box]] # lintel
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-outer'
-pos_y = 'height'
-pos_z = '-proj'
-width = 'outer * 2'
-height = 'frame_w'
-depth = 'proj'
+pos = ['-outer', 'height', '-proj']
+size = ['outer * 2', 'frame_w', 'proj']
 texture = "cement"
 
 # ---- glazing bars (sit just inside the opening) ----
@@ -87,12 +75,9 @@ texture = "cement"
 [[box]]
 albedo = 'bar_albedo'
 material = "diffuse"
-center_x = '-half + pane_pitch * (i + 1)'
-pos_y = 0
-pos_z = 0.02
-width = 'bar'
-height = 'height'
-depth = 0.06
+pos = ['-half + pane_pitch * (i + 1)', 0, 0.02]
+anchor = [0.5, 0, 0]
+size = ['bar', 'height', 0.06]
 collision = false
 # endfor
 
@@ -100,12 +85,9 @@ collision = false
 [[box]]
 albedo = 'bar_albedo'
 material = "diffuse"
-pos_x = '-half'
-center_y = 'transom'
-pos_z = 0.02
-width = 'width'
-height = 'bar'
-depth = 0.06
+pos = ['-half', 'transom', 0.02]
+anchor = [0, 0.5, 0]
+size = ['width', 'bar', 0.06]
 collision = false
 # endif
 
@@ -114,46 +96,34 @@ collision = false
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = '-sill_h'
-pos_z = '-proj - 0.12'
-width = 'outer * 2 + 0.16'
-height = 'sill_h'
-depth = 'proj + 0.12'
+pos = [0, '-sill_h', '-proj - 0.12']
+anchor = [0.5, 0, 0]
+size = ['outer * 2 + 0.16', 'sill_h', 'proj + 0.12']
 texture = "cement"
 
 [[box]] # left sill block
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-half - frame_w / 2'
-pos_y = '-sill_h - 0.22'
-pos_z = '-proj - 0.04'
-width = 'frame_w'
-height = 0.22
-depth = 'proj + 0.04'
+pos = ['-half - frame_w / 2', '-sill_h - 0.22', '-proj - 0.04']
+anchor = [0.5, 0, 0]
+size = ['frame_w', 0.22, 'proj + 0.04']
 texture = "cement"
 
 [[box]] # right sill block
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'half + frame_w / 2'
-pos_y = '-sill_h - 0.22'
-pos_z = '-proj - 0.04'
-width = 'frame_w'
-height = 0.22
-depth = 'proj + 0.04'
+pos = ['half + frame_w / 2', '-sill_h - 0.22', '-proj - 0.04']
+anchor = [0.5, 0, 0]
+size = ['frame_w', 0.22, 'proj + 0.04']
 texture = "cement"
 
 # if apron > 0
 [[box]] # raised apron panel between the sill blocks
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = '-sill_h - apron'
-pos_z = -0.05
-width = 'width - 0.1'
-height = 'apron - 0.06'
-depth = 0.05
+pos = [0, '-sill_h - apron', -0.05]
+anchor = [0.5, 0, 0]
+size = ['width - 0.1', 'apron - 0.06', 0.05]
 texture = "cement"
 # endif
 
@@ -163,12 +133,8 @@ texture = "cement"
 [[box]] # frieze
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-outer'
-pos_y = 'hood_y'
-pos_z = '-proj * 0.6'
-width = 'outer * 2'
-height = 'frieze_h'
-depth = 'proj * 0.6'
+pos = ['-outer', 'hood_y', '-proj * 0.6']
+size = ['outer * 2', 'frieze_h', 'proj * 0.6']
 texture = "cement"
 # endif
 
@@ -176,23 +142,17 @@ texture = "cement"
 [[box]] # straight cornice
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'cornice_y'
-pos_z = -0.3
-width = 'outer * 2 + 0.4'
-height = 0.16
-depth = 0.3
+pos = [0, 'cornice_y', -0.3]
+anchor = [0.5, 0, 0]
+size = ['outer * 2 + 0.4', 0.16, 0.3]
 texture = "cement"
 
 [[box]] # cornice crown
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'cornice_y + 0.16'
-pos_z = -0.24
-width = 'outer * 2 + 0.28'
-height = 0.06
-depth = 0.24
+pos = [0, 'cornice_y + 0.16', -0.24]
+anchor = [0.5, 0, 0]
+size = ['outer * 2 + 0.28', 0.06, 0.24]
 texture = "cement"
 # endif
 
@@ -213,44 +173,32 @@ stucco_albedo = 'stucco_albedo'
 [[box]] # left console
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-outer - 0.08'
-pos_y = 'hood_y - 0.3'
-pos_z = -0.22
-width = 0.15
-height = '0.3 + frieze_h'
-depth = 0.22
+pos = ['-outer - 0.08', 'hood_y - 0.3', -0.22]
+anchor = [0.5, 0, 0]
+size = [0.15, '0.3 + frieze_h', 0.22]
 texture = "cement"
 
 [[box]] # left console scroll
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = '-outer - 0.08'
-pos_y = 'hood_y - 0.45'
-pos_z = -0.13
-width = 0.12
-height = 0.15
-depth = 0.13
+pos = ['-outer - 0.08', 'hood_y - 0.45', -0.13]
+anchor = [0.5, 0, 0]
+size = [0.12, 0.15, 0.13]
 texture = "cement"
 
 [[box]] # right console
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'outer + 0.08'
-pos_y = 'hood_y - 0.3'
-pos_z = -0.22
-width = 0.15
-height = '0.3 + frieze_h'
-depth = 0.22
+pos = ['outer + 0.08', 'hood_y - 0.3', -0.22]
+anchor = [0.5, 0, 0]
+size = [0.15, '0.3 + frieze_h', 0.22]
 texture = "cement"
 
 [[box]] # right console scroll
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 'outer + 0.08'
-pos_y = 'hood_y - 0.45'
-pos_z = -0.13
-width = 0.12
-height = 0.15
-depth = 0.13
+pos = ['outer + 0.08', 'hood_y - 0.45', -0.13]
+anchor = [0.5, 0, 0]
+size = [0.12, 0.15, 0.13]
 texture = "cement"
 # endif

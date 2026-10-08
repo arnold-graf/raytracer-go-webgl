@@ -55,12 +55,8 @@ texture_normal_bump = 0
 
 # for i in range(steps)
 [[box]] # step
-pos_x = 'i * run'
-pos_y = 0.0
-pos_z = 0.0
-width = 'run'
-height = '(i + 1) * rise'
-depth = 'width'
+pos = ['i * run', 0.0, 0.0]
+size = ['run', '(i + 1) * rise', 'width']
 material = "diffuse"
 albedo = 'albedo'
 reflect = 'reflect'

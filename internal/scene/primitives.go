@@ -77,6 +77,9 @@ type Surface struct {
 	// Xform, when non-nil, maps the primitive from local space into world space.
 	// Intersection and normals are evaluated in local space and transformed back.
 	Xform *Transform
+	// Src is the interned scene-file line this primitive came from (see
+	// SourceOf); 0 when it has none. Debug picking only — no renderer reads it.
+	Src int32
 }
 
 // Collides reports whether the primitive participates in player capsule tests.

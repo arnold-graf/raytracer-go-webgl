@@ -1,0 +1,246 @@
+# Marble-topped washstand (c. 1890): a panelled walnut cabinet carrying a
+# white marble top and backsplash with a shelf, one or more porcelain basins
+# with brass taps, a framed mirror with a crest above, and a towel rail on
+# the side.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z (against the wall); the front faces -Z.
+#
+#   [[include]]
+#   file = "objects/washstand.toml"
+#   at = [0.0, 0.0, 0.0]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 1.6, basins = 2 }
+#
+# Props (all optional):
+#   width, depth     cabinet footprint                          (1.1, 0.55)
+#   height           marble top surface above the floor          (0.82)
+#   basins           porcelain basins, evenly spaced            (1)
+#   mirror           framed mirror on the wall above            (true)
+#   mirror_h         mirror glass height                         (0.8)
+#   towel_rail       towel rail on the +X side                   (true)
+#   wood_albedo, panel_albedo, marble_albedo, porcelain, brass
+#   towel_albedo
+
+[props]
+width = 1.1
+depth = 0.55
+height = 0.82
+basins = 1
+mirror = true
+mirror_h = 0.8
+towel_rail = true
+wood_albedo = [0.30, 0.17, 0.09]
+panel_albedo = [0.48, 0.30, 0.16]
+marble_albedo = [0.94, 0.93, 0.90]
+porcelain = [0.97, 0.97, 0.95]
+brass = [0.82, 0.58, 0.26]
+towel_albedo = [0.92, 0.88, 0.80]
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+top_t = 0.05
+cab_h = 'height - top_t'
+splash_h = 0.38
+# back face of the backsplash / wall plane
+back = 'hd'
+pitch = 'width / basins'
+mirror_w = 'width * 0.62'
+mirror_y = 'height + splash_h + 0.12'
+
+[[box]] # cabinet
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 0.08, '-hd + 0.03']
+anchor = [0.5, 0, 0]
+size = ['width - 0.06', 'cab_h - 0.08', 'depth - 0.03']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # plinth
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 0, '-hd + 0.01']
+anchor = [0.5, 0, 0]
+size = ['width - 0.02', 0.09, 'depth - 0.01']
+texture = "wood"
+
+# for i in range(2)
+[[box]] # door panel
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * width / 4', 0.16, '-hd']
+anchor = [0.5, 0, 0]
+size = ['width / 2 - 0.14', 'cab_h - 0.3', 0.03]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[sphere]] # knob
+albedo = 'brass'
+material = "metal"
+center = ['(i * 2 - 1) * 0.07', 'cab_h - 0.25', '-hd - 0.01']
+radius = 0.025
+rough = 0.15
+# endfor
+
+[[box]] # marble top
+albedo = 'marble_albedo'
+material = "diffuse"
+pos = [0, 'cab_h', '-hd - 0.03']
+anchor = [0.5, 0, 0]
+size = ['width + 0.04', 'top_t', 'depth + 0.03']
+texture = "marble"
+reflect = 0.12
+rough = 0.03
+
+[[box]] # backsplash
+albedo = 'marble_albedo'
+material = "diffuse"
+pos = [0, 'height', 'back - 0.04']
+anchor = [0.5, 0, 0]
+size = ['width + 0.04', 'splash_h', 0.04]
+texture = "marble"
+reflect = 0.12
+rough = 0.03
+
+[[box]] # backsplash shelf
+albedo = 'marble_albedo'
+material = "diffuse"
+pos = [0, 'height + splash_h', 'back - 0.16']
+anchor = [0.5, 0, 0]
+size = ['width + 0.08', 0.04, 0.16]
+texture = "marble"
+reflect = 0.12
+rough = 0.03
+
+# ---- basins and taps ----
+
+# for i in range(basins)
+# let bx = -hw + pitch * (i + 0.5)
+[[cylinder]] # porcelain bowl, sitting on the top
+albedo = 'porcelain'
+material = "diffuse"
+pos = ['bx', 'height', -0.02]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.26
+width_top = 0.44
+height = 0.13
+reflect = 0.15
+rough = 0.02
+specular = 0.8
+shininess = 120
+
+[[torus]] # bowl rim
+albedo = 'porcelain'
+material = "diffuse"
+center = ['bx', 'height + 0.13', -0.02]
+major = 0.21
+minor = 0.025
+reflect = 0.15
+rough = 0.02
+
+[[cylinder]] # water in the bowl
+albedo = [0.55, 0.70, 0.78]
+material = "diffuse"
+pos = ['bx', 'height + 0.08', -0.02]
+anchor = [0.5, 0, 0.5]
+width = 0.38
+height = 0.02
+reflect = 0.4
+rough = 0.01
+collision = false
+
+[[cylinder]] # tap pillar, through the backsplash shelf
+albedo = 'brass'
+material = "metal"
+pos = ['bx', 'height + 0.18', 'back - 0.1']
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 'splash_h - 0.1'
+rough = 0.08
+
+[[box]] # spout
+albedo = 'brass'
+material = "metal"
+pos = ['bx', 'height + 0.2', 'back - 0.26']
+anchor = [0.5, 0, 0]
+size = [0.04, 0.04, 0.18]
+rough = 0.08
+
+[[sphere]] # tap handle
+albedo = 'porcelain'
+material = "diffuse"
+center = ['bx', 'height + splash_h + 0.09', 'back - 0.1']
+radius = 0.04
+# endfor
+
+# ---- mirror ----
+
+# if mirror
+[[box]] # frame
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'mirror_y', 'back - 0.05']
+anchor = [0.5, 0, 0]
+size = ['mirror_w + 0.16', 'mirror_h + 0.16', 0.05]
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # glass
+albedo = [0.92, 0.92, 0.94]
+material = "mirror"
+pos = [0, 'mirror_y + 0.08', 'back - 0.06']
+anchor = [0.5, 0, 0]
+size = ['mirror_w', 'mirror_h', 0.02]
+
+[[box]] # crest
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = [0, 'mirror_y + mirror_h + 0.16', 'back - 0.07']
+anchor = [0.5, 0, 0]
+size = ['mirror_w + 0.26', 0.08, 0.07]
+texture = "wood"
+
+[[cylinder]] # round crest top
+albedo = 'wood_albedo'
+material = "diffuse"
+center = [0, 'mirror_y + mirror_h + 0.24', 'back - 0.04']
+width = 'mirror_w * 0.4'
+height = 0.05
+rotate_x = 90
+texture = "wood"
+# endif
+
+# ---- towel rail ----
+
+# if towel_rail
+# for i in range(2)
+[[box]] # bracket
+albedo = 'brass'
+material = "metal"
+pos = ['hw + 0.04', 'cab_h - 0.12', '(i * 2 - 1) * 0.18 - 0.02']
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.03, 0.03]
+rough = 0.1
+# endfor
+
+[[cylinder]] # rail
+albedo = 'brass'
+material = "metal"
+center = ['hw + 0.07', 'cab_h - 0.105', -0.02]
+width = 0.03
+height = 0.42
+rotate_x = 90
+rough = 0.1
+
+[[box]] # towel
+albedo = 'towel_albedo'
+material = "diffuse"
+pos = ['hw + 0.07', 'cab_h - 0.5', -0.02]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.4, 0.32]
+# endif

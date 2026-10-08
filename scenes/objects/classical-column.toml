@@ -38,12 +38,9 @@ top_d = 'diameter * taper'
 [[box]] # plinth
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 0
-center_z = 0
-width = 'plinth_s'
-height = 'plinth_h'
-depth = 'plinth_s'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['plinth_s', 'plinth_h', 'plinth_s']
 texture = "cement"
 
 [[torus]] # base moulding
@@ -57,9 +54,8 @@ texture = "cement"
 [[cylinder]] # shaft
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'plinth_h'
-center_z = 0
+pos = [0, 'plinth_h', 0]
+anchor = [0.5, 0, 0.5]
 width_bottom = 'diameter'
 width_top = 'top_d'
 height = 'shaft_h + shaft_y - plinth_h'
@@ -76,9 +72,8 @@ texture = "cement"
 [[cylinder]] # echinus
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'shaft_y + shaft_h'
-center_z = 0
+pos = [0, 'shaft_y + shaft_h', 0]
+anchor = [0.5, 0, 0.5]
 width_bottom = 'top_d'
 width_top = 'abacus_s * 0.95'
 height = 'echinus_h'
@@ -87,10 +82,7 @@ texture = "cement"
 [[box]] # abacus
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'height - abacus_h'
-center_z = 0
-width = 'abacus_s'
-height = 'abacus_h'
-depth = 'abacus_s'
+pos = [0, 'height - abacus_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['abacus_s', 'abacus_h', 'abacus_s']
 texture = "cement"

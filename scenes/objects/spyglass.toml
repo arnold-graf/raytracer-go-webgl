@@ -11,9 +11,7 @@
 # must not block player movement.
 
 [[cylinder]] # tapered barrel
-pos_x = -0.022
-pos_y = 0.0
-pos_z = -0.022
+pos = [-0.022, 0.0, -0.022]
 width_bottom = 0.044
 width_top = 0.020
 height = 0.050
@@ -25,9 +23,7 @@ rough = 0.18
 collision = false
 
 [[cylinder]] # front retaining ring (same bore as the lenses)
-pos_x = -0.011
-pos_y = 0.046
-pos_z = -0.011
+pos = [-0.011, 0.046, -0.011]
 width = 0.022
 height = 0.007
 open_min = true

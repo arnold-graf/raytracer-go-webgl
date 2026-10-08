@@ -51,9 +51,7 @@ albedo = [0.38, 0.52, 0.68]
 # 100 × 100 × 2 m slab, centered on the origin, above sea level.
 
 [[cylinder]]
-pos_x = -50.0
-pos_y = 10.0
-pos_z = -50.0
+pos = [-50.0, 10.0, -50.0]
 width = 100.0
 height = 2.0
 depth = 100.0
@@ -71,9 +69,7 @@ at = [0.0, 18.0, 0.0]
 
 [[cone]]
 material = "glass"
-pos_x = 25.0
-pos_y = 13.5
-pos_z = 25.0
+pos = [25.0, 13.5, 25.0]
 width = 10.0
 height = 1.5
 rotate_z = 180
@@ -83,9 +79,7 @@ reflect = 0.5
 
 [[cone]]
 material = "glass"
-pos_x = 30.0
-pos_y = 16.0
-pos_z = 30.0
+pos = [30.0, 16.0, 30.0]
 width = 10.0
 height = 2.0
 rotate_z = 180
@@ -96,12 +90,8 @@ rough = 0.0
 [[box]]
 material = "checker"
 texture = "marble"
-pos_x = 35.0
-pos_y = 20.0
-pos_z = 35.0
-width = 5.0
-height = 0.5
-depth = 5.0
+pos = [35.0, 20.0, 35.0]
+size = [5.0, 0.5, 5.0]
 albedo = [2, 0.3, 2]
 albedo2 = [0.5, 0.5, 0.5]
 reflect = 0.01

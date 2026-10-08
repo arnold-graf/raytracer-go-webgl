@@ -66,22 +66,14 @@ stride_j = '(z_count - 1) * (light_z_count - 1)'
       [[box]]
       material = "emit"
       albedo = 'emit_albedo'
-      width = 'panel_width'
-      height = 'panel_height'
-      depth = 'panel_depth'
-      pos_x = 'origin_x + (i * spacing)'
-      pos_y = 'y'
-      pos_z = 'origin_z + (j * spacing)'
+      size = ['panel_width', 'panel_height', 'panel_depth']
+      pos = ['origin_x + (i * spacing)', 'y', 'origin_z + (j * spacing)']
     # endif
     # if not on
       [[box]]
       reflect = 0.05
-      width = 'panel_width'
-      height = 'panel_height'
-      depth = 'panel_depth'
-      pos_x = 'origin_x + (i * spacing)'
-      pos_y = 'y'
-      pos_z = 'origin_z + (j * spacing)'
+      size = ['panel_width', 'panel_height', 'panel_depth']
+      pos = ['origin_x + (i * spacing)', 'y', 'origin_z + (j * spacing)']
       material = "diffuse"
       albedo = [1, 1, 1]
     # endif 

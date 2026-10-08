@@ -160,3 +160,24 @@ albedo = 'key_albedo'
 		t.Fatalf("expanded:\n%s", out)
 	}
 }
+
+func TestStringConcatInLoop(t *testing.T) {
+	raw := []byte(`
+[props]
+id = "loo"
+
+# for i in range(2)
+[[door]]
+id = 'id + "_stall_" + i'
+# endfor
+`)
+	out, _, err := ExpandWithResolved("test.toml", raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`id = "loo_stall_0"`, `id = "loo_stall_1"`} {
+		if !strings.Contains(string(out), want) {
+			t.Fatalf("missing %s in:\n%s", want, out)
+		}
+	}
+}

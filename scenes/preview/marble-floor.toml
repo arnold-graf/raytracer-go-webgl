@@ -16,12 +16,8 @@ reflect = 0.04
 rough = 0.08
 
 [[box]]
-pos_x = -8.0
-pos_y = 0.0
-pos_z = -8.0
-width = 16.0
-height = 0.01
-depth = 16.0
+pos = [-8.0, 0.0, -8.0]
+size = [16.0, 0.01, 16.0]
 material = "diffuse"
 albedo = [1.0, 1.0, 1.0]
 texture = "marble_2"

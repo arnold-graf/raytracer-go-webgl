@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/BurntSushi/toml"
-
 	"raytracer/internal/scene"
 	"raytracer/internal/sceneparam"
 )
@@ -39,7 +37,7 @@ func attachReactive(s *scene.Scene, meta *sceneparam.ReactiveMeta, path string, 
 	s.Reactive.MergeFragment(frag, 0)
 }
 
-func mergeBoundInclude(dst *scene.Scene, parentPath, incPath string, includeIndex int, props map[string]any, before, after scene.PrimitiveCounts, iaBefore, iaAfter int, xf *scene.Transform) error {
+func mergeBoundInclude(dst *scene.Scene, parentPath, incPath string, includeIndex int, props map[string]any, before, after scene.PrimitiveCounts, iaBefore, iaAfter int, xf *scene.Transform, frame int32) error {
 	if dst == nil || dst.Reactive == nil {
 		return nil
 	}
@@ -65,12 +63,13 @@ func mergeBoundInclude(dst *scene.Scene, parentPath, incPath string, includeInde
 		BoundStateProps: bound,
 		Span:            scene.SpanFromMerge(before, after, iaBefore, iaAfter),
 		Transform:       xf,
+		Src:             frame,
 	}
 	dst.Reactive.MergeFragment(frag, before.Lights)
 	return nil
 }
 
-func mergeReactive(dst *scene.Scene, sub *scene.Scene, parentPath string, includeIndex int, incPath string, props map[string]any, before, after scene.PrimitiveCounts, iaBefore, iaAfter int, xf *scene.Transform) {
+func mergeReactive(dst *scene.Scene, sub *scene.Scene, parentPath string, includeIndex int, incPath string, props map[string]any, before, after scene.PrimitiveCounts, iaBefore, iaAfter int, xf *scene.Transform, frame int32) {
 	if dst == nil || sub == nil || sub.Reactive == nil {
 		return
 	}
@@ -88,6 +87,7 @@ func mergeReactive(dst *scene.Scene, sub *scene.Scene, parentPath string, includ
 			frag.IncludeProps = props
 		}
 		scene.PrefixFragmentScopes(&frag, prefix)
+		frag.Src = scene.RerootSource(frag.Src, frame)
 		frag.Span = scene.OffsetReactiveSpan(frag.Span, before, iaBefore)
 		if xf != nil {
 			composed := xf
@@ -106,13 +106,9 @@ func BuildReactiveObject(path string, props map[string]any, stateOverride map[st
 	if err != nil {
 		return nil, fmt.Errorf("read object %q: %w", path, err)
 	}
-	rendered, _, meta, err := sceneparam.ExpandWithReactive(path, raw, props, scopeIDForPath(path), stateOverride)
+	dto, _, meta, err := expandAndDecode(path, raw, props, stateOverride)
 	if err != nil {
 		return nil, err
-	}
-	var dto sceneDTO
-	if _, err := toml.Decode(string(rendered), &dto); err != nil {
-		return nil, fmt.Errorf("decode object %q: %w", path, err)
 	}
 	s, err := dto.build()
 	if err != nil {

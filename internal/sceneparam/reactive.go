@@ -128,7 +128,14 @@ func substituteExprsReactive(text string, env *Env, stateKeys map[string]struct{
 			continue
 		}
 
-		eq := strings.Index(line, "=")
+		// Work on the code only; a trailing comment is re-attached unchanged.
+		code, comment := splitComment(line)
+		if comment != "" {
+			code = strings.TrimRight(code, " \t")
+			comment = " " + comment
+		}
+		line := code
+		eq := assignIndex(line)
 		if eq < 0 {
 			continue
 		}
@@ -138,7 +145,7 @@ func substituteExprsReactive(text string, env *Env, stateKeys map[string]struct{
 			if err != nil {
 				return "", err
 			}
-			lines[i] = out
+			lines[i] = out + comment
 			continue
 		}
 		if key == "on_use" {
@@ -146,7 +153,7 @@ func substituteExprsReactive(text string, env *Env, stateKeys map[string]struct{
 				if err != nil {
 					return "", err
 				}
-				lines[i] = out
+				lines[i] = out + comment
 			} else if meta != nil {
 				val := strings.TrimSpace(line[eq+1:])
 				val = strings.Trim(val, "'\"")
@@ -169,7 +176,7 @@ func substituteExprsReactive(text string, env *Env, stateKeys map[string]struct{
 		if err != nil {
 			return "", fmt.Errorf("line %d: %w", i+1, err)
 		}
-		lines[i] = newLine
+		lines[i] = newLine + comment
 		if binding != nil && meta != nil {
 			meta.Bindings = append(meta.Bindings, *binding)
 		}
@@ -178,7 +185,7 @@ func substituteExprsReactive(text string, env *Env, stateKeys map[string]struct{
 }
 
 func substituteLineReactive(line string, env *Env, stateKeys map[string]struct{}, section string, lightIdx int, lightColor [3]float64, hasLightColor bool) (string, *LightBrightnessBinding, error) {
-	eq := strings.Index(line, "=")
+	eq := assignIndex(line)
 	if eq < 0 {
 		return line, nil, nil
 	}
@@ -240,11 +247,12 @@ func lightBlockColor(lines []string, start int) ([3]float64, bool) {
 		if !strings.HasPrefix(trim, "color") {
 			continue
 		}
-		eq := strings.Index(lines[i], "=")
+		code, _ := splitComment(lines[i])
+		eq := assignIndex(code)
 		if eq < 0 {
 			continue
 		}
-		if c, ok := parseVec3Literal(strings.TrimSpace(lines[i][eq+1:])); ok {
+		if c, ok := parseVec3Literal(strings.TrimSpace(code[eq+1:])); ok {
 			return c, true
 		}
 	}

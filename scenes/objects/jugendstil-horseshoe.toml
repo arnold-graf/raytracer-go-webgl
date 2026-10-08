@@ -51,23 +51,15 @@ bar = 0.08
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 'px'
-pos_y = 0
-pos_z = '-proud'
-width = 'pilaster_w'
-height = 'height'
-depth = 'proud + 0.1'
+pos = ['px', 0, '-proud']
+size = ['pilaster_w', 'height', 'proud + 0.1']
 texture = "cement"
 
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-px - pilaster_w'
-pos_y = 0
-pos_z = '-proud'
-width = 'pilaster_w'
-height = 'height'
-depth = 'proud + 0.1'
+pos = ['-px - pilaster_w', 0, '-proud']
+size = ['pilaster_w', 'height', 'proud + 0.1']
 texture = "cement"
 
 [[sphere]]
@@ -89,12 +81,9 @@ texture = "cement"
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-pos_y = 'height - 0.2'
-pos_z = '-proud - 0.04'
-width = 'span + pilaster_w * 2'
-height = 0.2
-depth = 'proud + 0.14'
+pos = [0, 'height - 0.2', '-proud - 0.04']
+anchor = [0.5, 0, 0]
+size = ['span + pilaster_w * 2', 0.2, 'proud + 0.14']
 texture = "cement"
 
 # ---- ring arch ----
@@ -113,9 +102,7 @@ texture = "cement"
 [[cylinder]]
 albedo = 'glow'
 material = "emit"
-center_x = 0
-center_y = 'ring_y'
-center_z = -0.02
+center = [0, 'ring_y', -0.02]
 width = 'disc_d'
 height = 0.06
 rotate_x = 90.0
@@ -124,9 +111,7 @@ rotate_x = 90.0
 [[cylinder]]
 albedo = 'glass_albedo'
 material = "diffuse"
-center_x = 0
-center_y = 'ring_y'
-center_z = -0.02
+center = [0, 'ring_y', -0.02]
 width = 'disc_d'
 height = 0.06
 rotate_x = 90.0
@@ -139,34 +124,25 @@ shininess = 120
 [[box]] # vertical glazing bar
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-center_y = 'ring_y'
-pos_z = -0.1
-width = 'bar'
-height = 'disc_d'
-depth = 0.08
+pos = [0, 'ring_y', -0.1]
+anchor = [0.5, 0.5, 0]
+size = ['bar', 'disc_d', 0.08]
 # endif
 
 # if rays
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-center_y = 'ring_y'
-pos_z = -0.1
-width = 'bar'
-height = 'disc_d'
-depth = 0.08
+pos = [0, 'ring_y', -0.1]
+anchor = [0.5, 0.5, 0]
+size = ['bar', 'disc_d', 0.08]
 rotate_z = 50.0
 
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-center_x = 0
-center_y = 'ring_y'
-pos_z = -0.1
-width = 'bar'
-height = 'disc_d'
-depth = 0.08
+pos = [0, 'ring_y', -0.1]
+anchor = [0.5, 0.5, 0]
+size = ['bar', 'disc_d', 0.08]
 rotate_z = -50.0
 # endif

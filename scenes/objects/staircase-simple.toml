@@ -48,12 +48,8 @@ handrail_material = "diffuse" # or "metal"
 # for i in range(steps)
 [[box]] # step
 instance = true
-pos_x = 'i * run'
-pos_y = '(i + 1) * rise'
-pos_z = 0.0
-width = 'run * 2'
-height = 'rise'
-depth = 'width'
+pos = ['i * run', 'i * rise', 0.0]
+size = ['run * 2', 'rise', 'width']
 material = "diffuse"
 albedo = 'albedo'
 specular = 2

@@ -123,9 +123,12 @@ snow_hi = 10.5
   absolute = true
   margin = 5.0
 
+  # Historicist villa: 21 x 17 m with its entrance stair. Square, so it
+  # covers the house whichever way the angle turns the half extents; the
+  # centre sits 2 m in front of the include origin (villa local z = 2).
   [[terrain.pad]]
-  center = [48.586, -8.586]
-  half = [8.5, 8.0]
+  center = [47.172, -7.172]
+  half = [11.5, 11.5]
   level = 3.0
   absolute = true
   margin = 5.0
@@ -209,7 +212,7 @@ at = [0.0, 0.0, -8.0]
 transform_origin = [0.0, 0.0, 0.0]
 
 [[include]]
-file = "objects/art-nouveau-villa.toml"
+file = "objects/historicist-villa.toml"
 at = [48.586, 0.0, -8.586]
 rotate_y = -45.0
 transform_origin = [0.0, 0.0, 0.0]

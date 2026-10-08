@@ -53,12 +53,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = '-half_w'
-pos_y = 'leg_height'
-pos_z = '-half_d'
-width = 'width'
-height = 'shelf_th'
-depth = 'depth'
+pos = ['-half_w', 'leg_height', '-half_d']
+size = ['width', 'shelf_th', 'depth']
 
 # for i in range(shelves)
 # let n = i + 1
@@ -68,12 +64,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = '-half_w'
-pos_y = 'leg_height + shelf_th + shelf_step * n'
-pos_z = '-half_d'
-width = 'width'
-height = 'shelf_th'
-depth = 'depth'
+pos = ['-half_w', 'leg_height + shelf_th + shelf_step * n', '-half_d']
+size = ['width', 'shelf_th', 'depth']
 # endfor
 
 # top cap
@@ -83,12 +75,8 @@ texture = 'texture'
 albedo = 'albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = '-half_w'
-pos_y = 'shelf_height - shelf_th'
-pos_z = '-half_d'
-width = 'width'
-height = 'shelf_th'
-depth = 'depth'
+pos = ['-half_w', 'shelf_height - shelf_th', '-half_d']
+size = ['width', 'shelf_th', 'depth']
 
 # four vertical metal posts
 # for i in range(4)
@@ -97,9 +85,7 @@ material = "diffuse"
 albedo = 'metal_albedo'
 reflect = 'metal_reflect'
 rough = 'metal_rough'
-pos_x = 'leg_x(i, off, post_d / 2)'
-pos_y = 0.0
-pos_z = 'leg_z(i, off_z, post_d / 2)'
+pos = ['leg_x(i, off, post_d / 2)', 0.0, 'leg_z(i, off_z, post_d / 2)']
 width = 'post_d'
 height = 'shelf_height'
 reflect_blur = 'metal_blur'

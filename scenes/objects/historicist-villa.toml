@@ -1,25 +1,64 @@
-# Classicist villa (c. 1840), in local coordinates.
+# Classicist villa (c. 1860), in local coordinates.
 #
 # Origin (0,0,0) is the centre of the front at grade; the house faces +Z.
-# Symmetrical layout: projecting side wings, a recessed central block under a
-# pediment, and a columned porch carrying a balcony.  Stone plinth (~1.2 m), two
-# 4.5 m storeys, plain interior with a stair to the upper floor and an open
-# fireplace. Same plan as art-nouveau-villa.toml, with a classicist facade.
+# Symmetrical layout: two projecting side wings and a recessed central block
+# under a pediment, fronted by a four-column portico that carries a balcony.
+# Stone plinth (1.2 m), two 4.5 m storeys of about 205 m2 each, flat roofs
+# behind an attic balustrade on the wings and a low gable on the centre.
 #
-# Facade: quoined ground floor with corniced twin windows, a belt course,
-# pilastered upper floor with pedimented windows over apron panels, and a full
-# entablature (frieze, dentils, cornice) with an attic balustrade on the wings.
-# Trim comes from classical-window / -pediment / -column.toml.
+# Facade: quoined ground floor with corniced windows, a belt course, a
+# pilastered upper floor with pedimented windows over apron panels, and a
+# full entablature (frieze, dentils, cornice). Trim comes from
+# classical-window / -pediment / -column.toml.
 #
-#   y = 1.2   ground floor
-#   y = 5.7   second floor   (4.5 m floor-to-floor)
+#   y = 1.2   plinth top        1.28 ground-floor finish
+#   y = 5.7   upper floor       (slab 5.4 .. 5.7)
 #   y = 10.15 frieze (attic) base,  10.6 cornice,  10.85 balustrade / roofs
+#
+# Walls are 0.45 thick: outer faces x = +-10.5, back z = -6.0, wing fronts
+# z = 6.55, centre front z = 4.55. The wing / centre walls stand at
+# x = +-(4.75 .. 5.2) and run front to back through both storeys.
+#
+# Plan (inside faces; the centre is 9.5 x 9.65, each wing 4.85 x 11.65):
+#
+#   ground floor                          upper floor
+#   +--------+-----------+--------+       +--------+-----------+--------+
+#   | stair  |           | study  |       | landing|           |  bath  |
+#   | hall   |  entrance |  stove |       | (well) |  Festsaal +--------+
+#   |  (up)  |   hall    +--------+       |        |  showcase |        |
+#   +--------+  columns  | salon  |       +--------+           | bed-   |
+#   | dining |           | fire-  |       | bed-   |           | room 2 |
+#   | stove  +-- door ---+ place  |       | room 1 +- balcony -+ stove  |
+#   +--------+  portico  +--------+       +--------+           +--------+
+#
+#  - Entrance hall: marble checker, four columns, a rug, the clock, urns
+#    flanking the garden door, a couch group under a three-lamp cluster.
+#  - Stair hall: a dog-leg stone stair (dogleg-stair.toml) up to the landing.
+#  - Dining room: table for six, sideboard, the round tiled stove.
+#  - Salon: open fireplace (classical-fireplace.toml), couch, mirrored vitrine.
+#  - Study: desk, a tall bookcase, the round tiled stove.
+#  - Festsaal: the interior showcase from building.toml
+#    (interior-showcase.toml), opening onto the portico balcony.
+#  - Bedrooms: villa-bed / villa-wardrobe; the east one has a tiled stove.
+#  - Bathroom: clawfoot tub, double washstand, high-tank WC.
 #
 # Place with [[include]], e.g.:
 #
 #   [[include]]
 #   file = "objects/historicist-villa.toml"
 #   at = [0.0, 0.0, -10.0]
+#   transform_origin = [0, 0, 0]
+#
+# Props (all optional):
+#   plaster_albedo, stucco_albedo, roof_albedo   facade colours
+#   wall_albedo        interior partitions (light plaster)
+#   lamp_brightness    every interior pendant / lantern       (0.02)
+#   lamp_range         their reach                            (7)
+#   showcase_brightness  the Festsaal's two indirect lamps    (0.05)
+#   fire_brightness    salon fireplace                         (0.6)
+#   cutaway            0 whole house; 1 no roof or attic (the upper floor
+#                      seen from above); 2 also no upper storey (the
+#                      ground floor seen from above)          (0)
 #
 # Plaster pale ochre, white stucco trim, stone base, dark tile roofs.
 
@@ -54,63 +93,69 @@
 plaster_albedo = [0.86, 0.71, 0.44]
 stucco_albedo = [0.96, 0.94, 0.88]
 roof_albedo = [0.38, 0.24, 0.18]
+wall_albedo = [0.93, 0.89, 0.80]
+glass_albedo = [0.80, 0.88, 0.96]
+wood_albedo = [0.30, 0.17, 0.09]
+hall_albedo = [0.86, 0.84, 0.79]
+hall_albedo2 = [0.24, 0.23, 0.23]
+lamp_brightness = 0.02
+lamp_range = 7.0
+showcase_brightness = 0.05
+fire_brightness = 0.6
+cutaway = 0
 
 # ============================================================ STONE PLINTH ====
 
-[[box]] # rough stone base (full footprint incl. bay)
+[[box]] # rough stone base (whole footprint and the terrace between the wings)
 albedo = [0.58, 0.54, 0.48]
 material = "diffuse"
-pos_x = -7.6
-pos_y = 0
-pos_z = -5.6
-width = 15.2
-height = 1.2
-depth = 13.4
+pos = [-10.9, 0, -6.4]
+size = [21.8, 1.2, 13.35]
 texture = "stone_wall"
 texture_normal_map = true
 texture_normal_bump = 0.02
 shininess = 64
 specular = 0.1
 
-# ===================================================== GROUND FLOOR SLAB ====
-
-[[box]] # interior ground floor (herringbone parquet)
-albedo = [0.95, 0.92, 0.88]
+[[box]] # portico podium
+albedo = [0.58, 0.54, 0.48]
 material = "diffuse"
-pos_x = -7
-pos_y = 1.2
-pos_z = -5.2
-width = 14
-height = 0.08
-depth = 12
-texture = "parquet_floor"
+pos = [-4.0, 0, 4.55]
+size = [8.0, 1.2, 3.55]
+texture = "stone_wall"
 texture_normal_map = true
-texture_normal_bump = 0.01
-texture_scale = 0.5
-shininess = 50
-specular = 0.25
+texture_normal_bump = 0.02
+shininess = 64
+specular = 0.1
 
-# =========================================================== EXTERIOR WALLS ====
-# Wall thickness 0.45.  Ground floor walls rise y = 1.2 .. 5.85.
-
-# ---- back wall (-Z) ----
-
-[[box]]
-albedo = 'plaster_albedo'
+[[box]] # plinth cap moulding
+albedo = [0.66, 0.62, 0.56]
 material = "diffuse"
-pos_x = -7.2
-pos_y = 1.2
-pos_z = -5.6
-width = 14.4
-height = 4.65
-depth = 0.45
-texture = "cement"
+pos = [-10.95, 1.05, -6.45]
+size = [21.9, 0.15, 13.45]
+texture = "stone_wall"
+
+[[box]] # podium cap moulding
+albedo = [0.66, 0.62, 0.56]
+material = "diffuse"
+pos = [-4.05, 1.05, 6.85]
+size = [8.1, 0.15, 1.3]
+texture = "stone_wall"
+
+[[box]] # portico floor (marble)
+albedo = [0.92, 0.90, 0.86]
+material = "diffuse"
+pos = [-3.95, 1.2, 4.55]
+size = [7.9, 0.08, 3.5]
+texture = "marble"
+reflect = 0.08
+rough = 0.03
 
 # ================================ ENTRANCE STAIRCASE ====
 [[include]]
 file = "staircase.toml"
 transform_origin = [0, 0, 0]
-at = [-3, -0.2, 10.0]
+at = [-3, -0.2, 10.6]
 rotate_y = 90
 [include.props]
 steps = 5
@@ -121,146 +166,225 @@ texture = "marble"
 specular = 1
 shininess = 64
 
-# ---- left wing front (+Z), pair of tall windows ----
+# ======================================================= GROUND FLOOR FINISH ====
+# Finish-only floors laid on the plinth (top at 1.28).
 
-[[box]]
+[[include]] # entrance hall: marble checker
+file = "storey-floor.toml"
+at = [-4.75, 1.28, -5.55]
+transform_origin = [0, 0, 0]
+[include.props]
+width = 9.5
+depth = 9.65
+thickness = 0.08
+finish = 0.08
+reflect = 0.2
+rough = 0.01
+reflect_blur = 0.1
+finish_material = "checker"
+finish_texture = "marble"
+finish_albedo = 'hall_albedo'
+finish_albedo2 = 'hall_albedo2'
+finish_scale = 0.5
+
+# for i in range(2)
+[[include]] # wing floors: parquet
+file = "storey-floor.toml"
+at = ['-10.05 + i * 15.25', 1.28, -5.55]
+transform_origin = [0, 0, 0]
+[include.props]
+width = 4.85
+depth = 11.65
+thickness = 0.08
+finish = 0.08
+reflect = 0.1
+reflect_blur = 0.3
+# endfor
+
+# ====================================================== GROUND FLOOR WALLS ====
+# y = 1.2 .. 5.85. Windows y = 1.6 .. 4.8 unless noted.
+
+[[box]] # back wall: garden door, hall windows, study window, stair window
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = -7.15
-pos_y = 1.2
-pos_z = 6.1
-width = 4.1
-height = 4.65
-depth = 0.45
+pos = [-10.5, 1.2, -6.0]
+size = [21.0, 4.65, 0.45]
+texture = "cement"
+[[box.hole]] # garden door
+pos = [-0.9, 1.28, -6.05]
+size = [1.8, 3.1, 0.55]
+[[box.hole]]
+pos = [-3.5, 1.6, -6.05]
+size = [1.2, 3.2, 0.55]
+[[box.hole]]
+pos = [2.3, 1.6, -6.05]
+size = [1.2, 3.2, 0.55]
+[[box.hole]] # study
+pos = [7.0, 1.6, -6.05]
+size = [1.2, 3.2, 0.55]
+[[box.hole]] # stair window, over the half landing
+pos = [-8.1, 3.7, -6.05]
+size = [1.0, 1.5, 0.55]
+
+[[box]] # west wall
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = [-10.5, 1.2, -5.55]
+size = [0.45, 4.65, 12.1]
 texture = "cement"
 [[box.hole]]
-pos_x = -5.0
-pos_y = 1.6
-pos_z = 6.05
-width = 1.2
-height = 3.2
-depth = 0.6
+pos = [-10.55, 1.6, -3.6]
+size = [0.55, 3.2, 1.2]
 [[box.hole]]
-pos_x = -6.4
-pos_y = 1.6
-pos_z = 6.05
-width = 1.2
-height = 3.2
-depth = 0.6
+pos = [-10.55, 1.6, 4.0]
+size = [0.55, 3.2, 1.2]
 
-[[box]] # left wing glass L
-albedo = [0.80, 0.88, 0.96]
+[[box]] # east wall
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = [10.05, 1.2, -5.55]
+size = [0.45, 4.65, 12.1]
+texture = "cement"
+[[box.hole]]
+pos = [10.0, 1.6, -3.6]
+size = [0.55, 3.2, 1.2]
+[[box.hole]]
+pos = [10.0, 1.6, 4.0]
+size = [0.55, 3.2, 1.2]
+
+# for i in range(2)
+[[box]] # wing front, pair of tall windows
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = ['-10.5 + i * 15.25', 1.2, 6.1]
+size = [5.75, 4.65, 0.45]
+texture = "cement"
+[[box.hole]]
+pos = ['-8.925 + i * 15.25', 1.6, 6.05]
+size = [1.2, 3.2, 0.55]
+[[box.hole]]
+pos = ['-7.525 + i * 15.25', 1.6, 6.05]
+size = [1.2, 3.2, 0.55]
+
+[[box]] # wing / centre wall, outside return (z = 4.1 .. 6.55)
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = ['-5.2 + i * 9.95', 1.2, 4.1]
+size = [0.45, 4.65, 2.45]
+texture = "cement"
+# endfor
+
+[[box]] # centre front: door and two windows
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = [-4.75, 1.2, 4.1]
+size = [9.5, 4.65, 0.45]
+texture = "cement"
+[[box.hole]] # front door
+pos = [-0.9, 1.15, 4.05]
+size = [1.8, 2.85, 0.55]
+[[box.hole]]
+pos = [-2.95, 1.6, 4.05]
+size = [1.1, 3.2, 0.55]
+[[box.hole]]
+pos = [1.85, 1.6, 4.05]
+size = [1.1, 3.2, 0.55]
+
+# ---- glazing (thin panes in the middle of the wall) ----
+
+[[box]] # back, garden door
+albedo = 'glass_albedo'
 material = "glass"
-pos_x = -5.0
-pos_y = 1.6
-pos_z = 6.12
-width = 1.2
-height = 3.2
-depth = 0.4
+pos = [-0.9, 1.28, -5.8]
+size = [1.8, 3.1, 0.06]
 transmit = 0.82
 rough = 0.01
 ior = 1.45
+thin = true
 
-[[box]] # left wing glass R
-albedo = [0.80, 0.88, 0.96]
+# for i in range(2)
+[[box]] # back, hall windows
+albedo = 'glass_albedo'
 material = "glass"
-pos_x = -6.4
-pos_y = 1.6
-pos_z = 6.12
-width = 1.2
-height = 3.2
-depth = 0.4
+pos = ['-3.5 + i * 5.8', 1.6, -5.8]
+size = [1.2, 3.2, 0.06]
 transmit = 0.82
 rough = 0.01
 ior = 1.45
+thin = true
 
-# ---- right wing front (+Z) ----
-
-[[box]]
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 3.05
-pos_y = 1.2
-pos_z = 6.1
-width = 4.1
-height = 4.65
-depth = 0.45
-texture = "cement"
-[[box.hole]]
-pos_x = 3.8
-pos_y = 1.6
-pos_z = 6.05
-width = 1.2
-height = 3.2
-depth = 0.6
-[[box.hole]]
-pos_x = 5.2
-pos_y = 1.6
-pos_z = 6.05
-width = 1.2
-height = 3.2
-depth = 0.6
-
-[[box]]
-albedo = [0.80, 0.88, 0.96]
+[[box]] # sides
+albedo = 'glass_albedo'
 material = "glass"
-pos_x = 3.8
-pos_y = 1.6
-pos_z = 6.12
-width = 1.2
-height = 3.2
-depth = 0.4
+pos = ['-10.3 + i * 20.54', 1.6, -3.6]
+size = [0.06, 3.2, 1.2]
 transmit = 0.82
-rough = 0.03
+rough = 0.01
 ior = 1.45
+thin = true
 
 [[box]]
-albedo = [0.80, 0.88, 0.96]
+albedo = 'glass_albedo'
 material = "glass"
-pos_x = 5.2
-pos_y = 1.6
-pos_z = 6.12
-width = 1.2
-height = 3.2
-depth = 0.4
+pos = ['-10.3 + i * 20.54', 1.6, 4.0]
+size = [0.06, 3.2, 1.2]
 transmit = 0.82
-rough = 0.03
+rough = 0.01
 ior = 1.45
+thin = true
 
-# ---- central recessed front (+Z), door + bay windows ----
+[[box]] # wing fronts
+albedo = 'glass_albedo'
+material = "glass"
+pos = ['-8.925 + i * 15.25', 1.6, 6.3]
+size = [1.2, 3.2, 0.06]
+transmit = 0.82
+rough = 0.01
+ior = 1.45
+thin = true
 
-[[box]] # central block front, left of door
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -3.05
-pos_y = 1.2
-pos_z = 4.1
-width = 2.15
-height = 4.65
-depth = 0.45
-texture = "cement"
+[[box]]
+albedo = 'glass_albedo'
+material = "glass"
+pos = ['-7.525 + i * 15.25', 1.6, 6.3]
+size = [1.2, 3.2, 0.06]
+transmit = 0.82
+rough = 0.01
+ior = 1.45
+thin = true
 
-[[box]] # central block front, right of door
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 0.9
-pos_y = 1.2
-pos_z = 4.1
-width = 2.15
-height = 4.65
-depth = 0.45
-texture = "cement"
+[[box]] # centre front windows
+albedo = 'glass_albedo'
+material = "glass"
+pos = ['-2.95 + i * 4.8', 1.6, 4.3]
+size = [1.1, 3.2, 0.06]
+transmit = 0.82
+rough = 0.01
+ior = 1.45
+thin = true
+# endfor
 
-[[box]] # door lintel
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -0.9
-pos_y = 4
-pos_z = 4.1
-width = 1.8
-height = 2.45
-depth = 0.45
-texture = "cement"
+[[box]] # back, study
+albedo = 'glass_albedo'
+material = "glass"
+pos = [7.0, 1.6, -5.8]
+size = [1.2, 3.2, 0.06]
+transmit = 0.82
+rough = 0.01
+ior = 1.45
+thin = true
+
+[[box]] # back, stair window
+albedo = 'glass_albedo'
+material = "glass"
+pos = [-8.1, 3.7, -5.8]
+size = [1.0, 1.5, 0.06]
+transmit = 0.82
+rough = 0.01
+ior = 1.45
+thin = true
+
+# ---- front door ----
 
 [[include]]
 file = "door-art-nouveau.toml"
@@ -274,174 +398,386 @@ material = "diffuse"
 id = "villa_front_door"
 knob_y = 1
 
-# Hand-placed fake bounce: red fill standing in for the hearth's light spilling
-# into the hall. Commented out to compare against generated VPLs
-# (RAYTRACER_VPL); see docs/vpl.md.
-# [[light_flickering]]
-# center = [-1.1, 3, 5.5]
-# brightness = 0.1
-# radius = 5
-# lights = 1
-# range = 10
-# speed = 0.1
-# color = [0.6, 0.22, 0.14]
+# ====================================================== GROUND FLOOR PARTITIONS ==
+# The wing / centre walls (0.45) and the 0.2 cross walls, up to the slab.
 
-[[box]] # projecting bay side (left)
-albedo = 'plaster_albedo'
+[[box]] # west wing / hall wall: stair-hall arch, dining door
+albedo = 'wall_albedo'
 material = "diffuse"
-pos_x = -2.5
-pos_y = 1.2
-pos_z = 4.45
-width = 0.45
-height = 4.65
-depth = 3.1
+pos = [-5.2, 1.2, -5.55]
+size = [0.45, 4.5, 9.65]
+texture = "cement"
+[[box.hole]] # arch to the stair hall
+pos = [-5.25, 1.2, -0.8]
+size = [0.55, 3.4, 2.2]
+[[box.hole]] # dining room
+pos = [-5.25, 1.2, 2.4]
+size = [0.55, 2.6, 1.2]
+
+[[box]] # east wing / hall wall: salon double door, study door
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [4.75, 1.2, -5.55]
+size = [0.45, 4.5, 9.65]
+texture = "cement"
+[[box.hole]] # salon
+pos = [4.7, 1.2, 1.6]
+size = [0.55, 3.0, 1.8]
+[[box.hole]] # study
+pos = [4.7, 1.2, -3.6]
+size = [0.55, 2.6, 1.2]
+
+[[box]] # stair hall | dining
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [-10.05, 1.28, 1.6]
+size = [4.85, 4.12, 0.2]
 texture = "cement"
 [[box.hole]]
-pos_x = -2.45
-pos_y = 1.6
-pos_z = 6.2
-width = 0.45
-height = 3
-depth = 1.45
+pos = [-8.2, 1.2, 1.55]
+size = [1.2, 2.6, 0.3]
 
-[[box]] # projecting bay side (right)
-albedo = 'plaster_albedo'
+[[box]] # study | salon
+albedo = 'wall_albedo'
 material = "diffuse"
-pos_x = 2.05
-pos_y = 1.2
-pos_z = 4.45
-width = 0.45
-height = 4.65
-depth = 3.1
+pos = [5.2, 1.28, -0.2]
+size = [4.85, 4.12, 0.2]
 texture = "cement"
 [[box.hole]]
-pos_x = 2
-pos_y = 1.6
-pos_z = 6.2
-width = 0.45
-height = 3
-depth = 1.45
+pos = [7.0, 1.2, -0.25]
+size = [1.2, 2.6, 0.3]
 
-[[box]] # bay front
+# ---- door casings ----
+
+[[include]] # stair-hall arch
+file = "door-casing.toml"
+at = [-4.975, 1.28, 0.3]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { width = 2.2, height = 3.32, wall = 0.45, casing = 0.2, albedo = 'stucco_albedo' }
+
+# for i in range(2)
+[[include]] # dining room / study
+file = "door-casing.toml"
+at = ['-4.975 + i * 9.95', 1.28, '3.0 - i * 6.0']
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { width = 1.2, height = 2.52, wall = 0.45, albedo = 'stucco_albedo' }
+
+[[include]] # stair hall | dining,  study | salon
+file = "door-casing.toml"
+at = ['-7.6 + i * 15.2', 1.28, '1.7 - i * 1.8']
+transform_origin = [0, 0, 0]
+props = { width = 1.2, height = 2.52, wall = 0.2, albedo = 'stucco_albedo' }
+# endfor
+
+[[include]] # salon double door
+file = "door-casing.toml"
+at = [4.975, 1.28, 2.5]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { width = 1.8, height = 2.92, wall = 0.45, albedo = 'stucco_albedo' }
+
+# ======================================================= UPPER FLOOR ====
+
+# if cutaway < 2
+
+# ---- slabs (plaster ceiling below, finish on top at 5.7) ----
+
+[[include]] # west wing, stairwell opening over flight 2
+file = "storey-floor.toml"
+at = [-10.05, 5.7, -5.55]
+transform_origin = [0, 0, 0]
+[include.props]
+width = 4.85
+depth = 11.65
+well = true
+well_x = 1.05
+well_z = 2.25
+well_w = 1.6
+well_d = 2.7
+reflect = 0.1
+reflect_blur = 0.3
+
+[[include]] # Festsaal
+file = "storey-floor.toml"
+at = [-4.75, 5.7, -5.55]
+transform_origin = [0, 0, 0]
+[include.props]
+width = 9.5
+depth = 9.65
+reflect = 0.15
+reflect_blur = 0.2
+finish_albedo = [0.85, 0.72, 0.55]
+
+[[include]] # east bedroom
+file = "storey-floor.toml"
+at = [5.2, 5.7, -1.4]
+transform_origin = [0, 0, 0]
+[include.props]
+width = 4.85
+depth = 7.5
+reflect = 0.1
+reflect_blur = 0.3
+
+[[include]] # bathroom: marble checker
+file = "storey-floor.toml"
+at = [5.2, 5.7, -5.55]
+transform_origin = [0, 0, 0]
+[include.props]
+width = 4.85
+depth = 4.15
+reflect = 0.2
+rough = 0.01
+reflect_blur = 0.1
+finish_material = "checker"
+finish_texture = "marble"
+finish_albedo = 'hall_albedo'
+finish_albedo2 = [0.16, 0.30, 0.26]
+finish_scale = 0.4
+
+# ---- outer walls, y = 5.7 .. 10.15; windows y = 6.5 .. 8.9 ----
+
+[[box]] # back wall: five windows
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = -2.05
-pos_y = 1.2
-pos_z = 7.1
-width = 4.1
-height = 4.65
-depth = 0.45
+pos = [-10.5, 5.7, -6.0]
+size = [21.0, 4.45, 0.45]
 texture = "cement"
+# for i in range(5)
 [[box.hole]]
-pos_x = -0.7
-pos_y = 1.6
-pos_z = 7.05
-width = 1.4
-height = 3
-depth = 0.6
-[[box.hole]]
-pos_x = 0.85
-pos_y = 1.6
-pos_z = 7.05
-width = 1.15
-height = 3
-depth = 0.6
-[[box.hole]]
-pos_x = -2
-pos_y = 1.6
-pos_z = 7.05
-width = 1.15
-height = 3
-depth = 0.6
+pos = ['-8.2 + i * 2.9 + (i > 0 ? 1.8 : 0) + (i > 3 ? 1.8 : 0)', 6.5, -6.05]
+size = [1.2, 2.4, 0.55]
+# endfor
 
-[[box]] # bay glass right
-albedo = [0.82, 0.90, 0.98]
+# for i in range(5)
+[[box]]
+albedo = 'glass_albedo'
 material = "glass"
-pos_x = 0.85
-pos_y = 1.6
-pos_z = 7.12
-width = 1.15
-height = 3
-depth = 0.4
-transmit = 0.85
-rough = 0.02
-reflect = 1
+pos = ['-8.2 + i * 2.9 + (i > 0 ? 1.8 : 0) + (i > 3 ? 1.8 : 0)', 6.5, -5.8]
+size = [1.2, 2.4, 0.06]
+transmit = 0.80
+rough = 0.03
 ior = 1.45
+thin = true
+# endfor
 
-[[box]] # bay glass left
-albedo = [0.82, 0.90, 0.98]
+# for i in range(2)
+[[box]] # side walls (west, east)
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = ['-10.5 + i * 20.55', 5.7, -5.55]
+size = [0.45, 4.45, 12.1]
+texture = "cement"
+[[box.hole]]
+pos = ['-10.55 + i * 20.55', 6.5, -3.6]
+size = [0.55, 2.4, 1.2]
+[[box.hole]]
+pos = ['-10.55 + i * 20.55', 6.5, 4.0]
+size = [0.55, 2.4, 1.2]
+
+[[box]]
+albedo = 'glass_albedo'
 material = "glass"
-pos_x = -2
-pos_y = 1.6
-pos_z = 7.12
-width = 1.15
-height = 3
-depth = 0.4
-transmit = 0.85
-rough = 0.02
+pos = ['-10.3 + i * 20.54', 6.5, -3.6]
+size = [0.06, 2.4, 1.2]
+transmit = 0.80
+rough = 0.03
 ior = 1.45
+thin = true
+
+[[box]]
+albedo = 'glass_albedo'
+material = "glass"
+pos = ['-10.3 + i * 20.54', 6.5, 4.0]
+size = [0.06, 2.4, 1.2]
+transmit = 0.80
+rough = 0.03
+ior = 1.45
+thin = true
+
+[[box]] # wing front, pedimented window
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = ['-10.5 + i * 15.25', 5.7, 6.1]
+size = [5.75, 4.45, 0.45]
+texture = "cement"
+[[box.hole]]
+pos = ['-8.725 + i * 15.25', 6.5, 6.05]
+size = [2.2, 2.4, 0.55]
+
+[[box]]
+albedo = 'glass_albedo'
+material = "glass"
+pos = ['-8.725 + i * 15.25', 6.5, 6.3]
+size = [2.2, 2.4, 0.06]
+transmit = 0.80
+rough = 0.03
+ior = 1.45
+thin = true
+
+[[box]] # wing / centre wall, outside return
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = ['-5.2 + i * 9.95', 5.7, 4.1]
+size = [0.45, 4.45, 2.45]
+texture = "cement"
+
+[[box]] # centre front windows beside the balcony door
+albedo = 'glass_albedo'
+material = "glass"
+pos = ['-4.0 + i * 6.9', 6.5, 4.3]
+size = [1.1, 2.4, 0.06]
+transmit = 0.80
+rough = 0.03
+ior = 1.45
+thin = true
+# endfor
+
+[[box]] # centre front: balcony door and two windows
+albedo = 'plaster_albedo'
+material = "diffuse"
+pos = [-4.75, 5.7, 4.1]
+size = [9.5, 4.45, 0.45]
+texture = "cement"
+[[box.hole]] # balcony door (open)
+pos = [-1.8, 6.2, 4.05]
+size = [3.6, 2.6, 0.55]
+[[box.hole]]
+pos = [-4.0, 6.5, 4.05]
+size = [1.1, 2.4, 0.55]
+[[box.hole]]
+pos = [2.9, 6.5, 4.05]
+size = [1.1, 2.4, 0.55]
+
+# ---- partitions ----
+
+[[box]] # landing / Festsaal wall
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [-5.2, 5.7, -5.55]
+size = [0.45, 4.45, 9.65]
+texture = "cement"
+[[box.hole]]
+pos = [-5.25, 5.65, -0.4]
+size = [0.55, 2.75, 1.4]
+
+[[box]] # Festsaal / bedroom 2 wall
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [4.75, 5.7, -5.55]
+size = [0.45, 4.45, 9.65]
+texture = "cement"
+[[box.hole]]
+pos = [4.7, 5.65, 2.2]
+size = [0.55, 2.65, 1.0]
+
+[[box]] # landing | bedroom 1
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [-10.05, 5.7, 1.2]
+size = [4.85, 4.45, 0.2]
+texture = "cement"
+[[box.hole]]
+pos = [-7.2, 5.65, 1.15]
+size = [1.1, 2.65, 0.3]
+
+[[box]] # bathroom | bedroom 2
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [5.2, 5.7, -1.4]
+size = [4.85, 4.45, 0.2]
+texture = "cement"
+[[box.hole]]
+pos = [8.2, 5.65, -1.45]
+size = [1.0, 2.65, 0.3]
+
+[[include]] # Festsaal double door from the landing
+file = "door-casing.toml"
+at = [-4.975, 5.7, 0.3]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { width = 1.4, height = 2.7, wall = 0.45, albedo = 'stucco_albedo' }
+
+[[include]] # Festsaal to bedroom 2
+file = "door-casing.toml"
+at = [4.975, 5.7, 2.7]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { width = 1.0, height = 2.6, wall = 0.45, albedo = 'stucco_albedo' }
+
+[[include]] # landing to bedroom 1
+file = "door-casing.toml"
+at = [-6.65, 5.7, 1.3]
+transform_origin = [0, 0, 0]
+props = { width = 1.1, height = 2.6, wall = 0.2, albedo = 'stucco_albedo' }
+
+[[include]] # bedroom 2 to bathroom
+file = "door-casing.toml"
+at = [8.7, 5.7, -1.3]
+transform_origin = [0, 0, 0]
+props = { width = 1.0, height = 2.6, wall = 0.2, albedo = 'stucco_albedo' }
+
+# endif
+
+# ---- porch columns ----
+
+# for i in range(4)
+[[include]]
+file = "classical-column.toml"
+transform_origin = [0, 0, 0]
+at = ['-3.5 + i * 2.2 + floor(i / 2) * 0.4', 1.2, 7.6]
+[include.props]
+height = 4.1
+diameter = 0.55
+stucco_albedo = 'stucco_albedo'
+# endfor
 
 # ---- porch entablature and balcony ----
 
 [[box]] # architrave + frieze over the porch
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -2.65
-pos_y = 5.3
-pos_z = 4.55
-width = 5.3
-height = 0.55
-depth = 3.4
+pos = [-3.9, 5.3, 4.55]
+size = [7.8, 0.55, 3.4]
 texture = "cement"
 
 [[box]] # architrave fascia
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -2.7
-pos_y = 5.3
-pos_z = 7.9
-width = 5.4
-height = 0.16
-depth = 0.08
+pos = [-3.95, 5.3, 7.9]
+size = [7.9, 0.16, 0.08]
 texture = "cement"
 
 [[box]] # porch cornice / balcony slab
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -2.95
-pos_y = 5.85
-pos_z = 4.55
-width = 5.9
-height = 0.25
-depth = 3.75
+pos = [-4.2, 5.85, 4.55]
+size = [8.4, 0.25, 3.75]
 texture = "cement"
 
 [[box]] # balcony floor
 albedo = [0.62, 0.58, 0.52]
 material = "diffuse"
-pos_x = -2.75
-pos_y = 6.1
-pos_z = 4.55
-width = 5.5
-height = 0.02
-depth = 3.5
+pos = [-4.0, 6.1, 4.55]
+size = [8.0, 0.02, 3.5]
 texture = "stone_wall"
 
 [[include]] # balcony front
 file = "jugendstil-balustrade.toml"
 transform_origin = [0, 0, 0]
-at = [2.75, 6.1, 7.95]
+at = [4.0, 6.1, 7.95]
 rotate_y = 180
 [include.props]
-length = 5.5
-count = 12
+length = 8.0
+count = 18
 post_balls = true
 stucco_albedo = 'stucco_albedo'
 
 [[include]] # balcony left side
 file = "jugendstil-balustrade.toml"
 transform_origin = [0, 0, 0]
-at = [-2.55, 6.1, 4.55]
+at = [-3.8, 6.1, 4.55]
 rotate_y = -90
 [include.props]
 length = 3.3
@@ -451,540 +787,377 @@ stucco_albedo = 'stucco_albedo'
 [[include]] # balcony right side
 file = "jugendstil-balustrade.toml"
 transform_origin = [0, 0, 0]
-at = [2.55, 6.1, 7.85]
+at = [3.8, 6.1, 7.85]
 rotate_y = 90
 [include.props]
 length = 3.3
 count = 6
 stucco_albedo = 'stucco_albedo'
 
-# ---- side walls (±X) ----
-
-[[box]] # west (-X) wall, left wing
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -7.15
-pos_y = 1.2
-pos_z = -5.15
-width = 0.45
-height = 4.65
-depth = 11.25
-texture = "cement"
-
-# [[box]] # west wall, centre
-# albedo = 'plaster_albedo'
-# material = "diffuse"
-# pos_x = -7.15
-# pos_y = 1.2
-# pos_z = -5.15
-# width = 4.1
-# height = 4.65
-# depth = 9.25
-# texture = "cement"
-
-[[box]] # east (+X) wall, right wing
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 6.7
-pos_y = 1.2
-pos_z = -5.15
-width = 0.45
-height = 4.65
-depth = 11.25
-texture = "cement"
-
-# [[box]] # east wall, centre
-# albedo = 'plaster_albedo'
-# material = "diffuse"
-# pos_x = 3.05
-# pos_y = 1.2
-# pos_z = -5.15
-# width = 4.1
-# height = 4.65
-# depth = 9.25
-# texture = "cement"
-
-# ---- wing side returns (inner step of facade) ----
-
-[[box]] # left wing inner return (+Z step)
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -3.5
-pos_y = 1.2
-pos_z = 4.05
-width = 0.45
-height = 4.65
-depth = 2.05
-texture = "cement"
-
-[[box]] # right wing inner return
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 3.05
-pos_y = 1.2
-pos_z = 4.05
-width = 0.45
-height = 4.65
-depth = 2.05
-texture = "cement"
-
-# ---- porch columns at the bay corners ----
-
-[[include]]
-file = "classical-column.toml"
-transform_origin = [0, 0, 0]
-at = [-2.3, 1.2, 7.6]
-[include.props]
-height = 4.1
-diameter = 0.55
-stucco_albedo = 'stucco_albedo'
-
-[[include]]
-file = "classical-column.toml"
-transform_origin = [0, 0, 0]
-at = [2.3, 1.2, 7.6]
-[include.props]
-height = 4.1
-diameter = 0.55
-stucco_albedo = 'stucco_albedo'
-
-# ========================================================= SECOND FLOOR WALLS ====
-# y = 5.7 .. 10.15
-
-[[box]] # 2F back wall
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -7.2
-pos_y = 5.7
-pos_z = -5.6
-width = 14.4
-height = 4.45
-depth = 0.45
-texture = "cement"
-
-[[box]] # 2F left wing front — pedimented window
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -7.15
-pos_y = 5.7
-pos_z = 6.1
-width = 4.1
-height = 4.45
-depth = 0.45
-texture = "cement"
-[[box.hole]]
-pos_x = -6.2
-pos_y = 6.5
-pos_z = 6.05
-width = 2.2
-height = 2.4
-depth = 0.6
-
-
-[[box]] # 2F left arch glass
-albedo = [0.80, 0.88, 0.96]
-material = "glass"
-pos_x = -6.2
-pos_y = 6.5
-pos_z = 6.12
-width = 2.2
-height = 2.4
-depth = 0.4
-transmit = 0.80
-rough = 0.03
-ior = 1.45
-
-[[box]] # 2F right wing front
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 3.05
-pos_y = 5.7
-pos_z = 6.1
-width = 4.1
-height = 4.45
-depth = 0.45
-texture = "cement"
-[[box.hole]]
-pos_x = 4.0
-pos_y = 6.5
-pos_z = 6.05
-width = 2.2
-height = 2.4
-depth = 0.6
-
-
-[[box]] # 2F right arch glass
-albedo = [0.80, 0.88, 0.96]
-material = "glass"
-pos_x = 4.0
-pos_y = 6.5
-pos_z = 6.12
-width = 2.2
-height = 2.4
-depth = 0.4
-transmit = 0.80
-rough = 0.03
-ior = 1.45
-
-# ---- 2F pill windows (horizontal ovals approximated as wide holes) ----
-
-[[box]] # left wing upper front (small windows band)
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -7.15
-pos_y = 9.2
-pos_z = 6.1
-width = 4.1
-height = 0.95
-depth = 0.45
-texture = "cement"
-[[box.hole]]
-pos_x = -6.3
-pos_y = 9.35
-pos_z = 6.05
-width = 1.8
-height = 0.5
-depth = 0.6
-
-[[box]] # right wing upper front
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 3.05
-pos_y = 9.2
-pos_z = 6.1
-width = 4.1
-height = 0.95
-depth = 0.45
-texture = "cement"
-[[box.hole]]
-pos_x = 4.5
-pos_y = 9.35
-pos_z = 6.05
-width = 1.8
-height = 0.5
-depth = 0.6
-
-[[box]] # 2F central front
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -3.05
-pos_y = 5.7
-pos_z = 4.1
-width = 6.1
-height = 4.45
-depth = 0.45
-texture = "cement"
-[[box.hole]]
-pos_x = -1.8
-pos_y = 6.2
-pos_z = 4.05
-width = 3.6
-height = 2.6
-depth = 0.6
-
-[[box]] # 2F side walls (west/east)
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -7.15
-pos_y = 5.7
-pos_z = -5.15
-width = 0.45
-height = 4.45
-depth = 11.25
-texture = "cement"
-
-[[box]]
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 6.7
-pos_y = 5.7
-pos_z = -5.15
-width = 0.45
-height = 4.45
-depth = 11.25
-texture = "cement"
-
-[[box]]
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -7.15
-pos_y = 5.7
-pos_z = -5.15
-width = 4.1
-height = 4.45
-depth = 9.25
-texture = "cement"
-
-[[box]]
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 3.05
-pos_y = 5.7
-pos_z = -5.15
-width = 4.1
-height = 4.45
-depth = 9.25
-texture = "cement"
-
-# =========================================================== SECOND FLOOR SLAB ====
-
-[[box]] # upper floor deck (with stairwell opening)
-albedo = [0.78, 0.62, 0.48]
-material = "diffuse"
-pos_x = -3
-pos_y = 5.7
-pos_z = -5.15
-width = 6
-height = 0.08
-depth = 2.15
-texture = "wood"
-
-
 # ============================================================== INTERIOR ====
 
-# ---- open fireplace (ground floor, west side) ----
+# ---- entrance hall ----
 
-[[box]] # hearth floor slab
-albedo = [0.55, 0.52, 0.48]
-material = "diffuse"
-pos_x = -6.8
-pos_y = 1.2
-pos_z = 1.2
-width = 1
-height = 0.15
-depth = 2.3
-texture = "stone_wall"
-texture_normal_bump = 0.01
-texture_normal_map = true
-shininess = 64
-specular = 0.2
-
-[[box]] # firebox back
-albedo = [0.45, 0.42, 0.40]
-material = "diffuse"
-pos_x = -7.05
-pos_y = 1.2
-pos_z = 1.3
-width = 0.3
-height = 2
-depth = 2.1
-texture = "stone_wall"
-texture_normal_bump = 0.01
-texture_normal_map = true
-shininess = 64
-specular = 0.2
-
-[[box]] # firebox left jamb
-albedo = [0.50, 0.47, 0.44]
-material = "diffuse"
-pos_x = -6.75
-pos_y = 1.2
-pos_z = 1.25
-width = 0.75
-height = 1.8
-depth = 0.3
-texture = "stone_wall"
-texture_normal_bump = 0.01
-texture_normal_map = true
-shininess = 64
-specular = 0.2
-
-[[box]] # firebox right jamb
-albedo = [0.50, 0.47, 0.44]
-material = "diffuse"
-pos_x = -6.75
-pos_y = 1.2
-pos_z = 3.15
-width = 0.75
-height = 1.8
-depth = 0.3
-texture = "stone_wall"
-texture_normal_bump = 0.01
-texture_normal_map = true
-shininess = 64
-specular = 0.2
-
-[[box]] # mantel shelf
-albedo = [0.55, 0.52, 0.48]
-material = "diffuse"
-pos_x = -7
-pos_y = 3
-pos_z = 1.1
-width = 1.4
-height = 0.15
-depth = 2.5
-texture = "stone_wall"
-texture_normal_bump = 0.01
-texture_normal_map = true
-shininess = 64
-specular = 0.2
-
-[[box]] # chimney breast (interior, rises through both floors)
-albedo = [0.55, 0.52, 0.48]
-material = "diffuse"
-pos_x = -6.9
-pos_y = 3
-pos_z = 1
-width = 1.4
-texture_normal_map = true
-height = 7
-depth = 2.6
-texture = "stone_wall"
-texture_normal_bump = 0.01
-shininess = 64
-specular = 0.4
-
-[[include]]
-file = "campfire.toml"
-at = [-6.1, 1.5, 2.35]
-[include.props]
-brightness = 0.6
-speed = 0.5
-range = 15
-radius = 0.5
-flicker = 0.1
-lights = 1
-albedo = [0.6, 0.22, 0.14]
-
-# Hand-placed fake bounces: the red wash the fire throws onto the room in front
-# of it. Commented out to compare against generated VPLs (RAYTRACER_VPL).
-# [[light_flickering]]
-# center = [-5, 1.5, 2.35]
-# brightness = 0.4
-# radius = 4
-# lights = 1
-# speed = 0.5
-# flicker = 0.15
-# range = 30
-# color = [1.2, 0.1, 0]
-# # under stairs
-# [[light]]
-# pos = [-2, 1.5, -4]
-# specular = false
-# penumbra_blur_vote = false
-# brightness = 0.2
-# cone_angle = 180
-# dir = [0, 1, 0]
-# radius = 6
-# range = 20
-# color = [1.2, 0.1, 0]
-# # center of the room
-# [[light]]
-# pos = [3, 1, 0]
-# brightness = 0.2
-# cone_angle = 180
-# dir = [0, 1, 0]
-# radius = 3
-# specular = false
-# range = 20
-# color = [1.2, 0.1, 0]
-# penumbra_blur_vote = false
-
-[[include]]
-file = "comfy-couch.toml"
-at = [6, 1.3, 0]
-transform_origin = [0,0,0]
-rotate_y = 90
-[include.props]
-seat_count = 4
-width = 5
-
-# ---- staircase to second floor (10 × 0.45 m rise = 4.5 m) ----
-
-[[include]]
-file = "staircase-simple.toml"
+# for i in range(4)
+[[include]] # hall columns
+file = "classical-column.toml"
 transform_origin = [0, 0, 0]
-at = [-3, 0.7, 2.0]
-rotate_y = 90
+at = ['(i - floor(i / 2) * 2) * 4.8 - 2.4', 1.28, 'floor(i / 2) * 3.6 - 2.2']
 [include.props]
-steps = 11
-run = 0.5
-rise = 0.4
-width = 1.8
+height = 4.12
+diameter = 0.46
+stucco_albedo = [0.95, 0.93, 0.90]
+# endfor
+
+# for i in range(3)
+# let stem = i == 1 ? 1.5 : 1.0
+[[include]] # pendant cluster over the hall table, the middle one lowest
+file = "otto-wagner-sphere-lamp.toml"
+at = ['(i - 1) * 0.6', 5.4, 'i == 1 ? -1.0 : -0.4']
+transform_origin = [0, 0, 0]
+props = { stem_len = 'stem', orb_radius = 0.32, brightness = 'lamp_brightness', range = 'lamp_range' }
+# endfor
+
+[[box]] # rug
+albedo = [0.45, 0.10, 0.12]
+material = "diffuse"
+pos = [-1.7, 1.28, -2.9]
+size = [3.4, 0.015, 4.6]
+texture = "wallpaper_rose"
+collision = false
+
+[[box]] # rug border
+albedo = [0.18, 0.12, 0.10]
+material = "diffuse"
+pos = [-1.9, 1.28, -3.1]
+size = [3.8, 0.01, 5.0]
+collision = false
+
+[[include]]
+file = "simple-table.toml"
+at = [0.0, 1.28, -0.6]
+transform_origin = [0, 0, 0]
+props = { width = 1.4, height = 0.8, texture = "wood", albedo = [0.15, 0.12, 0.18] }
+
+[[include]] # longcase clock, against the west wall
+file = "grandfather-clock.toml"
+at = [-4.56, 1.28, -3.6]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+
+[[include]] # couch against the east wall
+file = "comfy-couch.toml"
+at = [4.27, 1.28, -0.8]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+[include.props]
+seat_count = 3
+width = 2.6
+
+[[include]]
+file = "simple-table.toml"
+at = [3.2, 1.28, -0.8]
+transform_origin = [0, 0, 0]
+props = { width = 0.7, depth = 1.2, height = 0.5, texture = "wood", albedo = [0.30, 0.17, 0.09] }
+
+# for i in range(2)
+[[include]] # urns flanking the garden door
+file = "urn-pedestal.toml"
+at = ['(i * 2 - 1) * 1.5', 1.28, -5.1]
+transform_origin = [0, 0, 0]
+props = { height = 1.1 }
+# endfor
+
+# ---- stair hall ----
+# Flight 1 climbs -Z along x = [-7.4, -6.0] from z = -0.6; the half landing
+# fills the back of the wing; flight 2 returns +Z over x = [-9.0, -7.6] and
+# arrives on the upper floor at z = -0.6. Solid masonry under flight 2 and
+# the landing.
+
+[[include]]
+file = "dogleg-stair.toml"
+at = [-7.4, 1.28, -0.6]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+[include.props]
+height = 4.42
+steps = 9
+run = 0.3
+flight_w = 1.4
+gap = 0.2
+landing = 2.25
+well_rail = true
+albedo = [0.92, 0.90, 0.86]
 texture = "marble"
-reflect = 0.1
-rough = 0.02
-handrail_left = true
-handrail_material = "diffuse"
 
-# ================================================================ ROOFS ====
-# The entablature (below) caps every wall: frieze block 10.15..10.6, cornice
-# slab 10.6..10.85, whose top is the flat wing roof. The centre carries a low
-# gable at the pediment's pitch.
-
-[[box]] # flat roof covering (wings and back)
-albedo = [0.42, 0.40, 0.38]
+[[box]] # masonry under the half landing
+albedo = 'wall_albedo'
 material = "diffuse"
-pos_x = -7.2
-pos_y = 10.85
-pos_z = -5.65
-width = 14.4
-height = 0.03
-depth = 12.2
+pos = [-9.0, 1.28, -5.55]
+size = [3.0, 1.92, 2.25]
 texture = "cement"
 
-[[box]] # central gable, left slope
-albedo = 'roof_albedo'
+[[box]] # masonry under flight 2
+albedo = 'wall_albedo'
 material = "diffuse"
-center_x = -1.78
-center_y = 11.64
-pos_z = -5.4
-width = 3.8
-height = 0.18
-depth = 9.95
-rotate_z = 22
-texture = "brick"
-
-[[box]] # central gable, right slope
-albedo = 'roof_albedo'
-material = "diffuse"
-center_x = 1.78
-center_y = 11.64
-pos_z = -5.4
-width = 3.8
-height = 0.18
-depth = 9.95
-rotate_z = -22
-texture = "brick"
-
-# ============================================================== CHIMNEYS ====
-
-[[box]] # left chimney stack (exterior)
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = -5.2
-pos_y = 10.15
-pos_z = -1.9
-width = 1.4
-height = 2.85
-depth = 1.4
+pos = [-9.0, 1.28, -3.3]
+size = [1.4, 2.21, 2.7]
 texture = "cement"
 
-[[box]] # right chimney stack
-albedo = 'plaster_albedo'
-material = "diffuse"
-pos_x = 3.8
-pos_y = 10.15
-pos_z = -1.9
-width = 1.4
-height = 2.85
-depth = 1.4
-texture = "cement"
+[[include]] # lantern over the stair
+file = "jugendstil-lantern.toml"
+at = [-8.3, 10.15, -2.0]
+transform_origin = [0, 0, 0]
+props = { drop = 2.6, globe = 0.2, brightness = 'lamp_brightness * 2', range = 'lamp_range' }
+
+[[include]] # lantern at the foot of the stair
+file = "jugendstil-lantern.toml"
+at = [-7.6, 5.4, 0.6]
+transform_origin = [0, 0, 0]
+props = { drop = 0.7, globe = 0.18, brightness = 'lamp_brightness * 2', range = 'lamp_range' }
+
+# ---- dining room ----
+
+[[include]]
+file = "simple-table.toml"
+at = [-7.6, 1.28, 3.95]
+transform_origin = [0, 0, 0]
+props = { width = 2.2, depth = 1.1, height = 0.78, texture = "wood", albedo = [0.30, 0.17, 0.09] }
+
+# for i in range(2)
+[[include]] # chairs, south side
+file = "simple-chair.toml"
+at = ['-8.2 + i * 1.2', 1.28, 4.75]
+transform_origin = [0, 0, 0]
+props = { albedo = [0.30, 0.17, 0.09] }
+
+[[include]] # chairs, north side
+file = "simple-chair.toml"
+at = ['-8.2 + i * 1.2', 1.28, 3.15]
+rotate_y = 180
+transform_origin = [0, 0, 0]
+props = { albedo = [0.30, 0.17, 0.09] }
+
+[[include]] # chairs at the ends
+file = "simple-chair.toml"
+at = ['-9.05 + i * 2.9', 1.28, 3.95]
+rotate_y = '-90 + i * 180'
+transform_origin = [0, 0, 0]
+props = { albedo = [0.30, 0.17, 0.09] }
+# endfor
+
+[[include]] # sideboard against the hall wall
+file = "villa-wardrobe.toml"
+at = [-5.5, 1.28, 5.0]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { width = 1.8, height = 1.05, depth = 0.55, doors = 3, drawers = true, crest = false, top_albedo = [0.92, 0.90, 0.86] }
+
+[[include]] # round tiled stove in the corner
+file = "tiled-stove-round.toml"
+at = [-9.35, 2.815, 2.5]
+rotate_y = 45
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [-7.6, 5.4, 3.95]
+transform_origin = [0, 0, 0]
+props = { stem_len = 1.5, orb_radius = 0.35, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+# ---- salon ----
+
+[[include]] # open fireplace on the east wall
+file = "classical-fireplace.toml"
+at = [10.05, 1.28, 2.0]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { breast_h = 4.12, brightness = 'fire_brightness' }
+
+[[include]] # couch facing the fire
+file = "comfy-couch.toml"
+at = [7.0, 1.28, 2.0]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+[include.props]
+seat_count = 3
+width = 2.4
+
+[[include]]
+file = "simple-table.toml"
+at = [8.0, 1.28, 2.0]
+transform_origin = [0, 0, 0]
+props = { width = 0.7, depth = 1.1, height = 0.5, texture = "wood", albedo = [0.30, 0.17, 0.09] }
+
+[[include]] # mirrored vitrine against the study wall
+file = "villa-wardrobe.toml"
+at = [9.2, 1.28, 0.33]
+rotate_y = 180
+transform_origin = [0, 0, 0]
+props = { width = 1.4, height = 2.1, depth = 0.5, mirror = true }
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [7.6, 5.4, 3.0]
+transform_origin = [0, 0, 0]
+props = { stem_len = 1.4, orb_radius = 0.35, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+# ---- study ----
+
+[[include]] # desk under the back window
+file = "simple-table.toml"
+at = [7.6, 1.28, -4.5]
+transform_origin = [0, 0, 0]
+props = { width = 1.6, depth = 0.8, height = 0.78, texture = "wood", albedo = [0.30, 0.17, 0.09] }
+
+[[include]]
+file = "simple-chair.toml"
+at = [7.6, 1.28, -3.75]
+transform_origin = [0, 0, 0]
+props = { albedo = [0.30, 0.17, 0.09] }
+
+[[include]] # tall bookcase against the hall wall
+file = "bookshelf.toml"
+at = [5.4, 1.28, -1.3]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+props = { width = 1.7, depth = 0.36, shelf_height = 2.0, shelves = 4, albedo = [0.30, 0.17, 0.09], metal_albedo = [0.30, 0.17, 0.09], metal_reflect = 0 }
+
+# for i in range(4)
+[[include]] # chunky books on the four shelves
+file = "book-cluster.toml"
+at = [5.4, '1.28 + 0.547 + 0.3632 * i', -1.3]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+props = { width = 1.4, seed = 'i * 3 + 2', min_thickness = 0.06, max_thickness = 0.09, min_height = 0.22, max_height = 0.3, book_depth = 0.24 }
+# endfor
+
+[[include]] # round tiled stove in the corner
+file = "tiled-stove-round.toml"
+at = [9.35, 2.815, -4.85]
+rotate_y = -45
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [7.6, 5.4, -2.8]
+transform_origin = [0, 0, 0]
+props = { stem_len = 1.4, orb_radius = 0.35, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+# ---- upper floor ----
+
+# if cutaway < 2
+
+# landing: the third side of the stairwell (dogleg-stair rails the other two)
+[[include]]
+file = "jugendstil-balustrade.toml"
+at = [-7.3, 5.7, -3.45]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+props = { length = 2.85, count = 8, height = 0.95, posts = false }
+
+[[include]]
+file = "urn-pedestal.toml"
+at = [-5.75, 5.7, -5.0]
+transform_origin = [0, 0, 0]
+props = { height = 1.1, urn_albedo = [0.45, 0.20, 0.12] }
+
+# Festsaal: the showcase room, centred in the hall's 9.5 x 9.65 m; its lamps
+# hang from the 4.45 m ceiling.
+[[include]]
+file = "interior-showcase.toml"
+at = [0.0, 5.7, 0.05]
+transform_origin = [0, 0, 0]
+props = { lamp_a_mount = 4.45, lamp_b_mount = 4.45, lamp_brightness = 'showcase_brightness', lamp_range = 9.0 }
+
+# bedroom 1 (west)
+[[include]]
+file = "villa-bed.toml"
+at = [-6.3, 5.7, 3.75]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "villa-wardrobe.toml"
+at = [-9.0, 5.7, 1.73]
+rotate_y = 180
+transform_origin = [0, 0, 0]
+props = { mirror = true }
+
+[[include]]
+file = "washstand.toml"
+at = [-9.77, 5.7, 3.0]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+props = { width = 0.9, depth = 0.5, towel_rail = false }
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [-7.6, 10.15, 3.75]
+transform_origin = [0, 0, 0]
+props = { stem_len = 1.9, orb_radius = 0.35, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+# bedroom 2 (east)
+[[include]]
+file = "villa-bed.toml"
+at = [8.97, 5.7, 1.6]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+props = { cover_albedo = [0.16, 0.26, 0.48] }
+
+[[include]]
+file = "villa-wardrobe.toml"
+at = [6.6, 5.7, -0.87]
+rotate_y = 180
+transform_origin = [0, 0, 0]
+
+[[include]] # round tiled stove in the corner
+file = "tiled-stove-round.toml"
+at = [9.35, 7.235, 5.4]
+rotate_y = -135
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [7.6, 10.15, 2.5]
+transform_origin = [0, 0, 0]
+props = { stem_len = 1.9, orb_radius = 0.35, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+# bathroom
+[[include]]
+file = "clawfoot-tub.toml"
+at = [9.6, 5.7, -3.5]
+rotate_y = 90
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "washstand.toml"
+at = [5.475, 5.7, -3.5]
+rotate_y = -90
+transform_origin = [0, 0, 0]
+props = { width = 1.5, basins = 2 }
+
+[[include]]
+file = "high-tank-toilet.toml"
+at = [6.4, 5.7, -5.3]
+rotate_y = 180
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [7.6, 10.15, -3.5]
+transform_origin = [0, 0, 0]
+props = { stem_len = 2.1, orb_radius = 0.3, brightness = 'lamp_brightness', range = 'lamp_range' }
+
+# landing lantern
+[[include]]
+file = "jugendstil-lantern.toml"
+at = [-6.4, 10.15, 0.3]
+transform_origin = [0, 0, 0]
+props = { drop = 1.6, globe = 0.18, brightness = 'lamp_brightness * 2', range = 'lamp_range' }
+# endif
 
 # ====================================================== FACADE ORNAMENT ====
-# Wall faces: wing fronts z = 6.55, central upper front z = 4.55, sides
-# x = +-7.15, back z = -5.6. Trim components face -Z, so they turn 180.
-
-[[box]] # plinth cap moulding
-albedo = [0.66, 0.62, 0.56]
-material = "diffuse"
-pos_x = -7.75
-pos_y = 1.05
-pos_z = -5.75
-width = 15.5
-height = 0.15
-depth = 13.7
-texture = "stone_wall"
+# Wall faces: wing fronts z = 6.55, centre front z = 4.55, sides
+# x = +-10.5, back z = -6.0. Trim components face -Z, so they turn 180 on the
+# front, 90 on the west side and -90 on the east.
 
 # ---- ground-floor quoins: alternating long and short blocks at the wing
 # corners, wrapping onto the side and return faces ----
@@ -993,291 +1166,320 @@ texture = "stone_wall"
 [[box]] # left outer, front
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.23
-pos_y = '1.2 + i * 0.735'
-pos_z = 6.55
-width = '0.36 + 0.17 * (i - 2 * floor(i / 2))'
-height = 0.66
-depth = 0.08
+pos = [-10.58, '1.2 + i * 0.735', 6.55]
+size = ['0.36 + 0.17 * (i - 2 * floor(i / 2))', 0.66, 0.08]
 texture = "cement"
 
 [[box]] # left outer, side
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.23
-pos_y = '1.2 + i * 0.735'
-pos_z = '6.63 - 0.36 - 0.17 * (1 - i + 2 * floor(i / 2))'
-width = 0.08
-height = 0.66
-depth = '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))'
+pos = [-10.58, '1.2 + i * 0.735', '6.63 - 0.36 - 0.17 * (1 - i + 2 * floor(i / 2))']
+size = [0.08, 0.66, '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))']
 texture = "cement"
 
 [[box]] # right outer, front
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '7.23 - 0.36 - 0.17 * (i - 2 * floor(i / 2))'
-pos_y = '1.2 + i * 0.735'
-pos_z = 6.55
-width = '0.36 + 0.17 * (i - 2 * floor(i / 2))'
-height = 0.66
-depth = 0.08
+pos = ['10.58 - 0.36 - 0.17 * (i - 2 * floor(i / 2))', '1.2 + i * 0.735', 6.55]
+size = ['0.36 + 0.17 * (i - 2 * floor(i / 2))', 0.66, 0.08]
 texture = "cement"
 
 [[box]] # right outer, side
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 7.15
-pos_y = '1.2 + i * 0.735'
-pos_z = '6.63 - 0.36 - 0.17 * (1 - i + 2 * floor(i / 2))'
-width = 0.08
-height = 0.66
-depth = '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))'
+pos = [10.5, '1.2 + i * 0.735', '6.63 - 0.36 - 0.17 * (1 - i + 2 * floor(i / 2))']
+size = [0.08, 0.66, '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))']
 texture = "cement"
 
 [[box]] # left inner, front
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-2.97 - 0.36 - 0.17 * (i - 2 * floor(i / 2))'
-pos_y = '1.2 + i * 0.735'
-pos_z = 6.55
-width = '0.36 + 0.17 * (i - 2 * floor(i / 2))'
-height = 0.66
-depth = 0.08
-texture = "cement"
-
-[[box]] # back corners, back face
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = -7.28
-pos_y = '1.2 + i * 0.735'
-pos_z = -5.68
-width = '0.36 + 0.17 * (i - 2 * floor(i / 2))'
-height = 0.66
-depth = 0.08
-texture = "cement"
-
-[[box]]
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = '7.28 - 0.36 - 0.17 * (i - 2 * floor(i / 2))'
-pos_y = '1.2 + i * 0.735'
-pos_z = -5.68
-width = '0.36 + 0.17 * (i - 2 * floor(i / 2))'
-height = 0.66
-depth = 0.08
-texture = "cement"
-
-[[box]] # back corners, side faces
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = -7.23
-pos_y = '1.2 + i * 0.735'
-pos_z = -5.6
-width = 0.08
-height = 0.66
-depth = '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))'
-texture = "cement"
-
-[[box]]
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = 7.15
-pos_y = '1.2 + i * 0.735'
-pos_z = -5.6
-width = 0.08
-height = 0.66
-depth = '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))'
+pos = ['-4.67 - 0.36 - 0.17 * (i - 2 * floor(i / 2))', '1.2 + i * 0.735', 6.55]
+size = ['0.36 + 0.17 * (i - 2 * floor(i / 2))', 0.66, 0.08]
 texture = "cement"
 
 [[box]] # right inner, front
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 2.97
-pos_y = '1.2 + i * 0.735'
-pos_z = 6.55
-width = '0.36 + 0.17 * (i - 2 * floor(i / 2))'
-height = 0.66
-depth = 0.08
+pos = [4.67, '1.2 + i * 0.735', 6.55]
+size = ['0.36 + 0.17 * (i - 2 * floor(i / 2))', 0.66, 0.08]
+texture = "cement"
+
+[[box]] # back corners, back face
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [-10.63, '1.2 + i * 0.735', -6.08]
+size = ['0.36 + 0.17 * (i - 2 * floor(i / 2))', 0.66, 0.08]
+texture = "cement"
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = ['10.63 - 0.36 - 0.17 * (i - 2 * floor(i / 2))', '1.2 + i * 0.735', -6.08]
+size = ['0.36 + 0.17 * (i - 2 * floor(i / 2))', 0.66, 0.08]
+texture = "cement"
+
+[[box]] # back corners, side faces
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [-10.58, '1.2 + i * 0.735', -6.0]
+size = [0.08, 0.66, '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))']
+texture = "cement"
+
+[[box]]
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [10.5, '1.2 + i * 0.735', -6.0]
+size = [0.08, 0.66, '0.36 + 0.17 * (1 - i + 2 * floor(i / 2))']
 texture = "cement"
 # endfor
 
 # ---- belt course at the upper floor line ----
 
-[[box]] # front, left wing
+# for i in range(2)
+[[box]] # front, wings
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.35
-pos_y = 5.6
-pos_z = 6.55
-width = 4.4
-height = 0.25
-depth = 0.2
+pos = ['-10.7 + i * 15.3', 5.6, 6.55]
+size = [6.1, 0.25, 0.2]
 texture = "cement"
 
-[[box]] # front, right wing
+[[box]] # sides
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = 2.95
-pos_y = 5.6
-pos_z = 6.55
-width = 4.4
-height = 0.25
-depth = 0.2
+pos = ['-10.7 + i * 21.2', 5.6, -6.2]
+size = [0.2, 0.25, 12.95]
 texture = "cement"
-
-[[box]] # west side
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = -7.35
-pos_y = 5.6
-pos_z = -5.8
-width = 0.2
-height = 0.25
-depth = 12.55
-texture = "cement"
-
-[[box]] # east side
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = 7.15
-pos_y = 5.6
-pos_z = -5.8
-width = 0.2
-height = 0.25
-depth = 12.55
-texture = "cement"
+# endfor
 
 [[box]] # back
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.35
-pos_y = 5.6
-pos_z = -5.8
-width = 14.7
-height = 0.25
-depth = 0.2
+pos = [-10.7, 5.6, -6.2]
+size = [21.4, 0.25, 0.2]
 texture = "cement"
 
-# ---- upper-floor pilasters: wing corners (x = -7.15, -3.4, 3.05, 6.8) ----
+[[box]] # centre front, behind the porch entablature
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = [-4.75, 5.6, 4.55]
+size = [9.5, 0.25, 0.2]
+texture = "cement"
+
+# ---- ground-floor window trim ----
+
+# for i in range(2)
+[[include]] # wing fronts, twin windows under a straight cornice
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 7.625', 1.6, 6.55]
+rotate_y = 180
+[include.props]
+width = 2.6
+height = 3.2
+hood = 1
+consoles = false
+mullions = 0
+transom = 2.4
+stucco_albedo = 'stucco_albedo'
+
+[[include]] # centre front windows
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 2.4', 1.6, 4.55]
+rotate_y = 180
+[include.props]
+width = 1.1
+height = 3.2
+hood = 1
+mullions = 1
+transom = 2.4
+stucco_albedo = 'stucco_albedo'
+
+[[include]] # back, hall windows
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 2.9', 1.6, -6.0]
+[include.props]
+width = 1.2
+height = 3.2
+hood = 1
+consoles = false
+mullions = 1
+transom = 2.4
+stucco_albedo = 'stucco_albedo'
+
+# for j in range(2)
+[[include]] # side windows (west turns 90, east -90)
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 10.5', 1.6, '-3.0 + j * 7.6']
+rotate_y = '90 - i * 180'
+[include.props]
+width = 1.2
+height = 3.2
+hood = 1
+consoles = false
+mullions = 1
+transom = 2.4
+stucco_albedo = 'stucco_albedo'
+# endfor
+# endfor
+
+[[include]] # back, study
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = [7.6, 1.6, -6.0]
+[include.props]
+width = 1.2
+height = 3.2
+hood = 1
+consoles = false
+mullions = 1
+transom = 2.4
+stucco_albedo = 'stucco_albedo'
+
+[[include]] # back, stair window
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = [-7.6, 3.7, -6.0]
+[include.props]
+width = 1.0
+height = 1.5
+hood = 0
+consoles = false
+mullions = 1
+stucco_albedo = 'stucco_albedo'
+
+[[include]] # garden door, pediment on consoles
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = [0.0, 1.28, -6.0]
+[include.props]
+width = 1.8
+height = 3.1
+hood = 2
+mullions = 1
+transom = 2.5
+stucco_albedo = 'stucco_albedo'
+
+[[include]] # front door surround, pediment on consoles
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = [0.0, 1.28, 4.55]
+rotate_y = 180
+[include.props]
+width = 1.8
+height = 2.72
+hood = 2
+mullions = 0
+stucco_albedo = 'stucco_albedo'
+
+# if cutaway < 2
+
+# ---- upper-floor pilasters: wing corners ----
 
 # for i in range(4)
 [[box]] # base
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-7.2 + i * 3.75 + floor(i / 2) * 2.7'
-pos_y = 5.85
-pos_z = 6.55
-width = 0.45
-height = 0.22
-depth = 0.15
+pos = ['-10.55 + i * 5.4 + floor(i / 2) * 4.45', 5.85, 6.55]
+size = [0.45, 0.22, 0.15]
 texture = "cement"
 
 [[box]] # shaft
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-7.15 + i * 3.75 + floor(i / 2) * 2.7'
-pos_y = 6.07
-pos_z = 6.55
-width = 0.35
-height = 3.78
-depth = 0.1
+pos = ['-10.5 + i * 5.4 + floor(i / 2) * 4.45', 6.07, 6.55]
+size = [0.35, 3.78, 0.1]
 texture = "cement"
 
 [[box]] # capital
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-7.2 + i * 3.75 + floor(i / 2) * 2.7'
-pos_y = 9.85
-pos_z = 6.55
-width = 0.45
-height = 0.3
-depth = 0.16
+pos = ['-10.55 + i * 5.4 + floor(i / 2) * 4.45', 9.85, 6.55]
+size = [0.45, 0.3, 0.16]
+texture = "cement"
+
+# ---- centre pilasters: the corners, and between door and windows ----
+
+[[box]] # shaft
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = ['-4.75 + i * 2.225 + floor(i / 2) * 2.475', 5.85, 4.55]
+size = [0.35, 4.0, 0.1]
+texture = "cement"
+
+[[box]] # capital
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = ['-4.8 + i * 2.225 + floor(i / 2) * 2.475', 9.85, 4.55]
+size = [0.45, 0.3, 0.16]
 texture = "cement"
 # endfor
 
-# ---- central block pilasters, standing on the balcony ----
+# ---- upper-floor window trim ----
 
 # for i in range(2)
-[[box]] # shaft
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = '-3.05 + i * 5.75'
-pos_y = 6.1
-pos_z = 4.55
-width = 0.35
-height = 3.75
-depth = 0.1
-texture = "cement"
+[[include]] # wing fronts, pediment on consoles over an apron
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 7.625', 6.5, 6.55]
+rotate_y = 180
+[include.props]
+width = 2.2
+height = 2.4
+hood = 2
+mullions = 1
+transom = 1.7
+apron = 0.3
+stucco_albedo = 'stucco_albedo'
 
-[[box]] # capital
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = '-3.1 + i * 5.75'
-pos_y = 9.85
-pos_z = 4.55
-width = 0.45
-height = 0.3
-depth = 0.16
-texture = "cement"
+[[include]] # centre front, beside the balcony door
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 3.45', 6.5, 4.55]
+rotate_y = 180
+[include.props]
+width = 1.1
+height = 2.4
+hood = 2
+consoles = false
+mullions = 1
+transom = 1.7
+stucco_albedo = 'stucco_albedo'
+
+# for j in range(2)
+[[include]] # side windows
+file = "classical-window.toml"
+transform_origin = [0, 0, 0]
+at = ['(i * 2 - 1) * 10.5', 6.5, '-3.0 + j * 7.6']
+rotate_y = '90 - i * 180'
+[include.props]
+width = 1.2
+height = 2.4
+hood = 1
+mullions = 1
+transom = 1.7
+apron = 0.3
+stucco_albedo = 'stucco_albedo'
+# endfor
 # endfor
 
-# ---- window trim ----
-
-[[include]] # GF left twin window, straight cornice
+# for i in range(5)
+[[include]] # back windows
 file = "classical-window.toml"
 transform_origin = [0, 0, 0]
-at = [-5.2, 1.6, 6.55]
-rotate_y = 180
+at = ['-7.6 + i * 2.9 + (i > 0 ? 1.8 : 0) + (i > 3 ? 1.8 : 0)', 6.5, -6.0]
 [include.props]
-width = 2.6
-height = 3.2
-hood = 1
-consoles = false
-mullions = 0
-transom = 2.4
-stucco_albedo = 'stucco_albedo'
-
-[[include]] # GF right twin window
-file = "classical-window.toml"
-transform_origin = [0, 0, 0]
-at = [5.2, 1.6, 6.55]
-rotate_y = 180
-[include.props]
-width = 2.6
-height = 3.2
-hood = 1
-consoles = false
-mullions = 0
-transom = 2.4
-stucco_albedo = 'stucco_albedo'
-
-[[include]] # upper left window, pediment on consoles over an apron
-file = "classical-window.toml"
-transform_origin = [0, 0, 0]
-at = [-5.1, 6.5, 6.55]
-rotate_y = 180
-[include.props]
-width = 2.2
+width = 1.2
 height = 2.4
-hood = 2
+hood = 1
 mullions = 1
 transom = 1.7
 apron = 0.3
 stucco_albedo = 'stucco_albedo'
-
-[[include]] # upper right window
-file = "classical-window.toml"
-transform_origin = [0, 0, 0]
-at = [5.1, 6.5, 6.55]
-rotate_y = 180
-[include.props]
-width = 2.2
-height = 2.4
-hood = 2
-mullions = 1
-transom = 1.7
-apron = 0.3
-stucco_albedo = 'stucco_albedo'
+# endfor
 
 [[include]] # central balcony door, straight cornice on consoles
 file = "classical-window.toml"
@@ -1292,152 +1494,152 @@ mullions = 2
 transom = 2.0
 stucco_albedo = 'stucco_albedo'
 
-# ---- entablature: architrave 10.15, frieze to 10.6, dentils, cornice to
-# 10.85. The frieze blocks are solid and form the ceiling of the upper floor ----
+# endif
 
-[[box]] # frieze, main block
+# ================================================================ ROOF ====
+# The entablature caps every wall: frieze block 10.15..10.6, cornice slab
+# 10.6..10.85, whose top is the flat wing roof. The centre carries a low
+# gable at the pediment's pitch.
+
+# if cutaway < 1
+
+[[box]] # frieze, main block (its underside is the upper-floor ceiling)
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = -7.2
-pos_y = 10.15
-pos_z = -5.65
-width = 14.4
-height = 0.45
-depth = 10.25
+pos = [-10.5, 10.15, -6.0]
+size = [21.0, 0.45, 10.55]
 texture = "cement"
 
-[[box]] # frieze, left wing front
+# for i in range(2)
+[[box]] # frieze, wing front
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = -7.2
-pos_y = 10.15
-pos_z = 4.6
-width = 4.2
-height = 0.45
-depth = 2.0
+pos = ['-10.5 + i * 15.25', 10.15, 4.55]
+size = [5.75, 0.45, 2.0]
 texture = "cement"
 
-[[box]] # frieze, right wing front
+[[box]] # ceiling plaster, wing front rooms
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = ['-10.05 + i * 15.25', 10.13, 4.1]
+size = [4.85, 0.02, 2.0]
+texture = "cement"
+
+[[box]] # architrave, wing sides
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = ['-10.58 + i * 21.08', 10.15, 4.6]
+size = [0.08, 0.16, 2.08]
+texture = "cement"
+
+[[box]] # cornice, wing front
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = ['-10.95 + i * 15.2', 10.6, 4.6]
+size = [6.7, 0.25, 2.4]
+texture = "cement"
+
+[[box]] # flat roof covering, wing front
+albedo = [0.42, 0.40, 0.38]
+material = "diffuse"
+pos = ['-10.5 + i * 15.25', 10.85, 4.6]
+size = [5.75, 0.03, 1.95]
+texture = "cement"
+
+[[box]] # chimney stack
 albedo = 'plaster_albedo'
 material = "diffuse"
-pos_x = 3.0
-pos_y = 10.15
-pos_z = 4.6
-width = 4.2
-height = 0.45
-depth = 2.0
+pos = ['-9.9 + i * 18.4', 10.15, 1.3]
+size = [1.4, 2.95, 1.4]
+texture = "cement"
+
+[[box]] # chimney cap
+albedo = 'stucco_albedo'
+material = "diffuse"
+pos = ['-10.05 + i * 18.4', 13.1, 1.15]
+size = [1.7, 0.25, 1.7]
+texture = "cement"
+# endfor
+
+[[box]] # ceiling plaster, under the main frieze block
+albedo = 'wall_albedo'
+material = "diffuse"
+pos = [-10.05, 10.13, -5.55]
+size = [20.1, 0.02, 9.65]
 texture = "cement"
 
 [[box]] # architrave, wing fronts
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.28
-pos_y = 10.15
-pos_z = 6.55
-width = 14.56
-height = 0.16
-depth = 0.13
+pos = [-10.58, 10.15, 6.55]
+size = [21.16, 0.16, 0.13]
 texture = "cement"
 [[box.hole]] # the recessed centre
-pos_x = -3.0
-pos_y = 10.1
-pos_z = 6.5
-width = 6.0
-height = 0.3
-depth = 0.3
+pos = [-4.75, 10.1, 6.5]
+size = [9.5, 0.3, 0.3]
 
 [[box]] # architrave, central front
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -3.0
-pos_y = 10.15
-pos_z = 4.55
-width = 6.0
-height = 0.16
-depth = 0.13
+pos = [-4.75, 10.15, 4.55]
+size = [9.5, 0.16, 0.13]
 texture = "cement"
 
 [[box]] # architrave, sides and back (a ring: the frieze block fills its hole)
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.28
-pos_y = 10.15
-pos_z = -5.73
-width = 14.56
-height = 0.16
-depth = 10.4
+pos = [-10.58, 10.15, -6.08]
+size = [21.16, 0.16, 10.68]
 texture = "cement"
-
-# for i in range(2)
-[[box]] # architrave, wing sides
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = '-7.28 + i * 14.48'
-pos_y = 10.15
-pos_z = 4.6
-width = 0.08
-height = 0.16
-depth = 2.08
-texture = "cement"
-# endfor
 
 # dentils under the wing cornices
-# for i in range(15)
+# for i in range(20)
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '-7.12 + i * 0.28'
-pos_y = 10.425
-pos_z = 6.6
-width = 0.14
-height = 0.175
-depth = 0.3
+pos = ['-10.42 + i * 0.28', 10.425, 6.6]
+size = [0.14, 0.175, 0.3]
 texture = "cement"
 
 [[box]]
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = '3.08 + i * 0.28'
-pos_y = 10.425
-pos_z = 6.6
-width = 0.14
-height = 0.175
-depth = 0.3
+pos = ['4.9 + i * 0.28', 10.425, 6.6]
+size = [0.14, 0.175, 0.3]
 texture = "cement"
 # endfor
 
 [[box]] # cornice, sides and back
 albedo = 'stucco_albedo'
 material = "diffuse"
-pos_x = -7.65
-pos_y = 10.6
-pos_z = -6.1
-width = 15.3
-height = 0.25
-depth = 10.7
+pos = [-10.95, 10.6, -6.45]
+size = [21.9, 0.25, 11.05]
 texture = "cement"
 
-[[box]] # cornice, left wing front
-albedo = 'stucco_albedo'
+[[box]] # flat roof covering (wings and back)
+albedo = [0.42, 0.40, 0.38]
 material = "diffuse"
-pos_x = -7.65
-pos_y = 10.6
-pos_z = 4.6
-width = 5.1
-height = 0.25
-depth = 2.45
+pos = [-10.5, 10.85, -6.05]
+size = [21.0, 0.03, 10.65]
 texture = "cement"
 
-[[box]] # cornice, right wing front
-albedo = 'stucco_albedo'
+[[box]] # central gable, left slope
+albedo = 'roof_albedo'
 material = "diffuse"
-pos_x = 2.55
-pos_y = 10.6
-pos_z = 4.6
-width = 5.1
-height = 0.25
-depth = 2.45
-texture = "cement"
+pos = [-2.63, 11.99, -5.8]
+anchor = [0.5, 0.5, 0]
+size = [5.65, 0.18, 10.35]
+rotate_z = 22
+texture = "brick"
+
+[[box]] # central gable, right slope
+albedo = 'roof_albedo'
+material = "diffuse"
+pos = [2.63, 11.99, -5.8]
+anchor = [0.5, 0.5, 0]
+size = [5.65, 0.18, 10.35]
+rotate_z = -22
+texture = "brick"
 
 [[include]] # central pediment; its cornice continues the main one
 file = "classical-pediment.toml"
@@ -1445,11 +1647,11 @@ transform_origin = [0, 0, 0]
 at = [0.0, 10.6, 4.6]
 rotate_y = 180
 [include.props]
-width = 7.0
-rise = 1.41
+width = 10.4
+rise = 2.1
 proj = 0.45
 cornice_h = 0.25
-dentils = 22
+dentils = 32
 acroteria = true
 stucco_albedo = 'stucco_albedo'
 tympanum_albedo = 'plaster_albedo'
@@ -1457,10 +1659,10 @@ tympanum_albedo = 'plaster_albedo'
 [[include]] # back gable end (faces -Z already)
 file = "classical-pediment.toml"
 transform_origin = [0, 0, 0]
-at = [0.0, 10.6, -5.4]
+at = [0.0, 10.6, -5.8]
 [include.props]
-width = 7.0
-rise = 1.41
+width = 10.4
+rise = 2.1
 proj = 0.25
 cornice_h = 0.25
 stucco_albedo = 'stucco_albedo'
@@ -1469,63 +1671,23 @@ tympanum_albedo = 'plaster_albedo'
 [[include]] # attic balustrade, left wing
 file = "jugendstil-balustrade.toml"
 transform_origin = [0, 0, 0]
-at = [-2.75, 10.85, 6.82]
+at = [-4.4, 10.85, 6.82]
 rotate_y = 180
 [include.props]
-length = 4.75
-count = 10
+length = 6.45
+count = 14
 post_balls = true
 stucco_albedo = 'stucco_albedo'
 
 [[include]] # attic balustrade, right wing
 file = "jugendstil-balustrade.toml"
 transform_origin = [0, 0, 0]
-at = [7.5, 10.85, 6.82]
+at = [10.85, 10.85, 6.82]
 rotate_y = 180
 [include.props]
-length = 4.75
-count = 10
+length = 6.45
+count = 14
 post_balls = true
 stucco_albedo = 'stucco_albedo'
 
-# ---- chimney caps ----
-
-# for i in range(2)
-[[box]]
-albedo = 'stucco_albedo'
-material = "diffuse"
-pos_x = '-5.35 + i * 9'
-pos_y = 12.75
-pos_z = -2.05
-width = 1.7
-height = 0.25
-depth = 1.7
-texture = "cement"
-# endfor
-
-# =========================================================== INTERIOR LIGHT ====
-
-# [[light]] # ground floor hall (warm, range-limited)
-[[include]]
-file = "otto-wagner-sphere-lamp.toml"
-# migrated-center-at
-at = [0.0, 7.625, 1.0]
-props = { stem_len = 4.0, orb_radius = 0.4, brightness = 0.02, range = 10 }
-
-[[include]]
-file = "otto-wagner-sphere-lamp.toml"
-# migrated-center-at
-at = [-0.5, 8.125, 0.0]
-props = { stem_len = 3, orb_radius = 0.4, brightness = 0.02, range = 5 }
-
-[[include]]
-file = "otto-wagner-sphere-lamp.toml"
-# migrated-center-at
-at = [0.5, 8.275, -0.5]
-props = { stem_len = 2.7, orb_radius = 0.4, brightness = 0.02, range = 7 }
-
-[[include]]
-file = "simple-table.toml"
-# migrated-center-at
-at = [0.0, 1.7, 0.0]
-props = { width = 1.6, texture = "wood", albedo = [0.15, 0.12, 0.18] }
+# endif

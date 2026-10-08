@@ -39,12 +39,8 @@ specular = 0.35
 shininess = 16
 
 [[box]]
-pos_x = 0.0
-pos_y = 0.0
-pos_z = -1.2
-width = 2.4
-height = 0.06
-depth = 0.4
+pos = [0.0, 0.0, -1.2]
+size = [2.4, 0.06, 0.4]
 material = "diffuse"
 albedo = [0.22, 0.22, 0.25]
 specular = 0.5

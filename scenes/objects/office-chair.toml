@@ -31,12 +31,8 @@ material = "diffuse"
 albedo = 'leather_albedo'
 reflect = 0.01
 rough = 0.08
-pos_x = -0.24
-pos_y = 0.46
-pos_z = -0.22
-width = 0.48
-height = 0.07
-depth = 0.44
+pos = [-0.24, 0.46, -0.22]
+size = [0.48, 0.07, 0.44]
 texture = "wood"
 specular = 'specular'
 shininess = 'shininess'
@@ -48,13 +44,9 @@ albedo = 'leather_albedo'
 reflect = 0.01
 rough = 0.08
 rotate_x = 18
-pos_x = -0.24
-pos_y = 0.52
+pos = [-0.24, 0.52, 0.28]
 texture = "wood"
-pos_z = 0.28
-width = 0.48
-height = 0.36
-depth = 0.07
+size = [0.48, 0.36, 0.07]
 specular = 'specular'
 shininess = 'shininess'
 
@@ -62,12 +54,8 @@ shininess = 'shininess'
 [[box]]
 material = "diffuse"
 albedo = [0.05, 0.05, 0.06]
-pos_x = -0.07
-pos_y = 0.42
-pos_z = -0.07
-width = 0.14
-height = 0.05
-depth = 0.14
+pos = [-0.07, 0.42, -0.07]
+size = [0.14, 0.05, 0.14]
 specular = 'specular'
 shininess = 'shininess'
 
@@ -77,9 +65,7 @@ material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = -0.03
-pos_y = 0.08
-pos_z = -0.03
+pos = [-0.03, 0.08, -0.03]
 width = 0.05
 height = 0.34
 
@@ -89,9 +75,7 @@ material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = -0.045
-pos_y = 0.04
-pos_z = -0.045
+pos = [-0.045, 0.04, -0.045]
 width = 0.09
 height = 0.05
 
@@ -102,12 +86,8 @@ albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
 transform_origin = [0, 'hub_y', 0]
-pos_x = '-leg_r'
-pos_y = 'hub_y - 0.015'
-pos_z = 0.0
-width = 'leg_w'
-height = 0.03
-depth = 'leg_len'
+pos = ['-leg_r', 'hub_y - 0.015', 0.0]
+size = ['leg_w', 0.03, 'leg_len']
 
 [[box]]
 material = "metal"
@@ -115,12 +95,8 @@ albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
 transform_origin = [0, 'hub_y', 0]
-pos_x = '-leg_r'
-pos_y = 'hub_y - 0.015'
-pos_z = 0.0
-width = 'leg_w'
-height = 0.03
-depth = 'leg_len'
+pos = ['-leg_r', 'hub_y - 0.015', 0.0]
+size = ['leg_w', 0.03, 'leg_len']
 rotate_y = 72
 
 [[box]]
@@ -129,12 +105,8 @@ albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
 transform_origin = [0, 'hub_y', 0]
-pos_x = '-leg_r'
-pos_y = 'hub_y - 0.015'
-pos_z = 0.0
-width = 'leg_w'
-height = 0.03
-depth = 'leg_len'
+pos = ['-leg_r', 'hub_y - 0.015', 0.0]
+size = ['leg_w', 0.03, 'leg_len']
 rotate_y = 144
 
 [[box]]
@@ -143,12 +115,8 @@ albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
 transform_origin = [0, 'hub_y', 0]
-pos_x = '-leg_r'
-pos_y = 'hub_y - 0.015'
-pos_z = 0.0
-width = 'leg_w'
-height = 0.03
-depth = 'leg_len'
+pos = ['-leg_r', 'hub_y - 0.015', 0.0]
+size = ['leg_w', 0.03, 'leg_len']
 rotate_y = 216
 
 [[box]]
@@ -157,21 +125,15 @@ albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
 transform_origin = [0, 'hub_y', 0]
-pos_x = '-leg_r'
-pos_y = 'hub_y - 0.015'
-pos_z = 0.0
-width = 'leg_w'
-height = 0.03
-depth = 'leg_len'
+pos = ['-leg_r', 'hub_y - 0.015', 0.0]
+size = ['leg_w', 0.03, 'leg_len']
 rotate_y = 288
 
 # casters (cylinders on their sides at leg tips)
 [[cylinder]]
 material = "diffuse"
 albedo = [0.08, 0.08, 0.09]
-pos_x = '0 - wh'
-pos_y = 0.0
-pos_z = 'leg_len - wh'
+pos = ['0 - wh', 0.0, 'leg_len - wh']
 width = 'wheel'
 height = 0.05
 rotate_x = 90
@@ -179,9 +141,7 @@ rotate_x = 90
 [[cylinder]]
 material = "diffuse"
 albedo = [0.08, 0.08, 0.09]
-pos_x = '0.266 - wh'
-pos_y = 0.0
-pos_z = '0.086 - wh'
+pos = ['0.266 - wh', 0.0, '0.086 - wh']
 width = 'wheel'
 height = 0.05
 rotate_x = 90
@@ -189,9 +149,7 @@ rotate_x = 90
 [[cylinder]]
 material = "diffuse"
 albedo = [0.08, 0.08, 0.09]
-pos_x = '0.165 - wh'
-pos_y = 0.0
-pos_z = '-0.227 - wh'
+pos = ['0.165 - wh', 0.0, '-0.227 - wh']
 width = 'wheel'
 height = 0.05
 rotate_x = 90
@@ -199,9 +157,7 @@ rotate_x = 90
 [[cylinder]]
 material = "diffuse"
 albedo = [0.08, 0.08, 0.09]
-pos_x = '-0.165 - wh'
-pos_y = 0.0
-pos_z = '-0.227 - wh'
+pos = ['-0.165 - wh', 0.0, '-0.227 - wh']
 width = 'wheel'
 height = 0.05
 rotate_x = 90
@@ -209,9 +165,7 @@ rotate_x = 90
 [[cylinder]]
 material = "diffuse"
 albedo = [0.08, 0.08, 0.09]
-pos_x = '-0.266 - wh'
-pos_y = 0.0
-pos_z = '0.086 - wh'
+pos = ['-0.266 - wh', 0.0, '0.086 - wh']
 width = 'wheel'
 height = 0.05
 rotate_x = 90
@@ -222,69 +176,45 @@ material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = -0.28
-pos_y = 0.46
-pos_z = 0.10
-width = 0.05
-height = 0.12
-depth = 0.05
+pos = [-0.28, 0.46, 0.10]
+size = [0.05, 0.12, 0.05]
 
 [[box]]
 material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = -0.28
-pos_y = 0.46
-pos_z = -0.16
-width = 0.05
-height = 0.12
-depth = 0.05
+pos = [-0.28, 0.46, -0.16]
+size = [0.05, 0.12, 0.05]
 
 [[box]]
 material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = -0.30
-pos_y = 0.54
-pos_z = -0.18
-width = 0.05
-height = 0.05
-depth = 0.42
+pos = [-0.30, 0.54, -0.18]
+size = [0.05, 0.05, 0.42]
 
 [[box]]
 material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 0.23
-pos_y = 0.46
-pos_z = 0.10
-width = 0.05
-height = 0.12
-depth = 0.05
+pos = [0.23, 0.46, 0.10]
+size = [0.05, 0.12, 0.05]
 
 [[box]]
 material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 0.23
-pos_y = 0.46
-pos_z = -0.16
-width = 0.05
-height = 0.12
-depth = 0.05
+pos = [0.23, 0.46, -0.16]
+size = [0.05, 0.12, 0.05]
 
 [[box]]
 material = "metal"
 albedo = 'chrome_albedo'
 reflect = 'reflect'
 rough = 'rough'
-pos_x = 0.25
-pos_y = 0.54
-pos_z = -0.18
-width = 0.05
-height = 0.05
-depth = 0.42
+pos = [0.25, 0.54, -0.18]
+size = [0.05, 0.05, 0.42]

@@ -1,0 +1,97 @@
+# Interior door casing, historicist: a moulded architrave round a doorway on
+# both faces of the wall, with an optional frieze and cornice head. Trim
+# only; the wall owns the opening.
+#
+# Origin (0,0,0) is the bottom centre of the opening, in the wall's centre
+# plane. The wall runs along X (its faces point +-Z); turn the include
+# rotate_y = 90 for a wall that runs along Z.
+#
+#   [[include]]
+#   file = "objects/door-casing.toml"
+#   at = [-7.6, 1.28, 1.7]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 1.2, height = 2.5, wall = 0.2 }
+#
+# Props (all optional):
+#   width, height   opening size                               (1.2, 2.5)
+#   wall            wall thickness                              (0.2)
+#   casing          architrave width                            (0.14)
+#   proj            architrave projection from the wall face    (0.04)
+#   cornice         frieze and cornice over the head            (true)
+#   albedo          trim colour
+
+[props]
+width = 1.2
+height = 2.5
+wall = 0.2
+casing = 0.14
+proj = 0.04
+cornice = true
+albedo = [0.96, 0.94, 0.88]
+
+[const]
+hw = 'width / 2'
+outer = 'hw + casing'
+face = 'wall / 2'
+frieze_h = 0.2
+
+# for i in range(2)
+# let s = i * 2 - 1
+[[box]] # left jamb
+albedo = 'albedo'
+material = "diffuse"
+pos = ['-outer', 0, 's * (face + proj / 2)']
+anchor = [0, 0, 0.5]
+size = ['casing', 'height + casing', 'proj']
+texture = "cement"
+
+[[box]] # right jamb
+albedo = 'albedo'
+material = "diffuse"
+pos = ['hw', 0, 's * (face + proj / 2)']
+anchor = [0, 0, 0.5]
+size = ['casing', 'height + casing', 'proj']
+texture = "cement"
+
+[[box]] # head
+albedo = 'albedo'
+material = "diffuse"
+pos = ['hw - width', 'height', 's * (face + proj / 2)']
+anchor = [0, 0, 0.5]
+size = ['width', 'casing', 'proj']
+texture = "cement"
+
+[[box]] # plinth block, left
+albedo = 'albedo'
+material = "diffuse"
+pos = ['-outer - 0.02', 0, 's * (face + proj / 2 + 0.01)']
+anchor = [0, 0, 0.5]
+size = ['casing + 0.04', 0.24, 'proj + 0.02']
+texture = "cement"
+
+[[box]] # plinth block, right
+albedo = 'albedo'
+material = "diffuse"
+pos = ['hw - 0.02', 0, 's * (face + proj / 2 + 0.01)']
+anchor = [0, 0, 0.5]
+size = ['casing + 0.04', 0.24, 'proj + 0.02']
+texture = "cement"
+
+# if cornice
+[[box]] # frieze
+albedo = 'albedo'
+material = "diffuse"
+pos = [0, 'height + casing', 's * (face + proj / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['outer * 2', 'frieze_h', 'proj']
+texture = "cement"
+
+[[box]] # cornice
+albedo = 'albedo'
+material = "diffuse"
+pos = [0, 'height + casing + frieze_h', 's * (face + proj + 0.04)']
+anchor = [0.5, 0, 0.5]
+size = ['outer * 2 + 0.16', 0.08, 'proj * 2 + 0.08']
+texture = "cement"
+# endif
+# endfor

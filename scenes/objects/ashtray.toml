@@ -3,12 +3,8 @@
 material = "diffuse"
 reflect = 0.5
 albedo = [0.3, 0.3, 0.1]
-pos_x = 0.0
-pos_y = 0.0
-pos_z = 0.0
-width = 0.15
-height = 0.01
-depth = 0.15
+pos = [0.0, 0.0, 0.0]
+size = [0.15, 0.01, 0.15]
 
 # walls of the ashtray (left)
 [[box]]
@@ -16,12 +12,8 @@ reflect = 0.5
 rough = 0.02
 material = "diffuse"
 albedo = [0.3, 0.3, 0.1]
-pos_x = 0.0
-pos_y = 0.0
-pos_z = 0.0
-width = 0.01
-height = 0.03
-depth = 0.15
+pos = [0.0, 0.0, 0.0]
+size = [0.01, 0.03, 0.15]
 
 # walls of the ashtray (right)
 [[box]]
@@ -29,12 +21,8 @@ material = "diffuse"
 reflect = 0.5
 rough = 0.02
 albedo = [0.3, 0.3, 0.1]
-pos_x = 0.14
-pos_y = 0
-pos_z = 0.0
-width = 0.01
-height = 0.03
-depth = 0.15
+pos = [0.14, 0, 0.0]
+size = [0.01, 0.03, 0.15]
 
 # walls of the ashtray (back)
 [[box]]
@@ -42,12 +30,8 @@ material = "diffuse"
 reflect = 0.5
 rough = 0.02
 albedo = [0.3, 0.3, 0.1]
-pos_x = 0.0
-pos_y = 0.0
-pos_z = 0.0
-width = 0.15
-height = 0.03
-depth = 0.01
+pos = [0.0, 0.0, 0.0]
+size = [0.15, 0.03, 0.01]
 
 # walls of the ashtray (front)
 [[box]]
@@ -55,12 +39,8 @@ material = "diffuse"
 reflect = 0.5
 rough = 0.02
 albedo = [0.3, 0.3, 0.1]
-pos_x = 0.0
-pos_y = 0.0
-pos_z = 0.14
-width = 0.15
-height = 0.03
-depth = 0.01
+pos = [0.0, 0.0, 0.14]
+size = [0.15, 0.03, 0.01]
 
 [[include]]
 file = "cigarette.toml"

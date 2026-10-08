@@ -37,12 +37,8 @@ leg_h = 'height - top'
 leg_d = 'leg_radius * 2'
 
 [[box]] # tabletop
-pos_x = '-half'
-pos_y = 'leg_h'
-pos_z = '-half_d'
-width = 'width'
-height = 'top'
-depth = 'depth'
+pos = ['-half', 'leg_h', '-half_d']
+size = ['width', 'top', 'depth']
 material = "diffuse"
 albedo = 'albedo'
 reflect = 'reflect'
@@ -50,9 +46,7 @@ rough = 'rough'
 
 # for i in range(4)
 [[cylinder]] # leg
-pos_x = 'leg_x(i, off, leg_radius)'
-pos_y = 0.0
-pos_z = 'leg_z(i, off_z, leg_radius)'
+pos = ['leg_x(i, off, leg_radius)', 0.0, 'leg_z(i, off_z, leg_radius)']
 width = 'leg_d'
 height = 'leg_h'
 material = "diffuse"

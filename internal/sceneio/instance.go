@@ -16,7 +16,7 @@ const maxInstances = 32768
 // expandInstancedInclude registers BLAS templates and TLAS placements for an
 // [[include]] with instance = true. Layout files (only nested includes) expand
 // recursively; leaf files become shared templates.
-func expandInstancedInclude(dst *scene.Scene, inc includeDTO, parentDir string, parentXf *scene.Transform, seen map[string]bool, deps *[]string, followPlacements *[]scene.TerrainFollowPlacement) error {
+func expandInstancedInclude(dst *scene.Scene, inc includeDTO, parentDir string, parentXf *scene.Transform, frame int32, seen map[string]bool, deps *[]string, followPlacements *[]scene.TerrainFollowPlacement) error {
 	incPath := inc.File
 	if !filepath.IsAbs(incPath) {
 		incPath = filepath.Join(parentDir, incPath)
@@ -46,17 +46,18 @@ func expandInstancedInclude(dst *scene.Scene, inc includeDTO, parentDir string, 
 			return fmt.Errorf("include instance child[%d] %q: %w", i, child.File, err)
 		}
 		childXf = parentXf.Compose(childXf)
+		childFrame := scene.RerootSource(dto.src.id("include", i), frame)
 		childDTO, _, _, err := decodeSceneFile(childPath, child.Props)
 		if err != nil {
 			return fmt.Errorf("include instance child[%d] %q: %w", i, child.File, err)
 		}
 		if isLayoutDTO(childDTO) {
-			if err := expandInstancedInclude(dst, child, filepath.Dir(incPath), childXf, seen, deps, followPlacements); err != nil {
+			if err := expandInstancedInclude(dst, child, filepath.Dir(incPath), childXf, childFrame, seen, deps, followPlacements); err != nil {
 				return fmt.Errorf("include instance child[%d] %q: %w", i, child.File, err)
 			}
 			continue
 		}
-		if err := registerInstancePlacement(dst, childPath, child.Props, childXf, childFollow, child.At.toV().Y, seen, deps); err != nil {
+		if err := registerInstancePlacement(dst, childPath, child.Props, childXf, childFollow, child.At.toV().Y, childFrame, seen, deps); err != nil {
 			return fmt.Errorf("include instance child[%d] %q: %w", i, child.File, err)
 		}
 	}
@@ -64,7 +65,7 @@ func expandInstancedInclude(dst *scene.Scene, inc includeDTO, parentDir string, 
 }
 
 // registerLeafInstance registers a single template file as one TLAS placement.
-func registerLeafInstance(dst *scene.Scene, inc includeDTO, parentDir string, seen map[string]bool, deps *[]string) error {
+func registerLeafInstance(dst *scene.Scene, inc includeDTO, parentDir string, frame int32, seen map[string]bool, deps *[]string) error {
 	incPath := inc.File
 	if !filepath.IsAbs(incPath) {
 		incPath = filepath.Join(parentDir, incPath)
@@ -83,7 +84,7 @@ func registerLeafInstance(dst *scene.Scene, inc includeDTO, parentDir string, se
 		if err != nil {
 			return err
 		}
-		return expandInstancedInclude(dst, inc, parentDir, parentXf, seen, deps, nil)
+		return expandInstancedInclude(dst, inc, parentDir, parentXf, frame, seen, deps, nil)
 	}
 	sub, err := dto.build()
 	if err != nil {
@@ -96,10 +97,10 @@ func registerLeafInstance(dst *scene.Scene, inc includeDTO, parentDir string, se
 	if err := mergeTerrainFromDTO(dst, dto, xf); err != nil {
 		return err
 	}
-	return registerInstancePlacement(dst, incPath, inc.Props, xf, follow, inc.At.toV().Y, seen, deps)
+	return registerInstancePlacement(dst, incPath, inc.Props, xf, follow, inc.At.toV().Y, frame, seen, deps)
 }
 
-func registerInstancePlacement(dst *scene.Scene, absPath string, params map[string]any, xf *scene.Transform, follow bool, yOffset float64, seen map[string]bool, deps *[]string) error {
+func registerInstancePlacement(dst *scene.Scene, absPath string, params map[string]any, xf *scene.Transform, follow bool, yOffset float64, frame int32, seen map[string]bool, deps *[]string) error {
 	cat := dst.Instancing()
 	if cat == nil {
 		return fmt.Errorf("instancing catalog unavailable")
@@ -117,6 +118,7 @@ func registerInstancePlacement(dst *scene.Scene, absPath string, params map[stri
 		Xform:         xf,
 		YOffset:       yOffset,
 		FollowTerrain: follow,
+		Src:           frame,
 	})
 	return nil
 }
@@ -240,7 +242,7 @@ func mergeTerrainFromScene(dst, sub *scene.Scene, xf *scene.Transform) {
 
 // mergeInstancingCatalog appends sub's instancing templates/placements into dst,
 // composing each placement with the include transform xf.
-func mergeInstancingCatalog(dst, sub *scene.Scene, xf *scene.Transform) {
+func mergeInstancingCatalog(dst, sub *scene.Scene, xf *scene.Transform, frame int32) {
 	subCat := sub.Instancing()
 	if subCat == nil || len(subCat.Placements) == 0 {
 		return
@@ -271,6 +273,7 @@ func mergeInstancingCatalog(dst, sub *scene.Scene, xf *scene.Transform) {
 			Xform:         xfPl,
 			YOffset:       pl.YOffset,
 			FollowTerrain: pl.FollowTerrain,
+			Src:           scene.RerootSource(pl.Src, frame),
 		})
 	}
 }

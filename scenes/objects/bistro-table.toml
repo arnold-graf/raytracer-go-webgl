@@ -36,9 +36,8 @@ ring = 'radius + pull'
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.2
-center_x = 0
-pos_y = 0
-center_z = 0
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 1.2'
 height = 0.04
 
@@ -48,9 +47,8 @@ albedo = 'trim'
 reflect = 0.2
 specular = 1
 shininess = 40
-center_x = 0
-pos_y = 0.04
-center_z = 0
+pos = [0, 0.04, 0]
+anchor = [0.5, 0, 0.5]
 width = 0.09
 height = 'height - 0.08'
 
@@ -60,9 +58,8 @@ albedo = 'top_albedo'
 reflect = 0.06
 specular = 2
 shininess = 40
-center_x = 0
-pos_y = 'height - 0.04'
-center_z = 0
+pos = [0, 'height - 0.04', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 2'
 height = 0.04
 
@@ -70,9 +67,8 @@ height = 0.04
 material = "diffuse"
 albedo = 'trim'
 reflect = 0.2
-center_x = 0
-pos_y = 'height - 0.06'
-center_z = 0
+pos = [0, 'height - 0.06', 0]
+anchor = [0.5, 0, 0.5]
 width = 'radius * 2 + 0.03'
 height = 0.03
 

@@ -155,12 +155,8 @@ X→Y→Z order:
 
 ```toml
 [[box]]
-pos_x = -1.0
-pos_y = 0.0
-pos_z = -1.0
-width = 2.0
-height = 2.0
-depth = 2.0
+pos = [-1.0, 0.0, -1.0]
+size = [2.0, 2.0, 2.0]
 material = "diffuse"
 albedo = [0.8, 0.8, 0.8]
 rotate_y = 30.0
@@ -203,15 +199,30 @@ Planes are infinite, so they're best for fully enclosed scenes or as a ground
 in an outdoor scene without terrain. (In mixed indoor/outdoor scenes use boxes
 for floors so they don't slice through the open world.)
 
+### Placement: `pos`, `center`, `anchor`, `size`
+Boxes, holes, cylinders, cones, documents and screens are placed the same way:
+
+| Field | Meaning |
+|-------|---------|
+| `pos = [x, y, z]` | the minimum corner, or the point named by `anchor` |
+| `center = [x, y, z]` | the geometric center |
+| `anchor = [ax, ay, az]` | with `pos`: which point of the extent `pos` marks, per axis a fraction — 0 the minimum, 0.5 the middle, 1 the maximum (default `[0, 0, 0]`) |
+| `size = [w, h, d]` | extent along +X, +Y, +Z (boxes, holes, documents, screens) |
+
+`anchor = [0.5, 0, 0.5]` is the bottom center — the usual anchor for
+furniture and anything standing on a floor. Each component may be a number or
+a single-quoted expression: `pos = ['-half', 0, 'z']`.
+
+Older files spell the same thing per axis (`pos_x`, `center_y`, `width`, …;
+`pos_*` and `center_*` may be mixed across axes). That spelling still loads,
+but a table uses one or the other, not both. `go run ./cmd/migrate-vectors
+<dir>` converts files to the vector form without changing what they render.
+
 ### Box (with optional CSG holes)
 ```toml
 [[box]]
-pos_x = -4.9
-pos_y = 0.0
-pos_z = -5.9
-width = 0.4
-height = 6.3
-depth = 11.8
+pos = [-4.9, 0.0, -5.9]
+size = [0.4, 6.3, 11.8]
 material = "diffuse"
 albedo = [1.0, 1.0, 1.0]
 texture = "brick"
@@ -219,26 +230,22 @@ texture = "brick"
 # A real see-through opening cut through the box (constructive solid geometry).
 # Make it overshoot the wall thickness so it pierces both faces cleanly.
 [[box.hole]]
-pos_x = -5.0
-pos_y = 1.5
-pos_z = -1.0
-width = 0.6
-height = 2.0
-depth = 2.0
+pos = [-5.0, 1.5, -1.0]
+size = [0.6, 2.0, 2.0]
 ```
 `[[box.hole]]` sub-tables subtract rectangular volumes from the box — used for
 windows and doorways. A box may have multiple holes.
 
 ### Cylinder (finite, axis = Y)
-Defined like a box footprint: `pos_*` is the minimum corner of the square
-bounding the circular cross-section; `width` is the diameter; `height` is the
-vertical extent. For tapering, set `width_bottom` and `width_top` (diameters).
+Placed like a box footprint: `pos` is the minimum corner of the square
+bounding the circular cross-section (so `anchor = [0.5, 0, 0.5]` puts `pos` on
+the axis, at the bottom); `width` is the diameter; `height` is the vertical
+extent. For tapering, set `width_bottom` and `width_top` (diameters).
 
 ```toml
 [[cylinder]]
-pos_x = -0.28
-pos_y = 0.4
-pos_z = -0.28
+pos = [0.0, 0.4, 0.0]
+anchor = [0.5, 0, 0.5]
 width = 0.56
 height = 4.0
 material = "diffuse"
@@ -249,9 +256,7 @@ Tapered example (pine trunk):
 
 ```toml
 [[cylinder]]
-pos_x = -0.65
-pos_y = 0.4
-pos_z = -0.65
+pos = [-0.65, 0.4, -0.65]
 width_bottom = 1.3
 width_top = 0.4
 height = 7.2
@@ -260,15 +265,13 @@ texture = "wood"
 ```
 
 ### Cone (finite, axis = Y)
-Defined like a cylinder footprint: `pos_*` is the minimum corner of the square
+Placed like a cylinder footprint: `pos` is the minimum corner of the square
 bounding the base disk; `width` is the base diameter; `height` is the span from
 base to tip (the tip is always a point).
 
 ```toml
 [[cone]]
-pos_x = -0.45
-pos_y = 4.4
-pos_z = -0.45
+pos = [-0.45, 4.4, -0.45]
 width = 0.9
 height = 0.9
 material = "metal"
@@ -532,9 +535,8 @@ orb_radius = 0.4
 orb_y = '-(stem_len + orb_radius * 0.875)'
 
 [[cylinder]] # stem
-pos_x = -0.045
-pos_y = '-stem_len'
-pos_z = -0.045
+pos = [0, '-stem_len', 0]
+anchor = [0.5, 0, 0.5]
 width = 0.09
 height = 'stem_len'
 
@@ -551,10 +553,14 @@ Syntax:
   Door `panel_file` loads receive the parent's resolved `[props]` unless
   `panel_file_props` is set on `[[door]]` (same semantics as `[[include]].props`).
 - **`[const]`** — derived values (`half = 'width / 2'`); evaluated after merge.
-- **Single-quoted strings** at use sites — expressions (`pos_x = '-half'`,
+- **Single-quoted strings** at use sites — expressions (`pos = ['-half', 0, 0]`,
   `albedo = 'albedo'`). Double-quoted strings and bare numbers are literals.
+  Comments may follow any line, expressions included, and may contain
+  apostrophes.
 - **Comment directives** — `# for i in range(steps)` … `# endfor`, `# let n = i + 1`,
   `# if texture` … `# endif`.
+- **String concatenation** — `+` joins when either side is a string, so loops
+  can build unique ids: `id = 'id + "_stall_" + i'`.
 - **Helpers** — `leg_x(i, off, r)`, `leg_z(i, off, r)`, `ring_lerp(i, n, top, bot)`,
   `floor(x)`, `hash01(seed, i)`, `book_thickness(seed, i, min, max)`,
   `book_cluster_count(seed, width, gap, min_t, max_t)`, `book_cluster_x(seed, i, width, gap, min_t, max_t)`.
@@ -570,25 +576,19 @@ width = 1.6
 
 # for i in range(steps)
 [[box]]
-pos_x = 'i * run'
-height = '(i + 1) * rise'
-width = 'run'
-depth = 'width'
+pos = ['i * run', 0, 0]
+size = ['run', '(i + 1) * rise', 'width']
 # endfor
 ```
 
 Files without `[props]`, `[const]`, or `# for` pass through unchanged. Parameterized
 files must not contain `{{` (legacy Go templates are removed).
 
-Three traps, each of which fails as "expected number, got string":
-- **No comment after a quoted expression in `[props]` / `[const]`.** The line
-  only counts as an expression if it ends with the closing quote, so
-  `half = 'width / 2'   # note` becomes the string `'width / 2'   # note`.
-  Put the comment on the line above. (A number may carry a comment.)
-- **No apostrophes in comments on expression lines**: `'` starts a quote.
-- **Include `props` don't evaluate function calls.** A value containing `(` is
-  passed through as text (so `count = 'floor(n / 2)'` arrives as a string).
-  Compute it in `[const]` and pass the name: `count = 'n_half'`.
+Include `props` are evaluated in the including file, function calls and
+comparisons included (`count = 'floor(n / 2)'`, `last = 'i == cols - 1'`).
+An expression that does not evaluate there and contains `(` or `=` is passed
+on as text instead — that is how runtime actions such as
+`on_use = 'toggle(light_on)'` reach the object that uses them.
 
 See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 

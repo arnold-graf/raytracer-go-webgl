@@ -1,0 +1,141 @@
+# Open stone fireplace with a chimney breast, as built into the historicist
+# villa: a raised hearth slab, a firebox between two stone jambs, a mantel
+# shelf on top, and a stone chimney breast rising above it. Optionally a
+# burning log fire (campfire.toml) in the firebox.
+#
+# Origin (0,0,0) is the centre of the opening at floor level, on the wall
+# face behind it; the fireplace projects toward -Z into the room (like the
+# classical-window trim). Turn it with the include's rotate_y.
+#
+#   [[include]]
+#   file = "objects/classical-fireplace.toml"
+#   at = [10.05, 1.28, 1.7]
+#   rotate_y = -90
+#   transform_origin = [0, 0, 0]
+#   props = { breast_h = 4.1, fire = true }
+#
+# Props (all optional):
+#   width        opening width between the jambs               (1.6)
+#   height       mantel underside above the floor              (1.6)
+#   depth        projection of jambs and mantel from the wall  (0.75)
+#   jamb_w       jamb width                                     (0.3)
+#   breast_h     chimney breast top above the floor; 0 = none   (4.0)
+#   fire         a log fire with its flickering light          (true)
+#   brightness, range, flicker, speed   passed to the fire
+#   stone_albedo, hearth_albedo
+
+[props]
+width = 1.6
+height = 1.6
+depth = 0.75
+jamb_w = 0.3
+breast_h = 4.0
+fire = true
+brightness = 0.6
+range = 15.0
+flicker = 0.1
+speed = 0.5
+stone_albedo = [0.55, 0.52, 0.48]
+hearth_albedo = [0.50, 0.47, 0.44]
+
+[const]
+hw = 'width / 2'
+outer = 'hw + jamb_w'
+mantel_t = 0.15
+breast_d = 'depth - 0.15'
+breast_y = 'height + mantel_t'
+
+[[box]] # hearth slab
+albedo = 'hearth_albedo'
+material = "diffuse"
+pos = [0, 0, '-depth - 0.35']
+anchor = [0.5, 0, 0]
+size = ['outer * 2 + 0.2', 0.12, 'depth + 0.35']
+texture = "stone_wall"
+texture_normal_map = true
+texture_normal_bump = 0.01
+shininess = 64
+specular = 0.2
+
+[[box]] # firebox back
+albedo = [0.30, 0.28, 0.27]
+material = "diffuse"
+pos = [0, 0, -0.3]
+anchor = [0.5, 0, 0]
+size = ['width', 'height', 0.3]
+texture = "stone_wall"
+texture_normal_map = true
+texture_normal_bump = 0.01
+
+# for i in range(2)
+[[box]] # jamb
+albedo = 'stone_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * (hw + jamb_w / 2)', 0, '-depth']
+anchor = [0.5, 0, 0]
+size = ['jamb_w', 'height', 'depth']
+texture = "stone_wall"
+texture_normal_map = true
+texture_normal_bump = 0.01
+shininess = 64
+specular = 0.2
+
+[[box]] # jamb base block
+albedo = 'stone_albedo'
+material = "diffuse"
+pos = ['(i * 2 - 1) * (hw + jamb_w / 2)', 0, '-depth - 0.04']
+anchor = [0.5, 0, 0]
+size = ['jamb_w + 0.08', 0.3, 'depth + 0.04']
+texture = "stone_wall"
+# endfor
+
+[[box]] # lintel over the opening
+albedo = 'stone_albedo'
+material = "diffuse"
+pos = [0, 'height - 0.3', '-depth']
+anchor = [0.5, 0, 0]
+size = ['width', 0.3, 0.3]
+texture = "stone_wall"
+texture_normal_map = true
+texture_normal_bump = 0.01
+
+[[box]] # mantel shelf
+albedo = 'stone_albedo'
+material = "diffuse"
+pos = [0, 'height', '-depth - 0.12']
+anchor = [0.5, 0, 0]
+size = ['outer * 2 + 0.3', 'mantel_t', 'depth + 0.12']
+texture = "stone_wall"
+texture_normal_map = true
+texture_normal_bump = 0.01
+shininess = 64
+specular = 0.2
+
+# if breast_h > breast_y
+[[box]] # chimney breast
+albedo = 'stone_albedo'
+material = "diffuse"
+pos = [0, 'breast_y', '-breast_d']
+anchor = [0.5, 0, 0]
+size = ['outer * 2 - 0.1', 'breast_h - breast_y', 'breast_d']
+texture = "stone_wall"
+texture_normal_map = true
+texture_normal_bump = 0.01
+shininess = 64
+specular = 0.4
+# endif
+
+# if fire
+[[include]]
+file = "campfire.toml"
+at = [0.0, 0.12, '-depth']
+transform_origin = [0, 0, 0]
+[include.props]
+brightness = 'brightness'
+speed = 'speed'
+range = 'range'
+radius = 0.5
+flicker = 'flicker'
+lights = 1
+albedo = [0.6, 0.22, 0.14]
+# endif
