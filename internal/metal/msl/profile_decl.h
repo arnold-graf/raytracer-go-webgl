@@ -70,4 +70,29 @@ constant uint PROF_BOUNCE_NOHIST = 25u;
 
 constant uint PROF_BOUNCE_REUSE = 26u;
 
-constant uint PROF_COUNTER_COUNT = 27u;
+// Shadow rays traced, split by who asked: PROF_SHR_BASE + one of the SHR_*
+// sources (sh_src). They sum to PROF_SHADOW_RAYS. Metal only; the WGSL
+// counters stop at 27.
+constant uint PROF_SHR_BASE = 27u;
+constant uint SHR_PRIMARY = 0u;    // the pixel's own diffuse hit, trace_main
+constant uint SHR_AA = 1u;         // the own hit of an adaptive-AA tap
+constant uint SHR_SEGMENT = 2u;    // a diffuse hit seen in a reflection or refraction
+constant uint SHR_SPECULAR = 3u;   // highlights on mirror, metal and glass hits
+constant uint SHR_BOUNCE = 4u;     // bounce hits: roulette survivors and the sampled light
+constant uint SHR_CAMPFIRE = 5u;   // campfire sub-lights, whichever hit shades them
+constant uint SHR_SEG_FIRST = 6u;  // SHR_SEGMENT's share at trace_main's first secondary diffuse hit
+constant uint SHR_COUNT = 7u;
+// How the primary hit's lights fared against shadow reuse (sv_shadow), one
+// count per light that reached a shadow ray. REUSED was not traced; the rest
+// were, and say why.
+constant uint PROF_SV_REUSED = 34u;
+constant uint PROF_SV_REFRESH = 35u;  // the pixel's tile is on its refresh frame
+constant uint PROF_SV_NOHIST = 36u;   // no record of this surface last frame
+constant uint PROF_SV_DYN = 37u;      // the ray crosses a box a blocker swept
+constant uint PROF_SV_EDGE = 38u;     // a shifted record marked a shadow edge here
+constant uint PROF_SV_NOSLOT = 39u;   // the record has no answer for this light
+
+// Lights the secondary-hit record (layer 1) answered without a ray.
+constant uint PROF_SV2_REUSED = 40u;
+
+constant uint PROF_COUNTER_COUNT = 41u;

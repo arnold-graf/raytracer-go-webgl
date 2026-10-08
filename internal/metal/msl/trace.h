@@ -456,6 +456,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
     auto sp = 1u;
     auto primary = Hit{0.0, 0xffffffffu, 0u, HIT_NO_INSTANCE};
     auto got_primary = false;
+    auto sec_seen = false;
     auto max_sp = 1u;
     auto sh_out = ShadowAux{float3(0.0, 0.0, 0.0), 0.0, float3(0.0, 1.0, 0.0), 0.0, float3(0.0, 0.0, 0.0), 0.0, float3(0.0, 0.0, 0.0), 0.0,
         float3(0.0, 0.0, 0.0), 0.0, float3(0.0, 0.0, 0.0), 0.0, float3(0.0, 0.0, 0.0), 0.0,
@@ -764,7 +765,10 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         // the first diffuse hit behind clear glass (RAYSEG_THRU).
         const auto thru = depth > 0u && (seg_tag & RAYSEG_THRU) != 0u;
         const auto own = depth == 0u || thru;
+        sec_first = !own && !sec_seen && bounce_allowed;
+        sec_seen = sec_seen || !own;
         auto lit = shade_diffuse(hp, alb, n, ep, tw, rd, spec_strength, shininess, own, 0u);
+        sec_first = false;
         if (own) {
             // Snapshot before any deeper segment shades and resets these.
             // Weighted by tw so a shadow seen through glass is softened by the
@@ -1454,6 +1458,9 @@ void trace_main(uint3 gid) {
     const auto idx = pixel_index(gid.x, gid.y);
     if (S.sv_write != 0u) {
         sv_dst = idx;
+        if ((S.sv_write & 2u) != 0u) {
+            sv2_dst = idx;
+        }
     }
     const auto tr = ray_color(ro, dir0, select(GLOSS_IF_SHARP, GLOSS_ALWAYS, lead));
     if (sv_dst != 0xffffffffu) {
@@ -1461,6 +1468,10 @@ void trace_main(uint3 gid) {
         // for next frame to reuse here.
         S.sv_geo[(S.sv_frame & 1u) * S.sv_px + idx] = SvGeo{packed_float3(0.0f), SV_NO_SURFACE << SV_COUNT_SHIFT};
         sv_dst = 0xffffffffu;
+    }
+    if (sv2_dst != 0xffffffffu) {
+        S.sv_geo[((S.sv_frame & 1u) + 2u) * S.sv_px + idx] = SvGeo{packed_float3(0.0f), SV_NO_SURFACE << SV_COUNT_SHIFT};
+        sv2_dst = 0xffffffffu;
     }
 
     prof_inc(PROF_BVH_STEPS, bvh_steps_acc);

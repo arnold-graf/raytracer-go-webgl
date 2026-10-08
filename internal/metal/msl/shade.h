@@ -410,6 +410,7 @@ ShadowAux shadow_aux_snapshot(float3 tw, float3 n, float depth) {
 // are always opaque, so only the BVH can come back partly transparent.
 float2 shadow_blocker_t(float3 origin, float3 dir, float max_t) {
     prof_inc(PROF_SHADOW_RAYS, 1u);
+    prof_inc(PROF_SHR_BASE + min(sh_src, SHR_COUNT - 1u), 1u);
     auto best = -1.0;
     auto trans = 1.0;
     const auto blk = blocker_bvh_any_hit(origin, dir, max_t);
@@ -509,6 +510,17 @@ uint sv_count(uint meta) {
     return (meta >> SV_COUNT_SHIFT) & 15u;
 }
 
+// The sets this frame writes and last frame wrote, for the record being
+// shaded: sets 0 and 1 hold the pixel's own hit, 2 and 3 its first secondary
+// diffuse hit (sv_layer 1).
+uint sv_set_now() {
+    return (S.sv_frame & 1u) + 2u * sv_layer;
+}
+
+uint sv_set_prev() {
+    return ((S.sv_frame & 1u) ^ 1u) + 2u * sv_layer;
+}
+
 uint sv_slot_at(uint set, uint k, uint px) {
     return (set * SV_SLOTS + k) * S.sv_px + px;
 }
@@ -561,18 +573,24 @@ void sv_begin(float3 hp, float3 n) {
     sv_src = 0xffffffffu;
     sv_shift = false;
     sv_n = 0u;
-    if (S.sv_read == 0u) {
+    if (((S.sv_read >> sv_layer) & 1u) == 0u) {
         return;
     }
     if (S.sv_refresh > 0u && sv_refresh_tile(bounce_gid)) {
         return;
     }
-    const auto prev = ((S.sv_frame & 1u) ^ 1u) * S.sv_px;
-    const auto own = S.sv_geo[prev + sv_dst];
+    const auto prev = sv_set_prev() * S.sv_px;
+    const auto own = S.sv_geo[prev + sv_cur];
     if (sv_count(own.meta) != SV_NO_SURFACE && all(float3(own.pos) == hp) &&
         (own.meta & 0xfffffu) == sv_pack_normal(n)) {
-        sv_src = sv_dst;
+        sv_src = sv_cur;
         sv_src_meta = own.meta;
+        return;
+    }
+    // A secondary hit moves across the screen by its mirror's rules, not the
+    // camera's, so reprojecting it finds nothing: it reuses only its own
+    // pixel's record of the very same point, which is a still camera.
+    if (sv_layer != 0u) {
         return;
     }
     const auto pp = sv_reproject(hp);
@@ -594,12 +612,17 @@ void sv_begin(float3 hp, float3 n) {
     sv_shift = true;
 }
 
-// Stamps the surface this pixel's slots belong to and disarms the pixel: one
-// own hit per pixel writes them.
+// Stamps the surface this record's slots belong to and disarms it: one own
+// hit and one secondary hit per pixel write them.
 void sv_end(float3 hp, float3 n) {
-    S.sv_geo[(S.sv_frame & 1u) * S.sv_px + sv_dst] =
+    S.sv_geo[sv_set_now() * S.sv_px + sv_cur] =
         SvGeo{packed_float3(hp), sv_pack_normal(n) | (sv_n << SV_COUNT_SHIFT)};
-    sv_dst = 0xffffffffu;
+    if (sv_layer == 0u) {
+        sv_dst = 0xffffffffu;
+    } else {
+        sv2_dst = 0xffffffffu;
+    }
+    sv_cur = 0xffffffffu;
     sv_src = 0xffffffffu;
 }
 
@@ -627,8 +650,14 @@ float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
     const auto key = sv_light_key(lpos);
     auto found = false;
     auto nearest = 0.0f;
-    if (sv_src != 0xffffffffu && !(S.sv_dyn_n > 0u && sv_dyn_hit(ep, lpos))) {
-        const auto prev = (S.sv_frame & 1u) ^ 1u;
+    // Why a light was traced after all, for the profile counters.
+    auto why = PROF_SV_NOSLOT;
+    if (sv_src == 0xffffffffu) {
+        why = select(PROF_SV_NOHIST, PROF_SV_REFRESH, S.sv_read != 0u && S.sv_refresh > 0u && sv_refresh_tile(bounce_gid));
+    } else if (S.sv_dyn_n > 0u && sv_dyn_hit(ep, lpos)) {
+        why = PROF_SV_DYN;
+    } else {
+        const auto prev = sv_set_prev();
         const auto cnt = min(sv_count(sv_src_meta), SV_SLOTS);
         // Lights are shaded in the same order every frame, so the slot this
         // one is about to be written to is where last frame's usually is.
@@ -640,11 +669,17 @@ float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
                 // disagreed: the shadow's edge may lie between the two.
                 const auto edge = sv_shift && ((sv_src_meta >> (SV_EDGE_SHIFT + k)) & 1u) != 0u;
                 found = !edge;
+                why = select(PROF_SV_REUSED, PROF_SV_EDGE, edge);
                 nearest = as_type<float>(s.y);
                 break;
             }
             k = select(k + 1u, 0u, k + 1u >= cnt);
         }
+    }
+    if (sv_layer == 0u) {
+        prof_inc(why, 1u);
+    } else if (found) {
+        prof_inc(PROF_SV2_REUSED, 1u);
     }
     float2 blk;
     if (found) {
@@ -654,7 +689,7 @@ float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
     }
     const auto keep = (blk.x < 0.0f && blk.y >= 1.0f) || (blk.x >= 0.0f && blk.y <= 0.0f);
     if (keep && sv_n < SV_SLOTS) {
-        S.sv_slot[sv_slot_at(S.sv_frame & 1u, sv_n, sv_dst)] = uint2(key, as_type<uint>(blk.x));
+        S.sv_slot[sv_slot_at(sv_set_now(), sv_n, sv_cur)] = uint2(key, as_type<uint>(blk.x));
         sv_n = sv_n + 1u;
     }
     return blk;
@@ -1141,7 +1176,20 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     sh_rr_state = rr_seed;
     ls_begin(sh_rr_on && params.bounce_shadow_rr > 0.0 && (params.bounce_flags & BOUNCE_FLAG_LIGHT_SAMPLE) != 0u);
     sh_record = record && params.soft_shadows != 0u;
-    const auto sv_live = record && sv_dst != 0xffffffffu;
+    // AA taps run with bounce_allowed cleared (aa_resolve).
+    sh_src = rr_seed != 0u ? SHR_BOUNCE : (!record ? (sec_first ? SHR_SEG_FIRST : SHR_SEGMENT) : (bounce_allowed ? SHR_PRIMARY : SHR_AA));
+    // The pixel's own hit and, in trace_main, its first secondary diffuse hit
+    // each go through their own record.
+    auto sv_live = false;
+    if (record && sv_dst != 0xffffffffu) {
+        sv_live = true;
+        sv_cur = sv_dst;
+        sv_layer = 0u;
+    } else if (sec_first && sv2_dst != 0xffffffffu) {
+        sv_live = true;
+        sv_cur = sv2_dst;
+        sv_layer = 1u;
+    }
     if (sv_live) {
         sv_begin(hp, n);
     }
@@ -1166,6 +1214,7 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     // FEAT_CAMPFIRE folds to false in scenes with no campfire, so the compiler
     // drops this whole loop — including the sub-light and flame-cull helpers it
     // would otherwise keep live.
+    sh_src = SHR_CAMPFIRE;
     for (auto ci = 0u; FEAT_CAMPFIRE && ci < params.campfire_count; ci = ci + 1u) {
         const auto cf = S.campfires[ci];
         const auto core = cf.core.xyz;
@@ -1217,6 +1266,7 @@ float3 shade_specular(float3 hp, float3 n, float3 ep, float3 tw, float3 rd, floa
         return float3(0.0);
     }
     sh_record = false;
+    sh_src = SHR_SPECULAR;
     const auto no_diffuse = float3(0.0);
     auto lit = float3(0.0);
     const auto wide = wide_span();
@@ -1227,6 +1277,7 @@ float3 shade_specular(float3 hp, float3 n, float3 ep, float3 tw, float3 rd, floa
     for (auto i = span.x; i < span.y; i = i + 1u) {
         lit = add_point_light(lit, hp, no_diffuse, n, ep, S.lights[S.idx_tables[i]], tw, rd, spec, shine, true);
     }
+    sh_src = SHR_CAMPFIRE;
     for (auto ci = 0u; FEAT_CAMPFIRE && ci < params.campfire_count; ci = ci + 1u) {
         const auto cf = S.campfires[ci];
         const auto core = cf.core.xyz;

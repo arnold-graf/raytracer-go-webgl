@@ -35,6 +35,22 @@ const (
 	profBounceRays
 	profBounceNoHist
 	profBounceReuse
+	// Metal only (msl/profile_decl.h): shadow rays by source, then how the
+	// primary hit's lights fared against shadow reuse.
+	profShrPrimary
+	profShrAA
+	profShrSegment
+	profShrSpecular
+	profShrBounce
+	profShrCampfire
+	profShrSegFirst
+	profSvReused
+	profSvRefresh
+	profSvNoHist
+	profSvDyn
+	profSvEdge
+	profSvNoSlot
+	profSv2Reused
 	profCounterCount
 )
 
@@ -82,6 +98,17 @@ type GPUProfileCounters struct {
 	BounceRays    uint32
 	BounceNoHist  uint32
 	BounceReuse   uint32
+	// Shadow rays traced, by who asked for them; they sum to ShadowRays.
+	// Metal only.
+	ShrPrimary, ShrAA, ShrSegment, ShrSpecular, ShrBounce, ShrCampfire uint32
+	// The pixel's first reflected or refracted diffuse hit in the main pass;
+	// counted apart from ShrSegment, which holds the rest.
+	ShrSegFirst uint32
+	// The primary hit's lights against shadow reuse: SvReused were not
+	// traced, the rest were and say why. Metal only.
+	SvReused, SvRefresh, SvNoHist, SvDyn, SvEdge, SvNoSlot uint32
+	// Lights the secondary-hit record answered without a ray. Metal only.
+	Sv2Reused uint32
 }
 
 func decodeProfileCounters(raw []byte) GPUProfileCounters {
@@ -120,6 +147,20 @@ func decodeProfileCounters(raw []byte) GPUProfileCounters {
 	c.BounceRays = vals[profBounceRays]
 	c.BounceNoHist = vals[profBounceNoHist]
 	c.BounceReuse = vals[profBounceReuse]
+	c.ShrPrimary = vals[profShrPrimary]
+	c.ShrAA = vals[profShrAA]
+	c.ShrSegment = vals[profShrSegment]
+	c.ShrSpecular = vals[profShrSpecular]
+	c.ShrBounce = vals[profShrBounce]
+	c.ShrCampfire = vals[profShrCampfire]
+	c.ShrSegFirst = vals[profShrSegFirst]
+	c.SvReused = vals[profSvReused]
+	c.SvRefresh = vals[profSvRefresh]
+	c.SvNoHist = vals[profSvNoHist]
+	c.SvDyn = vals[profSvDyn]
+	c.SvEdge = vals[profSvEdge]
+	c.SvNoSlot = vals[profSvNoSlot]
+	c.Sv2Reused = vals[profSv2Reused]
 	return c
 }
 

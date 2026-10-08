@@ -98,9 +98,10 @@ struct MTLBackend {
     id<MTLBuffer> sf[5];
     size_t sf_px;
     // Scene.sv_*: shadow visibility reuse (plans/shadow-visibility-reuse.md),
-    // two sets of slots and surface records per dispatch-grid pixel. sv_valid:
-    // the set the last frame wrote is readable by the next (same grid, written
-    // at all, no reset since).
+    // four sets of slots and surface records per dispatch-grid pixel (two
+    // frames' worth for the own hit, two for the first secondary hit). sv_valid:
+    // the records (bits, as sv_on) the last frame wrote, readable by the next
+    // (same grid, no reset since).
     id<MTLBuffer> sv_slot, sv_geo;
     size_t sv_px;
     uint32_t sv_frame;
@@ -928,6 +929,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_SV_PREV 624
 #define SCENE_SV_DYN 688
 // sv_slot: SV_SLOTS uint2s per pixel and set; sv_geo: one SvGeo (msl/scene.h).
+// Four sets: sv_set_now/sv_set_prev in msl/shade.h.
 #define SV_SLOT_BYTES (8 * 8)
 #define SV_GEO_BYTES 16
 // GiRes, GiSurf in msl/scene.h; GI_PAIRS float4s per texel in gi_pair, and the
@@ -1159,16 +1161,18 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                 if (px != b->sv_px) {
                     if (b->sv_slot) CFRelease((__bridge CFTypeRef)b->sv_slot);
                     if (b->sv_geo) CFRelease((__bridge CFTypeRef)b->sv_geo);
-                    b->sv_slot = keep([b->dev newBufferWithLength:px * 2 * SV_SLOT_BYTES
+                    b->sv_slot = keep([b->dev newBufferWithLength:px * 4 * SV_SLOT_BYTES
                                                           options:MTLResourceStorageModePrivate]);
-                    b->sv_geo = keep([b->dev newBufferWithLength:px * 2 * SV_GEO_BYTES
+                    b->sv_geo = keep([b->dev newBufferWithLength:px * 4 * SV_GEO_BYTES
                                                          options:MTLResourceStorageModePrivate]);
                     if (!b->sv_slot || !b->sv_geo) { set_err(err, errn, @"create shadow reuse buffers"); return 0; }
                     b->sv_px = px;
                     b->sv_valid = 0;
                 }
-                write = 1;
-                read = b->sv_valid && !b->sv_reset ? 1u : 0u;
+                // One bit per record (msl/shade.h sv_layer): a record is read
+                // only if last frame wrote it.
+                write = (uint32_t)b->sv_on;
+                read = !b->sv_reset ? (uint32_t)b->sv_valid & write : 0u;
                 b->sv_frame++;
             }
             b->sv_valid = (int)write;

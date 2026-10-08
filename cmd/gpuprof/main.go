@@ -684,6 +684,16 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		px := float64(max(p.Pixels, 1))
 		fmt.Printf("shadow   %d rays (%.2f per pixel), %d blocked, last frame\n",
 			p.ShadowRays, float64(p.ShadowRays)/px, p.ShadowBlock)
+		fmt.Printf("  by source  primary %d  aa %d  refl/refr %d (first hit %d, rest %d)  specular %d  bounce %d  campfire %d\n",
+			p.ShrPrimary, p.ShrAA, p.ShrSegment+p.ShrSegFirst, p.ShrSegFirst, p.ShrSegment, p.ShrSpecular, p.ShrBounce, p.ShrCampfire)
+		if lights := p.SvReused + p.SvRefresh + p.SvNoHist + p.SvDyn + p.SvEdge + p.SvNoSlot; lights > 0 {
+			pct := func(n uint32) float64 { return 100 * float64(n) / float64(lights) }
+			fmt.Printf("  reuse      %d primary lights: reused %.1f%%  traced for refresh %.1f%%  no history %.1f%%  moving blocker %.1f%%  edge %.1f%%  no slot %.1f%%\n",
+				lights, pct(p.SvReused), pct(p.SvRefresh), pct(p.SvNoHist), pct(p.SvDyn), pct(p.SvEdge), pct(p.SvNoSlot))
+		}
+		if p.Sv2Reused > 0 {
+			fmt.Printf("  reuse 2nd  %d secondary-hit lights reused, %d traced\n", p.Sv2Reused, p.ShrSegFirst)
+		}
 	}
 	fmt.Printf("%-9s%5.1f ms  (pack + accel + dispatch + readback, best of %d)\n",
 		label, float64(best.Microseconds())/1000.0, frames)

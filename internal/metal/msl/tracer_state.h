@@ -63,6 +63,12 @@
     // bounce_gather does; every other shading path leaves it false and traces every
     // shadow ray exactly as before. See BOUNCE_SHADOW_RR_MIN_P in types.wesl.
     bool sh_rr_on = false;
+    // Which caller a shadow ray is traced for: one of the SHR_* sources in
+    // profile_decl.h. Read only by the profile counters.
+    uint sh_src = 0u;
+    // trace_main's first diffuse hit that is not the pixel's own (a wall seen
+    // in a glossy floor, or through a pane) is being shaded.
+    bool sec_first = false;
     uint sh_rr_state = 0u;
     // The ambient term shade_diffuse actually deposited, after AO. ray_color reads
     // it to take the constant back out when the traced diffuse bounce is on: the
@@ -112,6 +118,11 @@
     // only by trace_main, so AA taps, bounce hits and every other kernel's
     // shading never touch the slots. ~0u otherwise.
     uint sv_dst = 0xffffffffu;
+    // The same for the pixel's first secondary diffuse hit (sec_first), whose
+    // record is layer 1. And the record being shaded now: its pixel and layer.
+    uint sv2_dst = 0xffffffffu;
+    uint sv_cur = 0xffffffffu;
+    uint sv_layer = 0u;
     // Last frame's pixel whose slots this hit may reuse (~0u: none), its
     // SvGeo meta, and whether it recorded a different point (a moved camera),
     // which makes its edge bits count.

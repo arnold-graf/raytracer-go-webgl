@@ -201,13 +201,15 @@ struct Scene {
     device ShadowFracPair* sf_frac_h;                          // offset 576
     // Shadow visibility reuse: each pixel's shadow-ray answers, carried to the
     // next frame (plans/shadow-visibility-reuse.md). Two sets by sv_frame's
-    // parity. sv_slot holds SV_SLOTS planes of sv_px entries per set: a light
+    // parity for the pixel's own hit (0, 1), two for its first secondary
+    // diffuse hit (2, 3; sv_layer). sv_slot holds SV_SLOTS planes of sv_px entries per set: a light
     // key (0 empty) and the nearest-blocker distance's bits (negative for
     // unblocked). sv_geo is the surface each pixel's slots belong to.
     device uint2* sv_slot;                                     // offset 584
     device SvGeo* sv_geo;                                      // offset 592
     // sv_write: trace_main fills this frame's set. sv_read: last frame's set
-    // holds this scene and this grid, so it may be read.
+    // holds this scene and this grid, so it may be read. One bit each per
+    // record: bit 0 the own hit, bit 1 the secondary hit.
     uint sv_write;                                             // offset 600
     uint sv_read;                                              // offset 604
     uint sv_frame;                                             // offset 608

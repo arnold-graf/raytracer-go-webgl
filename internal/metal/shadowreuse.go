@@ -23,6 +23,8 @@ import (
 // RT_SHADOW_REUSE=0 turns it off. RT_SHADOW_REUSE_N sets how often every tile
 // re-traces regardless, in frames (8 by default, at most 16, 0 never): the
 // bound on how long anything the invalidation misses can stay wrong.
+// RT_SHADOW_REUSE_SECONDARY=0 keeps it to the pixel's own hit, leaving its
+// first reflected or refracted diffuse hit tracing every frame.
 
 // svState is the reuse's per-frame bookkeeping on the Go side.
 type svState struct {
@@ -38,6 +40,8 @@ type svState struct {
 type svBox struct{ min, max [3]float32 }
 
 func svEnabled() bool { return os.Getenv("RT_SHADOW_REUSE") != "0" }
+
+func svSecondary() bool { return os.Getenv("RT_SHADOW_REUSE_SECONDARY") != "0" }
 
 func svRefresh() uint32 {
 	if n, err := strconv.Atoi(os.Getenv("RT_SHADOW_REUSE_N")); err == nil && n >= 0 {
@@ -183,7 +187,11 @@ func (r *Renderer) svFrame(cam *camera.Camera, enabled []C.int) {
 		reset = 1
 	}
 	if on {
+		// Bit 0: the own-hit record. Bit 1: the secondary-hit record.
 		flag = 1
+		if svSecondary() {
+			flag = 3
+		}
 		enabled[chainIndex(chainPure, "sv_edges")] = 1
 	}
 	C.mtl_sv_frame(r.b, flag, reset, (*C.float)(unsafe.Pointer(&prev[0])), C.uint32_t(svRefresh()),
