@@ -104,6 +104,7 @@ func (m *Manager) Instantiate(sc *scene.Scene) error {
 	}
 	if len(m.agents) > 0 {
 		m.applyAll(sc)
+		m.gatherSweeps(sc)
 		sc.Touch()
 	}
 	return nil

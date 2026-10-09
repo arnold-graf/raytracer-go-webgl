@@ -28,6 +28,12 @@ type Panel struct {
 	Angle    float64
 	Target   float64
 	OpenSign float64
+
+	// What the leaf's swing probe can hit: the scene's primitives within
+	// the leaf's reach of its hinge, gathered on its first probe. Static
+	// geometry stays put and the agents are rebuilt with the scene, so the
+	// list stays valid; see sweepCandidates.
+	sweep *scene.SweepCandidates
 }
 
 // Agent is one runtime door instance.

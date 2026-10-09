@@ -114,3 +114,32 @@ func TestWorldThinIncludedFloor(t *testing.T) {
 		t.Fatalf("floor top = %v, want ~10.01", h)
 	}
 }
+
+// A flat disc (a round rug) must collide as a disc, not as a capsule of its
+// radius, which would be a ball as tall as the rug is wide; a tall cylinder
+// (a pillar) still blocks.
+func TestWorldSquatCylinderIsADisc(t *testing.T) {
+	sc := &scene.Scene{
+		Boxes: []scene.Box{{Min: vec.New(-10, -0.1, -10), Max: vec.New(10, 0, 10)}},
+		Cylinders: []scene.Cylinder{
+			{CX: 0, CZ: 0, Radius: 2.2, YMin: 0, YMax: 0.012},
+			{CX: 6, CZ: 0, Radius: 0.3, YMin: 0, YMax: 3},
+		},
+	}
+	cfg := camera.DefaultConfig()
+	w, err := NewWorldFromScene(sc, vec.New(-8, cfg.EyeHeight, 0), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Destroy()
+
+	feetY, headY, r, step := 0.02, 2.0, 0.3, 0.45
+	for _, x := range []float64{0, 1, 1.9} {
+		if w.Blocked(x, 0, feetY, headY, r, step) {
+			t.Fatalf("standing on the rug at x=%v is blocked", x)
+		}
+	}
+	if !w.Blocked(6, 0, feetY, headY, r, step) {
+		t.Fatal("the pillar should block")
+	}
+}

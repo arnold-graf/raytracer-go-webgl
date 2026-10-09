@@ -15,12 +15,16 @@ type primBinding struct {
 }
 
 type simBinding struct {
-	body     *jolt.BodyID
-	name     string
-	rest     *scene.Transform
-	prims    []primBinding
-	isDoor   bool
-	kinematic bool
+	body   *jolt.BodyID
+	name   string
+	rest   *scene.Transform
+	prims  []primBinding
+	isDoor bool
+	// Door leaves only: the box whose motion the leaf body follows, and the
+	// inverse of its transform when the body was built.
+	doorRefBox int
+	doorRefInv *scene.Transform
+	kinematic  bool
 
 	// Dynamic groups only: what spawned the body, so a carried one (body nil
 	// while held) can be put back into the world when it is thrown.

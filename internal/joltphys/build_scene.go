@@ -103,7 +103,7 @@ func (w *World) buildFromScene(sc *scene.Scene) error {
 		if !c.Collides() {
 			continue
 		}
-		p, s := cylinderCompoundPart(*c, inv)
+		p, s := cylinderCompoundPart(*c, inv, true)
 		w.appendStaticCompoundPart(batch, p, s)
 	}
 	w.flushStaticCompound(batch)

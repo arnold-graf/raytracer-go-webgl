@@ -88,26 +88,159 @@ func (s *Scene) ProbeBoxStaticHits(boxIdx int, skipBox func(int) bool) []StaticH
 	if s == nil || boxIdx < 0 || boxIdx >= len(s.Boxes) {
 		return nil
 	}
-	probe := &s.Boxes[boxIdx]
-	pmin, pmax := probe.WorldBounds()
-	po := newOBB(probe.Xform, probe.Min, probe.Max)
-	const pen = util.DefaultPenetration
+	pr := s.newBoxProbe(boxIdx)
 	var hits []StaticHit
 	for i := range s.Boxes {
-		if i == boxIdx || (skipBox != nil && skipBox(i)) {
+		if pr.hitsBox(s, i, skipBox) {
+			hits = append(hits, StaticHit{Box: i})
+		}
+	}
+	for i := range s.Cylinders {
+		if !s.IsDynamicCylinder(i) && pr.hitsCylinder(s, i) {
+			hits = append(hits, StaticHit{Cylinder: i})
+		}
+	}
+	return hits
+}
+
+// SweepCandidates is what a probe confined to one region can hit, gathered
+// once by StaticCandidates: the static boxes and cylinders overlapping the
+// region, and the dynamic bodies, which can move into it at any time and are
+// culled per probe by where they are then. Primitives and bodies added to the
+// scene after the gather are always tested.
+type SweepCandidates struct {
+	Boxes, Cylinders []int
+	bodies           []sweepBody
+	// the scene's primitive and body counts when gathered
+	nBoxes, nCylinders, nBodies int
+}
+
+// sweepBody is one dynamic body's boxes and how far they reach from its first
+// box's centre; bodies are rigid, so the reach holds wherever it moves.
+type sweepBody struct {
+	boxes [2]int
+	reach float64
+}
+
+// ProbeBoxStaticHitsAmong is ProbeBoxStaticHits tested only against the given
+// candidates, for a probe that never leaves the region they were gathered
+// from -- a door leaf swinging about its hinge -- and is tested every frame,
+// where scanning the whole scene each time is too slow.
+func (s *Scene) ProbeBoxStaticHitsAmong(boxIdx int, c *SweepCandidates, skipBox func(int) bool) []StaticHit {
+	if s == nil || c == nil || boxIdx < 0 || boxIdx >= len(s.Boxes) {
+		return nil
+	}
+	pr := s.newBoxProbe(boxIdx)
+	var hits []StaticHit
+	for _, i := range c.Boxes {
+		if i >= 0 && i < len(s.Boxes) && pr.hitsBox(s, i, skipBox) {
+			hits = append(hits, StaticHit{Box: i})
+		}
+	}
+	for _, body := range c.bodies {
+		if body.boxes[1] > len(s.Boxes) {
 			continue
 		}
-		b := &s.Boxes[i]
-		bmin, bmax := b.WorldBounds()
-		if !util.Overlap(pmin, pmax, bmin, bmax, pen) {
+		mn, mx := s.Boxes[body.boxes[0]].WorldBounds()
+		centre := mn.Add(mx).Scale(0.5)
+		if distToAABB(centre, pr.pmin, pr.pmax) > body.reach {
 			continue
 		}
-		for _, frag := range b.SolidFragments() {
-			fmin, fmax := expandXformBounds(b.Xform, frag.Min, frag.Max)
-			if util.Overlap(pmin, pmax, fmin, fmax, pen) &&
-				po.overlaps(newOBB(b.Xform, frag.Min, frag.Max), pen) {
+		for i := body.boxes[0]; i < body.boxes[1]; i++ {
+			if pr.hitsBox(s, i, skipBox) {
 				hits = append(hits, StaticHit{Box: i})
-				break
+			}
+		}
+	}
+	for _, i := range c.Cylinders {
+		if i >= 0 && i < len(s.Cylinders) && pr.hitsCylinder(s, i) {
+			hits = append(hits, StaticHit{Cylinder: i})
+		}
+	}
+	// Added since the gather: new boxes, and the boxes of new dynamic bodies,
+	// which may be older boxes put under physics.
+	for i := c.nBoxes; i < len(s.Boxes); i++ {
+		if pr.hitsBox(s, i, skipBox) {
+			hits = append(hits, StaticHit{Box: i})
+		}
+	}
+	for b := c.nBodies; b < len(s.DynamicBodies); b++ {
+		db := s.DynamicBodies[b]
+		for i := db.Boxes[0]; i < db.Boxes[1] && i < c.nBoxes; i++ {
+			if i >= 0 && pr.hitsBox(s, i, skipBox) {
+				hits = append(hits, StaticHit{Box: i})
+			}
+		}
+	}
+	for i := c.nCylinders; i < len(s.Cylinders); i++ {
+		if !s.IsDynamicCylinder(i) && pr.hitsCylinder(s, i) {
+			hits = append(hits, StaticHit{Cylinder: i})
+		}
+	}
+	return hits
+}
+
+// StaticCandidates gathers what ProbeBoxStaticHits could hit for a probe that
+// stays inside the world box [mn, mx]: the static boxes and cylinders whose
+// world bounds overlap it now, and every dynamic body, which may move into it
+// later. ProbeBoxStaticHits tests dynamic boxes but not dynamic cylinders,
+// and so does this.
+func (s *Scene) StaticCandidates(mn, mx vec.V) *SweepCandidates {
+	return s.StaticCandidatesBatch([][2]vec.V{{mn, mx}})[0]
+}
+
+// StaticCandidatesBatch is StaticCandidates for several regions at once,
+// bounding each primitive once for all of them -- one pass over the scene
+// for every door leaf at load instead of one per leaf.
+func (s *Scene) StaticCandidatesBatch(regions [][2]vec.V) []*SweepCandidates {
+	out := make([]*SweepCandidates, len(regions))
+	for r := range out {
+		out[r] = &SweepCandidates{}
+	}
+	if s != nil {
+		for r := range out {
+			out[r].nBoxes, out[r].nCylinders, out[r].nBodies = len(s.Boxes), len(s.Cylinders), len(s.DynamicBodies)
+		}
+	}
+	if s == nil || len(regions) == 0 {
+		return out
+	}
+	const pen = util.DefaultPenetration
+	dynamicBox := make([]bool, len(s.Boxes))
+	var bodies []sweepBody
+	for _, db := range s.DynamicBodies {
+		lo, hi := db.Boxes[0], db.Boxes[1]
+		if lo < 0 || lo >= hi || hi > len(s.Boxes) {
+			continue
+		}
+		bmn, bmx := s.Boxes[lo].WorldBounds()
+		centre := bmn.Add(bmx).Scale(0.5)
+		var reach float64
+		for i := lo; i < hi; i++ {
+			dynamicBox[i] = true
+			omn, omx := s.Boxes[i].WorldBounds()
+			for _, x := range [2]float64{omn.X, omx.X} {
+				for _, y := range [2]float64{omn.Y, omx.Y} {
+					for _, z := range [2]float64{omn.Z, omx.Z} {
+						reach = math.Max(reach, vec.New(x, y, z).Sub(centre).Len())
+					}
+				}
+			}
+		}
+		bodies = append(bodies, sweepBody{boxes: [2]int{lo, hi}, reach: reach + pen})
+	}
+	for r := range out {
+		out[r].bodies = bodies
+		out[r].nBoxes, out[r].nCylinders, out[r].nBodies = len(s.Boxes), len(s.Cylinders), len(s.DynamicBodies)
+	}
+	for i := range s.Boxes {
+		if dynamicBox[i] {
+			continue
+		}
+		bmin, bmax := s.Boxes[i].WorldBounds()
+		for r, reg := range regions {
+			if util.Overlap(reg[0], reg[1], bmin, bmax, pen) {
+				out[r].Boxes = append(out[r].Boxes, i)
 			}
 		}
 	}
@@ -115,12 +248,60 @@ func (s *Scene) ProbeBoxStaticHits(boxIdx int, skipBox func(int) bool) []StaticH
 		if s.IsDynamicCylinder(i) {
 			continue
 		}
-		omn, omx := s.Cylinders[i].WorldBounds()
-		if util.Overlap(pmin, pmax, omn, omx, pen) {
-			hits = append(hits, StaticHit{Cylinder: i})
+		cmin, cmax := s.Cylinders[i].WorldBounds()
+		for r, reg := range regions {
+			if util.Overlap(reg[0], reg[1], cmin, cmax, pen) {
+				out[r].Cylinders = append(out[r].Cylinders, i)
+			}
 		}
 	}
-	return hits
+	return out
+}
+
+// distToAABB is how far p lies outside the box [mn, mx]; 0 inside it.
+func distToAABB(p, mn, mx vec.V) float64 {
+	dx := math.Max(math.Max(mn.X-p.X, 0), p.X-mx.X)
+	dy := math.Max(math.Max(mn.Y-p.Y, 0), p.Y-mx.Y)
+	dz := math.Max(math.Max(mn.Z-p.Z, 0), p.Z-mx.Z)
+	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+}
+
+// boxProbe is a box at its current world pose, ready to test against others.
+type boxProbe struct {
+	idx        int
+	pmin, pmax vec.V
+	po         obb
+}
+
+func (s *Scene) newBoxProbe(boxIdx int) boxProbe {
+	probe := &s.Boxes[boxIdx]
+	pmin, pmax := probe.WorldBounds()
+	return boxProbe{idx: boxIdx, pmin: pmin, pmax: pmax, po: newOBB(probe.Xform, probe.Min, probe.Max)}
+}
+
+func (pr boxProbe) hitsBox(s *Scene, i int, skipBox func(int) bool) bool {
+	if i == pr.idx || (skipBox != nil && skipBox(i)) {
+		return false
+	}
+	const pen = util.DefaultPenetration
+	b := &s.Boxes[i]
+	bmin, bmax := b.WorldBounds()
+	if !util.Overlap(pr.pmin, pr.pmax, bmin, bmax, pen) {
+		return false
+	}
+	for _, frag := range b.SolidFragments() {
+		fmin, fmax := expandXformBounds(b.Xform, frag.Min, frag.Max)
+		if util.Overlap(pr.pmin, pr.pmax, fmin, fmax, pen) &&
+			pr.po.overlaps(newOBB(b.Xform, frag.Min, frag.Max), pen) {
+			return true
+		}
+	}
+	return false
+}
+
+func (pr boxProbe) hitsCylinder(s *Scene, i int) bool {
+	omn, omx := s.Cylinders[i].WorldBounds()
+	return util.Overlap(pr.pmin, pr.pmax, omn, omx, util.DefaultPenetration)
 }
 
 // obb is a box in world space: centre, unit axes and half extents. Transforms

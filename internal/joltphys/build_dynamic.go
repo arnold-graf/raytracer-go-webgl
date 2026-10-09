@@ -179,7 +179,7 @@ func compoundPartsForBody(sc *scene.Scene, db scene.DynamicBody, origin *scene.T
 		}
 	}
 	for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
-		p, s := cylinderCompoundPart(sc.Cylinders[i], inv)
+		p, s := cylinderCompoundPart(sc.Cylinders[i], inv, false)
 		if p.Shape != nil {
 			parts = append(parts, p)
 			shapes = append(shapes, s)
@@ -237,7 +237,13 @@ func sphereCompoundPart(sp scene.Sphere, bodyInv *scene.Transform) (jolt.Compoun
 	return jolt.CompoundPart{Shape: shape, LocalPos: pos, LocalRot: rot}, shape
 }
 
-func cylinderCompoundPart(c scene.Cylinder, bodyInv *scene.Transform) (jolt.CompoundPart, *jolt.Shape) {
+// cylinderCompoundPart builds the collider for c. A cylinder at least as
+// tall as it is wide is a capsule; a squat one (a disc, a rug, a table top,
+// a plinth) is a convex hull of its real outline, since a capsule of its
+// radius would be a ball as tall as the disc is wide. A squat cylinder
+// thinner than the minimum collider grows like a thin box: below its top
+// for static geometry, above its bottom for parts of a dynamic body.
+func cylinderCompoundPart(c scene.Cylinder, bodyInv *scene.Transform, static bool) (jolt.CompoundPart, *jolt.Shape) {
 	if !c.Collides() {
 		return jolt.CompoundPart{}, nil
 	}
@@ -249,11 +255,23 @@ func cylinderCompoundPart(c scene.Cylinder, bodyInv *scene.Transform) (jolt.Comp
 	if r <= 0 {
 		return jolt.CompoundPart{}, nil
 	}
-	halfH := float32(h*0.5 - float64(r))
-	if halfH < 0 {
-		halfH = 0
+	var shape *jolt.Shape
+	if halfH := float32(h*0.5) - r; halfH >= 0 {
+		shape = jolt.CreateCapsule(halfH, r)
+	} else {
+		top, bottom := float32(h*0.5), float32(-h*0.5)
+		if h*0.5 < float64(minColliderHalfY) {
+			if static {
+				bottom = top - 2*minColliderHalfY
+			} else {
+				top = bottom + 2*minColliderHalfY
+			}
+		}
+		shape = jolt.CreateConvexHull(discHullPoints(r, bottom, top, squatCylinderSegments))
 	}
-	shape := jolt.CreateCapsule(halfH, r)
+	if shape == nil {
+		return jolt.CompoundPart{}, nil
+	}
 	localCenter := vec.New(c.CX, (c.YMin+c.YMax)*0.5, c.CZ)
 	pose := scene.Translation(localCenter)
 	if c.Xform != nil {
@@ -262,6 +280,22 @@ func cylinderCompoundPart(c scene.Cylinder, bodyInv *scene.Transform) (jolt.Comp
 	rel := bodyInv.Compose(pose)
 	pos, rot := joltPoseFromTransform(rel)
 	return jolt.CompoundPart{Shape: shape, LocalPos: pos, LocalRot: rot}, shape
+}
+
+// squatCylinderSegments is the hull outline of a squat cylinder: fine enough
+// that walking round a rug or a round table doesn't catch on corners.
+const squatCylinderSegments = 16
+
+// discHullPoints is a prism of the given radius between bottom and top, round
+// the local Y axis, as convex hull input.
+func discHullPoints(r, bottom, top float32, segments int) []jolt.Vec3 {
+	out := make([]jolt.Vec3, 0, segments*2)
+	for i := 0; i < segments; i++ {
+		a := 2 * math.Pi * float64(i) / float64(segments)
+		x, z := r*float32(math.Cos(a)), r*float32(math.Sin(a))
+		out = append(out, jolt.Vec3{X: x, Y: bottom, Z: z}, jolt.Vec3{X: x, Y: top, Z: z})
+	}
+	return out
 }
 
 func estimateMassKg(sc *scene.Scene, db scene.DynamicBody, authored float64) float64 {
