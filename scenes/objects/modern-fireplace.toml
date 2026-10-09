@@ -1,0 +1,188 @@
+# 1980s linear fireplace: a tall slab of polished black granite with a stepped
+# top, a long low firebox framed in chrome with a bed of glowing embers and a
+# flickering flame, two brass reveal lines up the face, and a floating black
+# hearth bench across the front. The executive answer to the stone chimney.
+#
+# Origin (0,0,0) is the centre of the surround at floor level, on the wall
+# face behind it; the fireplace projects toward -Z into the room (the same
+# convention as classical-fireplace.toml, so the two swap in place). Turn it
+# with the include's rotate_y.
+#
+#   [[include]]
+#   file = "objects/modern-fireplace.toml"
+#   at = [0, 8.85, -21.34]
+#   rotate_y = 180
+#   transform_origin = [0, 0, 0]
+#   props = { breast_h = 4.6 }
+#
+# Props (all optional):
+#   width          surround width                              (3.0)
+#   breast_h       top of the surround above the floor          (4.0)
+#   depth          projection of the surround from the wall     (0.35)
+#   firebox_w, firebox_h   firebox opening                      (2.0, 0.45)
+#   firebox_y      bottom edge of the opening                   (0.6)
+#   hearth_w       hearth bench width                           (3.8)
+#   fire           a flickering flame and its light            (true)
+#   brightness, range, flicker, speed   passed to the flame
+#   stone          surround colour (black granite)
+#   chrome         firebox frame
+#   brass          reveal lines
+
+[props]
+width = 3.0
+breast_h = 4.0
+depth = 0.35
+firebox_w = 2.0
+firebox_h = 0.45
+firebox_y = 0.6
+hearth_w = 3.8
+fire = true
+brightness = 0.6
+range = 12.0
+flicker = 0.12
+speed = 0.6
+stone = [0.05, 0.05, 0.06]
+chrome = [0.75, 0.76, 0.80]
+brass = [0.82, 0.58, 0.26]
+
+[const]
+hw = 'width / 2'
+hfw = 'firebox_w / 2'
+cap_h = 0.12
+body_h = 'breast_h - 2 * cap_h'
+frame_t = 0.05
+hearth_y = 0.38
+hearth_d = 0.6
+ember = [1.6, 0.45, 0.08]
+ember_dim = [0.7, 0.16, 0.04]
+
+# ---- surround ------------------------------------------------------------------
+[[box]] # granite slab, the firebox cut through its front
+material = "diffuse"
+albedo = 'stone'
+texture = "marble_2"
+reflect = 0.18
+rough = 0.02
+specular = 1
+shininess = 80
+pos = [0, 0, '-depth']
+anchor = [0.5, 0, 0]
+size = ['width', 'body_h', 'depth']
+[[box.hole]]
+pos = ['-hfw', 'firebox_y', '-depth - 0.1']
+size = ['firebox_w', 'firebox_h', 'depth + 0.05']
+
+# for tier in range(2)
+[[box]] # stepped top, each tier set back
+material = "diffuse"
+albedo = 'stone'
+texture = "marble_2"
+reflect = 0.18
+rough = 0.02
+pos = [0, 'body_h + tier * cap_h', '-depth + tier * 0.08']
+anchor = [0.5, 0, 0]
+size = ['width - (tier + 1) * 0.3', 'cap_h', 'depth - tier * 0.08']
+# endfor
+
+# for side_index in range(2)
+# let sx = side_index == 0 ? -1 : 1
+[[box]] # brass reveal line up the face
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = ['sx * (hw - 0.22)', 'firebox_y + firebox_h + 0.25', '-depth - 0.006']
+anchor = [0.5, 0, 0]
+size = [0.03, 'body_h - firebox_y - firebox_h - 0.45', 0.012]
+# endfor
+
+# ---- chrome frame round the firebox --------------------------------------------
+# for e in range(2)
+[[box]] # top and bottom
+material = "diffuse"
+albedo = 'chrome'
+reflect = 0.5
+rough = 0.01
+pos = [0, 'firebox_y - frame_t + e * (firebox_h + frame_t)', '-depth - 0.01']
+anchor = [0.5, 0, 0]
+size = ['firebox_w + 2 * frame_t', 'frame_t', 0.03]
+
+[[box]] # sides
+material = "diffuse"
+albedo = 'chrome'
+reflect = 0.5
+rough = 0.01
+pos = ['(e * 2 - 1) * (hfw + frame_t / 2)', 'firebox_y', '-depth - 0.01']
+anchor = [0.5, 0, 0]
+size = ['frame_t', 'firebox_h', 0.03]
+# endfor
+
+# ---- the fire: a bed of embers and a flame ---------------------------------------
+[[box]] # ember bed
+material = "emit"
+albedo = 'ember_dim'
+pos = [0, 'firebox_y', '-depth + 0.06']
+anchor = [0.5, 0, 0]
+size = ['firebox_w - 0.08', 0.03, 'depth - 0.12']
+
+# for k in range(7)
+[[box]] # glowing coal
+material = "emit"
+albedo = 'ember'
+pos = ['-hfw + 0.2 + k * (firebox_w - 0.4) / 6', 'firebox_y + 0.03', '-depth / 2 - 0.02 + (k - floor(k / 2) * 2) * 0.06']
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.04, 0.08]
+rotate_y = 'k * 37'
+# endfor
+
+# if fire
+[[light_flickering]]
+center = [0, 'firebox_y + 0.12', '-depth / 2']
+color = [3.6, 1.7, 0.55]
+brightness = 'brightness'
+range = 'range'
+jitter = 0.3
+flicker = 'flicker'
+speed = 'speed'
+lights = 1
+radius = 0.5
+flame = true
+flame_ember = [2.2, 0.32, 0.04]
+flame_mid = [2.0, 0.85, 0.08]
+flame_tip = [1.6, 1.2, 0.14]
+flame_ash = [0.9, 0.32, 0.12]
+
+[[sound]]
+sound = "fire-crackling.mp3"
+at = [0, 'firebox_y + 0.1', '-depth / 2']
+gain = 0.35
+radius = 14
+# endif
+
+# ---- floating hearth bench -------------------------------------------------------
+[[box]] # recessed plinth, in shadow
+material = "diffuse"
+albedo = [0.02, 0.02, 0.02]
+pos = [0, 0, '-hearth_d + 0.12']
+anchor = [0.5, 0, 0]
+size = ['hearth_w - 0.4', 'hearth_y - 0.08', 'hearth_d - 0.12']
+
+[[box]] # bench slab
+material = "diffuse"
+albedo = 'stone'
+texture = "marble_2"
+reflect = 0.18
+rough = 0.02
+specular = 1
+shininess = 80
+pos = [0, 'hearth_y - 0.08', '-hearth_d - depth + 0.1']
+anchor = [0.5, 0, 0]
+size = ['hearth_w', 0.08, 'hearth_d + depth - 0.1']
+
+[[box]] # chrome edge
+material = "diffuse"
+albedo = 'chrome'
+reflect = 0.5
+rough = 0.01
+pos = [0, 'hearth_y - 0.08', '-hearth_d - depth + 0.09']
+anchor = [0.5, 0, 0]
+size = ['hearth_w', 0.08, 0.012]

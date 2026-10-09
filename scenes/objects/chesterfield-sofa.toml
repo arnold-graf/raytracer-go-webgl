@@ -1,0 +1,174 @@
+# Chesterfield sofa: arms and back at one height, the arms scrolled out with
+# a round scroll face at the front, a rolled top rail along the back, button
+# tufting on the back and the seat cushions, a brass nailhead band and bun
+# feet. Tan leather by default.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. Sitters face
+# -Z; the back is at +Z.
+#
+#   [[include]]
+#   file = "objects/chesterfield-sofa.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 90
+#   props = { width = 2.4, seats = 3 }
+#
+# Props (all optional):
+#   width, depth      footprint (arm scrolls overhang slightly)  (2.2, 0.92)
+#   seat_h            top of the seat cushions                   (0.44)
+#   top_h             top of arms and back                       (0.76)
+#   seats             seat cushions                              (3)
+#   albedo            leather colour (tan)
+#   reflect           leather sheen                              (0.12)
+#   buttons           buttoned back and seat cushions            (true)
+#   nailheads         brass nailhead band (brass)
+#   feet              bun feet (dark wood)
+
+[props]
+width = 2.2
+depth = 0.92
+seat_h = 0.44
+top_h = 0.76
+seats = 3
+albedo = [0.46, 0.27, 0.13]
+reflect = 0.12
+reflect_blur = 0.1
+buttons = true
+nailheads = [0.82, 0.58, 0.26]
+feet = [0.18, 0.10, 0.06]
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+foot_h = 0.09
+arm_w = 0.2
+arm_r = 0.13
+back_t = 0.22
+roll_r = 0.12
+inner_w = 'width - 2 * arm_w'
+cushion_w = 'inner_w / seats'
+seat_d = 'depth - back_t'
+button = 'vec3_scale(albedo, 0.45)'
+seat_front = '-hd - 0.015'
+
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[sphere]] # bun foot
+material = "diffuse"
+albedo = 'feet'
+texture = "wood"
+center = ['sx * (hw - 0.12)', 'foot_h / 2', 'sz * (hd - 0.12)']
+radius = 'foot_h / 2 + 0.01'
+# endfor
+
+[[box]] # base
+material = "diffuse"
+albedo = 'albedo'
+reflect = 'reflect'
+reflect_blur = 'reflect_blur'
+pos = [0, 'foot_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'seat_h - 0.12 - foot_h', 'depth']
+
+[[box]] # nailhead band along the front
+material = "diffuse"
+albedo = 'nailheads'
+reflect = 0.3
+pos = [0, 'foot_h + 0.03', '-hd - 0.005']
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.02', 0.025, 0.01]
+
+# for s in range(seats)
+[[box]] # seat cushion
+material = "diffuse"
+albedo = 'albedo'
+reflect = 'reflect'
+reflect_blur = 'reflect_blur'
+pos = ['-hw + arm_w + (s + 0.5) * cushion_w', 'seat_h - 0.12', '-hd - 0.015']
+anchor = [0.5, 0, 0]
+size = ['cushion_w - 0.02', 0.12, 'seat_d + 0.01']
+# endfor
+
+[[box]] # back
+material = "diffuse"
+albedo = 'albedo'
+reflect = 'reflect'
+pos = [0, 'foot_h', 'hd - back_t']
+reflect_blur = 'reflect_blur'
+anchor = [0.5, 0, 0]
+size = ['width - 0.04', 'top_h - roll_r - foot_h', 'back_t']
+
+[[cylinder]] # rolled top rail
+material = "diffuse"
+albedo = 'albedo'
+reflect = 'reflect'
+reflect_blur = 'reflect_blur'
+center = [0, 'top_h - roll_r', 'hd - back_t / 2']
+width = 'roll_r * 2'
+height = 'width - 0.04'
+rotate_z = 90
+
+# if buttons
+# for b in range(seats * 4)
+# let row = floor(b / (seats * 2))
+# let col = b - row * seats * 2
+[[sphere]] # button, two staggered rows
+material = "diffuse"
+albedo = 'button'
+center = ['-hw + arm_w + (col + 0.25 + row * 0.5) * cushion_w / 2', 'seat_h + 0.1 + row * 0.12', 'hd - back_t']
+radius = 0.018
+# endfor
+
+# for b in range(seats * 4)
+# let cushion = floor(b / 4)
+# let k = b - cushion * 4
+# let row = floor(k / 2)
+# let col = k - row * 2
+[[sphere]] # button on a seat cushion, two by two, the rows staggered
+material = "diffuse"
+albedo = 'button'
+center = ['-hw + arm_w + (cushion + 0.3 + col * 0.4 + row * 0.1 - 0.05) * cushion_w', 'seat_h', 'seat_front + (0.3 + row * 0.4) * (seat_d + 0.01)']
+radius = 0.018
+# endfor
+# endif
+
+# for side_index in range(2)
+# let sx = side_index == 0 ? -1 : 1
+[[box]] # arm
+material = "diffuse"
+albedo = 'albedo'
+reflect = 'reflect'
+reflect_blur = 'reflect_blur'
+pos = ['sx * (hw - arm_w / 2)', 'foot_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['arm_w', 'top_h - arm_r - foot_h', 'depth']
+
+[[cylinder]] # scrolled arm roll, front to back, swelling outward
+material = "diffuse"
+albedo = 'albedo'
+reflect = 'reflect'
+center = ['sx * (hw - arm_w / 2 + 0.03)', 'top_h - arm_r', 0]
+width = 'arm_r * 2'
+reflect_blur = 'reflect_blur'
+height = 'depth + 0.02'
+rotate_x = 90
+
+[[cylinder]] # scroll face at the arm front
+material = "diffuse"
+albedo = 'vec3_scale(albedo, 0.8)'
+reflect = 'reflect'
+center = ['sx * (hw - arm_w / 2 + 0.03)', 'top_h - arm_r', '-hd - 0.015']
+width = 'arm_r * 2 - 0.03'
+height = 0.02
+reflect_blur = 'reflect_blur'
+rotate_x = 90
+
+[[box]] # nailhead band down the arm front
+material = "diffuse"
+albedo = 'nailheads'
+reflect = 0.3
+pos = ['sx * (hw - arm_w / 2)', 'foot_h + 0.03', '-hd - 0.008']
+anchor = [0.5, 0, 0.5]
+size = [0.025, 'top_h - 2 * arm_r - foot_h - 0.03', 0.01]
+# endfor

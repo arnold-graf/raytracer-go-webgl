@@ -1,0 +1,137 @@
+# Office clutter for a desk top or a patch of floor: stacks of paper, loose
+# sheets at odd angles, coloured folders, rolled-up drawings, a row of
+# binders and a coffee mug, all scattered by a seed.
+#
+# Origin (0,0,0) is the centre of the area on the surface it lies on.
+#
+#   [[include]]
+#   file = "objects/paper-mess.toml"
+#   at = [0.5, 0.74, -0.1]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 1.0, depth = 0.6, seed = 4 }
+#
+# Props (all optional):
+#   width, depth      area the clutter is scattered over        (1.0, 0.6)
+#   stacks            paper stacks                              (2)
+#   sheets            loose sheets                              (3)
+#   folders           coloured folders                          (2)
+#   plans             rolled drawings                           (1)
+#   binders           upright binders in a row at the -Z edge   (0)
+#   mug               a coffee mug                              (true)
+#   mug_albedo        mug colour (salmon)
+#   seed              scatters everything                       (0)
+
+[props]
+width = 1.0
+depth = 0.6
+stacks = 2
+sheets = 3
+folders = 2
+plans = 1
+binders = 0
+mug = true
+mug_albedo = [0.85, 0.42, 0.36]
+seed = 0
+
+[const]
+spread_x = 'width - 0.3'
+spread_z = 'depth - 0.3'
+paper = [1.6, 1.55, 1.45]
+
+# for i in range(stacks)
+# let sh = 0.02 + hash01(i, seed) * 0.08
+[[box]] # paper stack
+material = "diffuse"
+albedo = 'paper'
+pos = ['(hash01(i + 3, seed) - 0.5) * spread_x', 0, '(hash01(i + 5, seed) - 0.5) * spread_z']
+anchor = [0.5, 0, 0.5]
+size = [0.22, 'sh', 0.3]
+rotate_y = 'hash01(i + 7, seed) * 30 - 15'
+
+[[box]] # the top sheet, skewed off the stack
+material = "diffuse"
+albedo = 'paper'
+pos = ['(hash01(i + 3, seed) - 0.5) * spread_x + 0.02', 'sh', '(hash01(i + 5, seed) - 0.5) * spread_z - 0.02']
+anchor = [0.5, 0, 0.5]
+size = [0.21, 0.004, 0.3]
+rotate_y = 'hash01(i + 9, seed) * 50 - 25'
+# endfor
+
+# for i in range(sheets)
+[[box]] # loose sheet
+material = "diffuse"
+albedo = 'paper'
+pos = ['(hash01(i + 21, seed) - 0.5) * (spread_x + 0.1)', 0.002, '(hash01(i + 23, seed) - 0.5) * (spread_z + 0.1)']
+anchor = [0.5, 0, 0.5]
+size = [0.21, 0.003, 0.3]
+rotate_y = 'hash01(i + 25, seed) * 180'
+# endfor
+
+# for i in range(folders)
+# let tint = hash01(i + 41, seed)
+[[box]] # folder
+material = "diffuse"
+albedo = ['tint < 0.33 ? 0.85 : (tint < 0.66 ? 0.30 : 0.85)', 'tint < 0.33 ? 0.65 : (tint < 0.66 ? 0.46 : 0.42)', 'tint < 0.33 ? 0.25 : (tint < 0.66 ? 0.60 : 0.36)']
+pos = ['(hash01(i + 43, seed) - 0.5) * spread_x', 0.004, '(hash01(i + 45, seed) - 0.5) * spread_z']
+anchor = [0.5, 0, 0.5]
+size = [0.25, 0.025, 0.32]
+rotate_y = 'hash01(i + 47, seed) * 40 - 20'
+# endfor
+
+# for i in range(plans)
+[[cylinder]] # rolled drawing
+material = "diffuse"
+albedo = [1.3, 1.4, 1.55]
+center = ['(hash01(i + 61, seed) - 0.5) * spread_x * 0.5', 0.035, '(hash01(i + 63, seed) - 0.5) * spread_z']
+width = 0.07
+height = 0.7
+rotate_z = 90
+rotate_y = 'hash01(i + 65, seed) * 40 - 20'
+# endfor
+
+# for i in range(binders)
+# let tint = hash01(i + 81, seed)
+[[box]] # upright binder
+material = "diffuse"
+albedo = ['tint < 0.5 ? 0.12 : 0.62', 'tint < 0.5 ? 0.16 : 0.18', 'tint < 0.5 ? 0.30 : 0.14']
+pos = ['-width / 2 + 0.05 + i * 0.075', 0, '-depth / 2 + 0.16']
+anchor = [0, 0, 0.5]
+size = [0.065, 0.31, 0.28]
+rotate_z = '(i == binders - 1) ? -12 : 0'
+
+[[box]] # spine label, on the -Z face
+material = "diffuse"
+albedo = [1.5, 1.45, 1.35]
+pos = ['-width / 2 + 0.065 + i * 0.075', 0.18, '-depth / 2 + 0.015']
+anchor = [0, 0, 0]
+size = [0.035, 0.07, 0.005]
+rotate_z = '(i == binders - 1) ? -12 : 0'
+# endfor
+
+# if mug
+[[cylinder]] # mug
+material = "diffuse"
+albedo = 'mug_albedo'
+reflect = 0.08
+pos = ['width / 2 - 0.12', 0, 'depth / 2 - 0.12']
+anchor = [0.5, 0, 0.5]
+width = 0.09
+height = 0.1
+
+[[cylinder]] # coffee
+material = "diffuse"
+albedo = [0.10, 0.05, 0.03]
+reflect = 0.2
+pos = ['width / 2 - 0.12', 0.085, 'depth / 2 - 0.12']
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.016
+
+[[torus]] # handle
+material = "diffuse"
+albedo = 'mug_albedo'
+center = ['width / 2 - 0.065', 0.05, 'depth / 2 - 0.12']
+major = 0.028
+minor = 0.009
+rotate_x = 90
+# endif

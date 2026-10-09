@@ -1,0 +1,180 @@
+# A rug in flat layers: an outer border, a guard band, the field, and a
+# centre medallion. As a rectangle with corner spandrels and a lozenge
+# medallion it reads as a Persian carpet; as a circle with concentric bands
+# it is an Art Deco lounge rug.
+#
+# Origin (0,0,0) is the centre of the rug on the floor.
+#
+#   [[include]]
+#   file = "objects/rug.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { shape = "round", width = 4 }
+#
+# Props (all optional):
+#   shape          "rect" or "round"                           ("rect")
+#   width, depth   size; a round rug uses width as diameter    (3, 2)
+#   border_w       outer border width                          (0.22)
+#   field          main field colour (madder red)
+#   border         border colour (indigo)
+#   guard          thin guard band between border and field (ochre)
+#   medallion      medallion colour (indigo)
+#   accent         medallion centre and fringe (ivory)
+#   fringe         fringe at the short ends (rect)             (true)
+#   medallion_size medallion size as a fraction of the short side (0.45)
+
+[props]
+shape = "rect"
+width = 3.0
+depth = 2.0
+border_w = 0.22
+field = [0.42, 0.10, 0.08]
+border = [0.10, 0.12, 0.24]
+guard = [0.78, 0.58, 0.28]
+medallion = [0.10, 0.12, 0.24]
+accent = [0.85, 0.80, 0.66]
+fringe = true
+medallion_size = 0.45
+
+[const]
+layer = 0.004
+base_t = 0.012
+guard_w = 0.05
+short = 'width < depth ? width : depth'
+med = 'short * medallion_size'
+inner_w = 'width - 2 * (border_w + guard_w)'
+inner_d = 'depth - 2 * (border_w + guard_w)'
+
+# if shape == "rect"
+[[box]] # border, the full rug
+material = "diffuse"
+albedo = 'border'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'base_t', 'depth']
+
+[[box]] # guard band
+material = "diffuse"
+albedo = 'guard'
+pos = [0, 'base_t', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 2 * border_w', 'layer', 'depth - 2 * border_w']
+
+[[box]] # field
+material = "diffuse"
+albedo = 'field'
+pos = [0, 'base_t + layer', 0]
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 'layer', 'inner_d']
+
+[[box]] # medallion, a lozenge
+material = "diffuse"
+albedo = 'medallion'
+pos = [0, 'base_t + 2 * layer', 0]
+anchor = [0.5, 0, 0.5]
+size = ['med * 0.72', 'layer', 'med * 0.72']
+rotate_y = 45
+
+[[box]] # medallion centre
+material = "diffuse"
+albedo = 'accent'
+pos = [0, 'base_t + 3 * layer', 0]
+anchor = [0.5, 0, 0.5]
+size = ['med * 0.3', 'layer', 'med * 0.3']
+rotate_y = 45
+
+# for e in range(2)
+# let ez = e == 0 ? -1 : 1
+[[box]] # pendant at either end of the medallion, along the long axis
+material = "diffuse"
+albedo = 'medallion'
+pos = ['width >= depth ? ez * med * 0.62 : 0', 'base_t + 2 * layer', 'width >= depth ? 0 : ez * med * 0.62']
+anchor = [0.5, 0, 0.5]
+size = ['med * 0.22', 'layer', 'med * 0.22']
+rotate_y = 45
+# endfor
+
+# for corner in range(4)
+# let cx = corner < 2 ? -1 : 1
+# let cz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[box]] # corner spandrel
+material = "diffuse"
+albedo = 'guard'
+pos = ['cx * (inner_w / 2 - short * 0.07)', 'base_t + 2 * layer', 'cz * (inner_d / 2 - short * 0.07)']
+anchor = [0.5, 0, 0.5]
+size = ['short * 0.1', 'layer', 'short * 0.1']
+rotate_y = 45
+# endfor
+
+# if fringe
+# for e in range(2)
+# let ex = e == 0 ? -1 : 1
+[[box]] # fringe at the short ends
+material = "diffuse"
+albedo = 'accent'
+pos = ['width >= depth ? ex * (width / 2 + 0.04) : 0', 0, 'width >= depth ? 0 : ex * (depth / 2 + 0.04)']
+anchor = [0.5, 0, 0.5]
+size = ['width >= depth ? 0.08 : width - 0.06', 0.006, 'width >= depth ? depth - 0.06 : 0.08']
+# endfor
+# endif
+# endif
+
+# if shape == "round"
+[[cylinder]] # border
+material = "diffuse"
+albedo = 'border'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 'width'
+height = 'base_t'
+
+[[cylinder]] # guard band
+material = "diffuse"
+albedo = 'guard'
+pos = [0, 'base_t', 0]
+anchor = [0.5, 0, 0.5]
+width = 'width - 2 * border_w'
+height = 'layer'
+
+[[cylinder]] # field
+material = "diffuse"
+albedo = 'field'
+pos = [0, 'base_t + layer', 0]
+anchor = [0.5, 0, 0.5]
+width = 'width - 2 * (border_w + guard_w)'
+height = 'layer'
+
+[[cylinder]] # inner ring
+material = "diffuse"
+albedo = 'guard'
+pos = [0, 'base_t + 2 * layer', 0]
+anchor = [0.5, 0, 0.5]
+width = 'width * medallion_size + 0.1'
+height = 'layer'
+
+[[cylinder]] # medallion
+material = "diffuse"
+albedo = 'medallion'
+pos = [0, 'base_t + 3 * layer', 0]
+anchor = [0.5, 0, 0.5]
+width = 'width * medallion_size'
+height = 'layer'
+
+# for ray in range(4)
+[[box]] # sunburst rays across the field
+material = "diffuse"
+albedo = 'accent'
+pos = [0, 'base_t + 2 * layer', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 2 * (border_w + guard_w) - 0.02', 'layer', 0.06]
+rotate_y = 'ray * 45'
+# endfor
+
+[[cylinder]] # medallion centre
+material = "diffuse"
+albedo = 'accent'
+pos = [0, 'base_t + 4 * layer', 0]
+anchor = [0.5, 0, 0.5]
+width = 'width * medallion_size * 0.35'
+height = 'layer'
+# endif

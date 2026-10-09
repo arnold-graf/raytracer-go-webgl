@@ -1,0 +1,116 @@
+# Library globe on a floor stand: four turned legs joined by a cross
+# stretcher, a wide wooden horizon ring at the equator, a parchment globe
+# tilted on its axis inside a brass meridian ring.
+#
+# Origin (0,0,0) is the centre of the stand on the floor.
+#
+#   [[include]]
+#   file = "objects/library-globe.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 30
+#
+# Props (all optional):
+#   radius            globe radius                              (0.3)
+#   equator           height of the horizon ring                (0.86)
+#   globe             globe colour (parchment)
+#   sea               polar caps and the equator band (sea blue)
+#   wood              stand colour (dark wood)
+#   brass             meridian ring and axis knobs
+
+[props]
+radius = 0.3
+equator = 0.86
+globe = [0.80, 0.66, 0.40]
+sea = [0.20, 0.36, 0.42]
+wood = [0.22, 0.12, 0.07]
+brass = [0.82, 0.58, 0.26]
+
+[const]
+ring_r = 'radius + 0.08'
+leg_r = 'ring_r - 0.02'
+tilt = 23
+
+# for leg_index in range(4)
+[[cylinder]] # turned leg
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['leg_r * cos(leg_index * 90 + 45)', 0, 'leg_r * sin(leg_index * 90 + 45)']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.04
+width_top = 0.06
+height = 'equator'
+
+[[sphere]] # bun foot
+material = "diffuse"
+albedo = 'wood'
+center = ['leg_r * cos(leg_index * 90 + 45)', 0.03, 'leg_r * sin(leg_index * 90 + 45)']
+radius = 0.035
+# endfor
+
+# for bar in range(2)
+[[box]] # cross stretcher
+material = "diffuse"
+albedo = 'wood'
+center = [0, 0.18, 0]
+size = ['leg_r * 2', 0.035, 0.035]
+rotate_y = 'bar * 90 + 45'
+# endfor
+
+[[cylinder]] # finial on the stretcher
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = [0, 0.195, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.08
+
+[[torus]] # horizon ring
+material = "diffuse"
+albedo = 'wood'
+reflect = 0.08
+center = [0, 'equator', 0]
+major = 'ring_r - 0.02'
+minor = 0.04
+
+[[sphere]] # globe
+material = "diffuse"
+albedo = 'globe'
+reflect = 0.08
+center = [0, 'equator', 0]
+radius = 'radius'
+
+[[torus]] # equator band, tilted with the axis
+material = "diffuse"
+albedo = 'sea'
+center = [0, 'equator', 0]
+major = 'radius - 0.003'
+minor = 0.012
+rotate_z = 'tilt'
+
+[[torus]] # brass meridian ring, standing in the horizon ring
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+center = [0, 'equator', 0]
+major = 'radius + 0.035'
+minor = 0.012
+rotate_x = 90
+
+# for pole in range(2)
+# let ps = pole * 2 - 1
+[[sphere]] # sea at the pole
+material = "diffuse"
+albedo = 'sea'
+center = ['-ps * radius * 0.505 * sin(tilt)', 'equator + ps * radius * 0.505 * cos(tilt)', 0]
+radius = 'radius * 0.5'
+
+[[sphere]] # axis knob on the meridian ring
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+center = ['-ps * (radius + 0.035) * sin(tilt)', 'equator + ps * (radius + 0.035) * cos(tilt)', 0]
+radius = 0.025
+# endfor

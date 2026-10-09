@@ -1,0 +1,171 @@
+# A panelled room: four panelled-wall.toml partitions round a footprint, one
+# of them with a door. Open-topped by default, for executive offices standing
+# on an open deck where the ceiling is the building's own; with ceiling =
+# true it gets a ceiling of beams (grid.toml laid flat) under either an
+# opaque slab on top of the walls, or, with ceiling_style = "frosted", a pane
+# of frosted glass that the beams divide into tiles.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The -Z and +Z
+# walls run the full width; the ±X walls fit between them.
+#
+#   [[include]]
+#   file = "objects/panelled-room.toml"
+#   at = [-17, 8.85, -5]
+#   transform_origin = [0, 0, 0]
+#   props = { width = 9, depth = 8, door_side = "e", door_at = 1.5 }
+#
+# Props (all optional):
+#   width, depth      outside footprint                         (8, 6)
+#   height            top of the cornice                        (2.9)
+#   door_side         wall with the door: "n" (-Z), "s" (+Z), "w" (-X), "e" (+X) ("n")
+#   door_at           door centre offset along that wall, along +X or +Z (0)
+#   door_w            door width                                (1.1)
+#   door_h            door height                               (2.25)
+#   door_id           hang an opening double door with this id; "" for an
+#                     empty opening                             ("")
+#   door2_side, door2_at, door2_w, door2_h, door2_id
+#                     a second door on another wall, same meaning; "" for
+#                     none                                      ("")
+#   open_side         a wall to leave out: "n", "s", "w", "e" or ""   ("")
+#   wood, paper, paper_texture, cornice, brass   passed to the walls
+#   ceiling           a coffered ceiling on top of the walls    (false)
+#   ceiling_albedo    slab underside, seen in the coffers (cream)
+#   ceiling_texture   slab texture                              ("cement")
+#   ceiling_style     "slab", or "frosted" for frosted glass tiles ("slab")
+#   frost_tint        frosted glass colour (warm white)
+#   frost_transmit    how much light the frosted glass lets through (0.8)
+#   frost_blur        how frosted it looks: the see-through lobe's blur (0.35)
+#   upper_panels      wood panelling to the cornice, no paper   (false)
+#   tall_share        passed to the walls                       (0.72)
+#   windows_side      wall with tall windows (panelled-wall.toml): "n", "s",
+#                     "w", "e" or ""                            ("")
+#   windows, window_w, window_pier, window_gap   passed to that wall
+#   coffer            rough beam spacing; rounded so the coffers come out
+#                     equal across the width                    (1.75)
+#   beam_w, beam_d    beam width and depth below the slab       (0.25, 0.3)
+#   beam_albedo       beam colour                               (wood)
+
+[props]
+width = 8.0
+depth = 6.0
+height = 2.9
+door_side = "n"
+door_at = 0.0
+door_w = 1.1
+door_h = 2.25
+door_id = ""
+door2_side = ""
+door2_at = 0.0
+door2_w = 1.1
+door2_h = 2.25
+door2_id = ""
+open_side = ""
+wood = [0.30, 0.13, 0.07]
+paper = [1.0, 1.0, 1.0]
+paper_texture = "wallpaper_green"
+cornice = [0.92, 0.86, 0.76]
+brass = [0.82, 0.58, 0.26]
+ceiling = false
+ceiling_albedo = [0.92, 0.86, 0.76]
+ceiling_texture = "cement"
+ceiling_style = "slab"
+frost_tint = [1.0, 0.97, 0.9]
+frost_transmit = 0.8
+frost_blur = 0.35
+upper_panels = false
+tall_share = 0.72
+windows_side = ""
+windows = 2
+window_w = 1.4
+window_pier = 0.5
+window_gap = 4.0
+coffer = 1.75
+beam_w = 0.25
+beam_d = 0.3
+beam_albedo = 'wood'
+
+[const]
+thick = 0.14
+hw = 'width / 2'
+hd = 'depth / 2'
+side_len = 'depth - 2 * thick'
+inner_w = 'width - 2 * thick'
+inner_d = 'depth - 2 * thick'
+beam_period = 'inner_w / floor(inner_w / coffer + 0.5)'
+slab_t = 0.15
+slab_y = 'height - 0.1'
+
+# if open_side != "n"
+[[include]] # north wall (-Z)
+file = "panelled-wall.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, '-hd + thick / 2']
+props = { length = 'width', height = 'height', thick = 'thick', door_w = 'door_side == "n" ? door_w : (door2_side == "n" ? door2_w : 0)', door_h = 'door2_side == "n" ? door2_h : door_h', door_id = 'door_side == "n" ? door_id : (door2_side == "n" ? door2_id : "")', door_at = '(door2_side == "n" ? door2_at : door_at)', tall_share = 'tall_share', windows = 'windows_side == "n" ? windows : 0', window_w = 'window_w', window_pier = 'window_pier', window_gap = 'window_gap', wood = 'wood', paper = 'paper', paper_texture = 'paper_texture', cornice = 'cornice', brass = 'brass', upper_panels = 'upper_panels' }
+# endif
+
+# if open_side != "s"
+[[include]] # south wall (+Z)
+file = "panelled-wall.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 'hd - thick / 2']
+props = { length = 'width', height = 'height', thick = 'thick', door_w = 'door_side == "s" ? door_w : (door2_side == "s" ? door2_w : 0)', door_h = 'door2_side == "s" ? door2_h : door_h', door_id = 'door_side == "s" ? door_id : (door2_side == "s" ? door2_id : "")', door_at = '(door2_side == "s" ? door2_at : door_at)', tall_share = 'tall_share', windows = 'windows_side == "s" ? windows : 0', window_w = 'window_w', window_pier = 'window_pier', window_gap = 'window_gap', wood = 'wood', paper = 'paper', paper_texture = 'paper_texture', cornice = 'cornice', brass = 'brass', upper_panels = 'upper_panels' }
+# endif
+
+# A wall turned 90° runs along Z with its local +X pointing to world -Z,
+# so door_at is negated to stay an offset along +Z.
+# if open_side != "w"
+[[include]] # west wall (-X)
+file = "panelled-wall.toml"
+transform_origin = [0, 0, 0]
+at = ['-hw + thick / 2', 0, 0]
+rotate_y = 90
+props = { length = 'side_len', height = 'height', thick = 'thick', door_w = 'door_side == "w" ? door_w : (door2_side == "w" ? door2_w : 0)', door_h = 'door2_side == "w" ? door2_h : door_h', door_id = 'door_side == "w" ? door_id : (door2_side == "w" ? door2_id : "")', door_at = '-(door2_side == "w" ? door2_at : door_at)', tall_share = 'tall_share', windows = 'windows_side == "w" ? windows : 0', window_w = 'window_w', window_pier = 'window_pier', window_gap = 'window_gap', wood = 'wood', paper = 'paper', paper_texture = 'paper_texture', cornice = 'cornice', brass = 'brass', upper_panels = 'upper_panels' }
+# endif
+
+# if open_side != "e"
+[[include]] # east wall (+X)
+file = "panelled-wall.toml"
+transform_origin = [0, 0, 0]
+at = ['hw - thick / 2', 0, 0]
+rotate_y = 90
+props = { length = 'side_len', height = 'height', thick = 'thick', door_w = 'door_side == "e" ? door_w : (door2_side == "e" ? door2_w : 0)', door_h = 'door2_side == "e" ? door2_h : door_h', door_id = 'door_side == "e" ? door_id : (door2_side == "e" ? door2_id : "")', door_at = '-(door2_side == "e" ? door2_at : door_at)', tall_share = 'tall_share', windows = 'windows_side == "e" ? windows : 0', window_w = 'window_w', window_pier = 'window_pier', window_gap = 'window_gap', wood = 'wood', paper = 'paper', paper_texture = 'paper_texture', cornice = 'cornice', brass = 'brass', upper_panels = 'upper_panels' }
+# endif
+
+# ---- coffered ceiling --------------------------------------------------------------
+# The grid's beams start flush at its origin and repeat every period, so the
+# inner width is split into a whole number of periods; the grid is shifted
+# half a beam so the first beam tucks into the wall's cornice.
+# if ceiling
+# if ceiling_style != "frosted"
+[[box]] # slab on top of the walls
+material = "diffuse"
+albedo = 'ceiling_albedo'
+texture = 'ceiling_texture'
+pos = [0, 'slab_y', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'slab_t', 'depth']
+# endif
+
+# if ceiling_style == "frosted"
+[[box]] # frosted glass pane, inside the walls, resting on the beams
+material = "glass"
+thin = true
+ior = 1
+rough = 0.12
+albedo = 'frost_tint'
+transmit = 'frost_transmit'
+transmit_blur = 'frost_blur'
+specular = 0.5
+shininess = 20
+pos = [0, 'slab_y', 0]
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 0.02, 'inner_d']
+# endif
+
+[[include]] # the beams: grid.toml laid flat, hanging below the slab
+file = "grid.toml"
+transform_origin = [0, 0, 0]
+at = ['-inner_w / 2 - beam_w / 2', 'slab_y', '-inner_d / 2 - beam_w / 2']
+rotate_x = 90
+props = { width = 'inner_w', height = 'inner_d', depth = 'beam_d', unit_size = 'beam_period / 2', beam_size = 'beam_w', albedo = 'beam_albedo', texture = "wood", reflect = 0.05 }
+# endif

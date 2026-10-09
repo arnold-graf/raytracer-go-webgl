@@ -45,6 +45,8 @@
 #   well_rail           balustrade round the opening           (true)
 #   well_open           side left open to step off the stair:
 #                       "n" (-Z), "s" (+Z), "w" (-X), "e" (+X), "" (none)
+#   well2, well2_x, well2_z, well2_w, well2_d, well2_rail, well2_open
+#                       a second stairwell, same meaning      (false)
 #
 # Court: a centred opening (a light court or tree pit) with a balustrade all
 # round; columns that would stand under it are left out.
@@ -99,6 +101,13 @@ well_w = 2.0
 well_d = 4.0
 well_rail = true
 well_open = "e"
+well2 = false
+well2_x = 0.0
+well2_z = 0.0
+well2_w = 2.0
+well2_d = 4.0
+well2_rail = true
+well2_open = "e"
 court_w = 0.0
 court_d = 0.0
 court_rail = true
@@ -133,6 +142,11 @@ size = ['width', 'slab - finish', 'depth']
 pos = ['well_x', 'slab_y - 0.1', 'well_z']
 size = ['well_w', 'slab + 0.2', 'well_d']
 # endif
+# if well2
+[[box.hole]]
+pos = ['well2_x', 'slab_y - 0.1', 'well2_z']
+size = ['well2_w', 'slab + 0.2', 'well2_d']
+# endif
 # if has_court
 [[box.hole]]
 pos = [0, 'slab_y - 0.1', 0]
@@ -155,6 +169,11 @@ size = ['width', 'finish', 'depth']
 pos = ['well_x', 'height - finish - 0.1', 'well_z']
 size = ['well_w', 'finish + 0.2', 'well_d']
 # endif
+# if well2
+[[box.hole]]
+pos = ['well2_x', 'height - finish - 0.1', 'well2_z']
+size = ['well2_w', 'finish + 0.2', 'well2_d']
+# endif
 # if has_court
 [[box.hole]]
 pos = [0, 'height - finish - 0.1', 0]
@@ -175,6 +194,11 @@ size = ['width + 0.08', 0.14, 'depth + 0.08']
 pos = ['well_x', 'slab_y - 0.1', 'well_z']
 size = ['well_w', 'slab + 0.2', 'well_d']
 # endif
+# if well2
+[[box.hole]]
+pos = ['well2_x', 'slab_y - 0.1', 'well2_z']
+size = ['well2_w', 'slab + 0.2', 'well2_d']
+# endif
 # if has_court
 [[box.hole]]
 pos = [0, 'slab_y - 0.1', 0]
@@ -193,6 +217,11 @@ size = ['width - soffit_inset * 2', 'soffit', 'depth - soffit_inset * 2']
 [[box.hole]]
 pos = ['well_x', 'col_h - 0.1', 'well_z']
 size = ['well_w', 'soffit + 0.2', 'well_d']
+# endif
+# if well2
+[[box.hole]]
+pos = ['well2_x', 'col_h - 0.1', 'well2_z']
+size = ['well2_w', 'soffit + 0.2', 'well2_d']
 # endif
 # if has_court
 [[box.hole]]
@@ -306,6 +335,42 @@ transform_origin = [0, 0, 0]
 at = ['well_x + well_w + rail_off', 'height', 'well_z']
 rotate_y = -90
 props = { length = 'well_d', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# endif
+# endif
+
+# ---- balustrade round the second stairwell ------------------------------
+# if well2
+# if well2_rail
+# if well2_open != "n"
+[[include]] # -Z side
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well2_x', 'height', 'well2_z - rail_off']
+props = { length = 'well2_w', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# if well2_open != "s"
+[[include]] # +Z side
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well2_x', 'height', 'well2_z + well2_d + rail_off']
+props = { length = 'well2_w', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# if well2_open != "w"
+[[include]] # -X side, runs +Z
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well2_x - rail_off', 'height', 'well2_z']
+rotate_y = -90
+props = { length = 'well2_d', stripe = 'stripe', wall_albedo = 'slab_albedo' }
+# endif
+# if well2_open != "e"
+[[include]] # +X side, runs +Z
+file = "streamline-railing.toml"
+transform_origin = [0, 0, 0]
+at = ['well2_x + well2_w + rail_off', 'height', 'well2_z']
+rotate_y = -90
+props = { length = 'well2_d', stripe = 'stripe', wall_albedo = 'slab_albedo' }
 # endif
 # endif
 # endif

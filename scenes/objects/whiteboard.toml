@@ -1,0 +1,222 @@
+# A mobile whiteboard on a steel H-frame with castors, covered in a meeting's
+# worth of marker: boxes joined by arrows, rows of scrawled notes, and an
+# underlined heading. Chunky strokes so the diagram still reads from across
+# the floor.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The writing
+# faces +Z.
+#
+#   [[include]]
+#   file = "objects/whiteboard.toml"
+#   at = [0, 4.65, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 160
+#   props = { seed = 3 }
+#
+# Props (all optional):
+#   width, height     board size                                (1.8, 1.15)
+#   board_y           height of the board's lower edge          (0.85)
+#   frame             frame and legs (aluminium)
+#   boxes             diagram boxes                             (3)
+#   notes             rows of notes                             (5)
+#   seed              varies the diagram                        (0)
+
+[props]
+width = 1.8
+height = 1.15
+board_y = 0.85
+frame = [0.62, 0.63, 0.66]
+boxes = 3
+notes = 5
+seed = 0
+
+[const]
+hw = 'width / 2'
+top = 'board_y + height'
+board_t = 0.03
+face = 'board_t / 2 + 0.004'
+stroke = 0.022
+post = 0.045
+post_x = 'hw + 0.04'
+blue = [0.10, 0.20, 0.75]
+red = [0.80, 0.12, 0.10]
+black = [0.04, 0.04, 0.05]
+green = [0.10, 0.55, 0.20]
+# the diagram sits in the left two thirds, the notes in the right third
+diag_w = 'width * 0.62'
+diag_x0 = '-hw + 0.1'
+note_x0 = '-hw + diag_w + 0.18'
+box_w = 0.24
+box_h = 0.17
+
+[[box]] # board
+material = "diffuse"
+albedo = [1.55, 1.55, 1.52]
+reflect = 0.08
+rough = 0.02
+pos = [0, 'board_y', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'height', 'board_t']
+
+# for e in range(2)
+[[box]] # frame top and bottom
+material = "diffuse"
+albedo = 'frame'
+reflect = 0.3
+pos = [0, 'board_y - 0.02 + e * height', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.04', 0.04, 'board_t + 0.02']
+
+[[box]] # frame sides
+material = "diffuse"
+albedo = 'frame'
+reflect = 0.3
+pos = ['(e * 2 - 1) * hw', 'board_y', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.04, 'height', 'board_t + 0.02']
+
+[[box]] # post
+material = "diffuse"
+albedo = 'frame'
+reflect = 0.3
+pos = ['(e * 2 - 1) * post_x', 0.08, 0]
+anchor = [0.5, 0, 0.5]
+size = ['post', 'top + 0.06 - 0.08', 'post']
+
+[[box]] # foot
+material = "diffuse"
+albedo = 'frame'
+reflect = 0.3
+pos = ['(e * 2 - 1) * post_x', 0.06, 0]
+anchor = [0.5, 0, 0.5]
+size = ['post', 0.04, 0.6]
+
+# for c in range(2)
+[[sphere]] # castor
+material = "diffuse"
+albedo = [0.08, 0.08, 0.08]
+center = ['(e * 2 - 1) * post_x', 0.03, '(c * 2 - 1) * 0.27']
+radius = 0.03
+# endfor
+# endfor
+
+[[box]] # marker tray
+material = "diffuse"
+albedo = 'frame'
+reflect = 0.3
+pos = [0, 'board_y - 0.03', 'board_t / 2 + 0.04']
+anchor = [0.5, 0, 0.5]
+size = ['width * 0.6', 0.025, 0.08]
+
+# for m in range(3)
+[[cylinder]] # marker in the tray
+material = "diffuse"
+albedo = 'm == 0 ? blue : (m == 1 ? red : black)'
+center = ['-0.2 + m * 0.14', 'board_y + 0.008', 'board_t / 2 + 0.05']
+width = 0.022
+height = 0.13
+rotate_z = 90
+# endfor
+
+# ---- heading, underlined ------------------------------------------------------------
+[[box]]
+material = "diffuse"
+albedo = 'red'
+pos = ['diag_x0', 'top - 0.15', 'face']
+anchor = [0, 0, 0.5]
+size = ['0.35 + hash01(1, seed) * 0.25', 0.05, 0.004]
+
+[[box]]
+material = "diffuse"
+albedo = 'red'
+pos = ['diag_x0', 'top - 0.2', 'face']
+anchor = [0, 0, 0.5]
+size = ['0.45 + hash01(1, seed) * 0.25', 'stroke', 0.004]
+
+# ---- diagram: boxes in a loose row, each joined to the next by an arrow -------
+# for b in range(boxes)
+# let bx = diag_x0 + 0.02 + b * (diag_w - box_w) / (boxes - 1 > 0 ? boxes - 1 : 1)
+# let by = board_y + 0.3 + hash01(b + 4, seed) * (height - 0.75)
+# let col = b - floor(b / 2) * 2 == 0 ? blue : black
+[[box]] # top edge
+material = "diffuse"
+albedo = 'col'
+pos = ['bx', 'by + box_h', 'face']
+anchor = [0, 0, 0.5]
+size = ['box_w', 'stroke', 0.004]
+
+[[box]] # bottom edge
+material = "diffuse"
+albedo = 'col'
+pos = ['bx', 'by', 'face']
+anchor = [0, 0, 0.5]
+size = ['box_w', 'stroke', 0.004]
+
+[[box]] # left edge
+material = "diffuse"
+albedo = 'col'
+pos = ['bx', 'by', 'face']
+anchor = [0, 0, 0.5]
+size = ['stroke', 'box_h + stroke', 0.004]
+
+[[box]] # right edge
+material = "diffuse"
+albedo = 'col'
+pos = ['bx + box_w - stroke', 'by', 'face']
+anchor = [0, 0, 0.5]
+size = ['stroke', 'box_h + stroke', 0.004]
+
+[[box]] # a word inside the box
+material = "diffuse"
+albedo = 'col'
+pos = ['bx + 0.06', 'by + box_h / 2 - 0.01', 'face']
+anchor = [0, 0, 0.5]
+size = ['0.08 + hash01(b + 9, seed) * 0.08', 0.03, 0.004]
+# endfor
+
+# for b in range(boxes - 1)
+# let ax = diag_x0 + 0.02 + b * (diag_w - box_w) / (boxes - 1) + box_w
+# let gap = (diag_w - box_w) / (boxes - 1) - box_w
+# let y0 = board_y + 0.3 + hash01(b + 4, seed) * (height - 0.75) + box_h / 2
+# let y1 = board_y + 0.3 + hash01(b + 5, seed) * (height - 0.75) + box_h / 2
+# let ang = atan((y1 - y0) / gap)
+# let len = hypot(gap, y1 - y0)
+[[box]] # arrow shaft
+material = "diffuse"
+albedo = 'green'
+center = ['ax + gap / 2', '(y0 + y1) / 2', 'face']
+size = ['len - 0.03', 'stroke', 0.004]
+rotate_z = 'ang'
+
+[[box]] # arrow head, upper barb
+material = "diffuse"
+albedo = 'green'
+center = ['ax + gap - 0.03 * cos(ang - 35) - 0.01', 'y1 - 0.03 * sin(ang - 35)', 'face']
+size = [0.06, 'stroke', 0.004]
+rotate_z = 'ang - 35'
+
+[[box]] # arrow head, lower barb
+material = "diffuse"
+albedo = 'green'
+center = ['ax + gap - 0.03 * cos(ang + 35) - 0.01', 'y1 - 0.03 * sin(ang + 35)', 'face']
+size = [0.06, 'stroke', 0.004]
+rotate_z = 'ang + 35'
+# endfor
+
+# ---- notes: bullet and a scrawled line per row ------------------------------------------
+# for n in range(notes)
+# let ny = top - 0.32 - n * (height - 0.45) / notes
+[[box]] # bullet
+material = "diffuse"
+albedo = 'black'
+pos = ['note_x0', 'ny', 'face']
+anchor = [0, 0, 0.5]
+size = [0.03, 0.03, 0.004]
+
+[[box]] # note
+material = "diffuse"
+albedo = 'n == 2 ? red : black'
+pos = ['note_x0 + 0.06', 'ny', 'face']
+anchor = [0, 0, 0.5]
+size = ['0.12 + hash01(n + 30, seed) * (width - diag_w - 0.42)', 0.03, 0.004]
+# endfor

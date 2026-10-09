@@ -1,0 +1,258 @@
+# Partners' desk in mahogany: two pedestals of brass-knobbed drawers on a
+# dark plinth, a kneehole drawer, a moulded top with a green leather inlay,
+# and the furniture of power on top: a banker's lamp, a blotter, a brass
+# inkstand and a chunky 1980s telephone. An executive chair stands behind.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The owner sits
+# at +Z facing -Z; visitors face the desk from -Z.
+#
+#   [[include]]
+#   file = "objects/partners-desk.toml"
+#   at = [0, 8.85, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 90
+#   props = { lamp_light = true }
+#
+# Props (all optional):
+#   width, depth      top size                                  (1.9, 0.95)
+#   height            top surface height                        (0.77)
+#   wood              mahogany
+#   leather           top inlay and blotter (green)
+#   brass             knobs, inkstand, lamp
+#   lamp              a banker's lamp at the back left          (true)
+#   lamp_light        give the lamp a real point light          (false)
+#   phone             a telephone at the back right             (true)
+#   chair             an executive chair behind (pickup)        (true)
+#   chair_leather     chair leather (oxblood)
+#   chair_turn        chair rotation                            (0)
+
+[props]
+width = 1.9
+depth = 0.95
+height = 0.77
+wood = [0.30, 0.13, 0.07]
+leather = [0.10, 0.26, 0.14]
+brass = [0.82, 0.58, 0.26]
+lamp = true
+lamp_light = false
+phone = true
+chair = true
+chair_leather = [0.30, 0.07, 0.05]
+chair_turn = 0
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+top_t = 0.045
+plinth_h = 0.07
+ped_w = 0.52
+ped_x = 'hw - ped_w / 2 - 0.04'
+ped_h = 'height - top_t - 0.02'
+drawer_h = '(ped_h - plinth_h - 0.06) / 3'
+panel = 'vec3_scale(wood, 1.3)'
+ink_black = [0.05, 0.05, 0.05]
+lamp_red = [1.6, 0.5, 0.3]
+key_grey = [0.15, 0.15, 0.15]
+
+# ---- pedestals ------------------------------------------------------------------
+# for side_index in range(2)
+# let sx = side_index == 0 ? -1 : 1
+[[box]] # plinth
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.45)'
+pos = ['sx * ped_x', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['ped_w + 0.03', 'plinth_h', 'depth - 0.06']
+
+[[box]] # pedestal carcass
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.05
+pos = ['sx * ped_x', 'plinth_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['ped_w', 'ped_h - plinth_h', 'depth - 0.1']
+
+[[box]] # raised panel on the visitors' side
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+reflect = 0.05
+pos = ['sx * ped_x', 'plinth_h + 0.06', '-hd + 0.04']
+anchor = [0.5, 0, 0.5]
+size = ['ped_w - 0.12', 'ped_h - plinth_h - 0.12', 0.02]
+
+[[box]] # raised panel on the outer end
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+reflect = 0.05
+pos = ['sx * (ped_x + ped_w / 2)', 'plinth_h + 0.06', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 'ped_h - plinth_h - 0.12', 'depth - 0.24']
+# endfor
+
+# for d in range(6)
+# let sx = d < 3 ? -1 : 1
+# let row = d - floor(d / 3) * 3
+[[box]] # drawer front on the owner's side
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+reflect = 0.05
+pos = ['sx * ped_x', 'plinth_h + 0.03 + row * drawer_h', 'hd - 0.05']
+anchor = [0.5, 0, 0]
+size = ['ped_w - 0.06', 'drawer_h - 0.03', 0.02]
+
+[[sphere]] # brass knob
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+center = ['sx * ped_x', 'plinth_h + 0.015 + (row + 0.5) * drawer_h', 'hd - 0.02']
+radius = 0.022
+# endfor
+
+[[box]] # kneehole drawer
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+pos = [0, 'ped_h - 0.13', 'hd - 0.07']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * ped_w - 0.14', 0.11, 0.02]
+
+[[box]] # apron behind it
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 'ped_h - 0.14', '-hd + 0.05']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * ped_w - 0.1', 0.14, 'depth - 0.1']
+
+[[box]] # modesty panel on the visitors' side
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+pos = [0, 0.25, '-hd + 0.06']
+anchor = [0.5, 0, 0.5]
+size = ['width - 2 * ped_w - 0.1', 'ped_h - 0.4', 0.03]
+
+# ---- top ---------------------------------------------------------------------------
+[[box]] # moulding under the top
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.7)'
+texture = "wood"
+pos = [0, 'height - top_t - 0.02', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.02', 0.02, 'depth - 0.02']
+
+[[box]] # top
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.12
+rough = 0.02
+pos = [0, 'height - top_t', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'top_t', 'depth']
+
+[[box]] # leather inlay
+material = "diffuse"
+albedo = 'leather'
+reflect = 0.04
+pos = [0, 'height', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.18', 0.003, 'depth - 0.18']
+
+[[box]] # blotter with leather corners
+material = "diffuse"
+albedo = [1.3, 1.25, 1.1]
+pos = [0, 'height', 'hd - 0.36']
+anchor = [0.5, 0, 0.5]
+size = [0.6, 0.008, 0.42]
+
+# for e in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(leather, 0.6)'
+pos = ['(e * 2 - 1) * 0.27', 'height', 'hd - 0.36']
+anchor = [0.5, 0, 0.5]
+size = [0.08, 0.012, 0.44]
+# endfor
+
+[[box]] # inkstand tray
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = [0.05, 'height', '-hd + 0.2']
+anchor = [0.5, 0, 0.5]
+size = [0.3, 0.025, 0.12]
+
+# for k in range(2)
+[[cylinder]] # inkwell
+material = "diffuse"
+albedo = [0.05, 0.05, 0.06]
+reflect = 0.2
+pos = ['-0.05 + k * 0.2', 'height + 0.025', '-hd + 0.2']
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.05
+
+[[cylinder]] # pen in its holder
+material = "diffuse"
+albedo = 'k == 0 ? ink_black : brass'
+pos = ['0.05 + (k - 0.5) * 0.04', 'height + 0.06', '-hd + 0.2']
+anchor = [0.5, 0, 0.5]
+width = 0.012
+height = 0.15
+rotate_x = -20
+# endfor
+
+# if lamp
+[[include]]
+file = "bankers-lamp.toml"
+transform_origin = [0, 0, 0]
+at = ['-hw + 0.38', 'height', '-hd + 0.22']
+props = { brass = 'brass', light = 'lamp_light' }
+# endif
+
+# if phone
+[[box]] # telephone base, cream plastic, sloped
+material = "diffuse"
+albedo = [1.2, 1.12, 0.95]
+reflect = 0.05
+pos = ['hw - 0.32', 'height', '-hd + 0.25']
+anchor = [0.5, 0, 0.5]
+size = [0.22, 0.07, 0.24]
+rotate_x = 8
+
+[[cylinder]] # handset
+material = "diffuse"
+albedo = [1.2, 1.12, 0.95]
+reflect = 0.05
+center = ['hw - 0.32', 'height + 0.1', '-hd + 0.21']
+width = 0.06
+height = 0.24
+rotate_z = 90
+
+# for k in range(3)
+[[box]] # line buttons
+material = "diffuse"
+albedo = 'k == 0 ? lamp_red : key_grey'
+pos = ['hw - 0.38 + k * 0.05', 'height + 0.07', '-hd + 0.33']
+anchor = [0.5, 0, 0.5]
+size = [0.035, 0.012, 0.035]
+# endfor
+# endif
+
+# if chair
+[[include]]
+file = "office-chair.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 'hd + 0.4']
+rotate_y = 'chair_turn'
+props = { leather_albedo = 'chair_leather' }
+interact = "pickup"
+[include.physics]
+mode = "compound"
+sleep = true
+# endif

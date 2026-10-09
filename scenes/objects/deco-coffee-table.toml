@@ -1,0 +1,119 @@
+# Round Art Deco coffee table: a stepped drum base, a polished top with a
+# brass rim, and optionally a fan of magazines and a bowl on top.
+#
+# Origin (0,0,0) is the centre of the base on the floor.
+#
+#   [[include]]
+#   file = "objects/deco-coffee-table.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { radius = 0.55, magazines = 3, seed = 2 }
+#
+# Props (all optional):
+#   radius            top radius                                (0.5)
+#   height            top surface height                        (0.42)
+#   top_albedo        top colour (black lacquer)
+#   top_texture       top texture; "marble_2" for stone          ("none")
+#   base_albedo       drum colour (cream)
+#   rim               rim and step band colour (brass)
+#   magazines         magazines fanned on the top               (3)
+#   bowl              a shallow bowl on the top                 (true)
+#   bowl_albedo       bowl colour (salmon)
+#   seed              varies the magazines                      (0)
+
+[props]
+radius = 0.5
+height = 0.42
+top_albedo = [0.06, 0.05, 0.05]
+top_texture = "none"
+base_albedo = [0.92, 0.86, 0.76]
+rim = [0.82, 0.55, 0.24]
+magazines = 3
+bowl = true
+bowl_albedo = [0.85, 0.42, 0.36]
+seed = 0
+
+[const]
+top_t = 0.05
+step_h = 0.06
+drum_h = 'height - top_t - step_h'
+
+[[cylinder]] # foot step
+material = "diffuse"
+albedo = 'base_albedo'
+texture = "cement"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 'radius * 1.2'
+height = 'step_h'
+
+[[cylinder]] # drum
+material = "diffuse"
+albedo = 'base_albedo'
+texture = "cement"
+pos = [0, 'step_h', 0]
+anchor = [0.5, 0, 0.5]
+width = 'radius * 0.9'
+height = 'drum_h'
+
+[[cylinder]] # brass band round the drum
+material = "diffuse"
+albedo = 'rim'
+reflect = 0.2
+pos = [0, 'step_h + drum_h * 0.6', 0]
+anchor = [0.5, 0, 0.5]
+width = 'radius * 0.9 + 0.02'
+height = 0.04
+
+[[cylinder]] # top
+material = "diffuse"
+albedo = 'top_albedo'
+texture = 'top_texture'
+reflect = 0.18
+rough = 0.02
+specular = 1
+shininess = 80
+pos = [0, 'height - top_t', 0]
+anchor = [0.5, 0, 0.5]
+width = 'radius * 2'
+height = 'top_t'
+
+[[torus]] # brass rim round the top edge
+material = "diffuse"
+albedo = 'rim'
+reflect = 0.25
+center = [0, 'height - top_t / 2', 0]
+major = 'radius'
+minor = 0.03
+
+# for m in range(magazines)
+# let turn = hash01(m, seed) * 50 - 25 + m * 18
+# let tint = hash01(m + 7, seed)
+[[box]] # magazine
+material = "diffuse"
+albedo = ['0.35 + tint * 0.6', '0.30 + (1 - tint) * 0.4', '0.30 + tint * 0.3']
+pos = ['-radius * 0.35 + m * 0.06', 'height + m * 0.012', '-radius * 0.15']
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.012, 0.31]
+rotate_y = 'turn'
+# endfor
+
+# if bowl
+[[cylinder]] # bowl foot
+material = "diffuse"
+albedo = 'bowl_albedo'
+pos = ['radius * 0.4', 'height', 'radius * 0.2']
+anchor = [0.5, 0, 0.5]
+width = 0.12
+height = 0.04
+
+[[cylinder]] # bowl, flaring out
+material = "diffuse"
+albedo = 'bowl_albedo'
+reflect = 0.1
+pos = ['radius * 0.4', 'height + 0.04', 'radius * 0.2']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.14
+width_top = 0.3
+height = 0.08
+# endif

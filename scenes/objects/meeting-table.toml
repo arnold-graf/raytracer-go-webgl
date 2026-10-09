@@ -12,6 +12,7 @@
 #   pull              chair distance out from the table edge   (0.45)
 #   seed              varies chair angles (±15°)               (0)
 #   albedo            table top colour (walnut)
+#   chair_leather     chair seat and back colour (black)
 #
 #   [[include]]
 #   file = "objects/meeting-table.toml"
@@ -29,6 +30,7 @@ end_chairs = true
 pull = 0.45
 seed = 0
 albedo = [0.55, 0.42, 0.30]
+chair_leather = [0.10, 0.10, 0.11]
 
 [const]
 pitch = 'length / per_side'
@@ -52,6 +54,7 @@ file = "office-chair.toml"
 transform_origin = [0, 0, 0]
 at = ['-hl + (col + 0.5) * pitch', 0, 'sz * (hw + pull)']
 rotate_y = '(row < 1 ? 0 : 180) + jitter'
+props = { leather_albedo = 'chair_leather' }
 interact = "pickup"
 [include.physics]
 mode = "compound"
@@ -64,6 +67,7 @@ file = "office-chair.toml"
 transform_origin = [0, 0, 0]
 at = ['-hl - pull', 0, 0]
 rotate_y = -90
+props = { leather_albedo = 'chair_leather' }
 interact = "pickup"
 [include.physics]
 mode = "compound"
@@ -75,6 +79,7 @@ file = "office-chair.toml"
 transform_origin = [0, 0, 0]
 at = ['hl + pull', 0, 0]
 rotate_y = 90
+props = { leather_albedo = 'chair_leather' }
 interact = "pickup"
 [include.physics]
 mode = "compound"

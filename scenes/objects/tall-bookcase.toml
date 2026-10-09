@@ -1,0 +1,179 @@
+# A tall library bookcase: a cupboard base with two raised-panel doors and
+# brass knobs, open shelves above filled with rows of books (book-cluster
+# toml) in leather-bound colours, a brass urn on one shelf, and a stepped cornice.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back
+# stands at +Z (against a wall); the books face -Z.
+#
+#   [[include]]
+#   file = "objects/tall-bookcase.toml"
+#   at = [0, 8.85, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 180
+#   props = { width = 1.4, seed = 3 }
+#
+# Props (all optional):
+#   width, height, depth                                        (1.3, 2.3, 0.42)
+#   base_h            height of the cupboard base               (0.8)
+#   shelves           open shelves above the base               (3)
+#   wood              carcass colour (mahogany)
+#   brass             knobs and the urn
+#   seed              varies the books                          (0)
+
+[props]
+width = 1.3
+height = 2.3
+depth = 0.42
+base_h = 0.8
+shelves = 3
+wood = [0.30, 0.13, 0.07]
+brass = [0.82, 0.58, 0.26]
+seed = 0
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+side_t = 0.05
+board_t = 0.03
+cornice_h = 0.14
+inner_w = 'width - 2 * side_t'
+shelf_pitch = '(height - cornice_h - base_h) / shelves'
+panel = 'vec3_scale(wood, 1.3)'
+
+# for side_index in range(2)
+# let sx = side_index == 0 ? -1 : 1
+[[box]] # side
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.05
+pos = ['sx * (hw - side_t / 2)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['side_t', 'height - cornice_h', 'depth']
+# endfor
+
+[[box]] # back
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.7)'
+texture = "wood"
+pos = [0, 0, 'hd - 0.02']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 'height - cornice_h', 0.02]
+
+[[box]] # plinth
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.5)'
+pos = [0, 0, -0.01]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.03', 0.1, 'depth + 0.04']
+
+[[box]] # cupboard base body
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 0.1, 0]
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 'base_h - 0.1', 'depth - 0.02']
+
+[[box]] # base top, a little proud
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.1
+pos = [0, 'base_h - board_t', -0.02]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.02', 'board_t + 0.01', 'depth + 0.04']
+
+# for door in range(2)
+# let dx = (door - 0.5) * inner_w / 2
+[[box]] # door
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['dx', 0.14, '-hd - 0.01']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w / 2 - 0.02', 'base_h - 0.22', 0.02]
+
+[[box]] # raised panel
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+pos = ['dx', 0.22, '-hd - 0.025']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w / 2 - 0.16', 'base_h - 0.38', 0.015]
+
+[[sphere]] # knob
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+center = ['dx - (door - 0.5) * (inner_w / 2 - 0.12)', 'base_h * 0.55', '-hd - 0.04']
+radius = 0.022
+# endfor
+
+# for s in range(shelves)
+# let sy = base_h + s * shelf_pitch
+[[box]] # shelf board
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 'sy', 0]
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 'board_t', 'depth - 0.02']
+
+[[include]] # books, leaving a gap on the urn shelf
+file = "book-cluster.toml"
+transform_origin = [0, 0, 0]
+at = ['s == 1 ? -inner_w * 0.15 : 0', 'sy + board_t', -0.04]
+props = { width = 's == 1 ? inner_w * 0.65 : inner_w - 0.06', min_height = 'shelf_pitch * 0.55', max_height = 'shelf_pitch * 0.8', min_thickness = 0.03, max_thickness = 0.05, book_depth = 'depth - 0.12', min_r = 0.2, min_g = 0.06, min_b = 0.03, color_span = 0.16, seed = 'seed * 7 + s' }
+# endfor
+
+[[cylinder]] # brass urn on the second shelf: foot
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+pos = ['inner_w / 2 - 0.13', 'base_h + shelf_pitch + board_t', -0.02]
+anchor = [0.5, 0, 0.5]
+width = 0.09
+height = 0.04
+
+[[sphere]] # urn body
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+center = ['inner_w / 2 - 0.13', 'base_h + shelf_pitch + board_t + 0.13', -0.02]
+radius = 0.1
+
+[[cylinder]] # urn neck
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+pos = ['inner_w / 2 - 0.13', 'base_h + shelf_pitch + board_t + 0.2', -0.02]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.07
+width_top = 0.11
+height = 0.08
+
+# ---- stepped cornice ---------------------------------------------------------------
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 'height - cornice_h', -0.01]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.04', 0.06, 'depth + 0.03']
+
+[[box]]
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.25
+pos = [0, 'height - cornice_h + 0.06', -0.015]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.06', 0.025, 'depth + 0.04']
+
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 'height - cornice_h + 0.085', -0.02]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.1', 'cornice_h - 0.085', 'depth + 0.06']

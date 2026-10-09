@@ -1,0 +1,102 @@
+# Banker's desk lamp: a stepped brass foot, a slim stem with a brass yoke,
+# and the long green glass shade lit warm from beneath. The glow is emissive
+# only; set light = true for a real (small) point light under the shade.
+#
+# Origin (0,0,0) is the centre of the foot on the desk top. The shade runs
+# along X.
+#
+#   [[include]]
+#   file = "objects/bankers-lamp.toml"
+#   at = [0, 0.77, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { light = true }
+#
+# Props (all optional):
+#   shade             shade colour (bottle green)
+#   brass             foot, stem and yoke
+#   glow              emission under the shade
+#   light             a point light under the shade               (false)
+#   brightness, range                                             (0.12, 3)
+
+[props]
+shade = [0.06, 0.32, 0.14]
+brass = [0.82, 0.58, 0.26]
+glow = [2.4, 1.9, 1.1]
+light = false
+brightness = 0.12
+range = 3.0
+
+[const]
+stem_h = 0.34
+shade_y = 'stem_h + 0.04'
+shade_l = 0.32
+shade_r = 0.075
+
+[[cylinder]] # foot
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.17
+height = 0.025
+
+[[cylinder]] # foot step
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = [0, 0.025, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 0.03
+
+[[cylinder]] # stem
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = [0, 0.055, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.022
+height = 'stem_h - 0.055'
+
+[[box]] # yoke
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = [0, 'stem_h - 0.01', 0]
+anchor = [0.5, 0, 0.5]
+size = ['shade_l * 0.7', 0.02, 0.02]
+
+[[cylinder]] # green glass shade, lying along X
+material = "diffuse"
+albedo = 'shade'
+reflect = 0.35
+rough = 0.01
+specular = 1
+shininess = 80
+center = [0, 'shade_y', 0]
+width = 'shade_r * 2'
+height = 'shade_l'
+rotate_z = 90
+
+[[box]] # warm glow under the shade
+material = "emit"
+albedo = 'glow'
+center = [0, 'shade_y - shade_r + 0.004', 0]
+size = ['shade_l - 0.02', 0.008, 'shade_r * 1.4']
+
+[[cylinder]] # pull chain
+material = "diffuse"
+albedo = 'brass'
+pos = [0.06, 'shade_y - shade_r - 0.09', 0.03]
+anchor = [0.5, 0, 0.5]
+width = 0.008
+height = 0.09
+
+# if light
+[[light]]
+pos = [0, 'shade_y - shade_r - 0.05', 0]
+color = [1.0, 0.82, 0.55]
+brightness = 'brightness'
+range = 'range'
+# endif

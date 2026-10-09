@@ -1,0 +1,137 @@
+# Wingback armchair: a tall back with a rolled crest, wings flaring out at
+# head height, rolled arms, a loose seat cushion and turned tapered legs on
+# brass castor cups.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The sitter
+# faces -Z; the back is at +Z.
+#
+#   [[include]]
+#   file = "objects/wingback-chair.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 200
+#   props = { texture = "wallpaper_green" }
+#
+# Props (all optional):
+#   width, depth      footprint                                  (0.82, 0.84)
+#   seat_h            top of the seat cushion                    (0.46)
+#   back_h            top of the back crest                      (1.15)
+#   albedo            upholstery tint (leather oxblood)
+#   texture           upholstery texture; "none" for plain        ("none")
+#   reflect           upholstery sheen                           (0.1)
+#   legs              leg colour (dark wood)
+#   brass             castor cups
+
+[props]
+width = 0.82
+depth = 0.84
+seat_h = 0.46
+back_h = 1.15
+albedo = [0.34, 0.08, 0.06]
+texture = "none"
+reflect = 0
+legs = [0.18, 0.10, 0.06]
+brass = [0.82, 0.58, 0.26]
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+leg_h = 0.2
+back_t = 0.16
+arm_w = 0.13
+arm_h = 0.66
+arm_r = 0.065
+crest_r = 0.08
+wing_t = 0.08
+wing_d = 0.38
+
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[cylinder]] # tapered leg
+material = "diffuse"
+albedo = 'legs'
+texture = "wood"
+pos = ['sx * (hw - 0.07)', 0.03, 'sz * (hd - 0.07)']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.035
+width_top = 0.06
+height = 'leg_h - 0.03'
+
+[[cylinder]] # brass castor cup
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = ['sx * (hw - 0.07)', 0, 'sz * (hd - 0.07)']
+anchor = [0.5, 0, 0.5]
+width = 0.045
+height = 0.035
+# endfor
+
+[[box]] # seat frame
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = [0, 'leg_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'seat_h - 0.1 - leg_h', 'depth']
+
+[[box]] # seat cushion
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = [0, 'seat_h - 0.1', '-hd - 0.02']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * arm_w - 0.01', 0.1, 'depth - back_t + 0.02']
+
+[[box]] # back
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = [0, 'leg_h', 'hd - back_t']
+anchor = [0.5, 0, 0]
+size = ['width', 'back_h - crest_r - leg_h', 'back_t']
+
+[[cylinder]] # rolled crest
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center = [0, 'back_h - crest_r', 'hd - back_t / 2']
+width = 'crest_r * 2'
+height = 'width + 0.02'
+rotate_z = 90
+
+# for side_index in range(2)
+# let sx = side_index == 0 ? -1 : 1
+[[box]] # arm
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = ['sx * (hw - arm_w / 2)', 'leg_h', '-hd + 0.02']
+anchor = [0.5, 0, 0]
+size = ['arm_w', 'arm_h - arm_r - leg_h', 'depth - back_t - 0.02']
+
+[[cylinder]] # rolled arm
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center = ['sx * (hw - arm_w / 2 + 0.015)', 'arm_h - arm_r', '-back_t / 2 + 0.01']
+width = 'arm_r * 2 + 0.02'
+height = 'depth - back_t + 0.02'
+rotate_x = 90
+
+[[box]] # wing, flaring out from the back at head height
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center = ['sx * (hw - wing_t / 2 + 0.03)', '(arm_h - 0.05 + back_h - 0.06) / 2', 'hd - back_t - wing_d / 2 + 0.04']
+size = ['wing_t', 'back_h - 0.06 - arm_h + 0.05', 'wing_d']
+rotate_y = '-sx * 14'
+# endfor

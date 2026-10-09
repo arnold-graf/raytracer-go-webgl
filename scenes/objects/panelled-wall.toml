@@ -1,0 +1,391 @@
+# A free-standing panelled partition for open-plan executive rooms: a
+# wood wainscot with raised panels and a chair rail below green damask, a
+# skirting, and a stepped cornice with a brass band. Both faces are dressed
+# alike. An optional door opening gets a stepped architrave with a brass
+# keystone block. With upper_panels the damask gives way to wood panelling
+# all the way up: tall raised panels above the chair rail, and a frieze of
+# short ones under the cornice.
+#
+# Origin (0,0,0) is the centre of the wall's footprint on the floor. The
+# wall runs along X; its faces look ±Z.
+#
+#   [[include]]
+#   file = "objects/panelled-wall.toml"
+#   at = [0, 8.85, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 90
+#   props = { length = 6, door_w = 1.1, door_at = 1.5 }
+#
+# Props (all optional):
+#   length            wall length                               (4)
+#   height            top of the cornice                        (2.9)
+#   thick             core thickness                            (0.14)
+#   dado_h            top of the wainscot                       (1.0)
+#   panel_pitch       maximum raised-panel spacing              (0.9)
+#   door_w            door opening width; 0 for none            (0)
+#   door_at           door centre, offset along X               (0)
+#   door_h            door opening height                       (2.25)
+#   door_id           hang an opening double door (panelled-door-leaf-*.toml)
+#                     in the opening, with this scene-unique id; "" for an
+#                     empty opening                             ("")
+#   wood              wainscot and architrave (mahogany)
+#   paper             wall above the wainscot (tint)
+#   paper_texture     ("wallpaper_green")
+#   upper_panels      wood panels above the chair rail instead of paper (false)
+#   tall_share        share of the upper panelling taken by the tall tier (0.72)
+#   windows           tall windows each side of the wall's centre, cut where
+#                     the tall tier of upper panels runs; 0 for none  (0)
+#   window_w          window width                              (1.4)
+#   window_pier       wall between neighbouring windows          (0.5)
+#   window_gap        clear span left at the centre (a fireplace) (4.0)
+#   window_frame      window frame and transom colour (black)
+#   cornice           cornice colour (cream)
+#   brass             cornice band and keystone
+
+[props]
+length = 4.0
+height = 2.9
+thick = 0.14
+dado_h = 1.0
+panel_pitch = 0.9
+door_w = 0.0
+door_at = 0.0
+door_h = 2.25
+door_id = ""
+wood = [0.30, 0.13, 0.07]
+paper = [1.0, 1.0, 1.0]
+paper_texture = "wallpaper_green"
+upper_panels = false
+tall_share = 0.72
+windows = 0
+window_w = 1.4
+window_pier = 0.5
+window_gap = 4.0
+window_frame = [0.06, 0.06, 0.07]
+cornice = [0.92, 0.86, 0.76]
+brass = [0.82, 0.58, 0.26]
+
+[const]
+# reflectance of every wood surface: wainscot, raised panels, chair rail,
+# architrave (the brass keeps its own)
+wood_reflect = 0.01
+hl = 'length / 2'
+ht = 'thick / 2'
+has_door = 'door_w > 0'
+door_l = 'door_at - door_w / 2'
+door_r = 'door_at + door_w / 2'
+# the wall left and right of the door; with no door they meet at door_at
+seg_l = 'door_l + hl'
+seg_r = 'hl - door_r'
+panels_l = '-floor(-(seg_l - 0.1) / panel_pitch)'
+panels_r = '-floor(-(seg_r - 0.1) / panel_pitch)'
+wain = 0.02
+skirt_h = 0.14
+rail_y = 'dado_h - 0.04'
+cornice_y = 'height - 0.22'
+arch_w = 0.1
+# upper panelling: tall panels, then a frieze, between the rail and cornice
+upper_y0 = 'rail_y + 0.18'
+upper_span = 'cornice_y - 0.12 - upper_y0'
+tall_h = 'upper_span * tall_share - 0.06'
+frieze_y0 = 'upper_y0 + upper_span * tall_share + 0.06'
+frieze_h = 'upper_span * (1 - tall_share) - 0.06'
+# windows fill the tall tier; window k (0 nearest the centre) on side s
+# spans s * (win_e0 + k * win_period) .. s * (win_e0 + k * win_period + window_w)
+win_e0 = 'window_gap / 2'
+win_period = 'window_w + window_pier'
+win_frame = 0.05
+
+[[box]] # core, papered, or plain wood behind the upper panels
+material = "diffuse"
+albedo = 'upper_panels ? vec3_scale(wood, 0.8) : paper'
+texture = 'upper_panels ? "wood" : paper_texture'
+pos = ['-hl', 0, '-ht']
+size = ['length', 'cornice_y', 'thick']
+
+# if has_door
+[[box.hole]]
+pos = ['door_l', -0.1, '-thick']
+size = ['door_w', 'door_h + 0.1', 'thick * 2']
+# endif
+# for w in range(windows * 2)
+# let wk = floor(w / 2)
+# let ws = w - wk * 2 == 0 ? -1 : 1
+[[box.hole]]
+pos = ['ws * (win_e0 + wk * win_period + window_w / 2) - window_w / 2', 'upper_y0', '-thick']
+size = ['window_w', 'tall_h', 'thick * 2']
+# endfor
+
+# for face in range(2)
+# let fz = face * 2 - 1
+# let fz0 = fz > 0 ? ht : -ht - wain
+[[box]] # wainscot left of the door (or the whole wall)
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['-hl', 0, 'fz0']
+size = ['seg_l', 'dado_h', 'wain']
+
+[[box]] # wainscot right of the door
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['door_r', 0, 'fz0']
+size = ['seg_r', 'dado_h', 'wain']
+
+[[box]] # skirting, left
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.55)'
+pos = ['-hl', 0, 'fz > 0 ? ht : -ht - wain - 0.02']
+size = ['seg_l', 'skirt_h', 'wain + 0.02']
+
+[[box]] # skirting, right
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.55)'
+pos = ['door_r', 0, 'fz > 0 ? ht : -ht - wain - 0.02']
+size = ['seg_r', 'skirt_h', 'wain + 0.02']
+
+[[box]] # chair rail, left
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.2)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['-hl', 'rail_y', 'fz > 0 ? ht : -ht - wain - 0.025']
+size = ['seg_l', 0.06, 'wain + 0.025']
+
+[[box]] # chair rail, right
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.2)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['door_r', 'rail_y', 'fz > 0 ? ht : -ht - wain - 0.025']
+size = ['seg_r', 0.06, 'wain + 0.025']
+
+[[box]] # cornice, first step
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['-hl', 'cornice_y', 'fz > 0 ? 0 : -ht - 0.04']
+size = ['length', 0.1, 'ht + 0.04']
+# endfor
+
+# The cornice runs over the door unbroken.
+[[box]] # brass band
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.25
+pos = [0, 'cornice_y + 0.1', 0]
+anchor = [0.5, 0, 0.5]
+size = ['length + 0.02', 0.04, 'thick + 0.1']
+
+[[box]] # cornice cap
+material = "diffuse"
+albedo = 'cornice'
+texture = "cement"
+pos = [0, 'cornice_y + 0.14', 0]
+anchor = [0.5, 0, 0.5]
+size = ['length + 0.08', 0.08, 'thick + 0.18']
+
+[[box]] # stepped top
+material = "diffuse"
+albedo = 'cornice'
+texture = "cement"
+pos = [0, 'height - 0.04', 0]
+anchor = [0.5, 0, 0.5]
+size = ['length + 0.02', 0.04, 'thick + 0.08']
+
+# ---- raised panels in the wainscot -------------------------------------------------
+# for p in range(panels_l * 2)
+# let face = floor(p / panels_l)
+# let k = p - face * panels_l
+# let pitch = seg_l / panels_l
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.35)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['-hl + (k + 0.5) * pitch', 'skirt_h + 0.09', 'face == 1 ? ht + wain : -ht - wain - 0.015']
+anchor = [0.5, 0, 0]
+size = ['pitch - 0.16', 'rail_y - skirt_h - 0.18', 0.015]
+# endfor
+
+# for p in range(panels_r * 2)
+# let face = floor(p / panels_r)
+# let k = p - face * panels_r
+# let pitch = seg_r / panels_r
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.35)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['door_r + (k + 0.5) * pitch', 'skirt_h + 0.09', 'face == 1 ? ht + wain : -ht - wain - 0.015']
+anchor = [0.5, 0, 0]
+size = ['pitch - 0.16', 'rail_y - skirt_h - 0.18', 0.015]
+# endfor
+
+# ---- upper panels, two tiers, when the wall is panelled to the cornice -------------
+# if upper_panels
+# for p in range(panels_l * 4)
+# let face = floor(p / (panels_l * 2))
+# let rest = p - face * panels_l * 2
+# let tier = floor(rest / panels_l)
+# let k = rest - tier * panels_l
+# let pitch = seg_l / panels_l
+# let px = -hl + (k + 0.5) * pitch
+# let ax = px < 0 ? -px : px
+# let hpw = (pitch - 0.16) / 2
+# let kf = floor((ax - win_e0) / win_period)
+# let wk = kf < 0 ? 0 : (kf > windows - 1 ? windows - 1 : kf)
+# let lo = win_e0 + wk * win_period
+# let in_k = ax + hpw > lo ? ax - hpw < lo + window_w : false
+# let in_k2 = wk + 1 < windows ? (ax + hpw > lo + win_period ? ax - hpw < lo + win_period + window_w : false) : false
+# let in_window = tier == 0 ? (windows > 0 ? (in_k ? true : in_k2) : false) : false
+# if not in_window
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.35)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['px', 'tier == 0 ? upper_y0 : frieze_y0', 'face == 1 ? ht : -ht - 0.015']
+anchor = [0.5, 0, 0]
+size = ['pitch - 0.16', 'tier == 0 ? tall_h : frieze_h', 0.015]
+# endif
+# endfor
+
+# for p in range(panels_r * 4)
+# let face = floor(p / (panels_r * 2))
+# let rest = p - face * panels_r * 2
+# let tier = floor(rest / panels_r)
+# let k = rest - tier * panels_r
+# let pitch = seg_r / panels_r
+# let px = door_r + (k + 0.5) * pitch
+# let ax = px < 0 ? -px : px
+# let hpw = (pitch - 0.16) / 2
+# let kf = floor((ax - win_e0) / win_period)
+# let wk = kf < 0 ? 0 : (kf > windows - 1 ? windows - 1 : kf)
+# let lo = win_e0 + wk * win_period
+# let in_k = ax + hpw > lo ? ax - hpw < lo + window_w : false
+# let in_k2 = wk + 1 < windows ? (ax + hpw > lo + win_period ? ax - hpw < lo + win_period + window_w : false) : false
+# let in_window = tier == 0 ? (windows > 0 ? (in_k ? true : in_k2) : false) : false
+# if not in_window
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.35)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['px', 'tier == 0 ? upper_y0 : frieze_y0', 'face == 1 ? ht : -ht - 0.015']
+anchor = [0.5, 0, 0]
+size = ['pitch - 0.16', 'tier == 0 ? tall_h : frieze_h', 0.015]
+# endif
+# endfor
+# endif
+
+# ---- tall windows: a frame lining the opening, a transom and the glass -----------------
+# for w in range(windows * 2)
+# let wk = floor(w / 2)
+# let ws = w - wk * 2 == 0 ? -1 : 1
+# let wc = ws * (win_e0 + wk * win_period + window_w / 2)
+[[box]] # glass
+material = "glass"
+thin = true
+ior = 1
+rough = 0.01
+specular = 1
+shininess = 40
+albedo = [0.9, 0.92, 0.95]
+transmit = 0.9
+pos = ['wc', 'upper_y0', -0.01]
+anchor = [0.5, 0, 0.5]
+size = ['window_w', 'tall_h', 0.02]
+
+# for e in range(2)
+[[box]] # jamb lining
+material = "diffuse"
+albedo = 'window_frame'
+reflect = 0.15
+pos = ['wc + (e * 2 - 1) * (window_w / 2 - win_frame / 2)', 'upper_y0', 0]
+anchor = [0.5, 0, 0.5]
+size = ['win_frame', 'tall_h', 'thick + 0.04']
+
+[[box]] # head and sill lining
+material = "diffuse"
+albedo = 'window_frame'
+reflect = 0.15
+pos = ['wc', 'upper_y0 + e * (tall_h - win_frame)', 0]
+anchor = [0.5, 0, 0.5]
+size = ['window_w', 'win_frame', 'thick + 0.04']
+# endfor
+
+[[box]] # transom, two thirds up
+material = "diffuse"
+albedo = 'window_frame'
+reflect = 0.15
+pos = ['wc', 'upper_y0 + tall_h * 0.68', 0]
+anchor = [0.5, 0, 0.5]
+size = ['window_w', 'win_frame', 0.06]
+# endfor
+
+# ---- double door, swinging away from whoever opens it ---------------------------------
+# if has_door
+# if door_id != ""
+[[door]]
+id = 'door_id'
+kind = "double"
+hinge_left = ['door_l', 0, 0]
+hinge_right = ['door_r', 0, 0]
+axis = "y"
+open_angle = 95
+swing = "both"
+speed = 1.4
+panel_left_file = "panelled-door-leaf-left.toml"
+panel_right_file = "panelled-door-leaf-right.toml"
+use_range = 2.5
+hint = "DOOR"
+[door.panel_file_props]
+x0 = 'door_l'
+x1 = 'door_r'
+h = 'door_h'
+wood = 'wood'
+brass = 'brass'
+# endif
+# endif
+
+# ---- door architrave ----------------------------------------------------------------
+# if has_door
+# for side_index in range(2)
+# let jx = side_index == 0 ? door_l - arch_w : door_r
+[[box]] # jamb casing, through the wall and proud of both faces
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['jx', 0, '-ht - 0.05']
+size = ['arch_w', 'door_h + arch_w', 'thick + 0.1']
+# endfor
+
+[[box]] # head casing
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+reflect = 'wood_reflect'
+pos = ['door_l - arch_w - 0.03', 'door_h', '-ht - 0.06']
+size = ['door_w + 2 * arch_w + 0.06', 'arch_w + 0.04', 'thick + 0.12']
+
+[[box]] # stepped head block
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = ['door_at', 'door_h + arch_w + 0.04', 0]
+anchor = [0.5, 0, 0.5]
+size = ['door_w * 0.6', 0.08, 'thick + 0.1']
+
+[[box]] # brass keystone
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+pos = ['door_at', 'door_h - 0.02', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.14, 'arch_w + 0.18', 'thick + 0.16']
+# endif

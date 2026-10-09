@@ -1,0 +1,141 @@
+# Art Deco club chair: a boxy upholstered body on a recessed plinth, with
+# round-fronted arms rolled over on top, a back with a rolled crest, and a
+# contrasting piping band round the base. Reads as a fat, friendly block at
+# low resolution. In leather it doubles as an old-world library chair.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The sitter
+# faces -Z; the back is at +Z.
+#
+#   [[include]]
+#   file = "objects/deco-club-chair.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 150
+#   props = { albedo = [0.50, 0.36, 0.44] }
+#
+# Props (all optional):
+#   width, depth      footprint                                 (0.92, 0.88)
+#   seat_h            top of the seat cushion                   (0.44)
+#   arm_h             top of the arm rolls                      (0.64)
+#   back_h            top of the back crest                     (0.86)
+#   arm_w             arm width                                 (0.2)
+#   albedo            upholstery colour (mauve)
+#   texture           upholstery texture; "none" for plain       ("none")
+#   reflect           upholstery sheen; raise it for leather    (0.04)
+#   piping            band round the base (brass)
+#   plinth            plinth colour (dark wood)
+
+[props]
+width = 0.92
+depth = 0.88
+seat_h = 0.44
+arm_h = 0.64
+back_h = 0.86
+arm_w = 0.2
+albedo = [0.50, 0.36, 0.44]
+texture = "cement"
+reflect = 0
+piping = [0.82, 0.55, 0.24]
+plinth = [0.20, 0.12, 0.08]
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+plinth_h = 0.07
+body_h = 'seat_h - 0.12'
+back_d = 0.2
+arm_r = 'arm_w / 2'
+cushion_d = 'depth - back_d - 0.06'
+
+[[box]] # recessed plinth
+material = "diffuse"
+albedo = 'plinth'
+texture = "wood"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.1', 'plinth_h', 'depth - 0.1']
+
+[[box]] # piping band
+material = "diffuse"
+albedo = 'piping'
+reflect = 0.2
+pos = [0, 'plinth_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.01', 0.03, 'depth + 0.01']
+
+[[box]] # seat base
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = [0, 'plinth_h + 0.03', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 2 * arm_w', 'body_h - plinth_h - 0.03', 'depth']
+
+[[box]] # seat cushion, a little proud at the front
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = [0, 'body_h', '-hd - 0.02']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * arm_w - 0.02', 'seat_h - body_h', 'cushion_d + 0.02']
+
+[[box]] # back
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = [0, 'plinth_h + 0.03', 'hd - back_d']
+anchor = [0.5, 0, 0]
+size = ['width - 0.02', 'back_h - back_d / 2 - plinth_h - 0.03', 'back_d']
+
+[[cylinder]] # rolled crest along the back
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center = [0, 'back_h - back_d / 2', 'hd - back_d / 2']
+width = 'back_d'
+height = 'width - 0.02'
+rotate_z = 90
+
+# for side_index in range(2)
+# let sx = side_index == 0 ? -1 : 1
+[[box]] # arm
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = ['sx * (hw - arm_r)', 'plinth_h + 0.03', '-hd + arm_r']
+anchor = [0.5, 0, 0]
+size = ['arm_w', 'arm_h - arm_r - plinth_h - 0.03', 'depth - arm_r - back_d / 2']
+
+[[cylinder]] # rolled arm top, front to back
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center = ['sx * (hw - arm_r)', 'arm_h - arm_r', '(arm_r - back_d / 2) / 2']
+width = 'arm_w'
+height = 'depth - arm_r - back_d / 2'
+rotate_x = 90
+
+[[cylinder]] # round arm front, full height
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+pos = ['sx * (hw - arm_r)', 'plinth_h + 0.03', '-hd + arm_r']
+anchor = [0.5, 0, 0.5]
+width = 'arm_w'
+height = 'arm_h - arm_r - plinth_h - 0.03'
+
+[[sphere]] # domed cap on the arm front
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+reflect = 'reflect'
+center = ['sx * (hw - arm_r)', 'arm_h - arm_r', '-hd + arm_r']
+radius = 'arm_r'
+# endfor

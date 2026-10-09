@@ -4,6 +4,7 @@ stem_len = 2
 brightness = 0.5
 range = 16.0
 albedo = [0.66, 0.45, 0.24]
+lamp_albedo = [1,1,0.8]
 
 # base
 
@@ -48,11 +49,51 @@ pos = [0, 0.0, 0]
 anchor = [0.5, 0, 0.5]
 width = 0.1
 
-[[sphere]]
+[[cylinder]]
 material = "emit"
-albedo = [1,1,0.7]
-radius = 0.25
-center = [0, 'stem_len', 0]
+albedo = 'lamp_albedo'
+height = 0.1
+pos = [0, 'stem_len', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.6
+shadow = false
+
+[[cylinder]]
+material = "emit"
+albedo = 'lamp_albedo'
+height = 0.1
+pos = [0, 'stem_len + 0.1', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.4
+shadow = false
+
+[[cylinder]]
+material = "emit"
+albedo = 'lamp_albedo'
+height = 0.1
+pos = [0, 'stem_len + 0.2', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+shadow = false
+
+[[cylinder]]
+material = "emit"
+albedo = 'lamp_albedo'
+height = 0.1
+pos = [0, 'stem_len - 0.1', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.4
+shadow = false
+
+[[cylinder]]
+material = "emit"
+albedo = 'lamp_albedo'
+height = 0.1
+pos = [0, 'stem_len - 0.2', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+shadow = false
+
 
 [[light]]
 color = [2, 1.5, 1]
