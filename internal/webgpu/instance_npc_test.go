@@ -8,7 +8,9 @@ import (
 
 	"raytracer/internal/npc"
 	"raytracer/internal/render"
+	"raytracer/internal/scene"
 	"raytracer/internal/sceneio"
+	"raytracer/internal/vec"
 )
 
 func TestInstancedScenePacksNPCBody(t *testing.T) {
@@ -76,6 +78,19 @@ func TestInstancedNPCPartialTransformUpdate(t *testing.T) {
 	var c sceneCache
 	c.rebuild(&render.View{Scene: sc})
 	tlasBefore := append([]GPUBVHNode(nil), c.bvhNodes[c.bvhNodeCount:]...)
+	// A pose update: the first body moves. Only what moved is dirty, so a
+	// touch with nothing moved would rightly produce no spans at all.
+	db := sc.DynamicBodies[0]
+	step := scene.Translation(vec.New(0, 0.01, 0))
+	for i := db.Spheres[0]; i < db.Spheres[1]; i++ {
+		sc.Spheres[i].Xform = step.Compose(sc.Spheres[i].Xform)
+	}
+	for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
+		sc.Boxes[i].Xform = step.Compose(sc.Boxes[i].Xform)
+	}
+	for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
+		sc.Cylinders[i].Xform = step.Compose(sc.Cylinders[i].Xform)
+	}
 	sc.TouchTransforms()
 	c.updateDynamicTransforms(sc)
 	if len(c.partialPrimSpans) == 0 {
@@ -84,10 +99,16 @@ func TestInstancedNPCPartialTransformUpdate(t *testing.T) {
 	if len(c.partialBlockerSpans) == 0 {
 		t.Fatal("expected partial blocker spans for NPC shadows")
 	}
-	if !bytes.Equal(
-		gpuBVHBytes(tlasBefore),
-		gpuBVHBytes(c.bvhNodes[c.bvhNodeCount:]),
-	) {
+	// The static blocker tree holds the body's shadow casters and is refit
+	// with them; everything else past the main tree (TLAS, template BLAS)
+	// must come through untouched.
+	after := c.bvhNodes[c.bvhNodeCount:]
+	lo, hi := int(c.blockerSecStart-c.bvhNodeCount), int(c.blockerSecStart+c.blockerNodeCount-c.bvhNodeCount)
+	if c.blockerNodeCount > 0 && lo >= 0 && hi <= len(after) {
+		tlasBefore = append(append([]GPUBVHNode(nil), tlasBefore[:lo]...), tlasBefore[hi:]...)
+		after = append(append([]GPUBVHNode(nil), after[:lo]...), after[hi:]...)
+	}
+	if !bytes.Equal(gpuBVHBytes(tlasBefore), gpuBVHBytes(after)) {
 		t.Fatal("instanced TLAS/BLAS should not change on NPC transform refit")
 	}
 }

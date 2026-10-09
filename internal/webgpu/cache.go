@@ -17,6 +17,9 @@ import (
 // TouchTransforms() bumps only TransformGeneration so dynamic NPC poses can
 // partially re-upload + refit the BVH without re-packing static geometry.
 type sceneCache struct {
+	// holeStart is updateDynamicTransforms' scratch: each box's first hole.
+	holeStart []uint32
+
 	scene    *scene.Scene
 	gen      uint64
 	xformGen uint64
@@ -189,15 +192,31 @@ func (c *sceneCache) updateDynamicTransforms(s *scene.Scene) {
 	}
 	var dirtyPrim []int
 	var dirtyBlocker []int
+	// Every dynamic box needs the index of its first hole, which is a sum
+	// over the boxes before it: taken once here, not once per box.
+	c.holeStart = boxHolePrefix(c.holeStart, s)
+	repackBoxAt := func(s *scene.Scene, i int, dst *GPUPrimitive) {
+		*dst = boxPrim(&s.Boxes[i], c.holeStart[i])
+	}
+	// Every dynamic primitive is repacked -- a transform is not the only
+	// thing a TouchTransforms frame may change -- but only those whose packed
+	// bytes differ are dirty. A swinging cupboard door must not re-upload and
+	// re-bound every resting chair in the building.
 	repack := func(sceneIdx int, primIdx int, repackFn func(*scene.Scene, int, *GPUPrimitive)) {
 		if primIdx < 0 || primIdx >= len(c.prims) {
 			return
 		}
+		old := c.prims[primIdx]
 		repackFn(s, sceneIdx, &c.prims[primIdx])
-		dirtyPrim = append(dirtyPrim, primIdx)
+		if c.prims[primIdx] != old {
+			dirtyPrim = append(dirtyPrim, primIdx)
+		}
 		if blkIdx, ok := c.layout.gpu.primToBlocker[primIdx]; ok && blkIdx >= 0 && blkIdx < len(c.blockers) {
+			old := c.blockers[blkIdx]
 			repackFn(s, sceneIdx, &c.blockers[blkIdx])
-			dirtyBlocker = append(dirtyBlocker, blkIdx)
+			if c.blockers[blkIdx] != old {
+				dirtyBlocker = append(dirtyBlocker, blkIdx)
+			}
 		}
 	}
 	for _, db := range s.DynamicBodies {
@@ -208,7 +227,7 @@ func (c *sceneCache) updateDynamicTransforms(s *scene.Scene) {
 		}
 		for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
 			if gi, ok := c.layout.boxGPU(i); ok {
-				repack(i, gi, repackBox)
+				repack(i, gi, repackBoxAt)
 			}
 		}
 		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {

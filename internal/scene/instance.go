@@ -22,6 +22,21 @@ type InstanceTemplate struct {
 	Source string // absolute path to the template TOML
 	Params map[string]any
 	Scene  *Scene // geometry in template-local space
+	// Deferred are the template's pickups and physics bodies, kept out of
+	// Scene: every placement merges each one as real primitives.
+	Deferred []DeferredInclude
+}
+
+// DeferredInclude is an [[include]] that a template load kept out of the
+// template's geometry because it carries physics or an interactable, which a
+// geometry shared by every placement cannot: one chair would move them all.
+// Each placement merges it instead, as primitives of its own. Spec is the
+// loader's description of the include (sceneio), Xf places the include in
+// the template's space, and Src is its include line.
+type DeferredInclude struct {
+	Spec any
+	Xf   *Transform
+	Src  int32
 }
 
 // InstancePlacement is one world instance of a template.

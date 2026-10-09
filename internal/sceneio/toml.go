@@ -1365,6 +1365,27 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 	if err != nil {
 		return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 	}
+	// Inside a template a physics body or pickup would be shared by every
+	// placement; each placement merges it instead (registerInstancePlacement).
+	if inTemplate(seen) && isDynamicInclude(inc, sub) {
+		if follow {
+			return fmt.Errorf("include[%d] %q: a pickup or physics body cannot follow terrain inside an instanced template", index, inc.File)
+		}
+		dst.Deferred = append(dst.Deferred, scene.DeferredInclude{
+			Spec: &deferredSpec{inc: inc, incPath: incPath, parentPath: parentPath, index: index, sub: sub},
+			Xf:   xf,
+			Src:  frame,
+		})
+		return nil
+	}
+	return mergeLoadedInclude(dst, parentPath, inc, incPath, index, frame, sub, xf, follow, subFollow, followPlacements)
+}
+
+// mergeLoadedInclude merges an include's loaded scene into dst at xf, with
+// everything that comes with it: sources, physics, interactables, reactive
+// state, nested instancing and terrain follow. A template's deferred pickups
+// and physics bodies come here once per placement.
+func mergeLoadedInclude(dst *scene.Scene, parentPath string, inc includeDTO, incPath string, index int, frame int32, sub *scene.Scene, xf *scene.Transform, follow bool, subFollow []scene.TerrainFollowPlacement, followPlacements *[]scene.TerrainFollowPlacement) error {
 	before := scene.CountPrimitives(dst)
 	iaBefore := len(dst.Interactables)
 	mergeScene(dst, sub, xf)
@@ -1384,6 +1405,13 @@ func mergeInclude(dst *scene.Scene, parentPath string, inc includeDTO, parentDir
 		return fmt.Errorf("include[%d] %q: %w", index, inc.File, err)
 	}
 	mergeInstancingCatalog(dst, sub, xf, frame)
+	// A template's pickups and physics bodies found further down travel up
+	// with it, placed and sourced like everything else this include added.
+	for _, d := range sub.Deferred {
+		d.Xf = composeXf(xf, d.Xf)
+		d.Src = scene.RerootSource(d.Src, frame)
+		dst.Deferred = append(dst.Deferred, d)
+	}
 	if followPlacements == nil {
 		return nil
 	}

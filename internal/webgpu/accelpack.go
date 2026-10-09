@@ -243,6 +243,23 @@ func AccelDynamicLeaves(prims []GPUPrimitive, idx []uint32) []AccelLeaf {
 	return out
 }
 
+// AccelLeafFor is AccelDynamicLeaves for the single primitive i: its leaf, or
+// false when it has no bounds and so no leaf.
+func AccelLeafFor(prims []GPUPrimitive, i uint32) (AccelLeaf, bool) {
+	if int(i) >= len(prims) {
+		return AccelLeaf{}, false
+	}
+	ref, ok := primBounds(i, &prims[i])
+	if !ok {
+		return AccelLeaf{}, false
+	}
+	return AccelLeaf{
+		Prim: i,
+		Min:  [3]float32{float32(ref.min.X), float32(ref.min.Y), float32(ref.min.Z)},
+		Max:  [3]float32{float32(ref.max.X), float32(ref.max.Y), float32(ref.max.Z)},
+	}, true
+}
+
 // withoutPrims drops the leaves whose primitive is listed.
 func withoutPrims(leaves []AccelLeaf, drop []uint32) []AccelLeaf {
 	if len(drop) == 0 {

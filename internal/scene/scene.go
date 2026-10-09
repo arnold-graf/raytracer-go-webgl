@@ -39,6 +39,10 @@ type Scene struct {
 	DynamicBodies  []DynamicBody
 	PhysicsGroups  []PhysicsGroup
 	FilePhysics    PhysicsSpec // from object file [physics] at load (not simulated until merged)
+	// Deferred is set only while a file loads as an instanced template: the
+	// includes kept out of its shared, static geometry because they carry
+	// physics or an interactable (see DeferredInclude).
+	Deferred       []DeferredInclude
 	Reactive       *ReactiveSpec
 	Start          CameraStart
 	PlayerMovement PlayerMovement

@@ -57,6 +57,20 @@ func expandInstancedInclude(dst *scene.Scene, inc includeDTO, parentDir string, 
 			}
 			continue
 		}
+		if isDynamicInclude(child, childSub) {
+			if childFollow {
+				return fmt.Errorf("include instance child[%d] %q: a pickup or physics body cannot follow terrain inside an instanced layout", i, child.File)
+			}
+			d := scene.DeferredInclude{
+				Spec: &deferredSpec{inc: child, incPath: childPath, parentPath: incPath, index: i, sub: childSub},
+				Xf:   childXf,
+				Src:  childFrame,
+			}
+			if err := placeDeferred(dst, d, seen); err != nil {
+				return fmt.Errorf("include instance child[%d] %q: %w", i, child.File, err)
+			}
+			continue
+		}
 		if err := registerInstancePlacement(dst, childPath, child.Props, childXf, childFollow, child.At.toV().Y, childFrame, seen, deps); err != nil {
 			return fmt.Errorf("include instance child[%d] %q: %w", i, child.File, err)
 		}
@@ -120,6 +134,17 @@ func registerInstancePlacement(dst *scene.Scene, absPath string, params map[stri
 		FollowTerrain: follow,
 		Src:           frame,
 	})
+	// The template's pickups and physics bodies, at this placement.
+	for _, d := range cat.Templates[tid].Deferred {
+		if follow {
+			return fmt.Errorf("%q: a template with pickups or physics bodies cannot follow terrain", absPath)
+		}
+		d.Xf = composeXf(xf, d.Xf)
+		d.Src = scene.RerootSource(d.Src, frame)
+		if err := placeDeferred(dst, d, seen); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -133,23 +158,92 @@ func ensureTemplate(cat *scene.InstancingCatalog, key, absPath string, params ma
 	if err != nil {
 		return 0, err
 	}
+	deferred := tmpl.Deferred
+	tmpl.Deferred = nil
 	cat.Templates = append(cat.Templates, scene.InstanceTemplate{
-		Key:    key,
-		Source: absPath,
-		Params: params,
-		Scene:  tmpl,
+		Key:      key,
+		Source:   absPath,
+		Params:   params,
+		Scene:    tmpl,
+		Deferred: deferred,
 	})
 	return len(cat.Templates) - 1, nil
 }
 
+// templateMark is a key in the loader's seen map, set while a template's file
+// tree loads: the map already reaches every nested load, and no file path can
+// collide with it. Under it, includes that carry physics or an interactable
+// are deferred (scene.DeferredInclude) rather than merged.
+const templateMark = "\x00template"
+
+func inTemplate(seen map[string]bool) bool { return seen[templateMark] }
+
 func loadTemplateScene(path string, params map[string]any, seen map[string]bool, deps *[]string) (*scene.Scene, error) {
 	// Templates are leaf assets: load without propagating follow_terrain and
 	// without merging nested includes into the parent (pine-tree has none).
+	if !inTemplate(seen) {
+		seen[templateMark] = true
+		defer delete(seen, templateMark)
+	}
 	s, err := load(path, params, seen, deps, nil)
 	if err != nil {
 		return nil, err
 	}
+	// Anything dynamic still here came from the file itself rather than an
+	// include, and would be frozen into every placement without a word.
+	if len(s.DynamicBodies) > 0 {
+		return nil, fmt.Errorf("instanced template %q has a physics body of its own (%q); move it into an [[include]] or drop instance = true", path, s.DynamicBodies[0].Name)
+	}
+	for _, ia := range s.Interactables {
+		if ia.Handler == "pickup" {
+			return nil, fmt.Errorf("instanced template %q has a pickup of its own; move it into an [[include]] or drop instance = true", path)
+		}
+	}
 	return s, nil
+}
+
+// deferredSpec is scene.DeferredInclude.Spec: the include as its parent file
+// wrote it, and the object it loaded once for every placement.
+type deferredSpec struct {
+	inc        includeDTO
+	incPath    string
+	parentPath string
+	index      int
+	sub        *scene.Scene
+}
+
+// isDynamicInclude reports whether an include makes a physics body or an
+// interactable: what a shared template cannot hold. Decided as
+// mergeIncludePhysics resolves the mode.
+func isDynamicInclude(inc includeDTO, sub *scene.Scene) bool {
+	if inc.Interact != "" {
+		return true
+	}
+	spec, err := physicsFromDTO(mergePhysicsDTO(subFilePhysics(sub), inc.Physics))
+	return err == nil && spec.Mode != "" && spec.Mode != scene.PhysicsStatic
+}
+
+// placeDeferred puts a dynamic include into dst at xf, as the include line
+// src: while a template loads, onto dst's own deferred list for its
+// placements to take; otherwise merged as real primitives.
+func placeDeferred(dst *scene.Scene, d scene.DeferredInclude, seen map[string]bool) error {
+	if inTemplate(seen) {
+		dst.Deferred = append(dst.Deferred, d)
+		return nil
+	}
+	sp := d.Spec.(*deferredSpec)
+	return mergeLoadedInclude(dst, sp.parentPath, sp.inc, sp.incPath, sp.index, d.Src, sp.sub, d.Xf, false, nil, nil)
+}
+
+// composeXf is a.Compose(b) where either may be nil (identity).
+func composeXf(a, b *scene.Transform) *scene.Transform {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	return a.Compose(b)
 }
 
 func templateKey(absPath string, params map[string]any) string {

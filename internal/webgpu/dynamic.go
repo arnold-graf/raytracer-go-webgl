@@ -54,12 +54,13 @@ func appendDynamicBodyPrimitives(s *scene.Scene, prims []GPUPrimitive) ([]GPUPri
 		m.sphere[i] = len(prims)
 		prims = append(prims, spherePrim(sp))
 	}
+	holes := boxHolePrefix(nil, s)
 	for i := range s.Boxes {
 		if _, ok := boxSet[i]; !ok {
 			continue
 		}
 		m.box[i] = len(prims)
-		prims = append(prims, boxPrim(&s.Boxes[i], boxHoleStart(s, i)))
+		prims = append(prims, boxPrim(&s.Boxes[i], holes[i]))
 	}
 	for i := range s.Cylinders {
 		if _, ok := cylSet[i]; !ok {
@@ -103,6 +104,7 @@ func appendDynamicBodyBlockers(s *scene.Scene, blockers []GPUPrimitive) ([]GPUPr
 		m.sphere[i] = len(blockers)
 		blockers = append(blockers, spherePrim(sp))
 	}
+	holes := boxHolePrefix(nil, s)
 	for i := range s.Boxes {
 		if _, ok := boxSet[i]; !ok {
 			continue
@@ -112,7 +114,7 @@ func appendDynamicBodyBlockers(s *scene.Scene, blockers []GPUPrimitive) ([]GPUPr
 			continue
 		}
 		m.box[i] = len(blockers)
-		blockers = append(blockers, boxPrim(bx, boxHoleStart(s, i)))
+		blockers = append(blockers, boxPrim(bx, holes[i]))
 	}
 	for i := range s.Cylinders {
 		if _, ok := cylSet[i]; !ok {

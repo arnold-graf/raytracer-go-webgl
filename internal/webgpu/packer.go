@@ -88,6 +88,10 @@ type Frame struct {
 	Writes                []BindingWrite
 	Prims, Blockers       []GPUPrimitive
 	DynPrims, DynBlockers []uint32
+	// MovedPrims and MovedBlockers are the [start, end) spans of prims and
+	// blockers whose packed bytes changed this frame, on a transform-only
+	// frame; every other dynamic primitive kept last frame's bounds.
+	MovedPrims, MovedBlockers [][2]int
 }
 
 // BindingWrite is a partial buffer update: Data at byte Offset of Binding.
@@ -220,6 +224,7 @@ func (p *Packer) Pack(cam *camera.Camera, v *render.View, w, h int) *Frame {
 		set(4, primBytes(rp.blockers))
 		set(5, nodeBytes(rp.bvhNodes))
 	case rp.uploadPartial:
+		f.MovedPrims, f.MovedBlockers = rp.partialPrimSpans, rp.partialBlockerSpans
 		// Metal tracing: only the moved primitives, and no nodes, which the
 		// Metal shaders never read.
 		for _, sp := range rp.partialPrimSpans {

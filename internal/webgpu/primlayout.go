@@ -160,6 +160,19 @@ func repackGPUPrim(s *scene.Scene, l primLayout, gpuIdx int, dst *GPUPrimitive) 
 	}
 }
 
+// boxHolePrefix is boxHoleStart for every box at once, into buf: one pass over
+// the boxes. Calling boxHoleStart once per box is quadratic in the box count,
+// which a frame that repacks a few thousand dynamic boxes cannot afford.
+func boxHolePrefix(buf []uint32, s *scene.Scene) []uint32 {
+	buf = buf[:0]
+	var start uint32
+	for i := range s.Boxes {
+		buf = append(buf, start)
+		start += uint32(len(s.Boxes[i].Holes))
+	}
+	return buf
+}
+
 func boxHoleStart(s *scene.Scene, boxIndex int) uint32 {
 	var start uint32
 	for i := 0; i < boxIndex && i < len(s.Boxes); i++ {
