@@ -13,6 +13,8 @@
 #include <stdlib.h>
 #include <pthread.h>
 #include <dispatch/dispatch.h>
+#include <mach/mach_time.h>
+#include <unistd.h>
 #include "metal.h"
 
 #define MAX_BUFFERS 40
@@ -21,6 +23,7 @@
 // reflection passes, the six bounce passes, the four penumbra passes and the
 // two AA passes.
 #define MAX_KERNELS 32
+#define MAX_PASSES MAX_KERNELS
 // FEAT_* function constants in msl/types.h: terrain, water, campfire, then the
 // eight primitive kinds.
 #define PURE_FEAT_COUNT 11
@@ -76,6 +79,9 @@ struct MTLBackend {
     id<MTLAccelerationStructure> geom_tlas, block_tlas;
     id<MTLBuffer> refit_scratch;
     size_t refit_scratch_len;
+    // Set by a slot refit's completion handler when the GPU reported an
+    // error; the next refit returns it (mtl_accel_refit_slot).
+    int refit_failed;
 
     // The frame the GPU is still rendering when pipelined (mtl_wait).
     id<MTLCommandBuffer> inflight;
@@ -140,6 +146,20 @@ struct MTLBackend {
     float fi_dt;
     double gpu_ms;       // the last completed frame's GPU time
 
+    // Per-pass GPU timing (mtl_pass_timing). While on, every kernel (or
+    // overlapping pair) gets an encoder of its own with a timestamp at its
+    // start and end -- Apple GPUs sample only at encoder boundaries. pass_*
+    // describes the frame being encoded, done_* the last completed one.
+    int pass_timing;
+    id<MTLCounterSampleBuffer> pass_samples;
+    double pass_ns_per_tick;
+    int pass_n;
+    int pass_k1[MAX_PASSES], pass_k2[MAX_PASSES];
+    int done_n;
+    int done_k1[MAX_PASSES], done_k2[MAX_PASSES];
+    double done_start_ms[MAX_PASSES], done_ms[MAX_PASSES];
+    double done_gpu_start; // the completed frame's GPUStartTime, host seconds
+
     // The pure pipelines' FEAT_* function constants: bit i is constant i + 1.
     uint32_t feat_mask;
     // Specialized rebuilds run on feat_queue, off the render thread: the
@@ -200,6 +220,7 @@ static void release_pure_pipes(Kernel *k);
 void mtl_free(MTLBackend *b) {
     if (!b) return;
     mtl_wait(b, NULL, 0);
+    if (b->pass_samples) CFRelease((__bridge CFTypeRef)b->pass_samples);
     if (b->feat_queue) {
         // A specialized build still running reads b->kernels and stores into
         // b->feat_ready: mark anything queued stale, then wait out the one in
@@ -549,6 +570,10 @@ int mtl_accel_refit(MTLBackend *b, char *err, int errn) {
 int mtl_accel_refit_slot(MTLBackend *b, int geom_slot, int block_slot, char *err, int errn) {
     @autoreleasepool {
         if (!b->geom_tlas || !b->block_tlas) { set_err(err, errn, @"refit before build"); return 0; }
+        if (__atomic_exchange_n(&b->refit_failed, 0, __ATOMIC_ACQ_REL)) {
+            set_err(err, errn, @"refit slot: the previous refit failed on the GPU");
+            return 0;
+        }
         if (geom_slot < 0 || geom_slot >= b->n_geom || block_slot < 0 || block_slot >= b->n_blocker) {
             set_err(err, errn, @"refit slot out of range"); return 0;
         }
@@ -581,12 +606,20 @@ int mtl_accel_refit_slot(MTLBackend *b, int geom_slot, int block_slot, char *err
         [top refitAccelerationStructure:b->block_tlas descriptor:inst_desc(b, bl)
                             destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:tb_off];
         [top endEncoding];
+        // No wait. This runs every frame something moves, and waiting put a
+        // whole GPU round trip on the CPU's critical path: the frame cannot
+        // be packed while the previous one is in flight, so every stalled
+        // microsecond lands on the frame time. The frame's own command buffer
+        // goes to this same queue after this one, and the structures are
+        // hazard-tracked, so it reads the refit result. A GPU error is kept
+        // for the next refit to report (a caller that sees it rebuilds).
+        MTLBackend *bk = b;
+        [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
+            if ([done error]) {
+                __atomic_store_n(&bk->refit_failed, 1, __ATOMIC_RELEASE);
+            }
+        }];
         [cb commit];
-        [cb waitUntilCompleted];
-        if ([cb error]) {
-            set_err(err, errn, [NSString stringWithFormat:@"refit slot: %@", [cb error]]);
-            return 0;
-        }
         return 1;
     }
 }
@@ -775,9 +808,114 @@ static void encode_fi(MTLBackend *b, id<MTLCommandBuffer> cb) {
     b->fi_cur ^= 1;
 }
 
+// note_pass_times reads the timestamps of the frame cb just completed. Called
+// only after it has, and before the next frame is encoded, so the one sample
+// buffer is never written and read at once.
+static void note_pass_times(MTLBackend *b, id<MTLCommandBuffer> cb) {
+    b->done_n = 0;
+    if (!b->pass_samples || b->pass_n == 0) return;
+    NSData *d = [b->pass_samples resolveCounterRange:NSMakeRange(0, 2 * b->pass_n)];
+    if (!d || d.length < sizeof(MTLCounterResultTimestamp) * 2 * b->pass_n) return;
+    const MTLCounterResultTimestamp *ts = (const MTLCounterResultTimestamp *)d.bytes;
+    uint64_t t0 = UINT64_MAX;
+    for (int i = 0; i < 2 * b->pass_n; i++) {
+        if (ts[i].timestamp != MTLCounterErrorValue && ts[i].timestamp < t0) t0 = ts[i].timestamp;
+    }
+    const double ms = b->pass_ns_per_tick / 1e6;
+    for (int i = 0; i < b->pass_n; i++) {
+        const uint64_t s = ts[2 * i].timestamp, e = ts[2 * i + 1].timestamp;
+        if (s == MTLCounterErrorValue || e == MTLCounterErrorValue || e < s) continue;
+        const int n = b->done_n++;
+        b->done_k1[n] = b->pass_k1[i];
+        b->done_k2[n] = b->pass_k2[i];
+        b->done_start_ms[n] = (double)(s - t0) * ms;
+        b->done_ms[n] = (double)(e - s) * ms;
+    }
+    b->done_gpu_start = cb.GPUStartTime;
+}
+
 static void note_gpu_time(MTLBackend *b, id<MTLCommandBuffer> cb) {
     const CFTimeInterval t = cb.GPUEndTime - cb.GPUStartTime;
     if (t > 0) b->gpu_ms = t * 1000.0;
+    note_pass_times(b, cb);
+}
+
+// pass_encoder opens a compute encoder for kernel k1 (and k2, an overlapping
+// partner, or -1). With pass timing on it gets a timestamp at its start and
+// end; past MAX_PASSES the rest of the frame goes untimed.
+static id<MTLComputeCommandEncoder> pass_encoder(MTLBackend *b, id<MTLCommandBuffer> cb,
+                                                 MTLDispatchType type, int k1, int k2) {
+    if (!b->pass_timing || !b->pass_samples || b->pass_n >= MAX_PASSES) {
+        return [cb computeCommandEncoderWithDispatchType:type];
+    }
+    MTLComputePassDescriptor *d = [MTLComputePassDescriptor computePassDescriptor];
+    d.dispatchType = type;
+    MTLComputePassSampleBufferAttachmentDescriptor *a = d.sampleBufferAttachments[0];
+    a.sampleBuffer = b->pass_samples;
+    a.startOfEncoderSampleIndex = 2 * b->pass_n;
+    a.endOfEncoderSampleIndex = 2 * b->pass_n + 1;
+    b->pass_k1[b->pass_n] = k1;
+    b->pass_k2[b->pass_n] = k2;
+    b->pass_n++;
+    return [cb computeCommandEncoderWithDescriptor:d];
+}
+
+int mtl_pass_timing(MTLBackend *b, int on) {
+    if (!on) {
+        b->pass_timing = 0;
+        return 1;
+    }
+    if (!b->pass_samples) {
+        if (![b->dev supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) return 0;
+        id<MTLCounterSet> set = nil;
+        for (id<MTLCounterSet> s in b->dev.counterSets) {
+            if ([s.name isEqualToString:MTLCommonCounterSetTimestamp]) set = s;
+        }
+        if (!set) return 0;
+        MTLCounterSampleBufferDescriptor *d = [MTLCounterSampleBufferDescriptor new];
+        d.counterSet = set;
+        d.storageMode = MTLStorageModeShared;
+        d.sampleCount = 2 * MAX_PASSES;
+        NSError *e = nil;
+        id<MTLCounterSampleBuffer> sb = [b->dev newCounterSampleBufferWithDescriptor:d error:&e];
+        if (!sb) return 0;
+        b->pass_samples = keep(sb);
+        // GPU timestamps are in device ticks. Calibrate them against the wall
+        // clock over a short interval rather than trusting a unit.
+        MTLTimestamp c0, g0, c1, g1;
+        [b->dev sampleTimestamps:&c0 gpuTimestamp:&g0];
+        const CFAbsoluteTime w0 = CFAbsoluteTimeGetCurrent();
+        usleep(50000);
+        [b->dev sampleTimestamps:&c1 gpuTimestamp:&g1];
+        const CFAbsoluteTime w1 = CFAbsoluteTimeGetCurrent();
+        b->pass_ns_per_tick = g1 > g0 ? (w1 - w0) * 1e9 / (double)(g1 - g0) : 1.0;
+    }
+    b->pass_timing = 1;
+    return 1;
+}
+
+// mtl_pass_times copies the last completed frame's pass timings: kernel
+// indices (k2 is -1 unless the pass was an overlapping pair), start offsets
+// from the first pass and durations, in ms. Returns how many.
+int mtl_pass_times(MTLBackend *b, int *k1, int *k2, double *start_ms, double *ms, int max) {
+    const int n = b->done_n < max ? b->done_n : max;
+    for (int i = 0; i < n; i++) {
+        k1[i] = b->done_k1[i];
+        k2[i] = b->done_k2[i];
+        start_ms[i] = b->done_start_ms[i];
+        ms[i] = b->done_ms[i];
+    }
+    return n;
+}
+
+// mtl_pass_gpu_start is the last completed frame's GPU start on the host clock
+// (CACurrentMediaTime's seconds), and mtl_host_now that clock now: together
+// they place the passes on a timeline shared with the CPU.
+double mtl_pass_gpu_start(MTLBackend *b) { return b->done_gpu_start; }
+double mtl_host_now(void) {
+    static mach_timebase_info_data_t tb;
+    if (tb.denom == 0) mach_timebase_info(&tb);
+    return (double)mach_absolute_time() * (double)tb.numer / (double)tb.denom / 1e9;
 }
 
 // enabled[i] gates kernel i for this frame, mirroring the conditionals in
@@ -813,12 +951,13 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
     @autoreleasepool {
         id<MTLCommandBuffer> cb = [b->queue commandBuffer];
         id<MTLComputeCommandEncoder> enc = nil;
+        b->pass_n = 0;
         for (int i = 0; i < b->n_kernels; i++) {
             if (enabled && !enabled[i]) continue;
             Kernel *k = &b->kernels[i];
             if (k->indirect >= 0) {
                 if (enc) { [enc endEncoding]; enc = nil; }
-                id<MTLComputeCommandEncoder> ie = [cb computeCommandEncoder];
+                id<MTLComputeCommandEncoder> ie = pass_encoder(b, cb, MTLDispatchTypeSerial, i, -1);
                 bind_kernel(b, ie, k);
                 make_resident(b, ie);
                 [ie dispatchThreadgroupsWithIndirectBuffer:b->buffers[k->indirect]
@@ -836,8 +975,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
             while (j < b->n_kernels && enabled && !enabled[j]) j++;
             if (k->overlap_next && j < b->n_kernels && b->kernels[j].indirect < 0) {
                 if (enc) { [enc endEncoding]; enc = nil; }
-                id<MTLComputeCommandEncoder> ce =
-                    [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+                id<MTLComputeCommandEncoder> ce = pass_encoder(b, cb, MTLDispatchTypeConcurrent, i, j);
                 make_resident(b, ce);
                 bind_kernel(b, ce, k);
                 [ce dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
@@ -852,15 +990,24 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
                 i = j;
                 continue;
             }
-            if (!enc) { enc = [cb computeCommandEncoder]; make_resident(b, enc); }
+            if (!enc) {
+                enc = pass_encoder(b, cb, MTLDispatchTypeSerial, i, -1);
+                make_resident(b, enc);
+            }
             bind_kernel(b, enc, k);
             [enc dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
                 threadsPerThreadgroup:MTLSizeMake(k->tx, k->ty, 1)];
             [enc memoryBarrierWithScope:MTLBarrierScopeBuffers | MTLBarrierScopeTextures];
+            if (b->pass_timing && b->pass_samples) {
+                // One kernel per timed encoder. Encoders in one command
+                // buffer are ordered by Metal's hazard tracking, so this
+                // keeps the barrier's guarantee.
+                [enc endEncoding]; enc = nil;
+            }
             if (b->fx_active && i == b->fx_after) {
                 // MetalFX encodes into the command buffer itself, so the
                 // compute encoder has to be closed around it.
-                [enc endEncoding]; enc = nil;
+                if (enc) { [enc endEncoding]; enc = nil; }
                 encode_fx(b, cb);
             }
         }

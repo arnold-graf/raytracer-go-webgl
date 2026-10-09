@@ -10,6 +10,12 @@
     // main(). Guarded by profile_enabled so normal frames pay nothing.
     uint bvh_steps_acc = 0u;
     uint prim_tests_acc = 0u;
+    // Cost heatmap (profile_enabled bit PROF_HEAT): rays this invocation cast
+    // through Apple's intersector, all of them and the shadow rays among them.
+    // The hardware walk has no step count to read, so casts are the cost
+    // signal; heat_flush writes them to the pixel's slot.
+    uint heat_rays = 0u;
+    uint heat_shadow = 0u;
 
     // --- from shade.wesl
     // Per-pixel shadow accumulators, filled in while shading and consumed by the

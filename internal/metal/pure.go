@@ -115,6 +115,9 @@ func NewPure(w, h int) (*Renderer, error) {
 		return nil, fmt.Errorf("metal: %s", cstr(r.errBuf))
 	}
 	sizes := webgpu.BindingSizes(maxDim)
+	// The cost heatmap's planes follow the profile counters (msl/profile.h
+	// heat_flush, Renderer.SetHeatmap).
+	sizes[webgpu.ProfileBinding] += uint64(heatPlanes * maxDim * maxDim * 4)
 	for b, n := range sizes {
 		if C.mtl_alloc(r.b, C.int(b), C.size_t(n)) == 0 {
 			r.Release()

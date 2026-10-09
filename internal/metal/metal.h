@@ -98,4 +98,16 @@ void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t 
 // GPU time of the last completed frame, milliseconds.
 double mtl_gpu_ms(MTLBackend *b);
 
+// Per-pass GPU timing. mtl_pass_timing turns it on or off; on returns 0 where
+// the device cannot timestamp at encoder boundaries. While on, each kernel runs
+// in an encoder of its own, which costs a little. mtl_pass_times copies the
+// last completed frame's passes (kernel index, overlapping partner or -1,
+// start offset from the first pass and duration, ms) and returns how many.
+int mtl_pass_timing(MTLBackend *b, int on);
+int mtl_pass_times(MTLBackend *b, int *k1, int *k2, double *start_ms, double *ms, int max);
+// The last completed frame's GPU start, and the host clock now, in seconds
+// (mach_absolute_time): they place the passes on a CPU timeline.
+double mtl_pass_gpu_start(MTLBackend *b);
+double mtl_host_now(void);
+
 #endif

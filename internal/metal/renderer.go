@@ -26,6 +26,7 @@ import (
 	"unsafe"
 
 	"raytracer/internal/camera"
+	"raytracer/internal/frametrace"
 	"raytracer/internal/render"
 	"raytracer/internal/scene"
 	"raytracer/internal/webgpu"
@@ -114,6 +115,8 @@ type Renderer struct {
 	builds  int
 	refits  int
 	lastAcc *webgpu.AccelPack
+	// dynPos locates the dynamic structure's leaves for refitDynamic.
+	dynPos dynLeafPos
 
 	// pure selects the hand-written MSL library and its bindless binding
 	// model (pure.go); chain is the dispatch order for whichever is loaded.
@@ -156,6 +159,10 @@ type Renderer struct {
 	profiling    bool
 	profInflight bool
 	prof         webgpu.GPUProfileCounters
+	// heat arms the cost heatmap (SetHeatmap); heatInflight and lastHeat
+	// mirror profInflight and prof.
+	heat, heatInflight bool
+	lastHeat           render.Heatmap
 
 	errBuf   []byte
 	frameErr error
@@ -246,6 +253,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
 		r.readInterpolated()
 		r.readProfile()
+		r.traceGPU()
 		tRead = time.Now()
 	} else {
 		tWait, tRead = t0, t0
@@ -253,13 +261,25 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	fv := r.fxView(v)
 	f := r.packer.Pack(cam, fv, r.w, r.h)
 	tPack := time.Now()
-	if r.profiling {
+	if r.profiling || r.heat {
 		// params.profile_enabled, which the packer only sets for the wgpu
-		// renderer's own sample frames.
-		f.Bindings[0][webgpu.ProfileEnabledOffset] = 1
-		C.mtl_zero(r.b, C.int(webgpu.ProfileBinding), C.size_t(webgpu.ProfileCounterBytes))
+		// renderer's own sample frames: bit 0 the counters, bit 1 the heatmap
+		// (msl/profile_decl.h PROF_COUNTERS, PROF_HEAT).
+		var bits byte
+		zero := 0
+		if r.profiling {
+			bits |= 1
+			zero = webgpu.ProfileCounterBytes
+		}
+		if r.heat {
+			bits |= 2
+			zero = webgpu.ProfileCounterBytes + heatPlanes*r.w*r.h*4
+		}
+		f.Bindings[0][webgpu.ProfileEnabledOffset] = bits
+		C.mtl_zero(r.b, C.int(webgpu.ProfileBinding), C.size_t(zero))
 	}
 	r.profInflight = r.profiling
+	r.heatInflight = r.heat
 	for b, data := range f.Bindings {
 		if C.mtl_write(r.b, C.int(b), unsafe.Pointer(&data[0]), C.size_t(len(data))) == 0 {
 			r.fail(buf, fmt.Errorf("write binding %d", b))
@@ -315,6 +335,19 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 		Upload: ms(tPack, tUpload), Accel: ms(tUpload, tAccel), Submit: ms(tAccel, tSubmit),
 		Total: ms(t0, tSubmit),
 	}
+	if frametrace.Active() {
+		for _, s := range [...]struct {
+			name     string
+			from, to time.Time
+		}{
+			{"wait for GPU", t0, tWait}, {"readback", tWait, tRead}, {"pack", tRead, tPack},
+			{"upload", tPack, tUpload}, {"accel", tUpload, tAccel}, {"submit", tAccel, tSubmit},
+		} {
+			if s.to.After(s.from) {
+				frametrace.Add("render", s.name, s.from, s.to.Sub(s.from))
+			}
+		}
+	}
 	if wait == 0 {
 		// buf keeps the previous frame, read above; this one is collected
 		// next call.
@@ -323,6 +356,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
 		r.readInterpolated()
 		r.readProfile()
+		r.traceGPU()
 	}
 	r.presented = true
 	r.frameErr = nil
@@ -372,6 +406,10 @@ func (r *Renderer) LastGPUProfile() webgpu.GPUProfileCounters { return r.prof }
 // readProfile collects the counters of the frame just read back, if it was
 // profiled.
 func (r *Renderer) readProfile() {
+	if r.heatInflight {
+		r.heatInflight = false
+		r.readHeat()
+	}
 	if !r.profInflight {
 		return
 	}
@@ -379,6 +417,112 @@ func (r *Renderer) readProfile() {
 	raw := make([]byte, webgpu.ProfileCounterBytes)
 	C.mtl_read(r.b, C.int(webgpu.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw)))
 	r.prof = webgpu.DecodeProfileCounters(raw)
+}
+
+// heatPlanes is the cost heatmap's per-pixel planes after the profile
+// counters: per layer (main pass, AA) all ray casts, then shadow casts.
+const heatPlanes = 4
+
+// SetHeatmap implements render.HeatMapper: it arms the cost heatmap for the
+// frames Render submits from now on. Each counts a few uint adds per ray and
+// reads 16 bytes per pixel back.
+func (r *Renderer) SetHeatmap(on bool) bool {
+	if !r.pure {
+		return false
+	}
+	r.heat = on
+	return true
+}
+
+// LastHeatmap implements render.HeatMapper.
+func (r *Renderer) LastHeatmap() render.Heatmap { return r.lastHeat }
+
+func (r *Renderer) readHeat() {
+	px := r.w * r.h
+	raw := make([]byte, webgpu.ProfileCounterBytes+heatPlanes*px*4)
+	if C.mtl_read(r.b, C.int(webgpu.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw))) == 0 {
+		// The profile binding is shorter than the planes: nothing to read.
+		r.lastHeat = render.Heatmap{}
+		return
+	}
+	plane := func(i int) []uint32 {
+		out := make([]uint32, px)
+		off := webgpu.ProfileCounterBytes + i*px*4
+		for j := range out {
+			out[j] = binary.LittleEndian.Uint32(raw[off+j*4:])
+		}
+		return out
+	}
+	r.lastHeat = render.Heatmap{
+		W: r.w, H: r.h,
+		Rays:   [2][]uint32{plane(0), plane(2)},
+		Shadow: [2][]uint32{plane(1), plane(3)},
+	}
+}
+
+// traceGPU puts the frame that just completed on the frame trace's "gpu"
+// track: one span per pass with pass timing on, else one for the frame.
+// Called once per completed frame, so nothing is recorded twice.
+func (r *Renderer) traceGPU() {
+	if !frametrace.Active() {
+		return
+	}
+	passes, at := r.LastPassTimings()
+	ms := func(v float64) time.Duration { return time.Duration(v * float64(time.Millisecond)) }
+	if len(passes) == 0 || at.IsZero() {
+		if g := float64(C.mtl_gpu_ms(r.b)); g > 0 {
+			frametrace.Add("gpu", "frame", time.Now().Add(-ms(g)), ms(g))
+		}
+		return
+	}
+	for _, p := range passes {
+		frametrace.Add("gpu", p.Name, at.Add(ms(p.StartMs)), ms(p.Ms))
+	}
+	frametrace.Counter("gpu ms", float64(C.mtl_gpu_ms(r.b)))
+}
+
+// SetPassTiming implements render.PassTimer.
+func (r *Renderer) SetPassTiming(on bool) bool {
+	if r.b == nil {
+		return false
+	}
+	c := C.int(0)
+	if on {
+		c = 1
+	}
+	return C.mtl_pass_timing(r.b, c) == 1
+}
+
+// LastPassTimings implements render.PassTimer.
+func (r *Renderer) LastPassTimings() ([]render.PassTiming, time.Time) {
+	if r.b == nil {
+		return nil, time.Time{}
+	}
+	const max = 32
+	var k1, k2 [max]C.int
+	var start, dur [max]C.double
+	n := int(C.mtl_pass_times(r.b, &k1[0], &k2[0], &start[0], &dur[0], max))
+	out := make([]render.PassTiming, 0, n)
+	name := func(k C.int) string {
+		if int(k) >= 0 && int(k) < len(r.chain) {
+			return r.chain[k].name
+		}
+		return fmt.Sprintf("kernel%d", int(k))
+	}
+	for i := 0; i < n; i++ {
+		nm := name(k1[i])
+		if k2[i] >= 0 {
+			nm += "+" + name(k2[i])
+		}
+		out = append(out, render.PassTiming{Name: nm, StartMs: float64(start[i]), Ms: float64(dur[i])})
+	}
+	var at time.Time
+	if gs := float64(C.mtl_pass_gpu_start(r.b)); gs > 0 && n > 0 {
+		// The GPU start is on the host clock; carry it to time.Now's.
+		ago := float64(C.mtl_host_now()) - gs
+		at = time.Now().Add(-time.Duration(ago * float64(time.Second)))
+	}
+	return out, at
 }
 
 // LastPhaseTimings reports the last completed frame's GPU time and the CPU
@@ -511,7 +655,48 @@ func (r *Renderer) syncAccelSplit(f *webgpu.Frame) error {
 	r.built = true
 	r.builds++
 	r.lastAcc = pack
+	r.dynPos = dynLeafPos{}
 	return nil
+}
+
+// dynLeafPos maps each dynamic primitive (prims and blockers) to its leaf's
+// position in the dynamic structure as last built. A refit keeps the leaves
+// in place, so it stays valid until the next build, which clears it.
+type dynLeafPos struct{ geom, blk map[uint32]int }
+
+func leafPositions(bl webgpu.AccelBLAS) map[uint32]int {
+	m := make(map[uint32]int, len(bl.Leaves))
+	for i, l := range bl.Leaves {
+		m[l.Prim] = i
+	}
+	return m
+}
+
+// moveLeaves is bl with the leaves of the primitives in spans re-bounded from
+// prims, copied only if one changed. ok is false when a primitive gained or
+// lost its leaf, which a refit cannot express.
+func moveLeaves(bl webgpu.AccelBLAS, prims []webgpu.GPUPrimitive, spans [][2]int, pos map[uint32]int) (out webgpu.AccelBLAS, ok, moved bool) {
+	var leaves []webgpu.AccelLeaf
+	for _, sp := range spans {
+		for i := sp[0]; i < sp[1]; i++ {
+			at, has := pos[uint32(i)]
+			l, bounded := webgpu.AccelLeafFor(prims, uint32(i))
+			if has != bounded {
+				return bl, false, false
+			}
+			if !has {
+				continue
+			}
+			if leaves == nil {
+				leaves = append([]webgpu.AccelLeaf(nil), bl.Leaves...)
+			}
+			leaves[at] = l
+		}
+	}
+	if leaves == nil {
+		return bl, true, false
+	}
+	return webgpu.AccelBLAS{Leaves: leaves}, true, true
 }
 
 // refitDynamic updates only the dynamic bodies' structures. False, with no
@@ -522,10 +707,18 @@ func (r *Renderer) refitDynamic(f *webgpu.Frame, last *webgpu.AccelPack) (bool, 
 		return false, nil
 	}
 	gs, bs := len(last.Geom)-1, len(last.Blockers)-1
-	geom := webgpu.AccelBLAS{Leaves: webgpu.AccelDynamicLeaves(f.Prims, f.DynPrims)}
-	blk := webgpu.AccelBLAS{Leaves: webgpu.AccelDynamicLeaves(f.Blockers, f.DynBlockers)}
-	if len(geom.Leaves) != len(last.Geom[gs].Leaves) || len(blk.Leaves) != len(last.Blockers[bs].Leaves) {
+	if r.dynPos.geom == nil {
+		r.dynPos = dynLeafPos{geom: leafPositions(last.Geom[gs]), blk: leafPositions(last.Blockers[bs])}
+	}
+	// Only the primitives the packer saw change get new bounds; every resting
+	// body keeps last frame's leaves.
+	geom, gok, gmoved := moveLeaves(last.Geom[gs], f.Prims, f.MovedPrims, r.dynPos.geom)
+	blk, bok, bmoved := moveLeaves(last.Blockers[bs], f.Blockers, f.MovedBlockers, r.dynPos.blk)
+	if !gok || !bok {
 		return false, nil
+	}
+	if !gmoved && !bmoved {
+		return true, nil
 	}
 	pack := *last
 	pack.Geom = append([]webgpu.AccelBLAS(nil), last.Geom...)

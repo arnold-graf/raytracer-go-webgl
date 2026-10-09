@@ -7,6 +7,7 @@ package render
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"raytracer/internal/camera"
 	"raytracer/internal/probe"
@@ -289,6 +290,49 @@ type FrameInterpolator interface {
 	// InterpolatedFrame copies into buf the frame halfway between the one the
 	// last Render returned and the one before it; false when there is none.
 	InterpolatedFrame(buf []byte) bool
+}
+
+// PassTiming is one GPU pass of a completed frame: the kernel (or "a+b" for
+// two that overlap), when it started after the frame's first pass, and how
+// long it ran, in ms.
+type PassTiming struct {
+	Name        string
+	StartMs, Ms float64
+}
+
+// PassTimer is optionally implemented by a renderer that can time each GPU
+// pass of a frame (the Metal backends, with timestamp counters).
+type PassTimer interface {
+	// SetPassTiming turns it on or off for the frames rendered from now on,
+	// and reports whether it is available. Timing splits the frame into one
+	// GPU encoder per pass, which costs a little.
+	SetPassTiming(on bool) bool
+	// LastPassTimings returns the passes of the last completed frame, and when
+	// its first pass started on the CPU clock (zero when unknown).
+	LastPassTimings() ([]PassTiming, time.Time)
+}
+
+// Heatmap is a frame's per-pixel cost: how many rays each pixel cast through
+// the acceleration structures, all of them and the shadow rays among them,
+// per layer -- [0] the main pass (primary, reflections, refractions, bounce
+// and every shadow ray they asked for), [1] the adaptive-AA re-trace of edge
+// pixels. Row-major, W*H each.
+type Heatmap struct {
+	W, H         int
+	Rays, Shadow [2][]uint32
+}
+
+// HeatmapLayers names Heatmap's layers.
+var HeatmapLayers = [2]string{"main", "aa"}
+
+// HeatMapper is optionally implemented by a renderer that can count each
+// pixel's ray casts (the pure-Metal backend).
+type HeatMapper interface {
+	// SetHeatmap arms counting for the frames rendered from now on and
+	// reports whether it is available.
+	SetHeatmap(on bool) bool
+	// LastHeatmap returns the last completed armed frame's counts.
+	LastHeatmap() Heatmap
 }
 
 // PhaseTimingsProvider is optionally implemented by the renderer so the HUD can

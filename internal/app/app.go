@@ -22,6 +22,7 @@ import (
 	"raytracer/internal/camera"
 	"raytracer/internal/document"
 	"raytracer/internal/door"
+	"raytracer/internal/frametrace"
 	"raytracer/internal/interactlight"
 	"raytracer/internal/joltphys"
 	"raytracer/internal/npc"
@@ -155,6 +156,8 @@ type Game struct {
 	hudSmooth hudSmoother
 	// frameStats: RAYTRACER_FRAME_LOG=1 logs where frame time goes (framestats.go).
 	frameStats frameStats
+	// prof is the per-pass GPU line (G) and frame-trace recording (T).
+	prof profiling
 
 	// hudPos is the throttled world-position string shown on the dev overlay.
 	hudPos   string
@@ -248,6 +251,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		pixSize:              1,
 		fpsCap:               60, // default cap: cuts GPU power vs uncapped, still smooth
 		frameStats:           newFrameStats(),
+		prof:                 newProfiling(),
 		fiAuto:               true,
 		scenePath:            scenePath,
 		playerPath:           playerPath,
@@ -619,12 +623,18 @@ func (g *Game) Update() error {
 		t0 := time.Now()
 		defer func() { g.frameStats.update(time.Since(t0)) }()
 	}
+	defer frametrace.Span("update", "Update")()
+	end := frametrace.Span("update", "reload check")
 	g.checkReload()
+	end()
+	end = frametrace.Span("update", "input")
 	// Read before handleCapture: the click that captures the mouse is not a throw.
 	clicked := g.locked && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	g.handleCapture()
 	g.handleToggles()
 	g.handleNPCDebugKeys()
+	g.handleProfilingKeys()
+	end()
 
 	// Mouse look while captured (relative motion, like pointer lock).
 	if g.locked {
@@ -655,6 +665,7 @@ func (g *Game) Update() error {
 		} else if readingDoc || viewingScreen {
 			g.applyGamepadLook()
 		}
+		end = frametrace.Span("update", "player")
 		if !readingDoc && !viewingScreen {
 			if g.jolt != nil {
 				g.jolt.UpdatePlayer(g.cam, mv, dt)
@@ -663,34 +674,48 @@ func (g *Game) Update() error {
 			}
 		}
 		g.updateHUDPos()
+		end()
 
+		end = frametrace.Span("update", "physics sync")
 		if g.pb != nil {
 			g.pb.Sync(g.sc)
 		}
+		end()
 
 		// Footsteps, room reverb, and spatial ambients derive from the post-move state.
+		end = frametrace.Span("update", "audio")
 		g.updateReverb()
 		g.updateAmbience()
 		g.updateFootsteps()
+		end()
 
+		end = frametrace.Span("update", "interact")
 		g.placeHeld()
 		if !readingDoc && !viewingScreen {
 			g.handleThrow(clicked)
 		}
 		g.handleInteract()
+		end()
 
 		if g.npcs != nil {
+			end = frametrace.Span("update", "npcs")
 			const npcDt = 1.0 / 60.0
 			g.npcs.Update(g.sc, npc.FootWorld(g.sc), npcDt)
+			end()
 		}
 		if g.doors != nil {
+			end = frametrace.Span("update", "doors")
 			feetY := g.cam.Pos.Y - g.cam.EyeHeight()
 			headY := g.cam.Pos.Y + 0.15
 			g.doors.Update(g.sc, g.cam.Pos, feetY, headY, 1.0/60.0)
+			end()
 		}
 		if g.jolt != nil && g.doors != nil {
+			end = frametrace.Span("update", "door physics")
 			g.jolt.SyncKinematicDoors(g.sc, g.doors)
+			end()
 		}
+		end = frametrace.Span("update", "documents, screens, lights, props")
 		if g.documents != nil {
 			g.documents.Update(g.sc, g.cam, 1.0/60.0)
 		}
@@ -703,6 +728,7 @@ func (g *Game) Update() error {
 		}
 		g.spyglass.Update(g.sc, g.cam, 1.0/60.0)
 		g.torch.Update(g.sc, g.cam, 1.0/60.0)
+		end()
 	}
 	g.updateFade()
 	g.updatePortalTransition()
@@ -1070,6 +1096,7 @@ func (g *Game) recordTrace(now time.Time) {
 // Draw renders the scene into the framebuffer and blits it with the HUD.
 func (g *Game) Draw(screen *ebiten.Image) {
 	drawStart := time.Now()
+	defer frametrace.Span("draw", "Draw")()
 	traced := false
 	var renderDur, uploadDur time.Duration
 	if wl, ok := g.ren.(render.LiveWorkloadController); ok {
@@ -1094,6 +1121,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			g.frame.WritePixels(g.buf)
 		}
 		renderDur, uploadDur = t1.Sub(t0), time.Since(t1)
+		frametrace.Add("draw", "Render", t0, renderDur)
+		frametrace.Add("draw", "WritePixels", t1, uploadDur)
+		frametrace.Counter("traced fps", g.traceFPS)
 	}
 	screen.DrawImage(g.frame, nil)
 
@@ -1125,6 +1155,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			}
 		}
 		ebitenutil.DebugPrintAt(screen, g.helpLine(), 4, g.rh-14)
+		g.drawPassHUD(screen)
 	}
 
 	g.drawInteractHint(screen)
@@ -1217,7 +1248,7 @@ func (g *Game) statusLine() string {
 }
 
 func (g *Game) helpLine() string {
-	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (Shift: outer include)   6 NPC debug   P pose dump+report   pad: sticks move/look, triggers crouch/run, A jump, X use"
+	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (Shift: outer include)   6 NPC debug   P pose dump+report   G GPU passes   T record trace   pad: sticks move/look, triggers crouch/run, A jump, X use"
 }
 
 func onOff(b bool) string {

@@ -15,11 +15,14 @@ import (
 	"log"
 	"math"
 	"os"
+	"runtime"
+	"runtime/pprof"
 	"strings"
 	"time"
 
 	"raytracer/internal/camera"
 	"raytracer/internal/door"
+	"raytracer/internal/frametrace"
 	"raytracer/internal/metal"
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
@@ -98,8 +101,26 @@ func main() {
 	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering")
 	flag.StringVar(&abEnv, "ab-env", "", "with -metal/-puremetal: NAME=v1,v2 -- time -frames frames per value of an environment switch the renderer reads per frame (e.g. RT_SHADOW_REUSE=0,1), interleaved for -ab-rounds rounds in one process")
 	flag.IntVar(&abRounds, "ab-rounds", 5, "with -ab-env: rounds")
+	cpuProfile := flag.String("cpuprofile", "", "write a Go CPU profile of the whole run to this file (go tool pprof)")
+	flag.StringVar(&doorOnly, "door-only", "", "with -door-toggle-at: toggle only the doors whose id contains this (e.g. cupboard), as a player opens one")
 	flag.IntVar(&doorToggleAt, "door-toggle-at", 0, "with -metal/-puremetal: toggle every [[door]] at this frame of the timed loop and animate it as the app does (a shadow sweeping across a floor)")
+	flag.StringVar(&heatPath, "heat", "", "with -puremetal: count each pixel's ray casts on the last timed frame and write a cost heatmap to <heat>.png and <heat>-overlay.png (a path prefix)")
+	flag.StringVar(&tracePath, "trace", "", "with -metal/-puremetal: record the timed loop as a frame trace (CPU phases and every GPU pass; implies -passes) and write it to this .json for ui.perfetto.dev")
+	flag.BoolVar(&passTiming, "passes", false, "with -metal/-puremetal: time every GPU pass with timestamp counters and print the mean per pass (each pass then runs in its own encoder, which costs a little: time totals without it)")
 	flag.Parse()
+	if *cpuProfile != "" {
+		f, err := os.Create(*cpuProfile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		// 2 kHz rather than the default 100 Hz: a door swing is under a
+		// second, and the default catches only a handful of its frames.
+		runtime.SetCPUProfileRate(2000)
+		if err := pprof.StartCPUProfile(f); err != nil {
+			log.Fatal(err)
+		}
+		defer pprof.StopCPUProfile()
+	}
 
 	renderW, renderH := *width, *height
 	if renderW <= 0 || renderH <= 0 {
@@ -537,10 +558,70 @@ func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View
 // profiled and its shadow rays reported.
 var metalProfile bool
 
+// passTiming is -passes: per-pass GPU times, accumulated over the timed loop.
+var passTiming bool
+
+// tracePath is -trace: where the timed loop's frame trace is written.
+var tracePath string
+
+// passStats sums pass times by name over frames, keeping first-seen order.
+type passStats struct {
+	order []string
+	sum   map[string]float64
+	seen  map[string]int
+	gpu   float64
+	n     int
+}
+
+func (s *passStats) add(passes []render.PassTiming, gpuMs float64) {
+	if len(passes) == 0 {
+		return
+	}
+	if s.sum == nil {
+		s.sum, s.seen = map[string]float64{}, map[string]int{}
+	}
+	for _, p := range passes {
+		if _, ok := s.sum[p.Name]; !ok {
+			s.order = append(s.order, p.Name)
+		}
+		s.sum[p.Name] += p.Ms
+		s.seen[p.Name]++
+	}
+	s.gpu += gpuMs
+	s.n++
+}
+
+// print lists every pass's mean over the frames it ran in, its share of the
+// summed passes, and how many frames ran it; then the passes' sum against the
+// command buffer's GPU time, whose difference is MetalFX's own passes and the
+// gaps between encoders.
+func (s *passStats) print() {
+	if s.n == 0 {
+		fmt.Println("passes   no pass timings (unsupported device, or no frame completed)")
+		return
+	}
+	var total float64
+	for _, name := range s.order {
+		total += s.sum[name] / float64(s.n)
+	}
+	fmt.Printf("passes   mean over %d frames\n", s.n)
+	for _, name := range s.order {
+		mean := s.sum[name] / float64(s.n)
+		fmt.Printf("  %-34s %7.3f ms  %5.1f%%", name, mean, 100*mean/total)
+		if s.seen[name] != s.n {
+			fmt.Printf("  (ran in %d of %d frames)", s.seen[name], s.n)
+		}
+		fmt.Println()
+	}
+	fmt.Printf("  %-34s %7.3f ms\n", "sum of passes", total)
+	fmt.Printf("  %-34s %7.3f ms  (the rest is MetalFX and gaps between encoders)\n", "command buffer GPU time", s.gpu/float64(s.n))
+}
+
 // doorToggleAt is -door-toggle-at: the timed frame at which every door is
 // toggled. doorMgr animates them from then on, one 60 Hz step per frame.
 var (
 	doorToggleAt int
+	doorOnly     string
 	doorMgr      *door.Manager
 	doorScene    *scene.Scene
 )
@@ -551,6 +632,9 @@ var doorFar = vec.New(0, -1e6, 0)
 
 func toggleDoors() {
 	for _, ds := range doorScene.DoorSpecs {
+		if doorOnly != "" && !strings.Contains(ds.ID, doorOnly) {
+			continue
+		}
 		doorMgr.Toggle(doorScene, ds.ID, doorFar)
 	}
 }
@@ -597,6 +681,13 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	if bounceOnAt > 0 {
 		view.BounceRays = 0
 	}
+	if tracePath != "" {
+		passTiming = true
+	}
+	if passTiming && !mr.SetPassTiming(true) {
+		log.Fatal("-passes: this device cannot timestamp GPU passes")
+	}
+	var passes passStats
 	for i := 0; i < primeFrames; i++ {
 		mr.Render(buf, cam, view, 1)
 		view.Time += timeStep
@@ -616,8 +707,12 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	// The CPU side of each Render (renderer.go's phases): what a frame spends
 	// packing and syncing acceleration structures while the GPU waits.
 	var phSum render.PhaseTimings
+	if tracePath != "" {
+		frametrace.Start()
+	}
 	loopStart := time.Now()
 	for i := 0; i < frames; i++ {
+		endFrame := frametrace.Span("gpuprof", fmt.Sprintf("frame %d", i))
 		if stepShadow > 0 && i == stepShadow {
 			view.Shadow = !view.Shadow
 		}
@@ -634,6 +729,9 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		if metalProfile && last {
 			mr.SetProfiling(true)
 		}
+		if heatPath != "" && last && !mr.SetHeatmap(true) {
+			log.Fatal("-heat: needs -puremetal")
+		}
 		t0 := time.Now()
 		mr.Render(buf, cam, view, 1)
 		view.Time += timeStep
@@ -643,8 +741,16 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		phSum.Upload += ph.Upload
 		phSum.Accel += ph.Accel
 		phSum.Submit += ph.Submit
+		if passTiming {
+			// Pipelined, these are the previous frame's, as ph.GPU is.
+			pt, _ := mr.LastPassTimings()
+			passes.add(pt, ph.GPU)
+		}
 		if metalProfile && last {
 			mr.SetProfiling(false)
+		}
+		if heatPath != "" && last {
+			mr.SetHeatmap(false)
 		}
 		if best == 0 || d < best {
 			best = d
@@ -666,8 +772,18 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		if i < frames-1-hold {
 			step()
 		}
+		endFrame()
 	}
 	perFrame := time.Since(loopStart) / time.Duration(frames)
+	if tracePath != "" {
+		// The last frame, pipelined, completes in the drain below and is not
+		// in the trace; every other one is.
+		n, err := frametrace.Stop(tracePath)
+		if err != nil {
+			log.Fatalf("-trace: %v", err)
+		}
+		fmt.Printf("trace    wrote %s (%d events): open in ui.perfetto.dev\n", tracePath, n)
+	}
 	// A pipelined Render returns the previous frame; drain so the dump is
 	// this pose's.
 	mr.SetPipelined(false)
@@ -703,6 +819,15 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	if cpu > 0 || pipelined {
 		fmt.Printf("loop     %5.1f ms per frame with %.1f ms of CPU work between frames, pipelined=%v\n",
 			float64(perFrame.Microseconds())/1000.0, float64(cpu.Microseconds())/1000.0, pipelined)
+	}
+	if passTiming {
+		passes.print()
+	}
+	if heatPath != "" {
+		// The heat frame's counts slow it a little, and the loop with it.
+		if err := writeHeat(heatPath, mr.LastHeatmap(), buf); err != nil {
+			log.Fatalf("-heat: %v", err)
+		}
 	}
 	if dump != "" {
 		if err := os.WriteFile(dump, buf, 0o644); err != nil {

@@ -18,6 +18,7 @@ Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
     // BVH (internal/webgpu/accelpack.go). The result is folded into the incoming
     // hit rather than replacing it, as the software walk did.
     Hit out = h_in;
+    heat_cast(false);
     raytracing::ray r;
     r.origin = ro;
     r.direction = rd;
@@ -101,6 +102,7 @@ float2 blocker_bvh_any_hit(float3 ro, float3 rd, float max_t) {
     if (params.blocker_bvh_node_count == 0u && params.blocker_inst_count == 0u) {
         return float2(-1.0, 1.0);
     }
+    heat_cast(true);
     raytracing::ray r;
     r.origin = ro;
     r.direction = rd;

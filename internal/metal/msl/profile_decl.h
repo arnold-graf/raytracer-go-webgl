@@ -96,3 +96,11 @@ constant uint PROF_SV_NOSLOT = 39u;   // the record has no answer for this light
 constant uint PROF_SV2_REUSED = 40u;
 
 constant uint PROF_COUNTER_COUNT = 41u;
+
+// profile_enabled is a bit set: bit 0 the counters above, PROF_HEAT the cost
+// heatmap -- per-pixel ray casts in planes after the counters, two per layer
+// (all casts, shadow casts), for the main pass and the AA pass.
+constant uint PROF_COUNTERS = 1u;
+constant uint PROF_HEAT = 2u;
+constant uint PROF_HEAT_MAIN = 0u;
+constant uint PROF_HEAT_AA = 1u;

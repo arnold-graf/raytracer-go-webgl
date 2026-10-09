@@ -473,7 +473,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
     while (true) {
         // Sampled before the pop, so this is the stack's high-water mark.
         // Guarded: normal frames must not pay for the diagnostic.
-        if (params.profile_enabled != 0u) {
+        if ((params.profile_enabled & PROF_COUNTERS) != 0u) {
             max_sp = max(max_sp, sp);
         }
         if (sp == 0u) {
@@ -1558,6 +1558,7 @@ void trace_main(uint3 gid) {
         S.shadow_aux[idx] = aux;
     }
     write_pixel(g2, col);
+    heat_flush(idx, PROF_HEAT_MAIN);
 }
 
 // refl_fill hands a skipped pixel the lobe its block's lead traced. Only pixels
@@ -2876,6 +2877,7 @@ void aa_resolve(uint3 gid) {
     const auto idx = pixel_index(px.x, px.y);
     const auto col = supersample_edge(float(px.x), float(px.y), S.hdr_pixels[idx].xyz, aa_task_tap(task), idx);
     write_pixel(px, col);
+    heat_flush(idx, PROF_HEAT_AA);
 }
 
 // --- MetalFX --------------------------------------------------------------------
