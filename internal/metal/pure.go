@@ -140,7 +140,7 @@ func NewPure(w, h int) (*Renderer, error) {
 			return nil, fmt.Errorf("metal: %s", cstr(r.errBuf))
 		}
 	}
-	r.aaReset = aaResetBytes()
+	r.aaReset = aaResetBytes(16)
 	// The gradient replay reads last frame's slots and the gather writes this
 	// frame's: independent, so they share the GPU (see fxq_grad).
 	C.mtl_kernel_overlap_next(r.b, C.int(chainIndex(chainPure, "fxq_grad")))

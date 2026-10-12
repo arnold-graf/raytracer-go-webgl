@@ -366,6 +366,16 @@ constant uint AA_TAPS = 1u;
 // docs/adaptive-aa.md.
 constant float AA_TAP_REACH = 0.35;
 
+// Scene.aa_mode bits. AA_MODE_REUSE (RT_AA_REUSE, on by default): the host
+// found nothing changed since the last frame -- camera, render settings and
+// scene data all the same -- so an AA tap whose pixel kept a record of the same
+// task, traced since the last change (aa_since), rebuilds its TraceResult from
+// it instead of tracing. A record from a tap that touched anything animated is
+// never kept (tap_volatile). Every pixel still re-traces one frame in
+// AA_REUSE_REFRESH, staggered by tile, as a bound on anything missed.
+constant uint AA_MODE_REUSE = 1u;
+constant uint AA_REUSE_REFRESH = 16u;
+
 // AA_TAP_WEIGHT is the tap's share of the blend, the centre taking the rest.
 constant float AA_TAP_WEIGHT = 0.30;
 

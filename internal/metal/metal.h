@@ -98,6 +98,11 @@ void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t 
 // GPU time of the last completed frame, milliseconds.
 double mtl_gpu_ms(MTLBackend *b);
 
+// mtl_aa_frame tells the pure backend whether the frame about to be submitted
+// changed nothing since the last one -- camera, render settings, scene data --
+// which is what lets AA taps be reused (msl/trace_decl.h AA_MODE_REUSE).
+void mtl_aa_frame(MTLBackend *b, int static_frame);
+
 // Per-pass GPU timing. mtl_pass_timing turns it on or off; on returns 0 where
 // the device cannot timestamp at encoder boundaries. While on, each kernel runs
 // in an encoder of its own, which costs a little. mtl_pass_times copies the

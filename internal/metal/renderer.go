@@ -21,14 +21,17 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"reflect"
 	"strings"
 	"time"
 	"unsafe"
 
 	"raytracer/internal/camera"
 	"raytracer/internal/frametrace"
+	"raytracer/internal/probe"
 	"raytracer/internal/render"
 	"raytracer/internal/scene"
+	"raytracer/internal/vec"
 	"raytracer/internal/webgpu"
 	"raytracer/internal/webgpu/shaders"
 )
@@ -163,6 +166,9 @@ type Renderer struct {
 	// mirror profInflight and prof.
 	heat, heatInflight bool
 	lastHeat           render.Heatmap
+	// aaPrev is the last frame's aaKey, for aaStaticFrame.
+	aaPrev aaKey
+	aaHave bool
 
 	errBuf   []byte
 	frameErr error
@@ -207,17 +213,20 @@ func New(w, h int) (*Renderer, error) {
 		r.Release()
 		return nil, err
 	}
-	r.aaReset = aaResetBytes()
+	r.aaReset = aaResetBytes(16)
 	return r, nil
 }
 
 // aaResetBytes is the indirect header aa_classify starts from each frame: zero
 // threadgroups, and y = z = 1. The task list must start empty or the previous
-// frame's work is redispatched.
-func aaResetBytes() []byte {
-	b := make([]byte, 16)
-	binary.LittleEndian.PutUint32(b[4:], 1)
-	binary.LittleEndian.PutUint32(b[8:], 1)
+// frame's work is redispatched. n is the header's size: 16, or for the pure
+// backend 16 more for the per-class task counts of the AA cost buckets.
+func aaResetBytes(n int) []byte {
+	b := make([]byte, n)
+	for h := 0; h+16 <= n; h += 16 {
+		binary.LittleEndian.PutUint32(b[h+4:], 1)
+		binary.LittleEndian.PutUint32(b[h+8:], 1)
+	}
 	return b
 }
 
@@ -320,6 +329,11 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	}
 	var ok C.int
 	if r.pure {
+		c := C.int(0)
+		if r.aaStaticFrame(cam, fv, f) {
+			c = 1
+		}
+		C.mtl_aa_frame(r.b, c)
 		ok = C.mtl_pure_frame(r.b, gx, gy, &enabled[0], C.uint32_t(r.aaListLen), wait, errp, C.int(len(r.errBuf)))
 	} else {
 		ok = C.mtl_frame(r.b, gx, gy, &enabled[0], wait, errp, C.int(len(r.errBuf)))
@@ -479,6 +493,15 @@ func (r *Renderer) traceGPU() {
 		frametrace.Add("gpu", p.Name, at.Add(ms(p.StartMs)), ms(p.Ms))
 	}
 	frametrace.Counter("gpu ms", float64(C.mtl_gpu_ms(r.b)))
+}
+
+// BackendName implements render.BackendNamer: the -backend name, for the HUD
+// and trace metadata.
+func (r *Renderer) BackendName() string {
+	if r.pure {
+		return "puremetal"
+	}
+	return "metal"
 }
 
 // SetPassTiming implements render.PassTimer.
@@ -876,4 +899,37 @@ func (r *Renderer) allocSizeTable() error {
 	}
 	C.mtl_write(r.b, C.int(sizesBinding), unsafe.Pointer(&sz[0]), C.size_t(len(sz)))
 	return nil
+}
+
+// aaKey is what a frame's AA taps depend on besides the scene data: the
+// camera pose and every render setting (the animation clock aside, which the
+// taps' own tap_volatile covers, and the AO volume, which AOVersion does).
+type aaKey struct {
+	pos        vec.V
+	yaw, pitch float64
+	view       render.View
+}
+
+// aaStaticFrame reports whether this frame changed nothing an AA tap depends
+// on since the last one, so the pure backend may reuse last frame's taps
+// (msl/trace_decl.h AA_MODE_REUSE): the same camera pose and settings, and the
+// packer uploaded nothing but the per-frame parameters.
+func (r *Renderer) aaStaticFrame(cam *camera.Camera, v *render.View, f *webgpu.Frame) bool {
+	k := aaKey{pos: cam.Pos, yaw: cam.Yaw, pitch: cam.Pitch}
+	if v != nil {
+		k.view = *v
+		k.view.Time = 0
+		k.view.AOData = probe.AOData{}
+	}
+	same := r.aaHave && reflect.DeepEqual(k, r.aaPrev)
+	r.aaPrev, r.aaHave = k, true
+	if !same || f.StaticChanged || f.TransformsChanged || len(f.Writes) > 0 {
+		return false
+	}
+	for b := range f.Bindings {
+		if b != 0 {
+			return false
+		}
+	}
+	return true
 }

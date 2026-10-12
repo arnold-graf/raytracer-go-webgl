@@ -14,6 +14,10 @@
     // through Apple's intersector, all of them and the shadow rays among them.
     // The hardware walk has no step count to read, so casts are the cost
     // signal; heat_flush writes them to the pixel's slot.
+    // AA tap reuse: set when the path touched anything that changes quickly
+    // with the animation clock -- a twinkling night sky, a campfire's moving
+    // sub-lights, a flame, heat shimmer, water -- so its tap is never reused.
+    bool tap_volatile = false;
     uint heat_rays = 0u;
     uint heat_shadow = 0u;
 

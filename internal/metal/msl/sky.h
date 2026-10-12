@@ -190,6 +190,12 @@ float3 celestial_body(float3 d) {
 // body on top.
 float3 sky(float3 d) {
     float3 base = {};
+    // An AA tap that sees the night skies is never reused: their stars
+    // twinkle every frame. The cloudy and sunset skies only drift (0.03-0.04
+    // noise units a second), which over the reuse refresh period
+    // (AA_REUSE_REFRESH, a quarter second) moves a tap far less than one
+    // output step, so those taps are reused like any other.
+    tap_volatile = tap_volatile || params.sky == 2u || params.sky == 3u;
     switch (params.sky) {
         case 1u: { base = cloudy_sky(d, scene_time()); break; }
         case 2u: { base = night_stars_sky(d, scene_time()); break; }

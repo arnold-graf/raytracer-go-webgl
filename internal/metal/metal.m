@@ -111,6 +111,13 @@ struct MTLBackend {
     id<MTLBuffer> sv_slot, sv_geo;
     size_t sv_px;
     uint32_t sv_frame;
+    // AA tap reuse (msl/trace_decl.h AA_MODE_REUSE): one AaTapRec per pixel,
+    // the frame counter, the first frame since the last change, and whether
+    // the host found this frame unchanged (mtl_aa_frame).
+    id<MTLBuffer> aa_cache;
+    size_t aa_px;
+    uint32_t aa_frame, aa_since;
+    int aa_static;
     int sv_on, sv_reset, sv_valid;
     uint32_t sv_refresh, sv_dyn_n;
     float sv_prev[16];
@@ -221,6 +228,7 @@ void mtl_free(MTLBackend *b) {
     if (!b) return;
     mtl_wait(b, NULL, 0);
     if (b->pass_samples) CFRelease((__bridge CFTypeRef)b->pass_samples);
+    if (b->aa_cache) CFRelease((__bridge CFTypeRef)b->aa_cache);
     if (b->feat_queue) {
         // A specialized build still running reads b->kernels and stores into
         // b->feat_ready: mark anything queued stale, then wait out the one in
@@ -759,6 +767,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         if (b->sf[i]) [enc useResource:b->sf[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sv_slot) [enc useResource:b->sv_slot usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sv_geo) [enc useResource:b->sv_geo usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->aa_cache) [enc useResource:b->aa_cache usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     id<MTLBuffer> gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
     for (int i = 0; i < 6; i++)
         if (gi[i]) [enc useResource:gi[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -1065,6 +1074,11 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_GI_K 528
 #define SCENE_GI_VIS 532
 #define SCENE_GI_SP_C 536
+#define SCENE_AA_MODE 540
+#define SCENE_AA_CACHE 1200
+#define SCENE_AA_FRAME 1208
+#define SCENE_AA_SINCE 1212
+#define AA_TAP_REC_BYTES 160
 #define SCENE_SF 544
 #define SCENE_SV_PTRS 584
 #define SCENE_SV_WRITE 600
@@ -1090,7 +1104,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 1200
+#define SCENE_BYTES 1216
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1261,6 +1275,8 @@ int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirec
     }
 }
 
+void mtl_aa_frame(MTLBackend *b, int static_frame) { b->aa_static = static_frame; }
+
 int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
                    int wait, char *err, int errn) {
     @autoreleasepool {
@@ -1337,6 +1353,29 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_SV_DYN_N, &b->sv_dyn_n, 4);
             memcpy(sc + SCENE_SV_PREV, b->sv_prev, sizeof(b->sv_prev));
             memcpy(sc + SCENE_SV_DYN, b->sv_dyn, sizeof(b->sv_dyn));
+        }
+        {
+            // AA tap reuse. The cache spans the dispatch grid, as the shadow
+            // reuse planes do; a new one holds nothing, so the frame it is made
+            // in counts as a change.
+            const size_t px = (size_t)gx * 8 * (size_t)gy * 8;
+            b->aa_frame++;
+            if (px != b->aa_px) {
+                if (b->aa_cache) CFRelease((__bridge CFTypeRef)b->aa_cache);
+                b->aa_cache = keep([b->dev newBufferWithLength:px * AA_TAP_REC_BYTES
+                                                       options:MTLResourceStorageModePrivate]);
+                if (!b->aa_cache) { set_err(err, errn, @"create AA tap cache"); return 0; }
+                b->aa_px = px;
+                b->aa_static = 0;
+            }
+            if (!b->aa_static) b->aa_since = b->aa_frame;
+            const char *ar = getenv("RT_AA_REUSE");
+            uint32_t aa_mode = (b->aa_static && !(ar && ar[0] == '0')) ? 1u : 0u;
+            uint64_t ca = [b->aa_cache gpuAddress];
+            memcpy(sc + SCENE_AA_MODE, &aa_mode, 4);
+            memcpy(sc + SCENE_AA_CACHE, &ca, 8);
+            memcpy(sc + SCENE_AA_FRAME, &b->aa_frame, 4);
+            memcpy(sc + SCENE_AA_SINCE, &b->aa_since, 4);
         }
         uint32_t fx_on = b->fx_active ? 1u : 0u;
         memcpy(sc + SCENE_FX_ON, &fx_on, 4);

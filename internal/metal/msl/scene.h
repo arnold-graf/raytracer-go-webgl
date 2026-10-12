@@ -91,6 +91,23 @@ struct SvGeo {
     uint meta;
 };
 static_assert(sizeof(SvGeo) == 16, "host allocates 16 bytes per pixel");
+// One AA tap's traced result, kept per pixel so a static frame can reuse it
+// (supersample_edge): exactly the TraceResult fields supersample_edge reads.
+// a.w is the task + 1 (0: nothing kept, or the tap touched something
+// animated), b.w the frame it was traced in.
+struct AaTapRec {
+    float4 a;  // color, task + 1 (as_type)
+    float4 b;  // refl, frame (as_type)
+    float4 c;  // refr, lobe_d
+    float4 d;  // lobe_n, sh.depth
+    float4 e;  // ambient, -
+    float4 f;  // sh.normal, -
+    float4 g;  // sh.frac, -
+    float4 h;  // sh.full, -
+    float4 i;  // sh.frac_m, -
+    float4 j;  // sh.full_m, -
+};
+static_assert(sizeof(AaTapRec) == 160, "host allocates 160 bytes per pixel");
 // Boxes swept by blockers that moved since last frame, the most the host
 // hands over (it merges the rest).
 constant uint SV_DYN_MAX = 16u;
@@ -188,6 +205,8 @@ struct Scene {
     // view, disoccluded, correlated (the duplication map lowers its cap) --
     // has everything to gain. 0 runs it everywhere.
     float gi_sp_c;                                             // offset 536
+    // Adaptive AA switches (AA_MODE_*, msl/trace_decl.h).
+    uint aa_mode;                                              // offset 540
     // The soft-shadow filter's neighbour reads, packed per pixel by
     // shadow_pack so a tap does not pull a 288-byte ShadowAux record for the
     // few floats it uses: normal + depth (the same-surface test), the penumbra
@@ -224,6 +243,12 @@ struct Scene {
     float4 sv_prev_right;                                      // offset 656
     float4 sv_prev_up;                                         // offset 672
     float4 sv_dyn[2 * SV_DYN_MAX];                             // offset 688
+    // AA tap reuse (aa_mode & AA_MODE_REUSE): one record per pixel, the frame
+    // counter, and the first frame since anything changed -- a record traced
+    // before it is stale.
+    device AaTapRec* aa_cache;                                 // offset 1200
+    uint aa_frame;                                             // offset 1208
+    uint aa_since;                                             // offset 1212
 };
 
 // Irradiance floor for relative changes (linear).
@@ -311,9 +336,11 @@ static_assert(__builtin_offsetof(Scene, gi_res) == 464, "host writes gi pointers
 static_assert(__builtin_offsetof(Scene, gi_xf) == 512, "host writes gi_xf at 512");
 static_assert(__builtin_offsetof(Scene, gi_ccap) == 524, "host writes gi_ccap at 524");
 static_assert(__builtin_offsetof(Scene, gi_k) == 528, "host writes gi_k at 528");
+static_assert(__builtin_offsetof(Scene, aa_mode) == 540, "host writes aa_mode at 540");
 static_assert(__builtin_offsetof(Scene, sf_geo) == 544, "host writes the soft-shadow tap buffers from 544");
 static_assert(__builtin_offsetof(Scene, sv_slot) == 584, "host writes the shadow reuse buffers from 584");
 static_assert(__builtin_offsetof(Scene, sv_write) == 600, "host writes the shadow reuse flags from 600");
 static_assert(__builtin_offsetof(Scene, sv_prev_pos) == 624, "host writes the shadow reuse camera from 624");
 static_assert(__builtin_offsetof(Scene, sv_dyn) == 688, "host writes the moved blocker boxes from 688");
-static_assert(sizeof(Scene) == 1200, "host allocates 1200 bytes");
+static_assert(__builtin_offsetof(Scene, aa_cache) == 1200, "host writes the AA tap cache from 1200");
+static_assert(sizeof(Scene) == 1216, "host allocates 1216 bytes");

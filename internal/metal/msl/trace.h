@@ -495,6 +495,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             const auto occluded = pre.idx != 0xffffffffu;
             const auto rd_new = heat_shimmer_dir(ro, rd, scene_time(), pre.t, occluded);
             if (dot(rd_new, rd) < 0.99999) {
+                tap_volatile = true;
                 rd = rd_new;
                 hit = nearest_hit(ro, rd);
             } else {
@@ -518,6 +519,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         }
         if (seg_tag != RAYSEG_GHOST) {
             const auto c_flame = tw * accumulate_flame(ro, rd, hit.t, scene_time());
+            tap_volatile = tap_volatile || any(c_flame != float3(0.0));
             accum = accum + c_flame;
             refl_acc = refl_acc + c_flame * rmask;
             refr_acc = refr_acc + c_flame * tmask;
@@ -1248,13 +1250,75 @@ float3 aa_tap_neighbor_bounce(float gx, float gy, float2 tap) {
     return S.shadow_aux[pixel_index(to_u32(nx), to_u32(ny))].bounce;
 }
 
-float3 supersample_edge(float gx, float gy, float3 center, float2 tap, uint idx) {
+// aa_rec_store packs the TraceResult fields supersample_edge reads, with the
+// task + 1 (0 for "do not reuse") and the frame it was traced in.
+AaTapRec aa_rec_store(TraceResult r, uint key, uint frame) {
+    return AaTapRec{
+        float4(r.color, as_type<float>(key)),
+        float4(float3(r.refl), as_type<float>(frame)),
+        float4(float3(r.refr), r.lobe_d),
+        float4(float3(r.lobe_n), r.sh.depth),
+        float4(r.ambient, 0.0),
+        float4(float3(r.sh.normal), 0.0),
+        float4(float3(r.sh.frac), 0.0),
+        float4(float3(r.sh.full), 0.0),
+        float4(float3(r.sh.frac_m), 0.0),
+        float4(float3(r.sh.full_m), 0.0)};
+}
+
+// aa_rec_load rebuilds a TraceResult from a record: every field
+// supersample_edge reads, the rest zero.
+TraceResult aa_rec_load(AaTapRec k) {
+    TraceResult r = {};
+    r.color = k.a.xyz;
+    r.refl = k.b.xyz;
+    r.refr = k.c.xyz;
+    r.lobe_d = k.c.w;
+    r.lobe_n = k.d.xyz;
+    r.sh.depth = k.d.w;
+    r.ambient = k.e.xyz;
+    r.sh.normal = k.f.xyz;
+    r.sh.frac = k.g.xyz;
+    r.sh.full = k.h.xyz;
+    r.sh.frac_m = k.i.xyz;
+    r.sh.full_m = k.j.xyz;
+    return r;
+}
+
+// aa_reuse_refresh: this pixel re-traces this frame regardless, one frame in
+// AA_REUSE_REFRESH, staggered by 8x8 tile.
+bool aa_reuse_refresh(uint x, uint y) {
+    const auto h = (x / 8u) * 7u + (y / 8u) * 13u;
+    return (h + S.aa_frame) % AA_REUSE_REFRESH == 0u;
+}
+
+float3 supersample_edge(float gx, float gy, float3 center, float2 tap, uint idx, uint task) {
     const auto ro = params.cam_pos.xyz;
     const auto aux = S.shadow_aux[idx];
     auto sum = float3(0.0, 0.0, 0.0);
     for (auto i = 0u; i < AA_TAPS; i = i + 1u) {
         const auto off = aa_tap_offset(i, tap);
-        const auto res = ray_color(ro, pixel_ray_dir(gx, gy, off.x, off.y), GLOSS_ALWAYS);
+        // AA tap reuse: on a frame where nothing changed, a pixel holding a
+        // record of this same task traced since the last change gets its
+        // TraceResult back instead of tracing it again. Only for the single
+        // aimed tap, whose position the task fixes.
+        const auto keep = AA_TAPS == 1u && S.aa_cache != nullptr;
+        TraceResult res = {};
+        auto reused = false;
+        if (keep && (S.aa_mode & AA_MODE_REUSE) != 0u && !aa_reuse_refresh(uint(gx), uint(gy))) {
+            const auto rec = S.aa_cache[idx];
+            if (as_type<uint>(rec.a.w) == task + 1u && as_type<uint>(rec.b.w) >= S.aa_since) {
+                res = aa_rec_load(rec);
+                reused = true;
+            }
+        }
+        if (!reused) {
+            tap_volatile = false;
+            res = ray_color(ro, pixel_ray_dir(gx, gy, off.x, off.y), GLOSS_ALWAYS);
+            if (keep) {
+                S.aa_cache[idx] = aa_rec_store(res, select(task + 1u, 0u, tap_volatile), S.aa_frame);
+            }
+        }
         auto e = aa_tap_correct(res, aux);
         // Whose lobes the tap adds depends on where the tap landed.
         //
@@ -2875,7 +2939,7 @@ void aa_resolve(uint3 gid) {
     const auto task = S.aa_list[gid.x];
     const auto px = aa_task_pixel(task);
     const auto idx = pixel_index(px.x, px.y);
-    const auto col = supersample_edge(float(px.x), float(px.y), S.hdr_pixels[idx].xyz, aa_task_tap(task), idx);
+    const auto col = supersample_edge(float(px.x), float(px.y), S.hdr_pixels[idx].xyz, aa_task_tap(task), idx, task);
     write_pixel(px, col);
     heat_flush(idx, PROF_HEAT_AA);
 }
