@@ -127,6 +127,7 @@ func main() {
 		log.Fatalf("invalid render size %dx%d", renderW, renderH)
 	}
 
+	traceScene = *scenePath
 	sc, err := sceneio.Load(*scenePath)
 	if err != nil {
 		log.Fatal(err)
@@ -561,8 +562,12 @@ var metalProfile bool
 // passTiming is -passes: per-pass GPU times, accumulated over the timed loop.
 var passTiming bool
 
-// tracePath is -trace: where the timed loop's frame trace is written.
-var tracePath string
+// tracePath is -trace: where the timed loop's frame trace is written, and
+// traceScene the scene it records, for its metadata.
+var (
+	tracePath  string
+	traceScene string
+)
 
 // passStats sums pass times by name over frames, keeping first-seen order.
 type passStats struct {
@@ -709,10 +714,20 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	var phSum render.PhaseTimings
 	if tracePath != "" {
 		frametrace.Start()
+		meta := map[string]any{"scene": traceScene, "renderer": label,
+			"resolution": fmt.Sprintf("%dx%d", renderW, renderH), "pipelined": pipelined}
+		for k, v := range meta {
+			frametrace.Meta(k, v)
+		}
+		frametrace.MarkArgs("info", "recording", meta)
 	}
 	loopStart := time.Now()
 	for i := 0; i < frames; i++ {
 		endFrame := frametrace.Span("gpuprof", fmt.Sprintf("frame %d", i))
+		frametrace.Counters("camera", map[string]float64{
+			"x": cam.Pos.X, "y": cam.Pos.Y, "z": cam.Pos.Z,
+			"yaw deg": cam.Yaw * 180 / math.Pi, "pitch deg": cam.Pitch * 180 / math.Pi,
+		})
 		if stepShadow > 0 && i == stepShadow {
 			view.Shadow = !view.Shadow
 		}
@@ -806,6 +821,10 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 			pct := func(n uint32) float64 { return 100 * float64(n) / float64(lights) }
 			fmt.Printf("  reuse      %d primary lights: reused %.1f%%  traced for refresh %.1f%%  no history %.1f%%  moving blocker %.1f%%  edge %.1f%%  no slot %.1f%%\n",
 				lights, pct(p.SvReused), pct(p.SvRefresh), pct(p.SvNoHist), pct(p.SvDyn), pct(p.SvEdge), pct(p.SvNoSlot))
+		}
+		if p.AATasks > 0 {
+			fmt.Printf("aa       %d tasks (%.1f%% of pixels): %d silhouette, %d shading\n",
+				p.AATasks, 100*float64(p.AATasks)/px, p.AAGeom, p.AAShade)
 		}
 		if p.Sv2Reused > 0 {
 			fmt.Printf("  reuse 2nd  %d secondary-hit lights reused, %d traced\n", p.Sv2Reused, p.ShrSegFirst)

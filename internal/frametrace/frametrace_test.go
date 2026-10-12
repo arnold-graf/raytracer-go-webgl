@@ -69,3 +69,48 @@ func TestRecordingWritesTraceEvents(t *testing.T) {
 		t.Fatal("Stop should end the recording")
 	}
 }
+
+func TestMetaAndMultiCounter(t *testing.T) {
+	Meta("ignored", "while off")
+	Start()
+	Meta("scene", "scenes/office-sunset/index.toml")
+	Counters("camera", map[string]float64{"x": 1.5, "yaw": 90})
+	MarkArgs("info", "recording", map[string]any{"scene": "scenes/office-sunset/index.toml"})
+	path := filepath.Join(t.TempDir(), "trace.json")
+	if _, err := Stop(path); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		OtherData   map[string]any `json:"otherData"`
+		TraceEvents []struct {
+			Name string         `json:"name"`
+			Ph   string         `json:"ph"`
+			Args map[string]any `json:"args"`
+		} `json:"traceEvents"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc.OtherData["scene"] != "scenes/office-sunset/index.toml" || doc.OtherData["recorded"] == nil {
+		t.Fatalf("otherData = %v", doc.OtherData)
+	}
+	if _, ok := doc.OtherData["ignored"]; ok {
+		t.Fatal("Meta before Start must not survive into the recording")
+	}
+	var cam, mark bool
+	for _, e := range doc.TraceEvents {
+		if e.Name == "camera" && e.Ph == "C" && e.Args["x"] == 1.5 && e.Args["yaw"] == 90.0 {
+			cam = true
+		}
+		if e.Name == "recording" && e.Ph == "i" && e.Args["scene"] != nil {
+			mark = true
+		}
+	}
+	if !cam || !mark {
+		t.Fatalf("camera counter %v, recording mark %v", cam, mark)
+	}
+}

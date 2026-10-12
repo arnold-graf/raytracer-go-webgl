@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -99,6 +100,7 @@ func (g *Game) startTrace() {
 		pt.SetPassTiming(true)
 	}
 	frametrace.Start()
+	g.traceMeta()
 	g.prof.traceStart = time.Now()
 	g.setReloadMsg("trace: recording -- T to stop")
 	log.Printf("frametrace: recording")
@@ -118,6 +120,35 @@ func (g *Game) stopTrace() {
 	secs := time.Since(g.prof.traceStart).Seconds()
 	g.setReloadMsg(fmt.Sprintf("trace: %.1f s, %d events -> %s (open in ui.perfetto.dev)", secs, n, path))
 	log.Printf("frametrace: wrote %s (%.1f s, %d events)", path, secs, n)
+}
+
+// traceMeta records what the recording is of: the scene file, the renderer
+// and the resolution, in the file's otherData and on a "recording" marker
+// (Perfetto shows a marker's arguments when it is selected). Called at the
+// start and again after a scene reload.
+func (g *Game) traceMeta() {
+	meta := map[string]any{
+		"scene":      g.scenePath,
+		"renderer":   g.backendName(),
+		"resolution": fmt.Sprintf("%dx%d", g.rw, g.rh),
+	}
+	for k, v := range meta {
+		frametrace.Meta(k, v)
+	}
+	frametrace.MarkArgs("info", "recording", meta)
+}
+
+// traceCamera records the camera pose for the frame being traced, as the
+// "camera" counter: x, y, z and yaw and pitch in degrees, the units
+// gpuprof's -cam-x/-cam-y/-cam-z and -yaw-deg/-pitch-deg take.
+func (g *Game) traceCamera() {
+	if !frametrace.Active() {
+		return
+	}
+	frametrace.Counters("camera", map[string]float64{
+		"x": g.cam.Pos.X, "y": g.cam.Pos.Y, "z": g.cam.Pos.Z,
+		"yaw deg": g.cam.Yaw * 180 / math.Pi, "pitch deg": g.cam.Pitch * 180 / math.Pi,
+	})
 }
 
 // drawPassHUD shows the GPU's costliest passes, averaged over half a second,

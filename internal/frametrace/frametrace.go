@@ -32,6 +32,8 @@ type event struct {
 	start       time.Time
 	dur         time.Duration
 	value       float64
+	// a counter with several series (Counters), or an instant's arguments
+	args map[string]any
 }
 
 type recorder struct {
@@ -39,6 +41,7 @@ type recorder struct {
 	t0      time.Time
 	events  []event
 	dropped int
+	meta    map[string]any
 }
 
 var (
@@ -56,8 +59,44 @@ func Start() {
 	rec.t0 = time.Now()
 	rec.events = rec.events[:0]
 	rec.dropped = 0
+	rec.meta = map[string]any{"recorded": rec.t0.Format(time.RFC3339)}
 	rec.mu.Unlock()
 	active.Store(true)
+}
+
+// Meta records a fact about the whole recording -- the scene file, the
+// renderer, the resolution -- written to the file's otherData, the trace-event
+// format's slot for metadata. Call it after Start; a later call with the same
+// key replaces the value.
+func Meta(key string, v any) {
+	if !active.Load() {
+		return
+	}
+	rec.mu.Lock()
+	rec.meta[key] = v
+	rec.mu.Unlock()
+}
+
+// Counters records several values of one counter at this moment, each drawn
+// as its own graph ("camera x", "camera y", ...): one event instead of one
+// per value.
+func Counters(name string, values map[string]float64) {
+	if !active.Load() {
+		return
+	}
+	args := make(map[string]any, len(values))
+	for k, v := range values {
+		args[k] = v
+	}
+	push(event{name: name, ph: 'C', start: time.Now(), args: args})
+}
+
+// MarkArgs is Mark with arguments, shown when the instant is selected.
+func MarkArgs(track, name string, args map[string]any) {
+	if !active.Load() {
+		return
+	}
+	push(event{name: name, track: track, ph: 'i', start: time.Now(), args: args})
 }
 
 // Span starts a span on track (a row in the viewer: "update", "render", ...)
@@ -114,7 +153,7 @@ func Stop(path string) (int, error) {
 	}
 	rec.mu.Lock()
 	events := append([]event(nil), rec.events...)
-	t0, dropped := rec.t0, rec.dropped
+	t0, dropped, meta := rec.t0, rec.dropped, rec.meta
 	rec.events = rec.events[:0]
 	rec.mu.Unlock()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -125,7 +164,7 @@ func Stop(path string) (int, error) {
 		return 0, err
 	}
 	defer f.Close()
-	if err := write(f, events, t0, dropped); err != nil {
+	if err := write(f, events, t0, dropped, meta); err != nil {
 		return 0, err
 	}
 	return len(events), f.Close()
@@ -143,7 +182,7 @@ type jsonEvent struct {
 	Args map[string]any `json:"args,omitempty"`
 }
 
-func write(f *os.File, events []event, t0 time.Time, dropped int) error {
+func write(f *os.File, events []event, t0 time.Time, dropped int, meta map[string]any) error {
 	// One row per track, in the order tracks first appear.
 	tids := map[string]int{}
 	var tracks []string
@@ -176,11 +215,19 @@ func write(f *os.File, events []event, t0 time.Time, dropped int) error {
 			je.Dur = &d
 		case 'C':
 			je.Args = map[string]any{"value": e.value}
+			if e.args != nil {
+				je.Args = e.args
+			}
 		case 'i':
 			je.S = "t"
+			je.Args = e.args
 		}
 		out = append(out, je)
 	}
 	enc := json.NewEncoder(f)
-	return enc.Encode(map[string]any{"traceEvents": out, "displayTimeUnit": "ms"})
+	doc := map[string]any{"traceEvents": out, "displayTimeUnit": "ms"}
+	if len(meta) > 0 {
+		doc["otherData"] = meta
+	}
+	return enc.Encode(doc)
 }

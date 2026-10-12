@@ -64,17 +64,29 @@ Audio uses a separate CPU probe that traces rays through the same scene geometry
 
 ## Optimizations worth knowing about
 
-**Shader specialization.** The trace shader is one large program. Before loading a scene, a Go pass rewrites compile-time flags (`FEAT_TERRAIN`, `FEAT_WATER`, per-primitive kinds, …) to `false` for features the scene does not use. The compiler drops the dead branches. Same image, less register pressure — roughly 10–15% faster on scenes that omit terrain or unused primitive types.
+These describe the default pure-Metal renderer; the docs linked hold the measurements and the history.
 
-**Shadow culling in reflections.** Shadow rays are expensive. When a reflection path has already lost most of its brightness, the shader skips the shadow test and treats the light as unshadowed. Primary views are barely affected; mirror-heavy scenes see a large drop in shadow-ray count.
+**Apple's ray-tracing intersector.** The analytic shapes go into Metal acceleration structures as bounding boxes with custom intersection functions, so traversal runs in Apple's intersector rather than a hand-written BVH walk; each primitive test is still our own analytic code. On an M2 there is no ray-tracing hardware, so the intersector itself runs on the GPU's ordinary cores. On an identical image the pure-Metal port is about 5% faster than the earlier naga-translated Metal backend (`docs/metal-pure.md`).
 
-**Thin glass.** Single-surface glass (`thin = true` on a box or plane) treats the pane as one interface instead of tracing entry and exit through a solid slab. For window glass this is much cheaper than thick glass and looks close enough at a distance.
+**Moving bodies get their own acceleration structure.** Anything that moves (a held bottle, a door, a pickup chair) lives in a small structure of its own, so a frame where only it moved re-bounds and refits just that structure, and only the moved primitives are uploaded. Before, holding a bottle refit and re-uploaded the whole scene every frame, several milliseconds of CPU while the GPU waited.
 
-**Thin glass ghost.** On primary rays, thin glass can spawn a cheap second reflection offset along the pane — a stand-in for seeing both faces of a double-glazed window without paying for two full glass bounces. Always on: its old key (8) now toggles the traced diffuse bounce.
+**Per-scene shader specialization.** Features a scene never uses (terrain, water, …) are compiled out of the megakernel with Metal function constants. The specialized pipelines build on a background queue and swap in when ready, so a scene starts on the generic ones without freezing; `RAYTRACER_NO_SHADER_SPECIALIZE=1` turns it off. Worth about 5% on the office floor, nothing on scenes that use every feature (`docs/shader-specialization.md`).
 
-**Two-pane windows.** `two_pane = true` marks authored double glazing; it uses thick-glass paths when you need both panes to matter.
+**Shadow visibility reuse.** A pixel's primary-hit shadow rays are carried to the next frame and reused wherever nothing they depend on moved; every tile re-traces every 8 frames regardless, which bounds how long a missed change can stay wrong. `RT_SHADOW_REUSE=0` turns it off.
 
-**Pipelined frames.** The CPU submits the next frame while the GPU finishes the previous one, so interaction does not stall on render completion.
+**Shadows traced hard, softened in screen space.** Every shadow ray is a single exact test; penumbrae come from blurring by distance-from-occluder afterwards, not from more rays (`docs/soft-shadows.md`).
+
+**Adaptive anti-aliasing.** A classify pass finds the pixels on geometry and shading edges, and an indirect dispatch traces one extra ray for those pixels only (`docs/adaptive-aa.md`).
+
+**A quarter-resolution, denoised bounce.** The diffuse bounce is gathered at one sample per 2x2 block, each bounce hit tracing one shadow ray toward a light picked by its contribution, then denoised by MetalFX and upsampled only from samples on the same surface (`docs/metal-pure.md`, `docs/diffuse-bounce.md`).
+
+**Pipelined frames, and frame interpolation.** The GPU renders frame N while the game updates and draws, and Render collects N before packing N+1. When the GPU falls behind the display, MetalFX frame interpolation switches on and presents an in-between frame for each traced one (key 3).
+
+**Shadow culling in reflections.** When a reflection path has already lost most of its brightness, the shader skips the shadow test and treats the light as unshadowed: primary views barely change, mirror-heavy scenes trace far fewer shadow rays (`docs/reflection-optimization.md`).
+
+**Cheap glass, for authors.** `thin = true` treats a pane as one interface instead of a solid slab, which is much cheaper for windows. On primary rays thin glass also gets a cheap offset reflection that stands in for the second face of double glazing. `two_pane = true` marks real double glazing and takes the thick-glass paths when both panes must matter.
+
+**Measuring.** `gpuprof -passes` gives the GPU time per pass, `T` in the app records a frame timeline for ui.perfetto.dev, and `gpuprof -heat` shows which pixels cast the most rays (`docs/profiling.md`).
 
 ## Scenes
 

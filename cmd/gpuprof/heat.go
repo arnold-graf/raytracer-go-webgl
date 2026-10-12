@@ -81,7 +81,20 @@ func writeHeat(path string, hm render.Heatmap, frame []byte) error {
 		}
 		over.SetRGBA(i%hm.W, i/hm.W, o)
 	}
-	fmt.Printf("  wrote %s and %s (white = %.0f rays, the p99)\n", path+".png", path+"-overlay.png", top)
+	// The raw planes too, for analysis: per pixel, little-endian uint32 rays
+	// then shadow rays, main layer then AA layer.
+	raw := make([]byte, 0, px*16)
+	for l := 0; l < 2; l++ {
+		for _, plane := range [][]uint32{hm.Rays[l], hm.Shadow[l]} {
+			for _, v := range plane {
+				raw = append(raw, byte(v), byte(v>>8), byte(v>>16), byte(v>>24))
+			}
+		}
+	}
+	if err := os.WriteFile(path+".raw", raw, 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("  wrote %s, %s and %s (white = %.0f rays, the p99)\n", path+".png", path+"-overlay.png", path+".raw", top)
 	if err := writePNG(path+".png", heat); err != nil {
 		return err
 	}

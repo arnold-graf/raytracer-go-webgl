@@ -891,6 +891,10 @@ func (g *Game) reloadScene() bool {
 	g.sceneDeps = depTimes(deps)
 	g.setupAmbience()
 	g.setReloadMsg("scene reloaded")
+	if frametrace.Active() {
+		frametrace.Mark("info", "scene reloaded")
+		g.traceMeta()
+	}
 	return true
 }
 
@@ -1124,6 +1128,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		frametrace.Add("draw", "Render", t0, renderDur)
 		frametrace.Add("draw", "WritePixels", t1, uploadDur)
 		frametrace.Counter("traced fps", g.traceFPS)
+		g.traceCamera()
 	}
 	screen.DrawImage(g.frame, nil)
 

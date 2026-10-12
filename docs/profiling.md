@@ -49,7 +49,12 @@ half a second.
   pack, upload, accel, submit.
 - `gpu`: every GPU pass of every frame, placed on the same clock as the CPU
   rows, so CPU/GPU overlap and stalls are visible.
-- counters: GPU ms, traced fps.
+- counters: GPU ms, traced fps, and `camera` -- x, y, z, yaw and pitch in
+  degrees per traced frame, the units gpuprof's `-cam-x/-cam-y/-cam-z` and
+  `-yaw-deg/-pitch-deg` take, so an expensive frame's pose can be replayed.
+- metadata: the scene file, renderer, resolution and start time, in the
+  file's `otherData` and on a `recording` marker on the `info` row (select it
+  in Perfetto to see them).
 
 **T** starts and stops a recording; it is written to `tmp/traces/trace-<time>.json`.
 `RAYTRACER_TRACE=10` records the first ten seconds after startup by itself.
