@@ -83,9 +83,15 @@ void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float
 // next frame, with the time since the last one; mtl_fi_read copies out the
 // frame halfway between the last collected frame and the one before it, and
 // returns 0 when there is none (off, or the first frame after turning on).
-int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, char *err, int errn);
+int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, float fov_deg, char *err, int errn);
 void mtl_fi_frame(MTLBackend *b, int on, float dt);
 int mtl_fi_read(MTLBackend *b, void *dst, size_t n);
+// MetalFX AA (pure mode, after mtl_fi_init: it shares fi_gbuffer's depth and
+// motion). A temporal scaler at 1:1 resolves the finished frame in place.
+// mtl_taa_frame arms it for the next frame with the primary rays' sub-pixel
+// jitter (pixels from the centre, y down); turning it on resets its history.
+int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int errn);
+void mtl_taa_frame(MTLBackend *b, int on, float jx, float jy);
 // Shadow visibility reuse (pure mode; plans/shadow-visibility-reuse.md), for
 // the next frame: on, reset (last frame's answers are not this scene's), the
 // previous camera (pos, fwd, right, up as float4s), the refresh period in

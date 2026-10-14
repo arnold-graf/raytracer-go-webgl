@@ -249,6 +249,46 @@ struct Scene {
     device AaTapRec* aa_cache;                                 // offset 1200
     uint aa_frame;                                             // offset 1208
     uint aa_since;                                             // offset 1212
+    // MetalFX AA (View.MetalFXAA): this frame's primary-ray offset from the
+    // pixel centre, in pixels, and whether it applies. trace_main and
+    // fi_gbuffer shoot through it; MetalFX's temporal scaler is told it.
+    float2 taa_jitter;                                         // offset 1216
+    uint taa_on;                                               // offset 1224
+    // MetalFX AA in linear light (Apple's placement: before tonemapping):
+    // write_pixel stores the linear colour into taa_in, and taa_post reads
+    // MetalFX's linear result from taa_res. 0: the tonemapped RGBA8 path.
+    uint taa_hdr;                                              // offset 1228
+    texture2d<float, access::write> taa_in;                    // offset 1232
+    texture2d<float, access::read> taa_res;                    // offset 1240
+    // Linear path: MetalFX's reactive mask, written by fi_gbuffer, and each
+    // pixel's motion again for taa_post's motion-adaptive sharpening.
+    // taa_react_gain scales a motion-driven reactivity (RT_TAA_REACT, default
+    // 0: measured no sharper in motion, and further from the settled frame);
+    // taa_sharp is RT_TAA_SHARP (default 0.25; 0: off).
+    texture2d<float, access::write> taa_react;                 // offset 1248
+    texture2d<float, access::read> taa_mv;                     // offset 1256
+    float taa_react_gain;                                      // offset 1264
+    float taa_sharp;                                           // offset 1268
+    // taa_res is this many times the frame's size (2 by default;
+    // RT_TAA_2X=0 gives 1), and taa_post box-filters it back down.
+    uint taa_scale;                                            // offset 1272
+    // Reactivity inside the boxes moved objects swept this frame (sv_dyn):
+    // for pixels that see the static background there, where the object's
+    // old image lingers in history (RT_TAA_DYN_BG), and for pixels on the
+    // moving object itself, whose history its motion vectors already find
+    // (RT_TAA_DYN_OBJ).
+    float taa_dyn_bg;                                          // offset 1276
+    // Object motion. Last frame's prims and instance records (the host copies
+    // both at the end of every frame; indices are stable while the scene is
+    // not rebuilt), valid this frame when mot_ok; and each pixel's world-space
+    // motion, written by trace_main: where its primary hit point was last
+    // frame, minus where it is. Zero for static geometry and the sky. Every
+    // temporal pass reprojects hp + motion through the previous camera.
+    device const Prim* prev_prims;                             // offset 1280
+    device const InstanceRecord* prev_inst;                    // offset 1288
+    device float4* motion_ws;                                  // offset 1296
+    uint mot_ok;                                               // offset 1304
+    float taa_dyn_obj;                                         // offset 1308
 };
 
 // Irradiance floor for relative changes (linear).
@@ -343,4 +383,8 @@ static_assert(__builtin_offsetof(Scene, sv_write) == 600, "host writes the shado
 static_assert(__builtin_offsetof(Scene, sv_prev_pos) == 624, "host writes the shadow reuse camera from 624");
 static_assert(__builtin_offsetof(Scene, sv_dyn) == 688, "host writes the moved blocker boxes from 688");
 static_assert(__builtin_offsetof(Scene, aa_cache) == 1200, "host writes the AA tap cache from 1200");
-static_assert(sizeof(Scene) == 1216, "host allocates 1216 bytes");
+static_assert(__builtin_offsetof(Scene, taa_jitter) == 1216, "host writes taa_jitter at 1216");
+static_assert(__builtin_offsetof(Scene, taa_in) == 1232, "host writes taa_in at 1232");
+static_assert(__builtin_offsetof(Scene, taa_react) == 1248, "host writes taa_react at 1248");
+static_assert(__builtin_offsetof(Scene, prev_prims) == 1280, "host writes prev_prims at 1280");
+static_assert(sizeof(Scene) == 1312, "host allocates 1312 bytes");

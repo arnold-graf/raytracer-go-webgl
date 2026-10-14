@@ -48,6 +48,12 @@ type View struct {
 	// AdaptiveAA enables neighbor-detected edge supersampling (two-pass).
 	AdaptiveAA bool
 
+	// MetalFXAA resolves the frame with MetalFX's temporal scaler at 1:1
+	// instead: jittered primary rays, accumulated across frames. Pure Metal
+	// with frame interpolation support only; ignored elsewhere. Meant with
+	// AdaptiveAA off.
+	MetalFXAA bool
+
 	// ThinGlassGhost enables the second-pane reflection lobe on default thin
 	// glass (double-pane look). It kept key 8 until the diffuse bounce took the
 	// binding, and is now always on.

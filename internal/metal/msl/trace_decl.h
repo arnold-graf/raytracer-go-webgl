@@ -255,6 +255,15 @@ constant float BOUNCE_R2_A2 = 0.5698402909980532;
 // four percentiles at once: GRAIN_HEAVY_FRAC of pixels get GRAIN_HEAVY_SCALE
 // times the width. Predicted from that mixture: 0.42 / 1.14 / 4.46 / 6.98.
 constant uint COLOR_QUANT_GRAIN = 4u;
+// taa_post's ordered dither in 15-bit mode, in quantization steps (1: a full
+// step, the classic ordered-dither look). Lower shows banding, higher a
+// coarser pattern.
+constant float TAA_POST_DITHER = 1.0;
+// Motion, in pixels a frame, at which the motion-driven reactivity and the
+// sharpening reach their full gain. Sharpening switches on almost at once:
+// MetalFX softens equally at 1.5 and 12 px a frame.
+constant float TAA_REACT_MOTION_PX = 4.0;
+constant float TAA_SHARP_MOTION_PX = 0.5;
 
 // The knob. Grain is linear in it, and it is an equivalent sample count that
 // sets the scale: the measured 2spp frame sits at about 1.08, and halving the

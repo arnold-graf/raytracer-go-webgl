@@ -192,8 +192,135 @@ tasks by expected cost -- the wavefront argument
 [bounce-kernel.md](bounce-kernel.md) closed at this scene scale. AA looks close
 to a local optimum for its current structure.
 
+## 2026-10-12: the cubicle house, and five ways to cut AA that did not
+
+The office's cubicle house, seen from the atrium entrance (house-local
+camera -4.4, 1.3, -39.4, yaw -175, pitch 14; world 45.6, 201.3, 50.6), is an
+AA worst case: **29.8% of pixels are tasks** (32,462 silhouette, 13,811
+shading), and `aa_resolve` takes **7.3 ms of a 21.7 ms frame** (pure Metal,
+480x300, measured with `gpuprof -passes` in Low Power Mode). Only 41% of those
+taps change their pixel at all at 15-bit colour depth.
+
+What a tap spends, by switching parts of it off (wrong images, timing only):
+
+| tap variant | frame |
+|---|---|
+| full | 22.12 ms |
+| no shadow rays | 18.84 |
+| stops at its primary hit (no reflection or refraction) | **17.04** |
+| both | 15.81 |
+| glossy lobe skipped (`GLOSS_NEVER`) | 22.31 (free, as above) |
+
+Two thirds of AA is the taps' mirror and glass chains -- marble floors that
+all reflect a little, glass walls and meeting rooms. Then five attempts to cut
+it, each interleaved in one process:
+
+| attempt | pixels | frame |
+|---|---|---|
+| bucket tasks by predicted cost (4 regions of `aa_list`) | same | **+1.3 ms** |
+| skip shading for silhouette taps whose primary hit is the centre's surface | 953 px >=16 levels | +-0 |
+| split: `aa_resolve` stops taps at their first secondary segment, a second dispatch traces those densely | same | **+2.0 ms** |
+| visibility-only silhouette taps, centre or neighbour surface stands in | keeps 69-90% of AA's gain vs 31-tap reference | -1.3 ms |
+| the same, neighbour matches only | keeps 93-96% | +-0 |
+
+They are one result. **A SIMD group costs what its most expensive lane costs.**
+Removing work from some lanes saves nothing while one lane in the group still
+traces a glass chain; regrouping that breaks up neighbouring pixels costs
+coherence (the buckets); and the expensive taps cost the same packed together
+(the split's second dispatch alone took 6.9 ms of the 7.3). The only saving
+came from dropping the taps that matter for quality.
+
+What did ship: **AA tap reuse while nothing changes** (`RT_AA_REUSE`, on by
+default). A static frame rebuilds each tap from last frame's record instead
+of tracing it: 7.3 -> 4.4 ms standing still, nothing in motion.
+
+So within one ray per tap, AA's cost is the cost of its expensive taps. What
+is left: fewer tasks (prefiltering procedural textures by footprint would stop
+texture detail from being flagged as shading edges), or amortizing samples
+across frames (a jittered, reprojected TAA, with the ghosting and filter
+problems that brings).
+
+## 2026-10-13: borrowing instead of tracing, and why glass breaks it
+
+Two more ways to make a tap cheaper by reusing what other passes already have,
+plus the texture prefilter left open above. All were measured in one gpuprof
+process per shader build, at three cubicle-house views (`-ab-views`):
+
+- entrance: 45.6, 201.3, 50.6, yaw -175, pitch 14;
+- ground: 59, 202, 96, yaw 155, pitch -6;
+- servers: 51, 206.4, 79.5, yaw 0, pitch -10.
+
+**Texture prefilter by footprint.** Primary hits box-filtered procedural
+textures over one pixel's footprint: four rotated-grid texture evaluations in
+the tangent plane, stretched by 1/cos at grazing angles. Frames got
+**+1.1-1.3 ms slower**, and shading tasks fell by only 2-4%. Texture aliasing
+is not what flags most shading edges here.
+
+**Borrowing.** The candidates:
+
+- *Borrow the secondary.* A tap stops at its primary hit. It takes the
+  radiance below depth 0, which trace_main parked per pixel, from the centre
+  or the aimed-at neighbour, whichever shares its primary hit.
+- *Borrow shadows.* The tap's primary lights read this frame's shadow-reuse
+  answers (`sv_slot`) of the centre or neighbour whose surface it lies on.
+- *Gates* that trace the tap in full where the edge might lie in the
+  secondary image.
+
+Results. Frame times are means of 3 interleaved rounds against base. The base
+frame is 24.0-24.8 ms at the entrance, 17.2-17.6 ground and 23.6-24.3 servers.
+
+Quality is the share of AA's gain kept, over pixels where AA moves the image a
+full 15-bit step in two identical base renders, judged against the second of
+them. The many-tap reference could not run: the macOS GPU watchdog now kills
+its frames ("Impacting Interactivity"). A repeat render scores 86-90%, and
+that is the noise floor.
+
+| variant | entrance | ground | servers | AA gain kept | px >=16 levels off |
+|---|---|---|---|---|---|
+| base, repeated (floor) | | | | 86 / 89 / 90% | 172 / 27-36 / 73-94 |
+| borrow the secondary, always | **-5.1 ms** | -1.9 | -3.3 | 61 / 73 / 70% | 1960 / 465 / 1171 |
+| borrow shadows | +-0 | +-0 | +-0 | | |
+| both | -5.1 | -1.5 | -3.1 | | |
+| gate: trace where the dominant secondary hits differ | -0.4 | +-0 | -0.5 | 78 / 78 / 83% | 485 / 329 / 355 |
+| gate: chain fingerprint (heaviest hit at each depth); silhouettes always borrow | -2.2 | -0.6 | -1.7 | 65 / 76 / 75% | 1469 / 352 / 743 |
+
+**Glass is where it breaks.** Error maps put nearly all of the borrowed
+secondary's loss on things seen through glass:
+
+- the glass meeting rooms on L2;
+- the glass partitions on the ground floor;
+- the racks behind glass in the server room;
+- the glass balustrades.
+
+There the centre and the tap hit the same pane, so the tap takes the centre's
+transmitted image. But the edge AA exists to smooth is in that image, behind
+the glass. A glass room is two panes deep: centre and neighbour both send
+their dominant ray into the same far pane, so a one-bounce fingerprint calls
+them equal. The edge lies behind the second pane.
+
+Every gate that protects quality hits the same limit as the 2026-10-12
+attempts. Taps sent back to a full trace hold their whole SIMD group, so the
+speed goes. The first gate also kept losing quality while tracing nearly
+everything, so part of the error is in something the fingerprint does not
+capture. That was not tracked down.
+
+Borrowing shadows removes only ~10k of 167k shadow rays at the entrance. A
+tap's own primary-hit shadow rays are a small part of what it costs; its
+secondary chain is the rest.
+
+**Measuring this.** Per-frame noise flips whole 15-bit steps (8 levels) on
+40-48k pixels between any two frames, which buries a sub-pixel AA change. The
+comparisons above became readable only through three measures:
+
+- `-ab-dump` writes 32-frame means;
+- every block starts from the same animation time;
+- a duplicate base variant (`0,00`) gives the noise floor.
+
 ## What is left
 
+- **Glass-aware AA.** The expensive taps and the borrowing failures are the
+  same pixels: edges seen through glass or in a mirror. Anything that makes
+  taps cheaper has to treat that image as its own layer, with its own edges.
 - **The classifier, not the resolver.** Cost is now proportional to task count
   and nothing else, so the lever is flagging fewer pixels. Curvature alone
   selects 1.7-3.5% of the frame; whether all of those pixels are visibly

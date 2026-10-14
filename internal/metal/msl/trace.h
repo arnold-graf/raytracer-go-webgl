@@ -1045,6 +1045,77 @@ float3 quantize_rgb(float3 rgb, uint mode) {
     return q * (255.0 / 23.0);
 }
 
+// taa_post: after MetalFX AA, the dither and quantization write_pixel left
+// out, applied to the resolved frame in place.
+// MetalFX's linear result at frame pixel p: the texel itself, or under
+// RT_TAA_2X the mean of the 2x2 block it covers.
+float3 taa_res_at(int2 p) {
+    p = clamp(p, int2(0), int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+    if (S.taa_scale < 2u) {
+        return max(S.taa_res.read(uint2(p)).xyz, float3(0.0));
+    }
+    const auto q = uint2(p) * 2u;
+    const auto s = S.taa_res.read(q).xyz + S.taa_res.read(q + uint2(1, 0)).xyz +
+                   S.taa_res.read(q + uint2(0, 1)).xyz + S.taa_res.read(q + uint2(1, 1)).xyz;
+    return max(s * 0.25, float3(0.0));
+}
+
+void taa_post(uint3 gid) {
+    if (gid.x >= params.width || gid.y >= params.height) {
+        return;
+    }
+    if (S.taa_hdr == 0u && params.color_quant == COLOR_QUANT_GRAIN) {
+        return;
+    }
+    const auto idx = pixel_index(gid.x, gid.y);
+    float3 rgb = {};
+    if (S.taa_hdr != 0u) {
+        // MetalFX's linear result: write_pixel's grain and tonemap, here.
+        const auto lin = taa_res_at(int2(gid.xy));
+        auto lit = lin;
+        if (params.color_quant == COLOR_QUANT_GRAIN) {
+            lit = max(lin + pt_grain(gid.xy, lin), float3(0.0));
+        }
+        auto t = tonemap(lit);
+        // Contrast-adaptive sharpening (CAS-style, display space), scaled by
+        // this pixel's motion, so a still frame is left as MetalFX resolved
+        // it: what MetalFX loses in motion is history-resampling blur, which
+        // sets in at any speed (docs/metal-pure.md, MetalFX AA).
+        const auto sharp = S.taa_sharp * saturate(length(S.taa_mv.read(gid.xy).xy) / TAA_SHARP_MOTION_PX);
+        if (sharp > 0.0) {
+            const auto g = int2(gid.xy);
+            const auto tn = tonemap(taa_res_at(g + int2(0, -1)));
+            const auto ts = tonemap(taa_res_at(g + int2(0, 1)));
+            const auto tw = tonemap(taa_res_at(g + int2(-1, 0)));
+            const auto te = tonemap(taa_res_at(g + int2(1, 0)));
+            const auto mn = min(t, min(min(tn, ts), min(tw, te)));
+            const auto mx = max(t, max(max(tn, ts), max(tw, te)));
+            const auto amp = sqrt(saturate(min(mn, 1.0 - mx) / max(mx, float3(1e-4))));
+            const auto w = -amp * (sharp / 5.0);
+            t = saturate((t + w * (tn + ts + tw + te)) / (1.0 + 4.0 * w));
+        }
+        rgb = clamp(t * 255.0, float3(0.0), float3(255.0));
+    } else {
+        const auto px = S.pixels[idx];
+        rgb = float3(float(px & 255u), float((px >> 8u) & 255u), float((px >> 16u) & 255u));
+    }
+    if (params.color_quant == 1u) {
+        // A full quantization step of ordered dither. write_pixel's +-3 levels
+        // is a partial dither that leaned on the render's own noise to cross
+        // the 8-level steps; MetalFX has taken that noise out, and the partial
+        // dither alone left smooth gradients posterized.
+        const auto n = bayer_offset(gid.xy, 1u) / 6.0;
+        rgb = clamp(rgb + float3(n * (255.0 / 31.0) * TAA_POST_DITHER), float3(0.0), float3(255.0));
+    } else if (params.color_quant != 3u) {
+        rgb = clamp(rgb + float3(bayer_offset(gid.xy, params.color_quant)), float3(0.0), float3(255.0));
+    }
+    rgb = quantize_rgb(rgb, params.color_quant);
+    const auto r = to_u32(floor(rgb.x));
+    const auto g = to_u32(floor(rgb.y));
+    const auto b = to_u32(floor(rgb.z));
+    S.pixels[idx] = r | (g << 8u) | (b << 16u) | (255u << 24u);
+}
+
 // bayer_offset returns a per-pixel dither nudge in 0..255 space before quantize.
 float bayer_offset(uint2 gid, uint quant_mode) {
     auto bayer = array<uint, 16>{
@@ -1068,6 +1139,69 @@ float bayer_offset(uint2 gid, uint quant_mode) {
 
 // pixel_ray_dir builds a normalized camera ray through fractional pixel coords
 // (gx, gy) plus a sub-pixel offset (sx, sy) in 0..1.
+// --- object motion --------------------------------------------------------------
+
+// A point fixed to a primitive's geometry: what moves when a body is moved by
+// rewriting its geometry rather than its transform.
+float3 prim_anchor(Prim p) {
+    const auto k = p.info.x;
+    if (k == PRIM_CYLINDER || k == PRIM_CONE || k == PRIM_RING) {
+        return float3(p.geo_a.x, p.geo_a.w, p.geo_a.y);
+    }
+    if (k == PRIM_PLANE) {
+        return float3(0.0);
+    }
+    return p.geo_a.xyz;
+}
+
+// xf_to_local_point's inverse: R^T l + t.
+float3 xf_to_world_point(Prim p, float3 l) {
+    return xf_to_world_normal(p, l) + float3(p.xf0.w, p.xf1.w, p.xf2.w);
+}
+
+// Where hit point hp, on the surface hit landed on, was last frame: into the
+// object's frame with this frame's transform and anchor, out of it with last
+// frame's. hp itself for static geometry, terrain, water and the sky, and
+// whenever last frame's records are not this scene's (mot_ok).
+float3 hit_prev_pos(Hit hit, float3 hp) {
+    if (S.mot_ok == 0u || hit.idx == 0xffffffffu || hit.kind != 0u) {
+        return hp;
+    }
+    if (hit.inst_idx != HIT_NO_INSTANCE) {
+        // An instance moves as a whole; its template does not.
+        const auto l = inst_local_point(hit.inst_idx, hp);
+        const auto r = S.prev_inst[hit.inst_idx];
+        return float3(
+            r.xf0.x * l.x + r.xf1.x * l.y + r.xf2.x * l.z,
+            r.xf0.y * l.x + r.xf1.y * l.y + r.xf2.y * l.z,
+            r.xf0.z * l.x + r.xf1.z * l.y + r.xf2.z * l.z) + float3(r.xf0.w, r.xf1.w, r.xf2.w);
+    }
+    const auto p = S.prims[hit.idx];
+    const auto q = S.prev_prims[hit.idx];
+    if (p.info.x != q.info.x) {
+        return hp;
+    }
+    auto l = hp;
+    if ((p.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
+        l = xf_to_local_point(p, hp);
+    }
+    l = l - prim_anchor(p) + prim_anchor(q);
+    if ((q.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
+        return xf_to_world_point(q, l);
+    }
+    return l;
+}
+
+// The world-space motion trace_main recorded for this pixel.
+float3 pixel_motion(uint idx) {
+    return S.motion_ws != nullptr ? S.motion_ws[idx].xyz : float3(0.0);
+}
+
+// The primary ray's sub-pixel offset this frame: MetalFX AA's jitter, or none.
+float2 taa_jitter() {
+    return S.taa_on != 0u ? S.taa_jitter : float2(0.0);
+}
+
 float3 pixel_ray_dir(float gx, float gy, float sx, float sy) {
     const auto u = (gx + sx) / float(params.width) * 2.0 - 1.0;
     const auto v = 1.0 - (gy + sy) / float(params.height) * 2.0;
@@ -1416,19 +1550,31 @@ float3 aa_tap_correct(TraceResult res, ShadowAux aux) {
 }
 
 void write_pixel(uint2 gid, float3 col) {
+    if (S.taa_on != 0u && S.taa_hdr != 0u) {
+        // MetalFX AA in linear light: the colour as traced, before grain,
+        // tonemap, dither and quantization, which taa_post applies to the
+        // resolved frame.
+        S.taa_in.write(float4(col, 1.0), gid);
+        return;
+    }
     auto lit = col;
     if (params.color_quant == COLOR_QUANT_GRAIN) {
         lit = max(col + pt_grain(gid, col), float3(0.0, 0.0, 0.0));
     }
     const auto toned = tonemap(lit);
     float3 rgb = {};
-    if (params.color_quant == 3u) {
-        rgb = clamp(toned * 255.0, float3(0.0), float3(255.0));
+    if (S.taa_on != 0u && params.color_quant != COLOR_QUANT_GRAIN) {
+        // MetalFX AA resolves this frame next: hand it the tonemapped colour
+        // as it is, neither dithered nor quantized. Both are applied after it
+        // (taa_post); before it, MetalFX averaged the dither away as noise and
+        // resolved an already-posterized frame.
+        rgb = clamp(floor(toned * 255.0 + 0.5), float3(0.0), float3(255.0));
+    } else if (params.color_quant == 3u) {
+        rgb = quantize_rgb(clamp(toned * 255.0, float3(0.0), float3(255.0)), params.color_quant);
     } else {
         const auto bdt = bayer_offset(gid, params.color_quant);
-        rgb = clamp(toned * 255.0 + float3(bdt), float3(0.0), float3(255.0));
+        rgb = quantize_rgb(clamp(toned * 255.0 + float3(bdt), float3(0.0), float3(255.0)), params.color_quant);
     }
-    rgb = quantize_rgb(rgb, params.color_quant);
     const auto r = to_u32(floor(rgb.x));
     const auto g = to_u32(floor(rgb.y));
     const auto b = to_u32(floor(rgb.z));
@@ -1518,7 +1664,8 @@ void trace_main(uint3 gid) {
     const auto lead = (gid.x & 1u) == 0u && (gid.y & 1u) == 0u;
     bounce_pixel = float2(gx, gy);
     bounce_gid = g2;
-    const auto dir0 = pixel_ray_dir(gx, gy, 0.5, 0.5);
+    const auto jit = taa_jitter();
+    const auto dir0 = pixel_ray_dir(gx, gy, 0.5 + jit.x, 0.5 + jit.y);
     const auto idx = pixel_index(gid.x, gid.y);
     if (S.sv_write != 0u) {
         sv_dst = idx;
@@ -1617,6 +1764,14 @@ void trace_main(uint3 gid) {
     }
     if (params.adaptive_aa != 0u) {
         S.aa_hits[idx] = pack_hit(tr.primary);
+    }
+    if (S.motion_ws != nullptr) {
+        auto mo = float3(0.0);
+        if (tr.primary.idx != 0xffffffffu) {
+            const auto php = ro + dir0 * tr.primary.t;
+            mo = hit_prev_pos(tr.primary, php) - php;
+        }
+        S.motion_ws[idx] = float4(mo, 0.0);
     }
     if (soft || filt || bfilt || bon) {
         S.shadow_aux[idx] = aux;
@@ -3012,7 +3167,11 @@ void bounce_quarter(uint3 gid) {
         aux = S.shadow_aux[pixel_index(uint(p.x), uint(p.y))];
     }
     const auto ro = params.cam_pos.xyz;
-    const auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5);
+    // aux.depth is along trace_main's ray, jittered under MetalFX AA: rebuild
+    // the point along that same ray, or it slides off the surface by the
+    // jitter -- a different point every frame, across every depth edge.
+    const auto jit = taa_jitter();
+    const auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5 + jit.x, 0.5 + jit.y);
     auto has = aux.depth > 0.0;
     auto depth = aux.depth;
     auto n = aux.normal;
@@ -3118,7 +3277,7 @@ void bounce_quarter(uint3 gid) {
     const auto prev = fx_reproject(hp);
     auto mv = float2(0.0f);
     if (prev.z > 0.0f) {
-        mv = prev.xy / float2(k) - (float2(p) + 0.5f) / float2(k);
+        mv = prev.xy / float2(k) - (float2(p) + 0.5f + jit) / float2(k);
     }
     S.fx_motion.write(float4(mv, 0.0f, 0.0f), q);
     S.fx_color.write(float4(irr, 1.0f), q);
@@ -3708,7 +3867,9 @@ void fxq_stab(uint3 gid) {
     auto len = 0.0f;
     auto moved = 0.0f;
     if (geo.w > 0.0f && pq.w > 0.0f) {
-        const auto own = 0.5f / float2(fxq_k());
+        // Where this texel's sample sits in it: its block's top-left pixel
+        // centre, moved by MetalFX AA's jitter.
+        const auto own = (0.5f + taa_jitter()) / float2(fxq_k());
         moved = length(pq.xy - (float2(gid.xy) + own));
         const auto u = pq.xy - own;
         const auto c0 = floor(u);
@@ -3798,7 +3959,8 @@ void fi_gbuffer(uint3 gid) {
         return;
     }
     const auto ro = params.cam_pos.xyz;
-    const auto dir = pixel_ray_dir(float(gid.x), float(gid.y), 0.5, 0.5);
+    const auto jit = taa_jitter();
+    const auto dir = pixel_ray_dir(float(gid.x), float(gid.y), 0.5 + jit.x, 0.5 + jit.y);
     const auto hit = nearest_hit(ro, dir);
     const auto has = hit.idx != 0xffffffffu;
     // Sky: far depth and the rotation-only motion of a distant point.
@@ -3807,10 +3969,29 @@ void fi_gbuffer(uint3 gid) {
     const auto a = -FX_NEAR / (FX_FAR - FX_NEAR);
     const auto b = FX_NEAR * FX_FAR / (FX_FAR - FX_NEAR);
     S.fi_depth.write(float4(select(0.0f, clamp(a + b / z, 0.0f, 1.0f), has)), gid.xy);
-    const auto prev = fx_reproject(hp);
+    // The point as it was last frame, object motion included, seen through
+    // last frame's camera.
+    const auto prev = fx_reproject(hp + select(float3(0.0f), pixel_motion(pixel_index(gid.x, gid.y)), has));
     auto mv = float2(0.0f);
     if (prev.z > 0.0f) {
-        mv = prev.xy - (float2(gid.xy) + 0.5f);
+        // Jitter-free, as MetalFX wants it: the point sits at the jittered
+        // position in this frame and at prev.xy in the last.
+        mv = prev.xy - (float2(gid.xy) + 0.5f + jit);
     }
     S.fi_motion.write(float4(mv, 0.0f, 0.0f), gid.xy);
+    if (S.taa_on != 0u && S.taa_hdr != 0u) {
+        // How much MetalFX should favour this frame over its history: none
+        // standing still, up to the gain as the pixel moves.
+        auto react = S.taa_react_gain * saturate(length(mv) / TAA_REACT_MOTION_PX);
+        // Inside a box a moved object swept this frame, history may hold the
+        // object where it no longer is: the trail behind a thrown object,
+        // which no motion vector can point away from because the background
+        // there really did not move.
+        if (S.sv_dyn_n > 0u && sv_dyn_hit(ro, ro + dir * select(1.0e4f, hit.t, has))) {
+            const auto mo = pixel_motion(pixel_index(gid.x, gid.y));
+            const auto on_mover = has && dot(mo, mo) > 1e-12f;
+            react = max(react, on_mover ? S.taa_dyn_obj : S.taa_dyn_bg);
+        }
+        S.taa_react.write(float4(react), gid.xy);
+    }
 }

@@ -114,6 +114,7 @@ kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],
     Tracer t(S, &rt);
     t.fi_gbuffer(gid);
 }
+KERNEL_8x8(taa_post)
 KERNEL_8x8(shadow_pack)
 KERNEL_8x8(shadow_radius_h)
 KERNEL_8x8(shadow_radius_v)

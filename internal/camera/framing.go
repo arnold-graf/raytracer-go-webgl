@@ -12,7 +12,7 @@ const (
 	// PreviewViewCount is the number of evenly spaced orbit screenshots preview renders.
 	PreviewViewCount = 12
 	previewViewFill  = 0.85
-	previewVFovRad   = 60 * math.Pi / 180
+	previewVFovRad   = FOVDeg * math.Pi / 180
 	// PreviewElevationRad tilts the orbit ring above the horizon (pleasant 3/4 view).
 	PreviewElevationRad = 25 * math.Pi / 180
 )

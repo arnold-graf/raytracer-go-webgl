@@ -432,6 +432,7 @@ one):
 | | game | gpuprof |
 |---|---|---|
 | spatial: adaptive supersampling (`aa_classify` / `aa_resolve`) | `RAYTRACER_AA_SPATIAL=0\|1`, key 7 at runtime | `-aa` |
+| MetalFX AA: jittered primary rays resolved by a 1:1 `MTLFXTemporalScaler` (reads `fi_gbuffer`'s depth and motion) | `RAYTRACER_AA=mfx`, key 7 cycles own / mfx / off | `-mfxaa`, `-ab-env AA=own,mfx,off` |
 | temporal: MetalFX's plain temporal scaler, no denoiser | `RAYTRACER_AA_TEMPORAL=0\|1` | `-taa` |
 
 Spatial defaults on, except under the denoiser (`RAYTRACER_METALFX=1` /
@@ -1082,6 +1083,100 @@ pipeline and both intersection functions are rebuilt with them.
   bit-deterministic run to run, because MetalFX isn't.
 - **Gain:** office floor 18.9 → 17.9 ms; villa unchanged (it uses every
   feature).
+
+## MetalFX AA (2026-10-13/14)
+
+Key **7** cycles own AA → MetalFX AA → none; `RAYTRACER_AA=mfx` starts on
+MetalFX; `gpuprof -mfxaa` or `-ab-env AA=own,mfx,off`. Pure backend only.
+
+### What runs
+
+- **Jitter.** `trace_main` and `fi_gbuffer` shoot primary rays through a
+  32-frame Halton (2, 3) offset (`Scene.taa_jitter`). MetalFX is told it
+  negated.
+- **Depth and motion.** `fi_gbuffer` writes them, the motion jitter-free and
+  including object motion (below).
+- **Linear input.** `write_pixel` stores the linear colour into `taa_in`
+  (RGBA16Float). MetalFX is told an exposure of 1.0: the tonemapper takes
+  radiance as it is.
+- **2× output.** An `MTLFXTemporalScaler` resolves to twice the frame size.
+- **`taa_post`.** Box-filters 2×2 back down, then applies grain, tonemap,
+  ordered dither and 15-bit quantization, plus motion-adaptive sharpening.
+
+The dither runs at a full quantization step (`TAA_POST_DITHER`): the old
+±3-level dither leaned on render noise to cross the 8-level steps, and
+MetalFX removes that noise.
+
+### What it fixed along the way
+
+- **Dithered input.** MetalFX first took the finished, dithered, quantized
+  frame. It averaged the dither away as noise, and a missed quantize turned
+  gradients posterized. Now dither and quantization run only in `taa_post`.
+- **Bounce flashing.** `bounce_quarter` rebuilt its sample point along the
+  unjittered ray from the jittered hit's depth: a different point every frame.
+  Indirect-lit walls flashed: 4.0% frame-to-frame change against 0.17% with no
+  AA, now 1.3%. It now rebuilds the point along the jittered ray. Its motion,
+  `fxq_stab`'s sample position and the quarter denoiser's jitter all include
+  the offset.
+
+### Softness in motion
+
+Measured as the sharpness a moving frame keeps against the same pose held
+still until it converges (`-ab-dump-settle`, `tmp/2026-10-13-mfxaa/soft.py`).
+Atrium entrance / ground floor:
+
+| tried | result |
+|---|---|
+| 1× output, first working version | **79% / 90%** |
+| bounce off (noise) | same |
+| linear vs tonemapped input | same |
+| jitter 8 / 16 / 32 | 77–81%; 32 slightly best |
+| jitter or motion vector sign flipped, zeroed motion | worse: inputs are right |
+| reactive mask by motion | no sharper, further from the settled frame |
+| speed 0.25–2°/frame, walking | the same ~80% at any speed |
+| **2× output, box-filtered down** | **89–94% against the 1× settled frame**; still frames lose 3–5% |
+| **+ motion-adaptive sharpening 0.25** (`RT_TAA_SHARP`) | **97–100%**; 0.5 overshoots |
+
+Two findings decided it:
+
+- **The loss is at every edge, not just glass.** Difference maps against the
+  settled frame put it on edges everywhere, not behind glass or in
+  reflections.
+- **It does not depend on speed.** It is the blur MetalFX's per-frame history
+  resampling compounds, and it sets in at any motion. History at twice the
+  resolution halves it, for +0.4 ms.
+
+### Moving objects (2026-10-14)
+
+Motion vectors used to describe camera motion only. A thrown object read as
+still, and ghosted. Now:
+
+- **History of the scene.** The host copies the prims and the instance
+  records into `prev_prims` and `prev_inst` at the end of every frame.
+- **Where a hit was.** `hit_prev_pos` follows a hit back through last frame's
+  transform or geometry. That covers transformed bodies, bodies moved by
+  rewriting geometry, and instances.
+- **One motion per pixel.** `trace_main` stores `prev - hp` per pixel in
+  `motion_ws`. Every temporal pass can reproject `hp + motion`; `fi_gbuffer`
+  is the first. `RT_OBJ_MV=0` turns this off.
+
+Pixels in a box that moved objects swept this frame (`sv_dyn`) and that see
+the static background are reactive at `RT_TAA_DYN_BG`, default 0.5. Their
+history holds the object where it no longer is.
+
+On a chair sliding at 3 m/s, against the settled frame:
+
+| reactivity | RMS |
+|---|---|
+| 0 | 4.34 |
+| **0.5** | **2.75** |
+| 1 | 3.21, the box visibly unantialiased |
+
+Reactivity on the object itself made no difference.
+
+`gpuprof -move-body @x,y,z:vx,vy,vz` slides the dynamic body nearest that
+point on its own clock. gpuprof's animation clock does not run unless
+`-time-step` is set.
 
 ## Frame interpolation
 

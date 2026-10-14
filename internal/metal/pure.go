@@ -12,7 +12,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log"
-	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -85,6 +84,9 @@ var chainPure = []kernelSpec{
 	// Frame interpolation's depth and motion; the interpolator itself is
 	// encoded after the whole chain (mtl_fi_init).
 	{"fi_gbuffer", 8, 8, -1, true},
+	// MetalFX AA's dither and quantization, encoded after the scaler
+	// (mtl_taa_init), never as part of the chain.
+	{"taa_post", 8, 8, -1, false},
 }
 
 // NewPure creates the pure-Metal renderer. Like New, it uploads nothing until
@@ -151,9 +153,15 @@ func NewPure(w, h int) (*Renderer, error) {
 		r.fxOK = true
 		// Frame interpolation reprojects through the previous camera fxFrame
 		// hands over, so it needs the rest of MetalFX too.
-		if C.mtl_fi_init(r.b, C.int(w), C.int(h), C.int(outputBinding), errp, C.int(len(r.errBuf))) == 1 {
+		if C.mtl_fi_init(r.b, C.int(w), C.int(h), C.int(outputBinding), C.float(camera.FOVDeg), errp, C.int(len(r.errBuf))) == 1 {
 			r.fiOK = true
 			r.fiBuf = make([]byte, w*h*4)
+			// MetalFX AA reads the interpolator's depth and motion.
+			if C.mtl_taa_init(r.b, C.int(w), C.int(h), C.int(chainIndex(chainPure, "taa_post")), errp, C.int(len(r.errBuf))) == 1 {
+				r.taaOK = true
+			} else {
+				log.Printf("metal: MetalFX AA unavailable: %s", cstr(r.errBuf))
+			}
 		} else {
 			log.Printf("metal: frame interpolation unavailable: %s", cstr(r.errBuf))
 		}
@@ -323,6 +331,10 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	var kx, ky C.uint32_t
 	C.mtl_fxq_res(&kx, &ky)
 	tx, ty := 0.5-0.5/float32(kx), 0.5-0.5/float32(ky)
+	// Under MetalFX AA the sample moves by the jitter as well, in pixels: a
+	// k-th of that in quarter texels, told negated like the rest.
+	tx -= r.taaJ[0] / float32(kx)
+	ty -= r.taaJ[1] / float32(ky)
 	w2v, v2c := fxMatrices(cam, r.w, r.h)
 	// The previous camera for motion vectors: last frame's, or this one's on
 	// the first frame (zero motion, and the history is being reset anyway).
@@ -393,7 +405,7 @@ func fxMatrices(cam *camera.Camera, w, h int) (w2v, v2c [16]float32) {
 		float32(right.Z), float32(up.Z), float32(fwd.Z), 0,
 		float32(-right.Dot(p)), float32(-up.Dot(p)), float32(-fwd.Dot(p)), 1,
 	}
-	fs := math.Tan(math.Pi / 6)
+	fs := camera.FOVScale
 	aspect := float64(w) / float64(h)
 	a := -near / (far - near)
 	b := near * far / (far - near)

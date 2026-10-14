@@ -61,7 +61,7 @@ type Game struct {
 	mirror         bool
 	thinGlassGhost bool
 	ao             bool
-	adaptiveAA     bool
+	aaMode         int // aaOwn, aaMetalFX or aaOff; key 7 cycles them
 	// bounce turns on one traced bounce of indirect light off primary diffuse
 	// hits (key 8, on by default). bounceRays and bounceAmbient come from the
 	// environment; see docs/diffuse-bounce.md.
@@ -229,7 +229,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		mirror:               true,
 		thinGlassGhost:       true,
 		ao:                   true,
-		adaptiveAA:           envInt("RAYTRACER_AA_SPATIAL", 1, 0, 1) != 0,
+		aaMode:               aaModeFromEnv(),
 		bounce:               true,
 		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 1, 1, 16),
 		bounceAmbient:        envFloat("RAYTRACER_BOUNCE_AMBIENT", 0, 0, 1),
@@ -379,7 +379,8 @@ func (g *Game) view() *render.View {
 		AOok:           aoOK,
 		AOVersion:      aoVer,
 		ColorQuant:     g.colorQuant,
-		AdaptiveAA:     g.adaptiveAA,
+		AdaptiveAA:     g.aaMode == aaOwn,
+		MetalFXAA:      g.aaMode == aaMetalFX,
 		BounceRays:     boolInt(g.bounce, g.bounceRays),
 		BounceAmbient:  g.bounceAmbient,
 		BounceTemporal: g.bounceTemporal,
@@ -998,7 +999,7 @@ func (g *Game) handleToggles() {
 		g.colorQuant = nextQuant(g.colorQuant)
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit7) {
-		g.adaptiveAA = !g.adaptiveAA
+		g.aaMode = (g.aaMode + 1) % aaModes
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit8) {
 		// One traced bounce of indirect light. It took this binding from the
@@ -1246,14 +1247,46 @@ func (g *Game) backendName() string {
 
 func (g *Game) statusLine() string {
 	if g.locked {
-		return fmt.Sprintf("mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s AA[7]:%s bounce[8]:%s ls[L]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
-			onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), onOff(g.adaptiveAA), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
+		return fmt.Sprintf("AA[7]:%s mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s bounce[8]:%s ls[L]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
+			aaLabel(g.aaMode), onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
 	}
 	return "click to capture mouse"
 }
 
 func (g *Game) helpLine() string {
 	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (Shift: outer include)   6 NPC debug   P pose dump+report   G GPU passes   T record trace   pad: sticks move/look, triggers crouch/run, A jump, X use"
+}
+
+// The anti-aliasing key 7 cycles through: the adaptive edge supersampling,
+// MetalFX's temporal scaler at 1:1 (pure Metal only; elsewhere it renders
+// without AA), and none.
+const (
+	aaOwn = iota
+	aaMetalFX
+	aaOff
+	aaModes
+)
+
+// aaModeFromEnv: RAYTRACER_AA_SPATIAL=0 starts with AA off, as before;
+// RAYTRACER_AA=mfx starts on MetalFX.
+func aaModeFromEnv() int {
+	if os.Getenv("RAYTRACER_AA") == "mfx" {
+		return aaMetalFX
+	}
+	if envInt("RAYTRACER_AA_SPATIAL", 1, 0, 1) == 0 {
+		return aaOff
+	}
+	return aaOwn
+}
+
+func aaLabel(m int) string {
+	switch m {
+	case aaOwn:
+		return "own"
+	case aaMetalFX:
+		return "mfx"
+	}
+	return "off"
 }
 
 func onOff(b bool) string {

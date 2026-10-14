@@ -15,8 +15,10 @@ import (
 	"log"
 	"math"
 	"os"
+	"path/filepath"
 	"runtime"
 	"runtime/pprof"
+	"strconv"
 	"strings"
 	"time"
 
@@ -75,6 +77,8 @@ func main() {
 	camYawVel := flag.Float64("cam-yaw-vel", 0, "camera yaw per frame in degrees; the -yaw-deg pose is the END of the path")
 	mountains := flag.Bool("mountains", false, "use mountain-view camera preset (yaw=0°, villa valley view)")
 	aa := flag.Bool("aa", true, "enable adaptive anti-aliasing (two-pass), as the app does")
+	moveSpec := flag.String("move-body", "", "with -puremetal: slide the first dynamic body whose name contains NAME at a fixed velocity, NAME:vx,vy,vz in units a second, driven by the animation clock (A/B blocks repeat the same motion)")
+	mfxAA := flag.Bool("mfxaa", false, "with -puremetal: MetalFX temporal AA at 1:1 instead of the adaptive AA (the app's key 7 'mfx')")
 	quant := flag.Uint("quant", 1, "color mode: 0 = 8-bit dither, 1 = 15-bit, 2 = crush, 3 = raw, 4 = path-tracer grain")
 	depth := flag.Uint("depth", defaultBounceDepth, "max mirror/glass bounce depth (app uses 4; 0 = shader default of 2)")
 	clock := flag.Float64("time", 0, "animation clock in seconds (campfire sub-lights, flames, water ripples)")
@@ -101,6 +105,10 @@ func main() {
 	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering")
 	flag.StringVar(&abEnv, "ab-env", "", "with -metal/-puremetal: NAME=v1,v2 -- time -frames frames per value of an environment switch the renderer reads per frame (e.g. RT_SHADOW_REUSE=0,1), interleaved for -ab-rounds rounds in one process")
 	flag.IntVar(&abRounds, "ab-rounds", 5, "with -ab-env: rounds")
+	flag.StringVar(&abViews, "ab-views", "", "with -ab-env: run the A/B at each of these camera poses in turn, in this one process: name:x,y,z,yaw,pitch;name:... (degrees)")
+	flag.IntVar(&abDumpMean, "ab-dump-mean", 32, "with -ab-dump: frames averaged into each dump, rendered standing still after the block (1: one such frame; 0: the block's own last frame, still moving with -cam-vel/-cam-yaw-vel)")
+	flag.IntVar(&abSettle2, "ab-dump-settle", 0, "with -ab-dump-mean 0: after each moving dump, hold still this many frames and also write <view>-<value>-settled.rgba")
+	flag.StringVar(&abDump, "ab-dump", "", "with -ab-env: write each view's frame per variant from round 1 to DIR/<view>-<value>.rgba, and one with adaptive AA off (first value) to DIR/<view>-aaoff.rgba")
 	cpuProfile := flag.String("cpuprofile", "", "write a Go CPU profile of the whole run to this file (go tool pprof)")
 	flag.StringVar(&doorOnly, "door-only", "", "with -door-toggle-at: toggle only the doors whose id contains this (e.g. cupboard), as a player opens one")
 	flag.IntVar(&doorToggleAt, "door-toggle-at", 0, "with -metal/-puremetal: toggle every [[door]] at this frame of the timed loop and animate it as the app does (a shadow sweeping across a floor)")
@@ -131,6 +139,9 @@ func main() {
 	sc, err := sceneio.Load(*scenePath)
 	if err != nil {
 		log.Fatal(err)
+	}
+	if *moveSpec != "" {
+		setupMove(sc, *moveSpec, 0)
 	}
 	if doorToggleAt > 0 {
 		doorScene, doorMgr = sc, door.NewManager()
@@ -202,7 +213,8 @@ func main() {
 		GIMin:             giMin,
 		GIMax:             giMax,
 		GIBoundsOK:        giOK,
-		AdaptiveAA:        *aa,
+		AdaptiveAA:        *aa && !*mfxAA,
+		MetalFXAA:         *mfxAA,
 		ColorQuant:        uint32(*quant),
 		BounceRays:        *bounce,
 		BounceAmbient:     *bounceAmb,
@@ -499,7 +511,44 @@ var bounceOnAt int
 var (
 	abEnv    string
 	abRounds int
+	abViews  string
+	abDump   string
+	abT0     float64
+	// abSettle2 is -ab-dump-settle: still frames after a moving dump before
+	// the settled one.
+	abSettle2 int
 )
+
+// abView is one -ab-views pose.
+type abView struct {
+	name                      string
+	x, y, z, yawDeg, pitchDeg float64
+}
+
+func parseABViews(spec string) []abView {
+	var out []abView
+	for _, item := range strings.Split(spec, ";") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		name, nums, ok := strings.Cut(item, ":")
+		f := strings.Split(nums, ",")
+		if !ok || len(f) != 5 {
+			log.Fatalf("-ab-views %q: want name:x,y,z,yaw,pitch", item)
+		}
+		var v [5]float64
+		for i := range f {
+			n, err := strconv.ParseFloat(strings.TrimSpace(f[i]), 64)
+			if err != nil {
+				log.Fatalf("-ab-views %q: %v", item, err)
+			}
+			v[i] = n
+		}
+		out = append(out, abView{name, v[0], v[1], v[2], v[3], v[4]})
+	}
+	return out
+}
 
 // abSettle frames run before each timed block, unmeasured, so a variant that
 // keeps history across frames starts the block with it.
@@ -510,27 +559,255 @@ const abSettle = 5
 // profiled frame, all in this process: a new process recompiles every
 // pipeline (most of a minute), which is what made one process per sample
 // unaffordable. Each block walks the same camera path to the same pose.
-func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, frames int, motion camMotion, pipelined bool) {
+func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, frames, warmup int, motion camMotion, pipelined bool) {
 	name, list, ok := strings.Cut(abEnv, "=")
 	vals := strings.Split(list, ",")
 	if !ok || name == "" || len(vals) < 2 {
 		log.Fatalf("-ab-env %q: want NAME=v1,v2[,...]", abEnv)
 	}
+	if abDump != "" {
+		if err := os.MkdirAll(abDump, 0o755); err != nil {
+			log.Fatal(err)
+		}
+	}
+	// Every view and block starts from the same animation time, so a block's
+	// frames, and its -ab-dump frame, match across variants and across
+	// processes (e.g. a reference build run with the same -frames).
+	abT0 = view.Time
+	views := parseABViews(abViews)
+	if len(views) == 0 {
+		runABView(mr, buf, cam, view, frames, motion, pipelined, "", name, vals)
+		return
+	}
+	for i, v := range views {
+		cam.Pos.X, cam.Pos.Y, cam.Pos.Z = v.x, v.y, v.z
+		cam.Yaw, cam.Pitch = v.yawDeg*math.Pi/180, v.pitchDeg*math.Pi/180
+		fmt.Printf("view %d/%d %s\n", i+1, len(views), v.name)
+		abSet(view, name, vals[0])
+		view.Time = abT0
+		moveClock = 0
+		for k := 0; k < warmup; k++ {
+			renderAt(mr, buf, cam, view)
+			view.Time += timeStep
+		}
+		runABView(mr, buf, cam, view, frames, motion, pipelined, v.name, name, vals)
+	}
+}
+
+// abDumpMean frames are averaged into each -ab-dump frame, untimed, after the
+// block: per-frame noise flips whole 15-bit steps (8 levels) on a third of
+// the pixels between any two frames, which buries a sub-pixel AA change.
+var abDumpMean = 32
+
+// abWriteMean renders abDumpMean more frames at the block's pose and writes
+// their mean.
+func abWriteMean(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, viewName, tag string) {
+	n := max(abDumpMean, 1)
+	sum := make([]uint32, len(buf))
+	for i := 0; i < n; i++ {
+		renderAt(mr, buf, cam, view)
+		view.Time += timeStep
+		for k, b := range buf {
+			sum[k] += uint32(b)
+		}
+	}
+	for k := range buf {
+		buf[k] = byte((sum[k] + uint32(n)/2) / uint32(n))
+	}
+	abWrite(buf, viewName, tag)
+}
+
+// moveBody is -move-body: one dynamic body slid at a fixed velocity, driven
+// by the animation clock so every A/B block sees the same motion. moveHold
+// freezes it (the settled reference is taken with the body where it was).
+var (
+	moveScene *scene.Scene
+	moveBase  []moveSlot
+	moveVel   vec.V
+	moveT0    float64
+	moveHold  = -1.0
+	// moveClock is the body's own clock: 1/60 s a rendered frame, whatever
+	// -time-step says (the animation clock does not run by default), reset
+	// wherever a block restarts the animation clock.
+	moveClock float64
+)
+
+const moveFrame = 1.0 / 60
+
+type moveSlot struct {
+	xf   **scene.Transform
+	base *scene.Transform
+}
+
+// setupMove resolves -move-body name:vx,vy,vz (units a second) to the first
+// dynamic body whose name contains name.
+func setupMove(sc *scene.Scene, spec string, t0 float64) {
+	name, v, ok := strings.Cut(spec, ":")
+	f := strings.Split(v, ",")
+	if !ok || len(f) != 3 {
+		log.Fatalf("-move-body %q: want name:vx,vy,vz", spec)
+	}
+	var vel [3]float64
+	for i := range f {
+		x, err := strconv.ParseFloat(strings.TrimSpace(f[i]), 64)
+		if err != nil {
+			log.Fatalf("-move-body %q: %v", spec, err)
+		}
+		vel[i] = x
+	}
+	// @x,y,z picks the body nearest that point: names repeat across includes.
+	pick := -1
+	if at, ok := strings.CutPrefix(name, "@"); ok {
+		c := strings.Split(at, ",")
+		if len(c) != 3 {
+			log.Fatalf("-move-body %q: want @x,y,z:vx,vy,vz", spec)
+		}
+		var p [3]float64
+		for i := range c {
+			p[i], _ = strconv.ParseFloat(strings.TrimSpace(c[i]), 64)
+		}
+		best := math.Inf(1)
+		for i, db := range sc.DynamicBodies {
+			if db.Boxes[1] <= db.Boxes[0] {
+				continue
+			}
+			bx := sc.Boxes[db.Boxes[0]]
+			ctr := bx.Min.Add(bx.Max).Scale(0.5)
+			if bx.Xform != nil {
+				ctr = bx.Xform.ToWorld(ctr)
+			}
+			if d := ctr.Sub(vec.V{X: p[0], Y: p[1], Z: p[2]}).Len(); d < best {
+				best, pick = d, i
+			}
+		}
+	}
+	for bi, db := range sc.DynamicBodies {
+		if pick >= 0 && bi != pick || pick < 0 && !strings.Contains(db.Name, name) {
+			continue
+		}
+		add := func(xf **scene.Transform) {
+			moveBase = append(moveBase, moveSlot{xf, *xf})
+		}
+		for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
+			add(&sc.Boxes[i].Xform)
+		}
+		for i := db.Spheres[0]; i < db.Spheres[1]; i++ {
+			add(&sc.Spheres[i].Xform)
+		}
+		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
+			add(&sc.Cylinders[i].Xform)
+		}
+		at := vec.V{}
+		if db.Boxes[1] > db.Boxes[0] {
+			bx := sc.Boxes[db.Boxes[0]]
+			at = bx.Min.Add(bx.Max).Scale(0.5)
+			if bx.Xform != nil {
+				at = bx.Xform.ToWorld(at)
+			}
+		}
+		fmt.Printf("move-body: %q, %d primitives, near %.2f,%.2f,%.2f, %.2f,%.2f,%.2f per second\n", db.Name, len(moveBase), at.X, at.Y, at.Z, vel[0], vel[1], vel[2])
+		moveScene, moveVel, moveT0 = sc, vec.V{X: vel[0], Y: vel[1], Z: vel[2]}, t0
+		return
+	}
+	fmt.Printf("-move-body: no dynamic body named like %q; the dynamic bodies are:\n", name)
+	for _, db := range sc.DynamicBodies {
+		at := "?"
+		if db.Boxes[1] > db.Boxes[0] {
+			bx := sc.Boxes[db.Boxes[0]]
+			c := bx.Min.Add(bx.Max).Scale(0.5)
+			if bx.Xform != nil {
+				c = bx.Xform.ToWorld(c)
+			}
+			at = fmt.Sprintf("%.1f,%.1f,%.1f", c.X, c.Y, c.Z)
+		}
+		fmt.Printf("  %s at %s\n", db.Name, at)
+	}
+	os.Exit(1)
+}
+
+// renderAt renders a frame with -move-body's body where the clock puts it.
+func renderAt(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View) {
+	if moveScene != nil {
+		t := moveClock
+		if moveHold >= 0 {
+			t = moveHold
+		}
+		d := moveVel.Scale(t - moveT0)
+		for _, m := range moveBase {
+			*m.xf = scene.Translation(d).Compose(m.base)
+		}
+		moveScene.TouchTransforms()
+	}
+	mr.Render(buf, cam, view, 1)
+	moveClock += moveFrame
+}
+
+// abSet applies one A/B value: an environment switch, or with NAME AA the
+// view's anti-aliasing (own, mfx or off), which is a View field rather than
+// something the renderer reads from the environment.
+func abSet(view *render.View, name, val string) {
+	if name != "AA" {
+		os.Setenv(name, val)
+		return
+	}
+	// mfx-<cfg> is MetalFX with RT_MFX_CFG=<cfg> (jitter sign and motion
+	// vector scales; internal/metal encode_taa).
+	cfg, isCfg := strings.CutPrefix(val, "mfx-")
+	switch {
+	case val == "own", val == "mfx", val == "off", isCfg:
+	default:
+		log.Fatalf("-ab-env AA=%s: want own, mfx, mfx-<cfg> or off", val)
+	}
+	os.Setenv("RT_MFX_CFG", cfg)
+	view.AdaptiveAA = val == "own"
+	view.MetalFXAA = val == "mfx" || isCfg
+}
+
+// abWrite writes the frame in buf to DIR/<view>-<tag>.rgba for -ab-dump.
+func abWrite(buf []byte, viewName, tag string) {
+	if viewName == "" {
+		viewName = "view"
+	}
+	p := filepath.Join(abDump, viewName+"-"+tag+".rgba")
+	if err := os.WriteFile(p, buf, 0o644); err != nil {
+		log.Fatalf("-ab-dump: %v", err)
+	}
+	fmt.Printf("  dumped %s\n", p)
+}
+
+func runABView(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, frames int, motion camMotion, pipelined bool, viewName, name string, vals []string) {
 	sums := make([]time.Duration, len(vals))
+	if abDump != "" {
+		// AA off at the first value: the mask the AA quality metric needs.
+		abSet(view, name, vals[0])
+		own, mfx := view.AdaptiveAA, view.MetalFXAA
+		view.AdaptiveAA = false
+		view.MetalFXAA = false
+		view.Time = abT0
+		moveClock = 0
+		for i := 0; i < abSettle+frames; i++ {
+			renderAt(mr, buf, cam, view)
+			view.Time += timeStep
+		}
+		abWriteMean(mr, buf, cam, view, viewName, "aaoff")
+		view.AdaptiveAA, view.MetalFXAA = own, mfx
+	}
 	for r := 0; r < abRounds; r++ {
 		for k := range vals {
 			vi := (k + r) % len(vals)
-			os.Setenv(name, vals[vi])
+			abSet(view, name, vals[vi])
 			step, restore := motion.rewind(cam, abSettle+frames)
+			view.Time = abT0
+			moveClock = 0
 			for i := 0; i < abSettle; i++ {
-				mr.Render(buf, cam, view, 1)
+				renderAt(mr, buf, cam, view)
 				view.Time += timeStep
 				step()
 			}
 			mr.SetPipelined(pipelined)
 			t0 := time.Now()
 			for i := 0; i < frames; i++ {
-				mr.Render(buf, cam, view, 1)
+				renderAt(mr, buf, cam, view)
 				view.Time += timeStep
 				if i < frames-1 {
 					step()
@@ -538,20 +815,44 @@ func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View
 			}
 			mr.SetPipelined(false)
 			d := time.Since(t0) / time.Duration(frames)
+			// -ab-dump-mean 0: the block's last frame as it moved, before
+			// anything renders standing still.
+			var moving []byte
+			movingAt := moveClock - moveFrame
+			if abDump != "" && r == 0 && abDumpMean == 0 {
+				moving = append([]byte(nil), buf...)
+			}
 			// One untimed, profiled frame at the block's last pose: its shadow
 			// ray count shows each round that the switch actually took effect.
 			mr.SetProfiling(true)
-			mr.Render(buf, cam, view, 1)
+			renderAt(mr, buf, cam, view)
 			mr.SetProfiling(false)
-			rays := mr.LastGPUProfile().ShadowRays
+			gp := mr.LastGPUProfile()
+			if moving != nil {
+				abWrite(moving, viewName, vals[vi])
+				if abSettle2 > 0 {
+					// The same pose held still until it converges: the
+					// reference the moving frame's softness is judged by.
+					// A -move-body body is held where it was dumped.
+					moveHold = movingAt
+					for i := 0; i < abSettle2; i++ {
+						renderAt(mr, buf, cam, view)
+						view.Time += timeStep
+					}
+					abWrite(buf, viewName, vals[vi]+"-settled")
+					moveHold = -1
+				}
+			} else if abDump != "" && r == 0 {
+				abWriteMean(mr, buf, cam, view, viewName, vals[vi])
+			}
 			restore()
 			sums[vi] += d
-			fmt.Printf("ab %d %s=%-6s %5.2f ms  (%d shadow rays)\n", r+1, name, vals[vi], float64(d.Microseconds())/1000, rays)
+			fmt.Printf("ab %s %d %s=%-6s %5.2f ms  (%d shadow rays, aa %d tasks: %d silhouette, %d shading)\n", viewName, r+1, name, vals[vi], float64(d.Microseconds())/1000, gp.ShadowRays, gp.AATasks, gp.AAGeom, gp.AAShade)
 		}
 	}
 	for i, v := range vals {
-		fmt.Printf("ab mean %s=%-6s %5.2f ms over %d rounds\n", name, v,
-			float64((sums[i] / time.Duration(abRounds)).Microseconds())/1000, abRounds)
+		fmt.Printf("ab mean %s %s=%-6s %5.2f ms over %d rounds\n", viewName, name, v,
+			float64((sums[i]/time.Duration(abRounds)).Microseconds())/1000, abRounds)
 	}
 }
 
@@ -694,17 +995,17 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	}
 	var passes passStats
 	for i := 0; i < primeFrames; i++ {
-		mr.Render(buf, cam, view, 1)
+		renderAt(mr, buf, cam, view)
 		view.Time += timeStep
 	}
 	for i := 0; i < warmup; i++ {
-		mr.Render(buf, cam, view, 1)
+		renderAt(mr, buf, cam, view)
 		view.Time += timeStep
 		step()
 	}
 	if abEnv != "" {
 		restore()
-		runAB(mr, buf, cam, view, frames, motion, pipelined)
+		runAB(mr, buf, cam, view, frames, warmup, motion, pipelined)
 		return
 	}
 	mr.SetPipelined(pipelined)
@@ -748,7 +1049,7 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 			log.Fatal("-heat: needs -puremetal")
 		}
 		t0 := time.Now()
-		mr.Render(buf, cam, view, 1)
+		renderAt(mr, buf, cam, view)
 		view.Time += timeStep
 		d := time.Since(t0)
 		ph := mr.LastPhaseTimings()
@@ -803,7 +1104,7 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 	// this pose's.
 	mr.SetPipelined(false)
 	if pipelined {
-		mr.Render(buf, cam, view, 1)
+		renderAt(mr, buf, cam, view)
 	}
 	if err := mr.Err(); err != nil {
 		log.Fatalf("metal render: %v", err)

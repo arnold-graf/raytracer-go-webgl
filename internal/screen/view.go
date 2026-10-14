@@ -10,7 +10,7 @@ import (
 
 const (
 	viewFill = 0.88
-	vFovRad  = 60 * math.Pi / 180
+	vFovRad  = camera.FOVDeg * math.Pi / 180
 )
 
 // ViewPose returns a camera pose facing the screen's +Z face head-on, far

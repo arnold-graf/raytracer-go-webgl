@@ -24,7 +24,6 @@ import (
 )
 
 const (
-	fovScale = 0.5773502691896257 // tan(60deg / 2)
 	// WGSL Params size; must match trace_linked.wgsl (struct is padded to 16-byte alignment).
 	paramsSize   = 544
 	aaHitStride  = 4  // packed u32 fingerprint per pixel
@@ -2052,7 +2051,7 @@ func paramsBytesFor(cam *camera.Camera, p renderParams, fw, fh int, tex texState
 	putF32(out[40:44], float32(p.timeSec))
 	putU32(out[44:48], p.maxBounceDepth)
 	putF32(out[48:52], float32(float64(fw)/float64(fh)))
-	putF32(out[52:56], float32(fovScale))
+	putF32(out[52:56], float32(camera.FOVScale))
 	// ambient_sky vec4 is 16-byte aligned at offset 64 in the WGSL Params struct.
 	putVec4(out[64:80], p.ambientSky)
 	putVec4(out[80:96], p.ambientGround)
@@ -2204,7 +2203,7 @@ func (b *bounceHistory) apply(cam *camera.Camera, p *renderParams) {
 			// yaw sweeps about as much of the frame as one focal length of
 			// travel, which is what fov_scale is.
 			turn := math.Acos(math.Min(1, math.Max(-1, fwd.Dot(b.fwd))))
-			p.bounceMotion = float32(cam.Pos.Sub(b.camPos).Len() + turn/fovScale)
+			p.bounceMotion = float32(cam.Pos.Sub(b.camPos).Len() + turn/camera.FOVScale)
 		}
 		if !b.basisOK || !b.wasOn {
 			p.bounceTemporal |= bounceTemporalReset

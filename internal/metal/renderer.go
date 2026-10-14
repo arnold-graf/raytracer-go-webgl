@@ -22,6 +22,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -147,6 +148,13 @@ type Renderer struct {
 	fiReady  bool
 	fiBuf    []byte
 	fiLastAt time.Time
+
+	// MetalFX AA (pure only; View.MetalFXAA): available, and the frame
+	// count that walks the jitter sequence.
+	taaOK bool
+	taaN  int
+	// This frame's jitter in pixels, zero with MetalFX AA off.
+	taaJ [2]float32
 
 	// The FEAT_* set asked of the pure pipelines for featScene (pure only);
 	// see syncFeatures.
@@ -317,6 +325,8 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	}
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
 	enabled := enabledChain(r.chain, f)
+	// MetalFX AA's jitter first: the quarter bounce's denoiser is told it.
+	r.taaFrame(fv, enabled)
 	r.fxFrame(cam, fv, enabled)
 	r.fiFrame(enabled)
 	if r.pure {
@@ -567,6 +577,43 @@ func (r *Renderer) readInterpolated() {
 	if r.fiOK {
 		r.fiReady = C.mtl_fi_read(r.b, unsafe.Pointer(&r.fiBuf[0]), C.size_t(len(r.fiBuf))) == 1
 	}
+}
+
+// taaJitter is a Halton (2, 3) sequence over taaPhases frames, centred on 0:
+// the primary rays' sub-pixel offsets under MetalFX AA. 32 is Apple's
+// recommendation for 2x scaling, which MetalFX AA resolves to.
+const taaPhases = 32
+
+func taaHalton(i, base int) float32 {
+	f, r := float32(1), float32(0)
+	for ; i > 0; i /= base {
+		f /= float32(base)
+		r += f * float32(i%base)
+	}
+	return r
+}
+
+// taaFrame arms MetalFX AA for the frame about to be submitted: the next
+// jitter offset, and fi_gbuffer for the depth and motion it reads.
+func (r *Renderer) taaFrame(v *render.View, enabled []C.int) {
+	if !r.taaOK {
+		return
+	}
+	r.taaJ = [2]float32{}
+	if !v.MetalFXAA {
+		C.mtl_taa_frame(r.b, 0, 0, 0)
+		return
+	}
+	phases := taaPhases
+	if n, err := strconv.Atoi(os.Getenv("RT_TAA_PHASES")); err == nil && n > 0 {
+		// RT_TAA_PHASES overrides the jitter sequence's length (A/B).
+		phases = n
+	}
+	k := r.taaN%phases + 1
+	r.taaN++
+	r.taaJ = [2]float32{taaHalton(k, 2) - 0.5, taaHalton(k, 3) - 0.5}
+	enabled[chainIndex(chainPure, "fi_gbuffer")] = 1
+	C.mtl_taa_frame(r.b, 1, C.float(r.taaJ[0]), C.float(r.taaJ[1]))
 }
 
 // fiFrame arms interpolation for the frame about to be submitted, with the

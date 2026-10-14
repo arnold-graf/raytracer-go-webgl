@@ -60,10 +60,30 @@ purpose. Tests should not fail because authored art changes.
 
 The machine’s performance can vary based on thermals. Always do interleaved
 tests when comparing performance for a GPU code change. Make sure to run renders
-in the app’s resolution when it makes sense (currently 512x320). When you plan a
-long interleaved run that take several minutes, make sure to not re-compile
-metal each time. Long runs also need some form of progress and correctness
-indication as they run.
+in the app’s resolution when it makes sense (currently 512x320).
+
+**Never recompile on a benchmark.** Every new shader library (any edit under
+`internal/metal/msl`, or a constant changed for a reference build) costs a cold
+pipeline compile of ~2.5 min in the first process that uses it, and every
+gpuprof process pays the warm-up again. A benchmark or quality comparison is
+therefore one gpuprof process per library, never one process per variant, view
+or sample:
+
+- Put variants behind a runtime env switch and use `gpuprof -ab-env NAME=v1,v2`.
+- Put several camera poses in the same process with
+  `-ab-views "name:x,y,z,yaw,pitch;..."`.
+- Write frames for pixel/quality diffs with `-ab-dump DIR`. It writes
+  `<view>-<value>.rgba` per variant and `<view>-aaoff.rgba`.
+- Build a reference that needs a compile-time constant (e.g. `AA_TAPS = 31`)
+  once, as its own binary, and render all its views in one process.
+
+**Every single run reports its progress.** Each process, view and A/B block
+prints a timestamped line when it starts and when it finishes, including the
+cold-compile wait ("starting, cold compile expected"). When filtering gpuprof
+output, use `grep --line-buffered` and `sed -l`; otherwise the pipe buffers
+everything until exit and a working run looks hung. To stop a batch, kill the
+driving shell loop as well as gpuprof; killing only gpuprof lets the loop start
+the next run.
 
 ### Long-running commands
 

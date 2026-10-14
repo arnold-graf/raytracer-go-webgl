@@ -1,9 +1,19 @@
 package camera
 
-import "raytracer/internal/vec"
+import (
+	"math"
 
-// FOVScale matches internal/webgpu (tan(60°/2)).
-const FOVScale = 0.5773502691896257
+	"raytracer/internal/vec"
+)
+
+// FOVDeg is the camera's vertical field of view in degrees: lower zooms in,
+// higher widens. Everything that projects, picks or frames derives from it,
+// through FOVScale.
+const FOVDeg = 70.0
+
+// FOVScale is tan(FOVDeg / 2): the half-height of the image plane at unit
+// distance, as the tracers and the MetalFX matrices take it.
+var FOVScale = math.Tan(FOVDeg * math.Pi / 360)
 
 // ProjectPoint maps a world point to pixel coordinates for HUD overlays.
 func (c *Camera) ProjectPoint(rw, rh int, p vec.V) (sx, sy float64, ok bool) {
