@@ -259,6 +259,11 @@ constant uint COLOR_QUANT_GRAIN = 4u;
 // step, the classic ordered-dither look). Lower shows banding, higher a
 // coarser pattern.
 constant float TAA_POST_DITHER = 1.0;
+// fxq_pair_ratio: the most one texel's replayed sample may differ from its
+// original, as a factor either way.
+constant float FXQ_PAIR_CLAMP = 2.0;
+// A measured change of 1/FXQ_PAIR_REACT_K (10%) makes a texel fully reactive.
+constant float FXQ_PAIR_REACT_K = 10.0;
 // Motion, in pixels a frame, at which the motion-driven reactivity and the
 // sharpening reach their full gain. Sharpening switches on almost at once:
 // MetalFX softens equally at 1.5 and 12 px a frame.

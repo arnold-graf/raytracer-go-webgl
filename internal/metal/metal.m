@@ -98,6 +98,7 @@ struct MTLBackend {
     id<MTLTexture> fx_q_reactive;  // Scene.fx_reactive: new-to-view pixels
     uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
     id<MTLBuffer> fxq_grad; // Scene.fxq_grad: temporal gradient slots
+    id<MTLBuffer> fxq_rep, fxq_pair; // Scene.fxq_rep / fxq_pair (RT_FXQ_PAIR)
     id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
     // Scene.sf_*: the soft-shadow filter's packed neighbour reads (geo, pen,
     // r, frac, frac_h), sized to the dispatch grid; sf_px is that size.
@@ -313,6 +314,8 @@ void mtl_free(MTLBackend *b) {
         if (b->prev_inst) CFRelease((__bridge CFTypeRef)b->prev_inst);
         if (b->mot_buf) CFRelease((__bridge CFTypeRef)b->mot_buf);
         if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
+        if (b->fxq_rep) CFRelease((__bridge CFTypeRef)b->fxq_rep);
+        if (b->fxq_pair) CFRelease((__bridge CFTypeRef)b->fxq_pair);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
@@ -797,6 +800,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fi_depth usage:MTLResourceUsageWrite];
     if (b->fxq_grad)
         [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fxq_rep) [enc useResource:b->fxq_rep usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fxq_pair) [enc useResource:b->fxq_pair usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
@@ -1232,6 +1237,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_TAA_HDR 1228
 #define SCENE_TAA_TEX 1232
 #define SCENE_PREV_PRIMS 1280
+#define SCENE_FXQ_PAIR 1312
 #define AA_TAP_REC_BYTES 160
 #define SCENE_SF 544
 #define SCENE_SV_PTRS 584
@@ -1258,7 +1264,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 1312
+#define SCENE_BYTES 1360
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1544,6 +1550,40 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_PREV_PRIMS + 8, &pi, 8);
             memcpy(sc + SCENE_PREV_PRIMS + 16, &mb, 8);
             memcpy(sc + SCENE_PREV_PRIMS + 24, &mot_ok, 4);
+            // Paired change measurement, on by default (RT_FXQ_PAIR=0: off):
+            // RT_FXQ_PAIR_GAIN (1), RT_FXQ_PAIR_R (4: a 9x9 Gaussian window),
+            // RT_FXQ_PAIR_REACT (100), RT_FXQ_PAIR_REACH (0: replay
+            // everywhere), RT_FXQ_PAIR_STRIDE (1). On the front-office chair
+            // harness (2026-10-15) the trail band went 2.35 -> 1.60 RMS
+            // against the settled frame, for about 1.1 ms, still frames
+            // unchanged. Replaying only within 2 box sizes of a moved object
+            // halved the cost and scored the same on that band, but showed
+            // artifacts in the app: at the edge of the replayed region a
+            // window holds few samples, and the region moves every frame.
+            const char *pon = getenv("RT_FXQ_PAIR");
+            uint32_t pair_on = (!(pon && pon[0] == '0') && b->fx_active && b->fxq_rep) ? 1u : 0u;
+            const char *pg = getenv("RT_FXQ_PAIR_GAIN");
+            const char *pr = getenv("RT_FXQ_PAIR_R");
+            float pair_gain = pg ? (float)atof(pg) : 1.0f;
+            int32_t pair_r = pr ? (int32_t)atoi(pr) : 4;
+            if (pair_r < 0) pair_r = 0;
+            if (pair_r > 8) pair_r = 8;
+            uint64_t ra = b->fxq_rep ? [b->fxq_rep gpuAddress] : 0;
+            uint64_t pa = b->fxq_pair ? [b->fxq_pair gpuAddress] : 0;
+            memcpy(sc + SCENE_FXQ_PAIR, &ra, 8);
+            memcpy(sc + SCENE_FXQ_PAIR + 8, &pa, 8);
+            memcpy(sc + SCENE_FXQ_PAIR + 16, &pair_on, 4);
+            memcpy(sc + SCENE_FXQ_PAIR + 20, &pair_gain, 4);
+            memcpy(sc + SCENE_FXQ_PAIR + 24, &pair_r, 4);
+            const char *pre = getenv("RT_FXQ_PAIR_REACT");
+            float pair_react = pre ? (float)atof(pre) : 100.0f;
+            memcpy(sc + SCENE_FXQ_PAIR + 28, &pair_react, 4);
+            const char *ph = getenv("RT_FXQ_PAIR_REACH");
+            const char *ps = getenv("RT_FXQ_PAIR_STRIDE");
+            float pair_reach = ph ? (float)atof(ph) : 0.0f;
+            uint32_t pair_stride = ps ? (uint32_t)atoi(ps) : 1u;
+            memcpy(sc + SCENE_FXQ_PAIR + 32, &pair_reach, 4);
+            memcpy(sc + SCENE_FXQ_PAIR + 36, &pair_stride, 4);
             const char *db = getenv("RT_TAA_DYN_BG");
             const char *dob = getenv("RT_TAA_DYN_OBJ");
             // Measured on a chair sliding at 3 m/s (2026-10-14): background
@@ -1821,6 +1861,14 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
         b->fxq_grad = keep([b->dev newBufferWithLength:(NSUInteger)tq * 128 options:MTLResourceStorageModeShared]);
         if (!b->fxq_grad) { set_err(err, errn, @"create gradient buffer"); return 0; }
         memset([b->fxq_grad contents], 0, (size_t)tq * 128);
+        // fxq_rep: the same record for every on-screen quarter texel, two
+        // sets; fxq_pair: one (new, old) luminance pair each.
+        const int nq = ((w + kx - 1) / kx) * ((h + ky - 1) / ky);
+        b->fxq_rep = keep([b->dev newBufferWithLength:(NSUInteger)nq * 128 options:MTLResourceStorageModeShared]);
+        b->fxq_pair = keep([b->dev newBufferWithLength:(NSUInteger)nq * 8 options:MTLResourceStorageModeShared]);
+        if (!b->fxq_rep || !b->fxq_pair) { set_err(err, errn, @"create pair buffers"); return 0; }
+        memset([b->fxq_rep contents], 0, (size_t)nq * 128);
+        memset([b->fxq_pair contents], 0, (size_t)nq * 8);
         // fxq_stab's history: two sets of every quarter texel.
         b->fxq_hist = keep([b->dev newBufferWithLength:(NSUInteger)qw * qh * 2 * FXQ_TEXEL_BYTES
                                                options:MTLResourceStorageModeShared]);

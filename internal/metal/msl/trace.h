@@ -3266,7 +3266,20 @@ void bounce_quarter(uint3 gid) {
                 S.fxq_grad[t + 2u] = float4(alb, as_type<float>(uint(p.x) | (uint(p.y) << 16u)));
                 S.fxq_grad[t + 3u] = float4(0.0f, 1.0f, as_type<float>(rays), scene_time());
             }
+            if (S.fxq_pair_on != 0u) {
+                // Every texel's, for fxq_pairs (the same record).
+                const auto t = fxq_rep_slot(uint2(blk), bounce_frame());
+                S.fxq_rep[t + 0u] = float4(hp, dot(irr, float3(0.2126, 0.7152, 0.0722)));
+                S.fxq_rep[t + 1u] = float4(n, as_type<float>(bounce_frame()));
+                S.fxq_rep[t + 2u] = float4(alb, as_type<float>(uint(p.x) | (uint(p.y) << 16u)));
+                S.fxq_rep[t + 3u] = float4(0.0f, 1.0f, as_type<float>(rays), scene_time());
+            }
+        } else if (in_screen && S.fxq_pair_on != 0u) {
+            // Nothing to replay here: no record, so nothing stale is replayed.
+            S.fxq_rep[fxq_rep_slot(uint2(blk), bounce_frame()) + 3u] = float4(0.0f);
         }
+    } else if (in_screen && S.fxq_pair_on != 0u) {
+        S.fxq_rep[fxq_rep_slot(uint2(blk), bounce_frame()) + 3u] = float4(0.0f);
     }
 
     const auto z = max(dot(hp - ro, params.fwd.xyz), FX_NEAR);
@@ -3285,7 +3298,13 @@ void bounce_quarter(uint3 gid) {
     S.fx_specular.write(float4(0.0f), q);
     S.fx_rough.write(float4(1.0f), q);
     S.fx_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
-    S.fx_reactive.write(float4(select(0.0f, 1.0f, fresh)), q);
+    auto react = select(0.0f, 1.0f, fresh);
+    if (S.fxq_pair_on != 0u && S.fxq_pair_react > 0.0f && in_screen) {
+        // Where the light was measured to change (fxq_pairs ran first), the
+        // denoiser's own history is out of date: let it drop it.
+        react = max(react, saturate(S.fxq_pair_react * FXQ_PAIR_REACT_K * abs(fxq_pair_raw(blk) - 1.0f)));
+    }
+    S.fx_reactive.write(float4(react), q);
     if (S.fxq_stab > 0.0f) {
         // fxq_stab's geometry for this texel: its surface, and where it was
         // last frame in quarter-resolution texel coordinates. A texel's own
@@ -3819,6 +3838,103 @@ void fxq_grad(uint3 gid) {
     S.fxq_grad[t + 3u] = float4(chg, 0.0f, meta.z, meta.w);
 }
 
+// --- paired change measurement (RT_FXQ_PAIR) ------------------------------------
+
+// Record of on-screen quarter texel q in the set for frame f.
+uint fxq_rep_slot(uint2 q, uint f) {
+    const auto n = fxq_dims().x * fxq_dims().y;
+    return ((f & 1u) * n + q.y * fxq_dims().x + q.x) * 4u;
+}
+
+// fxq_pairs replays every texel's sample from last frame against this frame's
+// scene, with its rays and its clock: fxq_grad's measurement, for every texel.
+void fxq_pairs(uint3 gid) {
+    if (S.fxq_pair_on == 0u || gid.x >= fxq_dims().x || gid.y >= fxq_dims().y) {
+        return;
+    }
+    const auto t = fxq_rep_slot(gid.xy, bounce_frame() + 1u);
+    const auto meta = S.fxq_rep[t + 3u];
+    auto pair = float2(0.0f);
+    auto want = meta.y > 0.0f && (params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u;
+    if (want && S.fxq_pair_stride > 1u) {
+        want = (gid.x + gid.y) % S.fxq_pair_stride == 0u;
+    }
+    if (want && S.fxq_pair_reach > 0.0f) {
+        // Only near what moved this frame; with nothing moving, no replay.
+        const auto hp = S.fxq_rep[t + 0u].xyz;
+        auto near = false;
+        for (auto i = 0u; i < S.sv_dyn_n; i = i + 1u) {
+            const auto mn = S.sv_dyn[2u * i].xyz;
+            const auto mx = S.sv_dyn[2u * i + 1u].xyz;
+            const auto ext = mx - mn;
+            const auto reach = S.fxq_pair_reach * max(ext.x, max(ext.y, ext.z));
+            const auto d = max(max(mn - hp, hp - mx), float3(0.0f));
+            if (dot(d, d) <= reach * reach) {
+                near = true;
+                break;
+            }
+        }
+        want = near;
+    }
+    if (want) {
+        const auto a = S.fxq_rep[t + 0u];
+        const auto b = S.fxq_rep[t + 1u];
+        const auto c = S.fxq_rep[t + 2u];
+        const auto pix = as_type<uint>(c.w);
+        const auto p = uint2(pix & 0xffffu, pix >> 16u);
+        bounce_pixel = float2(p);
+        bounce_gid = p;
+        bounce_frame_replay = as_type<uint>(b.w);
+        time_replay_on = true;
+        time_replay = meta.w;
+        const auto irr = bounce_gather(a.xyz, a.xyz + b.xyz * SURFACE_EPSILON, b.xyz, c.xyz, float3(1.0f), as_type<uint>(meta.z));
+        const auto l = dot(irr, float3(0.2126, 0.7152, 0.0722));
+        if (fxq_finite(float3(l)) && fxq_finite(float3(a.w))) {
+            pair = float2(l, a.w);
+        }
+    }
+    S.fxq_pair[gid.y * fxq_dims().x + gid.x] = pair;
+}
+
+// The light's measured change around on-screen texel q this frame: the ratio
+// of the replayed to the original samples over the window. Exactly 1 where
+// nothing changed.
+float fxq_pair_ratio(int2 q) {
+    return clamp(mix(1.0f, fxq_pair_raw(q), S.fxq_pair_gain), 0.25f, 4.0f);
+}
+
+// The measured ratio itself, 1 where nothing is known.
+float fxq_pair_raw(int2 q) {
+    const auto w = to_i32(fxq_dims().x);
+    const auto h = to_i32(fxq_dims().y);
+    auto sn = 0.0f;
+    auto so = 0.0f;
+    // Gaussian over the window (sigma half its radius), so no window edge
+    // shows; and each texel's own change clamped to FXQ_PAIR_CLAMP either
+    // way, so one 1-ray sample that happened to cross the object cannot
+    // carry the whole window.
+    const auto sig2 = max(0.25f * float(S.fxq_pair_r * S.fxq_pair_r), 0.5f);
+    for (auto dy = -S.fxq_pair_r; dy <= S.fxq_pair_r; dy = dy + 1) {
+        for (auto dx = -S.fxq_pair_r; dx <= S.fxq_pair_r; dx = dx + 1) {
+            const auto t = q + int2(dx, dy);
+            if (t.x < 0 || t.y < 0 || t.x >= w || t.y >= h) {
+                continue;
+            }
+            const auto pr = S.fxq_pair[t.y * w + t.x];
+            if (pr.y <= 0.0f) {
+                continue;
+            }
+            const auto wt = exp(-float(dx * dx + dy * dy) / (2.0f * sig2));
+            sn = sn + wt * clamp(pr.x, pr.y / FXQ_PAIR_CLAMP, pr.y * FXQ_PAIR_CLAMP);
+            so = so + wt * pr.y;
+        }
+    }
+    if (so <= FXQ_FLOOR) {
+        return 1.0f;
+    }
+    return sn / so;
+}
+
 // Finite by the bits: fast math may fold isfinite() to true.
 bool fxq_finite(float3 v) {
     const auto e = as_type<uint3>(v) & 0x7f800000u;
@@ -3938,6 +4054,17 @@ void fxq_stab(uint3 gid) {
                 }
             }
             hist = mix(hist, clamp(hist, mn, mx), amt);
+        }
+    }
+    if (S.fxq_pair_on != 0u && len > 0.0f) {
+        // The light measured to have changed here this frame, by replaying
+        // last frame's samples: history moves with it now, instead of fading
+        // over fxq_stab frames. MetalFX's own answer lags the same way.
+        const auto q = int2(gid.xy) - to_i32(guard);
+        if (q.x >= 0 && q.y >= 0 && q.x < to_i32(fxq_dims().x) && q.y < to_i32(fxq_dims().y)) {
+            const auto r = fxq_pair_ratio(q);
+            hist = hist * r;
+            col = col * r;
         }
     }
     const auto nmax = max(mix(S.fxq_stab, S.fxq_stab_move, mv), 1.0f);

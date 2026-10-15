@@ -1265,6 +1265,51 @@ Used instead as a short-memory guide that pulls `fxq_stab`'s history where the
 two disagree, or one bounce away as Solari does, it would not be on screen.
 That is the next candidate, after the high-ray-count check.
 
+### The trail, measured and steered: paired replay (2026-10-15)
+
+**Where the trail was.** With `fxq_stab` off entirely (`RT_FXQ_STAB=0`), the
+band still scored 2.10 against 2.34: about 90% of the trail sat in the quarter
+denoiser's own history. Nothing above touched that history, which is why none
+of it moved the band.
+
+**What runs now** (on by default, `RT_FXQ_PAIR=0` turns it off):
+
+- **Records.** `bounce_quarter` keeps every on-screen quarter texel's sample
+  whole: point, normal, rays and clock, as `fxq_grad` does for one per tile.
+- **Replay.** `fxq_pairs` runs before `bounce_quarter` and replays last
+  frame's records against the new scene. With the same rays and clock, new
+  equals old wherever nothing changed.
+- **Ratio.** It is taken over a 9x9 Gaussian window (`RT_FXQ_PAIR_R` 4), with
+  each texel's own change clamped to a factor of 2.
+- **Denoiser.** It drives the quarter denoiser's reactive mask, |ratio - 1|
+  x 10 x `RT_FXQ_PAIR_REACT` (100).
+- **`fxq_stab`.** It rescales `fxq_stab`'s history by the ratio.
+
+Results on the harness:
+
+| reactive gain | band | frame, moving | frame, still |
+|---|---|---|---|
+| off | 2.34 | 1.78 | 0.54 |
+| 1 | 2.23 | 1.64 | 0.44 |
+| 10 | 1.87 | 1.55 | 0.44 |
+| **100** | **1.59** | **1.49** | **0.44** |
+
+Window radius 2 scores 1.74; 6 and 8 plateau. It costs about 1.1 ms.
+
+**Tried and not kept.**
+
+- **Rescaling `fxq_stab` alone.** The band did not move: the lag was in the
+  denoiser, not in `fxq_stab`.
+- **A box window without a clamp.** One 1-ray sample that crossed the object
+  carried its whole window, and showed as square blocks.
+- **Replaying only within 2 box sizes of a moved object**
+  (`RT_FXQ_PAIR_REACH`). Half the cost, and the same band score, but
+  artifacts in the app. At the edge of the replayed region a window holds few
+  samples, and the region jumps every frame with `sv_dyn`. The single-frame
+  band score could not see either.
+- **Every other texel** (`RT_FXQ_PAIR_STRIDE` 2). Nothing saved once the
+  replay was restricted.
+
 ## Frame interpolation
 
 Built 2026-09-28. Key **3** in the app (it used to toggle AO, which now stays

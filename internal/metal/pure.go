@@ -62,6 +62,10 @@ var chainPure = []kernelSpec{
 	// gather and low-resolution G-buffer, MetalFX (encoded after
 	// bounce_quarter), then fxq_stab's longer memory. Dispatched over the
 	// full grid; threads past the quarter grid return.
+	// Paired change measurement (RT_FXQ_PAIR): replays every texel's sample
+	// from last frame, ahead of bounce_quarter, which turns the change into
+	// the denoiser's reactive mask.
+	{"fxq_pairs", 8, 8, -1, true},
 	{"fxq_grad", 8, 8, -1, true},
 	{"bounce_quarter", 8, 8, -1, true},
 	// ReSTIR GI on the quarter-resolution samples (RT_GI, docs/restir-gi.md):
@@ -387,6 +391,9 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	}
 	enabled[chainIndex(chainPure, "bounce_quarter")] = 1
 	enabled[chainIndex(chainPure, "fxq_stab")] = 1
+	if os.Getenv("RT_FXQ_PAIR") != "0" {
+		enabled[chainIndex(chainPure, "fxq_pairs")] = 1
+	}
 	enabled[chainIndex(chainPure, "bounce_temporal")] = 0
 }
 
