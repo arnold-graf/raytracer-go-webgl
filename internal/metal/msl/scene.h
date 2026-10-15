@@ -254,29 +254,25 @@ struct Scene {
     // fi_gbuffer shoot through it; MetalFX's temporal scaler is told it.
     float2 taa_jitter;                                         // offset 1216
     uint taa_on;                                               // offset 1224
-    // MetalFX AA in linear light (Apple's placement: before tonemapping):
+    uint taa_pad0;                                             // offset 1228
     // write_pixel stores the linear colour into taa_in, and taa_post reads
-    // MetalFX's linear result from taa_res. 0: the tonemapped RGBA8 path.
-    uint taa_hdr;                                              // offset 1228
+    // MetalFX's linear result from taa_res.
     texture2d<float, access::write> taa_in;                    // offset 1232
     texture2d<float, access::read> taa_res;                    // offset 1240
-    // Linear path: MetalFX's reactive mask, written by fi_gbuffer, and each
-    // pixel's motion again for taa_post's motion-adaptive sharpening.
-    // taa_react_gain scales a motion-driven reactivity (RT_TAA_REACT, default
-    // 0: measured no sharper in motion, and further from the settled frame);
-    // taa_sharp is RT_TAA_SHARP (default 0.25; 0: off).
+    // MetalFX's reactive mask, written by fi_gbuffer, and each pixel's
+    // motion again for taa_post's motion-adaptive sharpening (taa_sharp,
+    // RT_TAA_SHARP).
     texture2d<float, access::write> taa_react;                 // offset 1248
     texture2d<float, access::read> taa_mv;                     // offset 1256
-    float taa_react_gain;                                      // offset 1264
+    uint taa_pad1;                                             // offset 1264
     float taa_sharp;                                           // offset 1268
     // taa_res is this many times the frame's size (2 by default;
     // RT_TAA_2X=0 gives 1), and taa_post box-filters it back down.
     uint taa_scale;                                            // offset 1272
-    // Reactivity inside the boxes moved objects swept this frame (sv_dyn):
+    // Reactivity inside the boxes moved objects swept this frame (sv_dyn),
     // for pixels that see the static background there, where the object's
-    // old image lingers in history (RT_TAA_DYN_BG), and for pixels on the
-    // moving object itself, whose history its motion vectors already find
-    // (RT_TAA_DYN_OBJ).
+    // old image lingers in history (RT_TAA_DYN_BG). On the object itself its
+    // motion vectors already find its history.
     float taa_dyn_bg;                                          // offset 1276
     // Object motion. Last frame's prims and instance records (the host copies
     // both at the end of every frame; indices are stable while the scene is
@@ -288,30 +284,20 @@ struct Scene {
     device const InstanceRecord* prev_inst;                    // offset 1288
     device float4* motion_ws;                                  // offset 1296
     uint mot_ok;                                               // offset 1304
-    float taa_dyn_obj;                                         // offset 1308
+    uint mot_pad;                                              // offset 1308
     // Paired change measurement (RT_FXQ_PAIR): every on-screen quarter
     // texel's bounce sample kept whole (fxq_rep: 4 float4s, two sets by frame
-    // parity, as fxq_grad's), replayed next frame against the new scene by
-    // fxq_pairs into fxq_pair (new luminance, old luminance). Same rays and
-    // clock, so in a still scene new equals old; where a moving object changed
-    // the light, fxq_stab moves its history by the measured ratio over a
-    // (2 fxq_pair_r + 1)^2 window, at fxq_pair_gain.
+    // parity, as fxq_grad's), and on a frame where something moved
+    // (fxq_pair_live) replayed against the new scene by fxq_pairs into
+    // fxq_pair (new luminance, old luminance). Same rays and clock, so new
+    // equals old where nothing changed; where a moving object changed the
+    // light, the measured ratio (FXQ_PAIR_R, FXQ_PAIR_REACT) makes the quarter
+    // denoiser drop its history there -- the trail lived in that history --
+    // and rescales fxq_stab's.
     device float4* fxq_rep;                                    // offset 1312
     device float2* fxq_pair;                                   // offset 1320
     uint fxq_pair_on;                                          // offset 1328
-    float fxq_pair_gain;                                       // offset 1332
-    int fxq_pair_r;                                            // offset 1336
-    // How strongly a measured change makes the quarter denoiser drop its
-    // history there (its reactive mask; RT_FXQ_PAIR_REACT, 0: never). The
-    // denoiser keeps its own history, which fxq_stab cannot rescale.
-    float fxq_pair_react;                                      // offset 1340
-    // Which samples are replayed: only those within fxq_pair_reach box
-    // sizes of a box a moved object swept this frame (sv_dyn; 0: all), and
-    // of those one in fxq_pair_stride along each diagonal (2: a
-    // checkerboard). Light only changes near what moves.
-    float fxq_pair_reach;                                      // offset 1344
-    uint fxq_pair_stride;                                      // offset 1348
-    uint fxq_pair_pad2[2];                                     // offset 1352
+    uint fxq_pair_live;                                        // offset 1332
 };
 
 // Irradiance floor for relative changes (linear).
@@ -411,4 +397,4 @@ static_assert(__builtin_offsetof(Scene, taa_in) == 1232, "host writes taa_in at 
 static_assert(__builtin_offsetof(Scene, taa_react) == 1248, "host writes taa_react at 1248");
 static_assert(__builtin_offsetof(Scene, prev_prims) == 1280, "host writes prev_prims at 1280");
 static_assert(__builtin_offsetof(Scene, fxq_rep) == 1312, "host writes fxq_rep at 1312");
-static_assert(sizeof(Scene) == 1360, "host allocates 1360 bytes");
+static_assert(sizeof(Scene) == 1344, "host allocates 1344 bytes");

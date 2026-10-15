@@ -143,18 +143,15 @@ struct MTLBackend {
     id<MTLFXFrameInterpolator> fi;
     id<MTLTexture> fi_color[2];
     id<MTLTexture> fi_depth, fi_motion, fi_out; // Scene.fi_depth, Scene.fi_motion
-    // MetalFX AA: a 1:1 temporal scaler over the finished frame, fed
-    // fi_depth and fi_motion. taa_color is the frame as traced, taa_out the
-    // resolved one copied back over it.
+    // MetalFX AA: a temporal scaler over the frame in linear light, fed
+    // fi_depth and fi_motion. taa_hin is the frame as traced (RGBA16Float,
+    // written by write_pixel), taa_hout the resolution at taa_scale times
+    // its size, which taa_post filters down, tonemaps and dithers. taa_exp is
+    // the exposure MetalFX is told, 1.0 -- the tonemapper takes radiance as
+    // it is -- and taa_react its reactive mask, written by fi_gbuffer.
     id<MTLFXTemporalScaler> taa;
-    id<MTLTexture> taa_color, taa_out;
-    // The linear-light variant (Scene.taa_hdr; RT_TAA_LDR=1 keeps the
-    // tonemapped one): RGBA16Float in and out, and the exposure MetalFX is
-    // told, 1.0 -- the tonemapper takes radiance as it is.
-    id<MTLFXTemporalScaler> taa_h;
     id<MTLTexture> taa_hin, taa_hout, taa_exp, taa_react;
-    int taa_hdr;
-    int taa_scale;       // taa_hout's size over the frame's (RT_TAA_2X: 2)
+    int taa_scale;       // taa_hout's size over the frame's (RT_TAA_2X=0: 1)
     // Object motion: last frame's prims (binding 2) and instance records
     // (binding 15), copied at the end of every frame, and the per-pixel
     // world motion trace_main writes. mot_reset: the prims were reallocated
@@ -162,6 +159,9 @@ struct MTLBackend {
     id<MTLBuffer> prev_prims, prev_inst, mot_buf;
     size_t mot_px;
     int mot_reset;
+    // The prims or instance records were written since encode_prev last
+    // copied them: until then last frame's copy still equals this frame's.
+    int mot_dirty;
     int taa_on, taa_reset;
     int taa_post;        // kernel index of taa_post, dispatched after the scaler
     float taa_j[2];      // Scene.taa_jitter
@@ -303,9 +303,6 @@ void mtl_free(MTLBackend *b) {
         if (b->fi_out) CFRelease((__bridge CFTypeRef)b->fi_out);
         if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
         if (b->taa) CFRelease((__bridge CFTypeRef)b->taa);
-        if (b->taa_color) CFRelease((__bridge CFTypeRef)b->taa_color);
-        if (b->taa_out) CFRelease((__bridge CFTypeRef)b->taa_out);
-        if (b->taa_h) CFRelease((__bridge CFTypeRef)b->taa_h);
         if (b->taa_hin) CFRelease((__bridge CFTypeRef)b->taa_hin);
         if (b->taa_hout) CFRelease((__bridge CFTypeRef)b->taa_hout);
         if (b->taa_exp) CFRelease((__bridge CFTypeRef)b->taa_exp);
@@ -334,7 +331,7 @@ void mtl_free(MTLBackend *b) {
 int mtl_alloc(MTLBackend *b, int binding, size_t size) {
     if (binding < 0 || binding >= MAX_BUFFERS) return 0;
     // New prims or instances: last frame's copy is not this scene's.
-    if (binding == 2 || binding == 15) b->mot_reset = 1;
+    if (binding == 2 || binding == 15) b->mot_reset = b->mot_dirty = 1;
     @autoreleasepool {
         if (b->buffers[binding]) CFRelease((__bridge CFTypeRef)b->buffers[binding]);
         b->buffers[binding] = keep([b->dev newBufferWithLength:(size ? size : 16)
@@ -349,6 +346,7 @@ int mtl_write(MTLBackend *b, int binding, const void *data, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (len > [b->buffers[binding] length]) return 0;
     memcpy([b->buffers[binding] contents], data, len);
+    if (binding == 2 || binding == 15) b->mot_dirty = 1;
     return 1;
 }
 
@@ -356,6 +354,7 @@ int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (off + len > [b->buffers[binding] length]) return 0;
     memcpy((char *)[b->buffers[binding] contents] + off, data, len);
+    if (binding == 2 || binding == 15) b->mot_dirty = 1;
     return 1;
 }
 
@@ -363,6 +362,7 @@ int mtl_zero(MTLBackend *b, int binding, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (len > [b->buffers[binding] length]) len = [b->buffers[binding] length];
     memset([b->buffers[binding] contents], 0, len);
+    if (binding == 2 || binding == 15) b->mot_dirty = 1;
     return 1;
 }
 
@@ -869,24 +869,13 @@ static void encode_fi(MTLBackend *b, id<MTLCommandBuffer> cb) {
 // interpolation reads it.
 static void encode_taa(MTLBackend *b, id<MTLCommandBuffer> cb) {
     const int w = b->fi_w, h = b->fi_h;
-    id<MTLBuffer> out = b->buffers[b->fi_output];
-    const int hdr = b->taa_hdr && b->taa_h;
-    if (!hdr) {
-        id<MTLBlitCommandEncoder> bl = [cb blitCommandEncoder];
-        [bl copyFromBuffer:out sourceOffset:0 sourceBytesPerRow:w * 4
-            sourceBytesPerImage:(NSUInteger)w * h * 4 sourceSize:MTLSizeMake(w, h, 1)
-                     toTexture:b->taa_color destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
-        [bl endEncoding];
-    }
-    id<MTLFXTemporalScaler> s = hdr ? b->taa_h : b->taa;
-    s.colorTexture = hdr ? b->taa_hin : b->taa_color;
+    id<MTLFXTemporalScaler> s = b->taa;
+    s.colorTexture = b->taa_hin;
     s.depthTexture = b->fi_depth;
     s.motionTexture = b->fi_motion;
-    s.outputTexture = hdr ? b->taa_hout : b->taa_out;
-    if (hdr) {
-        s.exposureTexture = b->taa_exp;
-        s.reactiveMaskTexture = b->taa_react;
-    }
+    s.outputTexture = b->taa_hout;
+    s.exposureTexture = b->taa_exp;
+    s.reactiveMaskTexture = b->taa_react;
     s.inputContentWidth = w;
     s.inputContentHeight = h;
     // MetalFX takes the offset negated (as encode_fx's fx_told). Measured in
@@ -900,42 +889,6 @@ static void encode_taa(MTLBackend *b, id<MTLCommandBuffer> cb) {
     s.reset = b->taa_reset ? YES : NO;
     [s encodeToCommandBuffer:cb];
     b->taa_reset = 0;
-    // RT_MFX_DEBUG=1 prints the motion texture's mean and range for this
-    // frame once it completes, and what object motion is working from.
-    const char *dbg = getenv("RT_MFX_DEBUG");
-    if (dbg && dbg[0] == '1') {
-        id<MTLBuffer> mb = [b->dev newBufferWithLength:(NSUInteger)w * h * 4 options:MTLResourceStorageModeShared];
-        id<MTLBlitCommandEncoder> db = [cb blitCommandEncoder];
-        [db copyFromTexture:b->fi_motion sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-                 sourceSize:MTLSizeMake(w, h, 1) toBuffer:mb destinationOffset:0
-        destinationBytesPerRow:w * 4 destinationBytesPerImage:(NSUInteger)w * h * 4];
-        [db endEncoding];
-        const float jx = b->taa_j[0], jy = b->taa_j[1];
-        fprintf(stderr, "mfx-debug sv_dyn_n %u\n", b->sv_dyn_n);
-        fprintf(stderr, "mfx-debug mot_reset %d prev_prims %lu prims %lu prev_inst %lu inst %lu\n", b->mot_reset,
-                (unsigned long)(b->prev_prims ? [b->prev_prims length] : 0), (unsigned long)(b->buffers[2] ? [b->buffers[2] length] : 0),
-                (unsigned long)(b->prev_inst ? [b->prev_inst length] : 0), (unsigned long)(b->buffers[15] ? [b->buffers[15] length] : 0));
-        [cb addCompletedHandler:^(id<MTLCommandBuffer> c) {
-            const __fp16 *m = (const __fp16 *)[mb contents];
-            double sx = 0, sy = 0; float lo = 1e9f, hi = -1e9f; int nz = 0;
-            for (int i = 0; i < w * h; i++) {
-                const float x = (float)m[2 * i], y = (float)m[2 * i + 1];
-                sx += x; sy += y;
-                if (x < lo) lo = x;
-                if (x > hi) hi = x;
-                if (x != 0.0f || y != 0.0f) nz++;
-            }
-            fprintf(stderr, "mfx-debug jitter %+.3f %+.3f  motion mean %+.3f %+.3f  x range %+.2f..%+.2f  nonzero %d/%d\n",
-                    jx, jy, sx / (w * h), sy / (w * h), lo, hi, nz, w * h);
-        }];
-    }
-    if (!hdr) {
-        id<MTLBlitCommandEncoder> rb = [cb blitCommandEncoder];
-        [rb copyFromTexture:b->taa_out sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-                 sourceSize:MTLSizeMake(w, h, 1) toBuffer:out destinationOffset:0
-        destinationBytesPerRow:w * 4 destinationBytesPerImage:(NSUInteger)w * h * 4];
-        [rb endEncoding];
-    }
     // The dither and quantization write_pixel held back, on the resolved frame.
     if (b->taa_post >= 0 && b->taa_post < b->n_kernels) {
         Kernel *k = &b->kernels[b->taa_post];
@@ -962,6 +915,9 @@ static void copy_into(MTLBackend *b, id<MTLBlitCommandEncoder> bl, id<MTLBuffer>
 }
 
 static void encode_prev(MTLBackend *b, id<MTLCommandBuffer> cb) {
+    // Nothing written since the last copy: it still holds this frame's.
+    if (!b->mot_dirty && b->prev_prims) return;
+    b->mot_dirty = 0;
     id<MTLBlitCommandEncoder> bl = [cb blitCommandEncoder];
     copy_into(b, bl, b->buffers[2], &b->prev_prims);
     copy_into(b, bl, b->buffers[15], &b->prev_inst);
@@ -1234,7 +1190,6 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_AA_SINCE 1212
 #define SCENE_TAA_JITTER 1216
 #define SCENE_TAA_ON 1224
-#define SCENE_TAA_HDR 1228
 #define SCENE_TAA_TEX 1232
 #define SCENE_PREV_PRIMS 1280
 #define SCENE_FXQ_PAIR 1312
@@ -1264,7 +1219,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 1360
+#define SCENE_BYTES 1344
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1550,50 +1505,28 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_PREV_PRIMS + 8, &pi, 8);
             memcpy(sc + SCENE_PREV_PRIMS + 16, &mb, 8);
             memcpy(sc + SCENE_PREV_PRIMS + 24, &mot_ok, 4);
-            // Paired change measurement, on by default (RT_FXQ_PAIR=0: off):
-            // RT_FXQ_PAIR_GAIN (1), RT_FXQ_PAIR_R (4: a 9x9 Gaussian window),
-            // RT_FXQ_PAIR_REACT (100), RT_FXQ_PAIR_REACH (0: replay
-            // everywhere), RT_FXQ_PAIR_STRIDE (1). On the front-office chair
-            // harness (2026-10-15) the trail band went 2.35 -> 1.60 RMS
-            // against the settled frame, for about 1.1 ms, still frames
-            // unchanged. Replaying only within 2 box sizes of a moved object
-            // halved the cost and scored the same on that band, but showed
-            // artifacts in the app: at the edge of the replayed region a
-            // window holds few samples, and the region moves every frame.
+            // Paired change measurement, on by default (RT_FXQ_PAIR=0: off).
+            // Records every frame; the replay is live only on a frame where
+            // something moved (sv_dyn): nothing else changes the light it
+            // measures, and a still frame then pays only for the records.
             const char *pon = getenv("RT_FXQ_PAIR");
             uint32_t pair_on = (!(pon && pon[0] == '0') && b->fx_active && b->fxq_rep) ? 1u : 0u;
-            const char *pg = getenv("RT_FXQ_PAIR_GAIN");
-            const char *pr = getenv("RT_FXQ_PAIR_R");
-            float pair_gain = pg ? (float)atof(pg) : 1.0f;
-            int32_t pair_r = pr ? (int32_t)atoi(pr) : 4;
-            if (pair_r < 0) pair_r = 0;
-            if (pair_r > 8) pair_r = 8;
+            // Skipping the replay on still frames saved 1.7 ms at the
+            // atrium entrance (2026-10-15).
+            uint32_t pair_live = (pair_on && b->sv_dyn_n > 0) ? 1u : 0u;
             uint64_t ra = b->fxq_rep ? [b->fxq_rep gpuAddress] : 0;
             uint64_t pa = b->fxq_pair ? [b->fxq_pair gpuAddress] : 0;
             memcpy(sc + SCENE_FXQ_PAIR, &ra, 8);
             memcpy(sc + SCENE_FXQ_PAIR + 8, &pa, 8);
             memcpy(sc + SCENE_FXQ_PAIR + 16, &pair_on, 4);
-            memcpy(sc + SCENE_FXQ_PAIR + 20, &pair_gain, 4);
-            memcpy(sc + SCENE_FXQ_PAIR + 24, &pair_r, 4);
-            const char *pre = getenv("RT_FXQ_PAIR_REACT");
-            float pair_react = pre ? (float)atof(pre) : 100.0f;
-            memcpy(sc + SCENE_FXQ_PAIR + 28, &pair_react, 4);
-            const char *ph = getenv("RT_FXQ_PAIR_REACH");
-            const char *ps = getenv("RT_FXQ_PAIR_STRIDE");
-            float pair_reach = ph ? (float)atof(ph) : 0.0f;
-            uint32_t pair_stride = ps ? (uint32_t)atoi(ps) : 1u;
-            memcpy(sc + SCENE_FXQ_PAIR + 32, &pair_reach, 4);
-            memcpy(sc + SCENE_FXQ_PAIR + 36, &pair_stride, 4);
-            const char *db = getenv("RT_TAA_DYN_BG");
-            const char *dob = getenv("RT_TAA_DYN_OBJ");
+            memcpy(sc + SCENE_FXQ_PAIR + 20, &pair_live, 4);
             // Measured on a chair sliding at 3 m/s (2026-10-14): background
             // reactivity 0.5 came closest to the settled frame (RMS 2.75,
             // against 4.34 at 0 and 3.21 at 1, where the box goes visibly
-            // unantialiased); on the object itself it made no difference,
-            // its motion vectors already finding its history.
-            float dyn_bg = db ? (float)atof(db) : 0.5f, dyn_obj = dob ? (float)atof(dob) : 0.0f;
+            // unantialiased). On the object itself it made no difference.
+            const char *db = getenv("RT_TAA_DYN_BG");
+            float dyn_bg = db ? (float)atof(db) : 0.5f;
             memcpy(sc + SCENE_TAA_TEX + 44, &dyn_bg, 4);
-            memcpy(sc + SCENE_PREV_PRIMS + 28, &dyn_obj, 4);
             memcpy(sc + SCENE_AA_MODE, &aa_mode, 4);
             memcpy(sc + SCENE_AA_CACHE, &ca, 8);
             memcpy(sc + SCENE_AA_FRAME, &b->aa_frame, 4);
@@ -1603,10 +1536,8 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
         memcpy(sc + SCENE_FX_ON, &fx_on, 4);
         {
             uint32_t taa_on = (b->taa_on && b->taa) ? 1u : 0u;
-            uint32_t taa_hdr = (taa_on && b->taa_hdr && b->taa_h) ? 1u : 0u;
             memcpy(sc + SCENE_TAA_JITTER, b->taa_j, 8);
             memcpy(sc + SCENE_TAA_ON, &taa_on, 4);
-            memcpy(sc + SCENE_TAA_HDR, &taa_hdr, 4);
             MTLResourceID ti = b->taa_hin ? [b->taa_hin gpuResourceID] : (MTLResourceID){0};
             MTLResourceID tr = b->taa_hout ? [b->taa_hout gpuResourceID] : (MTLResourceID){0};
             memcpy(sc + SCENE_TAA_TEX, &ti, 8);
@@ -1615,14 +1546,12 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             MTLResourceID mv = b->fi_motion ? [b->fi_motion gpuResourceID] : (MTLResourceID){0};
             memcpy(sc + SCENE_TAA_TEX + 16, &rr, 8);
             memcpy(sc + SCENE_TAA_TEX + 24, &mv, 8);
-            const char *rg = getenv("RT_TAA_REACT");
             const char *sh = getenv("RT_TAA_SHARP");
             // Motion-adaptive sharpening on by default at 0.25: with 2x
             // output it brings a moving frame to 97-100% of the still
             // frame's sharpness; 0.5 already overshoots. RT_TAA_SHARP tunes
-            // it (0: off). The reactive mask measured no better and is off.
-            float react = rg ? (float)atof(rg) : 0.0f, sharp = sh ? (float)atof(sh) : 0.25f;
-            memcpy(sc + SCENE_TAA_TEX + 32, &react, 4);
+            // it (0: off).
+            float sharp = sh ? (float)atof(sh) : 0.25f;
             memcpy(sc + SCENE_TAA_TEX + 36, &sharp, 4);
             uint32_t tsc = (uint32_t)(b->taa_scale > 0 ? b->taa_scale : 1);
             memcpy(sc + SCENE_TAA_TEX + 40, &tsc, 4);
@@ -2010,21 +1939,6 @@ int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int er
             set_err(err, errn, @"MetalFX temporal scaling unsupported on this device");
             return 0;
         }
-        // The finished frame as the host sees it, as frame interpolation
-        // takes it: RGBA8, tonemapped, dithered. Same size in and out.
-        MTLFXTemporalScalerDescriptor *d = [MTLFXTemporalScalerDescriptor new];
-        d.inputWidth = w; d.inputHeight = h;
-        d.outputWidth = w; d.outputHeight = h;
-        d.colorTextureFormat = MTLPixelFormatRGBA8Unorm;
-        d.outputTextureFormat = MTLPixelFormatRGBA8Unorm;
-        d.depthTextureFormat = MTLPixelFormatR32Float;
-        d.motionTextureFormat = MTLPixelFormatRG16Float;
-        d.autoExposureEnabled = NO;
-        id<MTLFXTemporalScaler> s = [d newTemporalScalerWithDevice:b->dev];
-        if (!s) { set_err(err, errn, @"create MetalFX temporal scaler at 1:1"); return 0; }
-        b->taa = keep(s);
-        b->taa_post = post_kernel;
-        // The linear-light variant. Optional: without it the tonemapped one runs.
         // Resolve to twice the size and let taa_post box-filter it down: the
         // history MetalFX resamples every frame in motion then lives at twice
         // the resolution, which halves the blur that resampling compounds.
@@ -2033,65 +1947,51 @@ int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int er
         // RT_TAA_2X=0 resolves at 1x.
         const char *t2 = getenv("RT_TAA_2X");
         b->taa_scale = (t2 && t2[0] == '0') ? 1 : 2;
-        MTLFXTemporalScalerDescriptor *hd = [MTLFXTemporalScalerDescriptor new];
-        hd.inputWidth = w; hd.inputHeight = h;
-        hd.outputWidth = w * b->taa_scale; hd.outputHeight = h * b->taa_scale;
-        hd.colorTextureFormat = MTLPixelFormatRGBA16Float;
-        hd.outputTextureFormat = MTLPixelFormatRGBA16Float;
-        hd.depthTextureFormat = MTLPixelFormatR32Float;
-        hd.motionTextureFormat = MTLPixelFormatRG16Float;
-        hd.autoExposureEnabled = NO;
-        hd.reactiveMaskTextureEnabled = YES;
-        hd.reactiveMaskTextureFormat = MTLPixelFormatR16Float;
-        id<MTLFXTemporalScaler> hs = [hd newTemporalScalerWithDevice:b->dev];
-        if (hs) {
-            b->taa_h = keep(hs);
-            MTLTextureUsage hu[2] = { hs.colorTextureUsage, hs.outputTextureUsage };
-            id<MTLTexture> __strong *hdst[2] = { &b->taa_hin, &b->taa_hout };
-            for (int i = 0; i < 2; i++) {
-                const int sc = i == 1 ? b->taa_scale : 1;
-                MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float
-                                                                                               width:w * sc height:h * sc mipmapped:NO];
-                td.storageMode = MTLStorageModePrivate;
-                td.usage = hu[i] | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
-                *hdst[i] = keep([b->dev newTextureWithDescriptor:td]);
-            }
-            MTLTextureDescriptor *ed = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
-                                                                                          width:1 height:1 mipmapped:NO];
-            ed.storageMode = MTLStorageModeShared;
-            ed.usage = MTLTextureUsageShaderRead;
-            b->taa_exp = keep([b->dev newTextureWithDescriptor:ed]);
-            MTLTextureDescriptor *rd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
-                                                                                          width:w height:h mipmapped:NO];
-            rd.storageMode = MTLStorageModePrivate;
-            rd.usage = hs.reactiveTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
-            b->taa_react = keep([b->dev newTextureWithDescriptor:rd]);
-            const __fp16 one = (__fp16)1.0f;
-            [b->taa_exp replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&one bytesPerRow:2];
-            if (!b->taa_hin || !b->taa_hout || !b->taa_exp || !b->taa_react) b->taa_h = nil;
-        }
-        struct { MTLTextureUsage use; id<MTLTexture> *dst; } tex[] = {
-            { s.colorTextureUsage, &b->taa_color },
-            { s.outputTextureUsage, &b->taa_out },
+        // Linear light in and out (Apple's placement: before tonemapping).
+        MTLFXTemporalScalerDescriptor *d = [MTLFXTemporalScalerDescriptor new];
+        d.inputWidth = w; d.inputHeight = h;
+        d.outputWidth = w * b->taa_scale; d.outputHeight = h * b->taa_scale;
+        d.colorTextureFormat = MTLPixelFormatRGBA16Float;
+        d.outputTextureFormat = MTLPixelFormatRGBA16Float;
+        d.depthTextureFormat = MTLPixelFormatR32Float;
+        d.motionTextureFormat = MTLPixelFormatRG16Float;
+        d.autoExposureEnabled = NO;
+        d.reactiveMaskTextureEnabled = YES;
+        d.reactiveMaskTextureFormat = MTLPixelFormatR16Float;
+        id<MTLFXTemporalScaler> s = [d newTemporalScalerWithDevice:b->dev];
+        if (!s) { set_err(err, errn, @"create MetalFX temporal scaler"); return 0; }
+        b->taa = keep(s);
+        b->taa_post = post_kernel;
+        struct { MTLPixelFormat fmt; MTLTextureUsage use; int sc; id<MTLTexture> *dst; } tex[] = {
+            { MTLPixelFormatRGBA16Float, s.colorTextureUsage, 1, &b->taa_hin },
+            { MTLPixelFormatRGBA16Float, s.outputTextureUsage, b->taa_scale, &b->taa_hout },
+            { MTLPixelFormatR16Float, s.reactiveTextureUsage, 1, &b->taa_react },
         };
-        for (int i = 0; i < 2; i++) {
-            MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                                                           width:w height:h mipmapped:NO];
+        for (int i = 0; i < 3; i++) {
+            MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:tex[i].fmt
+                                                                                           width:w * tex[i].sc
+                                                                                          height:h * tex[i].sc
+                                                                                       mipmapped:NO];
             td.storageMode = MTLStorageModePrivate;
             td.usage = tex[i].use | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
             *tex[i].dst = keep([b->dev newTextureWithDescriptor:td]);
             if (!*tex[i].dst) { set_err(err, errn, @"create MetalFX AA texture"); return 0; }
         }
+        MTLTextureDescriptor *ed = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
+                                                                                      width:1 height:1 mipmapped:NO];
+        ed.storageMode = MTLStorageModeShared;
+        ed.usage = MTLTextureUsageShaderRead;
+        b->taa_exp = keep([b->dev newTextureWithDescriptor:ed]);
+        if (!b->taa_exp) { set_err(err, errn, @"create MetalFX AA exposure"); return 0; }
+        const __fp16 one = (__fp16)1.0f;
+        [b->taa_exp replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&one bytesPerRow:2];
         return 1;
     }
 }
 
 void mtl_taa_frame(MTLBackend *b, int on, float jx, float jy) {
     on = on && b->taa;
-    const char *ldr = getenv("RT_TAA_LDR");
-    const int hdr = b->taa_h && !(ldr && ldr[0] == '1');
-    if (on && (!b->taa_on || hdr != b->taa_hdr)) b->taa_reset = 1;
-    b->taa_hdr = hdr;
+    if (on && !b->taa_on) b->taa_reset = 1;
     b->taa_on = on;
     b->taa_j[0] = on ? jx : 0.0f;
     b->taa_j[1] = on ? jy : 0.0f;

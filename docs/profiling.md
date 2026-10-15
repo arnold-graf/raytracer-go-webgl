@@ -82,7 +82,7 @@ pipeline compile of about 3 minutes (see AGENTS.md).
 - **`-ab-views name:x,y,z,yaw,pitch;…`** runs the whole A/B at each pose in
   turn. Yaw 0 looks along -z, yaw -90 along +x (`camera.Basis`).
 - **`-ab-env AA=own,mfx,off`** switches the view's anti-aliasing per block
-  rather than an environment variable. `mfx-<cfg>` existed for experiments.
+  rather than an environment variable.
 - **`-ab-dump DIR`** writes `<view>-<value>.rgba` per variant from round 1,
   plus `<view>-aaoff.rgba`.
 - **`-ab-dump-mean N`** averages N still frames rendered after the block

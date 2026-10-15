@@ -1279,10 +1279,10 @@ of it moved the band.
 - **Replay.** `fxq_pairs` runs before `bounce_quarter` and replays last
   frame's records against the new scene. With the same rays and clock, new
   equals old wherever nothing changed.
-- **Ratio.** It is taken over a 9x9 Gaussian window (`RT_FXQ_PAIR_R` 4), with
+- **Ratio.** It is taken over a 9x9 Gaussian window (`FXQ_PAIR_R` 4), with
   each texel's own change clamped to a factor of 2.
 - **Denoiser.** It drives the quarter denoiser's reactive mask, |ratio - 1|
-  x 10 x `RT_FXQ_PAIR_REACT` (100).
+  x `FXQ_PAIR_REACT` (1000; both constants in trace_decl.h).
 - **`fxq_stab`.** It rescales `fxq_stab`'s history by the ratio.
 
 Results on the harness:
@@ -1303,12 +1303,51 @@ Window radius 2 scores 1.74; 6 and 8 plateau. It costs about 1.1 ms.
 - **A box window without a clamp.** One 1-ray sample that crossed the object
   carried its whole window, and showed as square blocks.
 - **Replaying only within 2 box sizes of a moved object**
-  (`RT_FXQ_PAIR_REACH`). Half the cost, and the same band score, but
+  (removed). Half the cost, and the same band score, but
   artifacts in the app. At the edge of the replayed region a window holds few
   samples, and the region jumps every frame with `sv_dyn`. The single-frame
   band score could not see either.
-- **Every other texel** (`RT_FXQ_PAIR_STRIDE` 2). Nothing saved once the
+- **Every other texel** (removed). Nothing saved once the
   replay was restricted.
+
+### Clean-up and optimization pass (2026-10-15)
+
+**Removed:**
+
+- **MetalFX AA's tonemapped-input path** (`RT_TAA_LDR`), with its scaler,
+  textures and blits. Linear input is the only path now.
+- **Knobs measured to do nothing:**
+  - `RT_TAA_REACT`: motion-driven reactivity.
+  - `RT_TAA_DYN_OBJ`: reactivity on the moving object.
+- **Diagnostics and A/B knobs:** `RT_MFX_DEBUG`, `RT_TAA_PHASES` (32 is fixed
+  now) and gpuprof's `AA=mfx-<cfg>`.
+- **The paired replay's knobs.** Gain, radius and reactivity are constants
+  now; reach and stride are gone.
+
+**Faster.** The atrium entrance standing still went from 20.27 to 17.87 ms
+(-12%). A chair moving in the front office went from 14.36 to 14.06 ms. Both
+are image-neutral against a twin-baseline noise floor.
+
+| change | still | moving |
+|---|---|---|
+| `fi_gbuffer` takes `trace_main`'s hit distance (`motion_ws.w`) instead of tracing again | -0.81 ms | -0.27 ms |
+| The paired replay runs only on a frame where something moved (`fxq_pair_live`) | -1.70 ms | 0 |
+| The end-of-frame copy of prims and instances only when they were written | 0 | 0 |
+
+The copy skip is kept anyway: it saves a 7 MB copy each still frame.
+
+**Tried and not kept: jitter-aware shadow reuse.** Under MetalFX AA, shadow
+reuse fails on two cases:
+
+- **Reprojected records.** It accepts one only within 1.5 pixel widths, which
+  a jittered hit on a floor seen edge-on exceeds: 24.5% "no history" at the
+  entrance.
+- **First hits in reflections.** These want the exact same point, which the
+  jitter never repeats.
+
+Footprint-scaled matching cut a third of the shadow rays (231k -> 144k) and no
+time at all: 18.43 against 18.35 ms still, 13.99 against 14.06 moving. The
+lanes that still trace at shadow edges hold their SIMD groups.
 
 ## Frame interpolation
 

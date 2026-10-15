@@ -22,7 +22,6 @@ import (
 	"log"
 	"os"
 	"reflect"
-	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -604,12 +603,7 @@ func (r *Renderer) taaFrame(v *render.View, enabled []C.int) {
 		C.mtl_taa_frame(r.b, 0, 0, 0)
 		return
 	}
-	phases := taaPhases
-	if n, err := strconv.Atoi(os.Getenv("RT_TAA_PHASES")); err == nil && n > 0 {
-		// RT_TAA_PHASES overrides the jitter sequence's length (A/B).
-		phases = n
-	}
-	k := r.taaN%phases + 1
+	k := r.taaN%taaPhases + 1
 	r.taaN++
 	r.taaJ = [2]float32{taaHalton(k, 2) - 0.5, taaHalton(k, 3) - 0.5}
 	enabled[chainIndex(chainPure, "fi_gbuffer")] = 1

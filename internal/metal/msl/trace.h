@@ -1064,41 +1064,32 @@ void taa_post(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height) {
         return;
     }
-    if (S.taa_hdr == 0u && params.color_quant == COLOR_QUANT_GRAIN) {
-        return;
-    }
     const auto idx = pixel_index(gid.x, gid.y);
-    float3 rgb = {};
-    if (S.taa_hdr != 0u) {
-        // MetalFX's linear result: write_pixel's grain and tonemap, here.
-        const auto lin = taa_res_at(int2(gid.xy));
-        auto lit = lin;
-        if (params.color_quant == COLOR_QUANT_GRAIN) {
-            lit = max(lin + pt_grain(gid.xy, lin), float3(0.0));
-        }
-        auto t = tonemap(lit);
-        // Contrast-adaptive sharpening (CAS-style, display space), scaled by
-        // this pixel's motion, so a still frame is left as MetalFX resolved
-        // it: what MetalFX loses in motion is history-resampling blur, which
-        // sets in at any speed (docs/metal-pure.md, MetalFX AA).
-        const auto sharp = S.taa_sharp * saturate(length(S.taa_mv.read(gid.xy).xy) / TAA_SHARP_MOTION_PX);
-        if (sharp > 0.0) {
-            const auto g = int2(gid.xy);
-            const auto tn = tonemap(taa_res_at(g + int2(0, -1)));
-            const auto ts = tonemap(taa_res_at(g + int2(0, 1)));
-            const auto tw = tonemap(taa_res_at(g + int2(-1, 0)));
-            const auto te = tonemap(taa_res_at(g + int2(1, 0)));
-            const auto mn = min(t, min(min(tn, ts), min(tw, te)));
-            const auto mx = max(t, max(max(tn, ts), max(tw, te)));
-            const auto amp = sqrt(saturate(min(mn, 1.0 - mx) / max(mx, float3(1e-4))));
-            const auto w = -amp * (sharp / 5.0);
-            t = saturate((t + w * (tn + ts + tw + te)) / (1.0 + 4.0 * w));
-        }
-        rgb = clamp(t * 255.0, float3(0.0), float3(255.0));
-    } else {
-        const auto px = S.pixels[idx];
-        rgb = float3(float(px & 255u), float((px >> 8u) & 255u), float((px >> 16u) & 255u));
+    // MetalFX's linear result: write_pixel's grain and tonemap, here.
+    const auto lin = taa_res_at(int2(gid.xy));
+    auto lit = lin;
+    if (params.color_quant == COLOR_QUANT_GRAIN) {
+        lit = max(lin + pt_grain(gid.xy, lin), float3(0.0));
     }
+    auto t = tonemap(lit);
+    // Contrast-adaptive sharpening (CAS-style, display space), scaled by this
+    // pixel's motion, so a still frame is left as MetalFX resolved it: what
+    // MetalFX loses in motion is history-resampling blur, which sets in at any
+    // speed (docs/metal-pure.md, MetalFX AA).
+    const auto sharp = S.taa_sharp * saturate(length(S.taa_mv.read(gid.xy).xy) / TAA_SHARP_MOTION_PX);
+    if (sharp > 0.0) {
+        const auto g = int2(gid.xy);
+        const auto tn = tonemap(taa_res_at(g + int2(0, -1)));
+        const auto ts = tonemap(taa_res_at(g + int2(0, 1)));
+        const auto tw = tonemap(taa_res_at(g + int2(-1, 0)));
+        const auto te = tonemap(taa_res_at(g + int2(1, 0)));
+        const auto mn = min(t, min(min(tn, ts), min(tw, te)));
+        const auto mx = max(t, max(max(tn, ts), max(tw, te)));
+        const auto amp = sqrt(saturate(min(mn, 1.0 - mx) / max(mx, float3(1e-4))));
+        const auto w = -amp * (sharp / 5.0);
+        t = saturate((t + w * (tn + ts + tw + te)) / (1.0 + 4.0 * w));
+    }
+    auto rgb = clamp(t * 255.0, float3(0.0), float3(255.0));
     if (params.color_quant == 1u) {
         // A full quantization step of ordered dither. write_pixel's +-3 levels
         // is a partial dither that leaned on the render's own noise to cross
@@ -1550,10 +1541,11 @@ float3 aa_tap_correct(TraceResult res, ShadowAux aux) {
 }
 
 void write_pixel(uint2 gid, float3 col) {
-    if (S.taa_on != 0u && S.taa_hdr != 0u) {
+    if (S.taa_on != 0u) {
         // MetalFX AA in linear light: the colour as traced, before grain,
         // tonemap, dither and quantization, which taa_post applies to the
-        // resolved frame.
+        // resolved frame. Applied before it, MetalFX averaged the dither
+        // away as noise and resolved an already-posterized frame.
         S.taa_in.write(float4(col, 1.0), gid);
         return;
     }
@@ -1563,18 +1555,13 @@ void write_pixel(uint2 gid, float3 col) {
     }
     const auto toned = tonemap(lit);
     float3 rgb = {};
-    if (S.taa_on != 0u && params.color_quant != COLOR_QUANT_GRAIN) {
-        // MetalFX AA resolves this frame next: hand it the tonemapped colour
-        // as it is, neither dithered nor quantized. Both are applied after it
-        // (taa_post); before it, MetalFX averaged the dither away as noise and
-        // resolved an already-posterized frame.
-        rgb = clamp(floor(toned * 255.0 + 0.5), float3(0.0), float3(255.0));
-    } else if (params.color_quant == 3u) {
-        rgb = quantize_rgb(clamp(toned * 255.0, float3(0.0), float3(255.0)), params.color_quant);
+    if (params.color_quant == 3u) {
+        rgb = clamp(toned * 255.0, float3(0.0), float3(255.0));
     } else {
         const auto bdt = bayer_offset(gid, params.color_quant);
-        rgb = quantize_rgb(clamp(toned * 255.0 + float3(bdt), float3(0.0), float3(255.0)), params.color_quant);
+        rgb = clamp(toned * 255.0 + float3(bdt), float3(0.0), float3(255.0));
     }
+    rgb = quantize_rgb(rgb, params.color_quant);
     const auto r = to_u32(floor(rgb.x));
     const auto g = to_u32(floor(rgb.y));
     const auto b = to_u32(floor(rgb.z));
@@ -1771,7 +1758,8 @@ void trace_main(uint3 gid) {
             const auto php = ro + dir0 * tr.primary.t;
             mo = hit_prev_pos(tr.primary, php) - php;
         }
-        S.motion_ws[idx] = float4(mo, 0.0);
+        // w: the primary hit's distance along dir0, for fi_gbuffer (< 0: none).
+        S.motion_ws[idx] = float4(mo, tr.primary.idx != 0xffffffffu ? tr.primary.t : -1.0f);
     }
     if (soft || filt || bfilt || bon) {
         S.shadow_aux[idx] = aux;
@@ -3299,10 +3287,10 @@ void bounce_quarter(uint3 gid) {
     S.fx_rough.write(float4(1.0f), q);
     S.fx_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
     auto react = select(0.0f, 1.0f, fresh);
-    if (S.fxq_pair_on != 0u && S.fxq_pair_react > 0.0f && in_screen) {
+    if (S.fxq_pair_live != 0u && in_screen) {
         // Where the light was measured to change (fxq_pairs ran first), the
         // denoiser's own history is out of date: let it drop it.
-        react = max(react, saturate(S.fxq_pair_react * FXQ_PAIR_REACT_K * abs(fxq_pair_raw(blk) - 1.0f)));
+        react = max(react, saturate(FXQ_PAIR_REACT * abs(fxq_pair_raw(blk) - 1.0f)));
     }
     S.fx_reactive.write(float4(react), q);
     if (S.fxq_stab > 0.0f) {
@@ -3849,34 +3837,13 @@ uint fxq_rep_slot(uint2 q, uint f) {
 // fxq_pairs replays every texel's sample from last frame against this frame's
 // scene, with its rays and its clock: fxq_grad's measurement, for every texel.
 void fxq_pairs(uint3 gid) {
-    if (S.fxq_pair_on == 0u || gid.x >= fxq_dims().x || gid.y >= fxq_dims().y) {
+    if (S.fxq_pair_live == 0u || gid.x >= fxq_dims().x || gid.y >= fxq_dims().y) {
         return;
     }
     const auto t = fxq_rep_slot(gid.xy, bounce_frame() + 1u);
     const auto meta = S.fxq_rep[t + 3u];
     auto pair = float2(0.0f);
-    auto want = meta.y > 0.0f && (params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u;
-    if (want && S.fxq_pair_stride > 1u) {
-        want = (gid.x + gid.y) % S.fxq_pair_stride == 0u;
-    }
-    if (want && S.fxq_pair_reach > 0.0f) {
-        // Only near what moved this frame; with nothing moving, no replay.
-        const auto hp = S.fxq_rep[t + 0u].xyz;
-        auto near = false;
-        for (auto i = 0u; i < S.sv_dyn_n; i = i + 1u) {
-            const auto mn = S.sv_dyn[2u * i].xyz;
-            const auto mx = S.sv_dyn[2u * i + 1u].xyz;
-            const auto ext = mx - mn;
-            const auto reach = S.fxq_pair_reach * max(ext.x, max(ext.y, ext.z));
-            const auto d = max(max(mn - hp, hp - mx), float3(0.0f));
-            if (dot(d, d) <= reach * reach) {
-                near = true;
-                break;
-            }
-        }
-        want = near;
-    }
-    if (want) {
+    if (meta.y > 0.0f && (params.bounce_temporal & BOUNCE_TEMPORAL_RESET) == 0u) {
         const auto a = S.fxq_rep[t + 0u];
         const auto b = S.fxq_rep[t + 1u];
         const auto c = S.fxq_rep[t + 2u];
@@ -3900,7 +3867,7 @@ void fxq_pairs(uint3 gid) {
 // of the replayed to the original samples over the window. Exactly 1 where
 // nothing changed.
 float fxq_pair_ratio(int2 q) {
-    return clamp(mix(1.0f, fxq_pair_raw(q), S.fxq_pair_gain), 0.25f, 4.0f);
+    return clamp(fxq_pair_raw(q), 0.25f, 4.0f);
 }
 
 // The measured ratio itself, 1 where nothing is known.
@@ -3913,9 +3880,9 @@ float fxq_pair_raw(int2 q) {
     // shows; and each texel's own change clamped to FXQ_PAIR_CLAMP either
     // way, so one 1-ray sample that happened to cross the object cannot
     // carry the whole window.
-    const auto sig2 = max(0.25f * float(S.fxq_pair_r * S.fxq_pair_r), 0.5f);
-    for (auto dy = -S.fxq_pair_r; dy <= S.fxq_pair_r; dy = dy + 1) {
-        for (auto dx = -S.fxq_pair_r; dx <= S.fxq_pair_r; dx = dx + 1) {
+    const auto sig2 = 0.25f * float(FXQ_PAIR_R * FXQ_PAIR_R);
+    for (auto dy = -FXQ_PAIR_R; dy <= FXQ_PAIR_R; dy = dy + 1) {
+        for (auto dx = -FXQ_PAIR_R; dx <= FXQ_PAIR_R; dx = dx + 1) {
             const auto t = q + int2(dx, dy);
             if (t.x < 0 || t.y < 0 || t.x >= w || t.y >= h) {
                 continue;
@@ -4056,7 +4023,7 @@ void fxq_stab(uint3 gid) {
             hist = mix(hist, clamp(hist, mn, mx), amt);
         }
     }
-    if (S.fxq_pair_on != 0u && len > 0.0f) {
+    if (S.fxq_pair_live != 0u && len > 0.0f) {
         // The light measured to have changed here this frame, by replaying
         // last frame's samples: history moves with it now, instead of fading
         // over fxq_stab frames. MetalFX's own answer lags the same way.
@@ -4088,17 +4055,26 @@ void fi_gbuffer(uint3 gid) {
     const auto ro = params.cam_pos.xyz;
     const auto jit = taa_jitter();
     const auto dir = pixel_ray_dir(float(gid.x), float(gid.y), 0.5 + jit.x, 0.5 + jit.y);
-    const auto hit = nearest_hit(ro, dir);
-    const auto has = hit.idx != 0xffffffffu;
+    const auto idx = pixel_index(gid.x, gid.y);
+    // trace_main's hit along this same ray (motion_ws.w; < 0 for none),
+    // rather than tracing it again: 0.3-0.8 ms (2026-10-15).
+    auto ht = -1.0f;
+    if (S.motion_ws != nullptr) {
+        ht = S.motion_ws[idx].w;
+    } else {
+        const auto hit = nearest_hit(ro, dir);
+        ht = hit.idx != 0xffffffffu ? hit.t : -1.0f;
+    }
+    const auto has = ht >= 0.0f;
     // Sky: far depth and the rotation-only motion of a distant point.
-    const auto hp = ro + dir * select(1.0e5f, hit.t, has);
+    const auto hp = ro + dir * select(1.0e5f, ht, has);
     const auto z = max(dot(hp - ro, params.fwd.xyz), FX_NEAR);
     const auto a = -FX_NEAR / (FX_FAR - FX_NEAR);
     const auto b = FX_NEAR * FX_FAR / (FX_FAR - FX_NEAR);
     S.fi_depth.write(float4(select(0.0f, clamp(a + b / z, 0.0f, 1.0f), has)), gid.xy);
     // The point as it was last frame, object motion included, seen through
     // last frame's camera.
-    const auto prev = fx_reproject(hp + select(float3(0.0f), pixel_motion(pixel_index(gid.x, gid.y)), has));
+    const auto prev = fx_reproject(hp + select(float3(0.0f), pixel_motion(idx), has));
     auto mv = float2(0.0f);
     if (prev.z > 0.0f) {
         // Jitter-free, as MetalFX wants it: the point sits at the jittered
@@ -4106,18 +4082,16 @@ void fi_gbuffer(uint3 gid) {
         mv = prev.xy - (float2(gid.xy) + 0.5f + jit);
     }
     S.fi_motion.write(float4(mv, 0.0f, 0.0f), gid.xy);
-    if (S.taa_on != 0u && S.taa_hdr != 0u) {
-        // How much MetalFX should favour this frame over its history: none
-        // standing still, up to the gain as the pixel moves.
-        auto react = S.taa_react_gain * saturate(length(mv) / TAA_REACT_MOTION_PX);
-        // Inside a box a moved object swept this frame, history may hold the
-        // object where it no longer is: the trail behind a thrown object,
-        // which no motion vector can point away from because the background
-        // there really did not move.
-        if (S.sv_dyn_n > 0u && sv_dyn_hit(ro, ro + dir * select(1.0e4f, hit.t, has))) {
-            const auto mo = pixel_motion(pixel_index(gid.x, gid.y));
+    if (S.taa_on != 0u) {
+        // MetalFX's reactive mask. Inside a box a moved object swept this
+        // frame, history may hold the object where it no longer is: the trail
+        // behind a thrown object, which no motion vector can point away from
+        // because the background there really did not move.
+        auto react = 0.0f;
+        if (S.sv_dyn_n > 0u && sv_dyn_hit(ro, ro + dir * select(1.0e4f, ht, has))) {
+            const auto mo = pixel_motion(idx);
             const auto on_mover = has && dot(mo, mo) > 1e-12f;
-            react = max(react, on_mover ? S.taa_dyn_obj : S.taa_dyn_bg);
+            react = on_mover ? 0.0f : S.taa_dyn_bg;
         }
         S.taa_react.write(float4(react), gid.xy);
     }

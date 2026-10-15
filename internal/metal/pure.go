@@ -391,7 +391,9 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	}
 	enabled[chainIndex(chainPure, "bounce_quarter")] = 1
 	enabled[chainIndex(chainPure, "fxq_stab")] = 1
-	if os.Getenv("RT_FXQ_PAIR") != "0" {
+	// The paired replay: only on a frame where something moved (the boxes
+	// syncAccel found), as metal.m arms the shaders.
+	if os.Getenv("RT_FXQ_PAIR") != "0" && len(r.sv.dyn) > 0 {
 		enabled[chainIndex(chainPure, "fxq_pairs")] = 1
 	}
 	enabled[chainIndex(chainPure, "bounce_temporal")] = 0

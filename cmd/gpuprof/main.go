@@ -770,17 +770,13 @@ func abSet(view *render.View, name, val string) {
 		os.Setenv(name, val)
 		return
 	}
-	// mfx-<cfg> is MetalFX with RT_MFX_CFG=<cfg> (jitter sign and motion
-	// vector scales; internal/metal encode_taa).
-	cfg, isCfg := strings.CutPrefix(val, "mfx-")
-	switch {
-	case val == "own", val == "mfx", val == "off", isCfg:
+	switch val {
+	case "own", "mfx", "off":
 	default:
-		log.Fatalf("-ab-env AA=%s: want own, mfx, mfx-<cfg> or off", val)
+		log.Fatalf("-ab-env AA=%s: want own, mfx or off", val)
 	}
-	os.Setenv("RT_MFX_CFG", cfg)
 	view.AdaptiveAA = val == "own"
-	view.MetalFXAA = val == "mfx" || isCfg
+	view.MetalFXAA = val == "mfx"
 }
 
 // abWrite writes the frame in buf to DIR/<view>-<tag>.rgba for -ab-dump.

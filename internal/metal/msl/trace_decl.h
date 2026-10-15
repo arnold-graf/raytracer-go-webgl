@@ -262,12 +262,16 @@ constant float TAA_POST_DITHER = 1.0;
 // fxq_pair_ratio: the most one texel's replayed sample may differ from its
 // original, as a factor either way.
 constant float FXQ_PAIR_CLAMP = 2.0;
-// A measured change of 1/FXQ_PAIR_REACT_K (10%) makes a texel fully reactive.
-constant float FXQ_PAIR_REACT_K = 10.0;
-// Motion, in pixels a frame, at which the motion-driven reactivity and the
-// sharpening reach their full gain. Sharpening switches on almost at once:
-// MetalFX softens equally at 1.5 and 12 px a frame.
-constant float TAA_REACT_MOTION_PX = 4.0;
+// The paired measurement: its Gaussian window's radius in quarter texels
+// (4: 9x9; 2 scored worse, 6 and 8 no better), and how strongly a measured
+// change makes the quarter denoiser drop its history (a 0.1% change makes a
+// texel fully reactive; 1, 10 and 100 times less were each worse on the
+// chair harness, 2026-10-15).
+constant int FXQ_PAIR_R = 4;
+constant float FXQ_PAIR_REACT = 1000.0;
+// Motion, in pixels a frame, at which the sharpening reaches its full gain.
+// It switches on almost at once: MetalFX softens equally at 1.5 and 12 px a
+// frame.
 constant float TAA_SHARP_MOTION_PX = 0.5;
 
 // The knob. Grain is linear in it, and it is an equivalent sample count that
