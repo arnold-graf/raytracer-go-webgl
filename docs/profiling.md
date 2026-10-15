@@ -12,6 +12,7 @@ speed drifts with temperature.
 | Which frame hitched, and on what? | **T** in the app, or `gpuprof -trace`: a timeline for ui.perfetto.dev |
 | Which part of the image is expensive? | `gpuprof -heat` |
 | How much work did the frame do? | `gpuprof -profile` (ray and shadow-reuse counters) |
+| Does change A look better than B, still or moving? | `gpuprof -ab-env … -ab-views … -ab-dump` (below) |
 | Register pressure, scratch spills | `tools/occupancy`, `tools/spills` |
 
 ## Per-pass GPU time (`-passes`, G)
@@ -63,6 +64,66 @@ ui.perfetto.dev. Recording is off by default and then costs one atomic load
 per span; add spans with
 
     defer frametrace.Span("update", "my subsystem")()
+
+## Image A/B in one process (`-ab-views`, `-ab-dump`)
+
+`-ab-env NAME=v1,v2` times variants of a runtime switch, interleaved. The
+same run can also render each variant at several cameras and write its frames
+for comparison. One process per shader library: a new library costs a cold
+pipeline compile of about 3 minutes (see AGENTS.md).
+
+    gpuprof -scene … -puremetal -bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter \
+      -w 512 -h 320 -quant 3 -warmup 300 -frames 30 -ab-rounds 1 \
+      -ab-views "entrance:45.6,201.3,50.6,-175,14;ground:59,202,96,155,-6" \
+      -ab-env RT_SOME_SWITCH=0,1 -ab-dump tmp/out
+
+**Switches.**
+
+- **`-ab-views name:x,y,z,yaw,pitch;…`** runs the whole A/B at each pose in
+  turn. Yaw 0 looks along -z, yaw -90 along +x (`camera.Basis`).
+- **`-ab-env AA=own,mfx,off`** switches the view's anti-aliasing per block
+  rather than an environment variable. `mfx-<cfg>` existed for experiments.
+- **`-ab-dump DIR`** writes `<view>-<value>.rgba` per variant from round 1,
+  plus `<view>-aaoff.rgba`.
+- **`-ab-dump-mean N`** averages N still frames rendered after the block
+  (default 32). Per-frame noise flips whole 15-bit steps on a third of the
+  pixels, which buries a sub-pixel change.
+  - With 0 it writes the block's own last frame instead, still moving under
+    `-cam-vel`, `-cam-yaw-vel` or `-move-body`.
+  - **`-ab-dump-settle N`** then holds that pose N frames and writes
+    `<view>-<value>-settled.rgba`. A moving frame is judged against the same
+    pose converged.
+- **`-move-body @x,y,z:vx,vy,vz[:ox,oy,oz]`** slides the dynamic body nearest
+  the point.
+  - It runs on its own clock, 1/60 s a frame, restarted with every block.
+  - The optional offset parks it in front of a chosen backdrop.
+  - It holds still through the warm-up.
+- **`-quant 3`** gives raw colour, so the dither stays out of the comparison.
+- **`-mfxaa`** turns on MetalFX AA.
+
+**Scoring.** The scripts take the dump directory:
+
+- `tmp/2026-10-13-mfxaa/soft.py`: sharpness kept and RMS of each moving frame
+  against its settled one.
+- `tmp/2026-10-14-objmv/region.py`: the same over a rectangle.
+- `tmp/aa-quality.py`: AA error against a many-tap reference.
+
+**Traps that produced false results** (2026-10-13/14):
+
+- **Block order.** Without a long warm-up the first block is dumped while
+  temporal state is still converging and looks worse.
+  - **300 frames** of warm-up for anything with the bounce.
+  - **Both orders**: `=0,1` and `=1,0`. A difference that swaps with the
+    order is not real.
+- **A twin variant gives the noise floor.** `=0,00` runs the same setting
+  twice.
+- **The animation clock does not run** unless `-time-step` is set. Pinning
+  "time" per block pins nothing by default.
+- **Look at the frames.** The moving object was out of view twice; the error
+  numbers alone did not say so.
+- **The macOS GPU watchdog** kills command buffers of a quarter second or more
+  ("Impacting Interactivity") while the display is in use. A 31-tap AA
+  reference and 120 ms test frames both hit it.
 
 ## Cost heatmap (`-heat`)
 

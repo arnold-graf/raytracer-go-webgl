@@ -1176,7 +1176,94 @@ Reactivity on the object itself made no difference.
 
 `gpuprof -move-body @x,y,z:vx,vy,vz` slides the dynamic body nearest that
 point on its own clock. gpuprof's animation clock does not run unless
-`-time-step` is set.
+`-time-step` is set. The harness is in [profiling.md](profiling.md).
+
+### The bounce trail behind a moving object (2026-10-14, open)
+
+**The symptom.** With the camera still, the indirect light behind a thrown or
+sliding object visibly "computes" as the object moves. Nothing tried so far
+has fixed it, and every attempt is reverted. What it established:
+
+**The harness.**
+
+- **Scene.** A chair slides across the front-office floor at 4 m/s, about
+  2 m from the camera: `-ab-views "ffc:45.5,201.8,8,-90,-40" -move-body
+  "@37.5,200.9,65.7:0,0,4:10.15,0,-60.03"`. The floor there is lit mostly
+  indirectly.
+- **App settings.** `-bounce 1 -bounce-tile 2 -bounce-glass
+  -metalfx-bounce-quarter`, `-warmup 300`.
+- **Score.** RMS in display levels against the same pose held still
+  (`-ab-dump-mean 0 -ab-dump-settle 96`), over the floor the chair just
+  crossed (`tmp/2026-10-14-objmv/region.py … 0 85 210 150`).
+- **Result.** About 2.3 while moving, 0.5 with the chair standing still.
+
+The difference map shows horizontal streaks along the chair's path.
+
+**What the trail is.**
+
+| test | band RMS | conclusion |
+|---|---|---|
+| bounce off, chair moving | **0.00** | the trail is entirely bounce light |
+| bounce on, chair moving | 1.8–2.4 | |
+| bounce on, chair still | 0.5 | |
+
+**What it is not.**
+
+- **Lost history (disocclusion).** `fxq_stab` seeded a texel that failed
+  reprojection from converged neighbours on its surface. No effect in any
+  test once block order was controlled.
+- **Sample noise.** 16, 64 and 128 rays near the object made the band
+  slightly worse: 2.51, 2.59, 2.68 against 2.31 off.
+- **History near the object's current position.** Texels within one swept box
+  size of `sv_dyn` were made reactive for the quarter denoiser and capped in
+  `fxq_stab` history. Even with no history at all and 128 rays there, the band
+  stayed at 2.2–2.4.
+- **Where the streaks actually are.** Along the path the chair left 5–30
+  frames ago, outside any box this frame swept: that box only spans one
+  frame's movement.
+
+**Widening the region failed.** Widening it to 3 and 6 box sizes, to reach
+the path, made the band far worse and the frame very expensive:
+
+| reach | settings | band RMS | frame time |
+|---|---|---|---|
+| 3 | no history, 128 rays | 10.6 | 87 ms |
+| 3 | reactive 0.5, 4-frame history, 64 rays | 9.7 | 58 ms |
+| 6 | no history, 128 rays | 19.8 | 120 ms, one watchdog kill |
+
+Shorter history near the object at the default 16 rays only traded the
+streaks for a cloudy mottle.
+
+**Suspected and unverified: a bias in the gather above 16 rays.** No-history
+gathers at 64–128 rays should be noisy but unbiased. They landed 10–20 levels
+from the converged frame, and at reach 1 the error grew with the ray count.
+`BOUNCE_MAX_RAYS` is 16, and nothing above it was ever exercised. Check before
+anything that gathers more: a still view at 1 ray against 16, 64 and 128 rays,
+all with long history, should converge to the same image.
+
+**Measurement traps hit along the way.** All are fixed in gpuprof and noted
+in [profiling.md](profiling.md).
+
+- **Block order biased every early result.** The first block was dumped while
+  the bounce was still converging. Seeding first looked 32–84% better this
+  way, and its "no blobs" crop was the same artifact.
+- **The body jumped at the first block.** It kept moving through the
+  warm-up, then jumped back to its start.
+- **The settled reference was one frame ahead** of the moving dump.
+- **The body did not move at all** at first: gpuprof's animation clock is
+  frozen by default.
+
+**What this means for a world-space cache.** The trail is lag, not lost
+history. In screen space the only cure for lag is a shorter memory, and at 1–2
+rays per quarter texel that means noise. A world-space cell gathers every
+pixel that sees it, dozens of samples a frame, so it can afford a memory of a
+few frames and still be smooth.
+
+The 2026-09-30 cache failed because it was shown directly: per-cell error
+crawled in motion ([above](#back-to-metalfx-alone-with-decorrelated-samples-2026-09-30)).
+Used instead as a short-memory guide that pulls `fxq_stab`'s history where the
+two disagree, or one bounce away as Solari does, it would not be on screen.
+That is the next candidate, after the high-ray-count check.
 
 ## Frame interpolation
 

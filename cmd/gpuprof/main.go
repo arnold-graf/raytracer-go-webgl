@@ -586,10 +586,15 @@ func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View
 		abSet(view, name, vals[0])
 		view.Time = abT0
 		moveClock = 0
+		// A -move-body body waits at its start for the warm-up: left moving,
+		// it would jump back to the start at the first block, a lighting
+		// change only that block sees.
+		moveHold = 0
 		for k := 0; k < warmup; k++ {
 			renderAt(mr, buf, cam, view)
 			view.Time += timeStep
 		}
+		moveHold = -1
 		runABView(mr, buf, cam, view, frames, motion, pipelined, v.name, name, vals)
 	}
 }
@@ -643,9 +648,24 @@ type moveSlot struct {
 // dynamic body whose name contains name.
 func setupMove(sc *scene.Scene, spec string, t0 float64) {
 	name, v, ok := strings.Cut(spec, ":")
+	// An optional third part moves the body to a start offset first:
+	// name:vx,vy,vz:ox,oy,oz (put it in front of a chosen backdrop).
+	v, offs, _ := strings.Cut(v, ":")
 	f := strings.Split(v, ",")
 	if !ok || len(f) != 3 {
-		log.Fatalf("-move-body %q: want name:vx,vy,vz", spec)
+		log.Fatalf("-move-body %q: want name:vx,vy,vz[:ox,oy,oz]", spec)
+	}
+	var off vec.V
+	if offs != "" {
+		o := strings.Split(offs, ",")
+		if len(o) != 3 {
+			log.Fatalf("-move-body %q: want name:vx,vy,vz[:ox,oy,oz]", spec)
+		}
+		var p [3]float64
+		for i := range o {
+			p[i], _ = strconv.ParseFloat(strings.TrimSpace(o[i]), 64)
+		}
+		off = vec.V{X: p[0], Y: p[1], Z: p[2]}
 	}
 	var vel [3]float64
 	for i := range f {
@@ -686,7 +706,7 @@ func setupMove(sc *scene.Scene, spec string, t0 float64) {
 			continue
 		}
 		add := func(xf **scene.Transform) {
-			moveBase = append(moveBase, moveSlot{xf, *xf})
+			moveBase = append(moveBase, moveSlot{xf, scene.Translation(off).Compose(*xf)})
 		}
 		for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
 			add(&sc.Boxes[i].Xform)
