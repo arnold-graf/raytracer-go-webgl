@@ -261,6 +261,10 @@ constant uint COLOR_QUANT_GRAIN = 4u;
 constant float TAA_POST_DITHER = 1.0;
 // fxq_pair_ratio: the most one texel's replayed sample may differ from its
 // original, as a factor either way.
+// taa_same_surface: relative distance within which the centre and jittered
+// rays' hits on one primitive are one surface (a curved one included).
+constant float TAA_SAME_T = 0.03;
+
 constant float FXQ_PAIR_CLAMP = 2.0;
 // The paired measurement: its Gaussian window's radius in quarter texels
 // (4: 9x9; 2 scored worse, 6 and 8 no better), and how strongly a measured

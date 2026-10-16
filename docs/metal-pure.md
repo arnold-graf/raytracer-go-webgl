@@ -1093,7 +1093,8 @@ MetalFX; `gpuprof -mfxaa` or `-ab-env AA=own,mfx,off`. Pure backend only.
 
 - **Jitter.** `trace_main` and `fi_gbuffer` shoot primary rays through a
   32-frame Halton (2, 3) offset (`Scene.taa_jitter`). MetalFX is told it
-  negated.
+  negated. Glossy lobes are seeded from the pixel centre's point, and the
+  output quantization has hysteresis (see "Shimmer under the jitter" below).
 - **Depth and motion.** `fi_gbuffer` writes them, the motion jitter-free and
   including object motion (below).
 - **Linear input.** `write_pixel` stores the linear colour into `taa_in`
@@ -1160,19 +1161,55 @@ still, and ghosted. Now:
   `motion_ws`. Every temporal pass can reproject `hp + motion`; `fi_gbuffer`
   is the first. `RT_OBJ_MV=0` turns this off.
 
-Pixels in a box that moved objects swept this frame (`sv_dyn`) and that see
-the static background are reactive at `RT_TAA_DYN_BG`, default 0.5. Their
-history holds the object where it no longer is.
-
-On a chair sliding at 3 m/s, against the settled frame:
+**Background reactivity in the swept box: off since 2026-10-16.**
+`RT_TAA_DYN_BG` makes pixels reactive where they lie in a box that moved
+objects swept this frame (`sv_dyn`) and see the static background. The idea
+was that their history holds the object where it no longer is. It defaulted to
+0.5 from 2026-10-14, on this measurement (a chair sliding at 3 m/s, against
+the settled frame):
 
 | reactivity | RMS |
 |---|---|
 | 0 | 4.34 |
-| **0.5** | **2.75** |
+| 0.5 | 2.75 |
 | 1 | 3.21, the box visibly unantialiased |
 
-Reactivity on the object itself made no difference.
+That run had one block order, and the first block in a process is worse.
+
+**What it cost.** Every background pixel in the box took half its colour from
+the frame's jittered sample. A thrown chair or a swinging door then had heat
+shimmer around it until the body slept, settling included. Around a chair
+creeping at 2 cm/s:
+
+| | change around the chair |
+|---|---|
+| box at 0.5 | 0.70% (2.3% of pixels >10%) |
+| off | 0.17% (0.13%) |
+| chair held still | 0.02% |
+
+**Re-measured, with both orders and a twin of each block** as the noise floor.
+A chair thrown at 10 m/s, RMS against the settled frame:
+
+| | RMS |
+|---|---|
+| off | 1.88 / 1.83 |
+| box at 0.5 | 1.93 / 1.81 |
+
+At 4 m/s every variant scored 1.60-1.74, and the first block was always the
+worse one. No ghost is visible in the frames: the object's motion vectors
+already carry it.
+
+**Tried: reactivity only on the trail.**
+
+- Each pixel recorded whether its hit was on a mover, and a background pixel
+  was reactive only where last frame's pixel had been.
+- **First version:** worse on thin objects. Under the jitter a still chair's
+  spokes are hit on some phases and missed on others, so their outline was
+  flagged every frame (0.43-1.52%).
+- **Weighted by the mover's screen speed:** the creeping chair's shimmer
+  went, but the 10 m/s trail was no better than with no reactivity (2.00 /
+  1.83).
+- Removed. Reactivity on the object itself never made a difference.
 
 `gpuprof -move-body @x,y,z:vx,vy,vz` slides the dynamic body nearest that
 point on its own clock. gpuprof's animation clock does not run unless
@@ -1348,6 +1385,117 @@ reuse fails on two cases:
 Footprint-scaled matching cut a third of the shadow rays (231k -> 144k) and no
 time at all: 18.43 against 18.35 ms still, 13.99 against 14.06 moving. The
 lanes that still trace at shadow edges hold their SIMD groups.
+
+### Shimmer under the jitter (2026-10-15)
+
+Three reports, all standing still:
+
+- the blurry reflection of the ceiling light grid in the atrium floor;
+- the blinds behind the north glass, seen from across the room;
+- the contact shadow where the glass wall meets the floor.
+
+All three flickered frame to frame under MetalFX AA and not under own AA.
+
+**Measured with** `tmp/2026-10-13-mfxaa/flicker.py` over 24 still frames, at
+the reported poses. Scores are the mean frame-to-frame change, with the count
+of pixels flashing by more than 25% in brackets.
+
+| pose | shipped | lobe seed pinned | **+ hysteresis 0.3 (default)** | centre shading | centre + hysteresis | own AA |
+|---|---|---|---|---|---|---|
+| refl (45.8, 201.3, 48.1, yaw -180.7, pitch 8.94) | 0.79% (4716) | 0.49% (2512) | **0.17% (1520)** | 0.26% (980) | 0.06% (387) | 0.08% (527) |
+| glass (43.3, 201.3, 10.1, -183.6, -6.53) | 0.12% (445) | 0.12% (438) | **0.04% (207)** | 0.10% (359) | 0.01% (99) | 0.07% (327) |
+| blinds (31.2, 201.5, 11.6, -46.1, 3.95) | 0.28% (2317) | 0.28% (2310) | **0.09% (670)** | 0.25% (2234) | 0.01% (177) | 0.02% (449) |
+
+**Cause.** The jitter, and nothing downstream of it: with the jitter at zero,
+all three fall to AA-off levels. Each frame shades one ray, at a different
+place inside the pixel. That one ray decides whether a distant slat is hit,
+and which way a glossy lobe goes. MetalFX keeps a change of a whole slat or a
+whole highlight as new content instead of averaging it.
+
+**What runs now:** the pinned seed (`Scene.taa_stable`, `RT_TAA_STABLE`,
+default 1) and the hysteresis. Centre shading (`RT_TAA_STABLE=2`) is built
+and kept as an option, but is off.
+
+**Why centre shading is off.** It makes flat surfaces the steadiest of all,
+but a curved mirror -- a metal ball -- then reflects through one fixed ray per
+pixel. The reflected image has no sub-pixel variation left for MetalFX to
+antialias, and it converges jagged (found in the app, 2026-10-16).
+
+**The parts:**
+
+- **The glossy lobe's seed is pinned** (`lobe_seed`, level 1). `jitter_dir`
+  bends a mirror ray by a function of the world hit point, finer than a
+  distant pixel. Seeded from the jittered hit, each frame landed on a new
+  phase of it. It is now seeded from where the pixel centre's ray meets the
+  hit's tangent plane.
+- **Centre shading** (level 2, off by default). `trace_main` traces the jittered ray and the
+  centre's. Where both meet the same surface (`taa_same_surface`: same
+  primitive and instance, distances within `TAA_SAME_T` = 3%), it shades the
+  centre's. The colour then cannot depend on the phase. Only pixels an edge
+  crosses keep the jittered sample, so MetalFX still has coverage to
+  antialias from.
+  - `ray_color` takes the hit it is handed (`primary_pre`) instead of tracing
+    it a third time.
+  - `motion_ws.w` records which ray was shaded: below -1 means the centre's,
+    at distance `-w - 1`. `primary_ray` / `primary_jit` read it.
+    `bounce_quarter` and `fi_gbuffer` rebuild the hit point and the motion
+    vector along that ray. Rebuilt along the other, a grazing floor's point
+    lands centimetres off the surface: the first build flashed the whole floor
+    (7.6%, 46k pixels).
+- **Quantization hysteresis** (`taa_hysteresis`, `Scene.taa_hold`,
+  `RT_TAA_HYST`, default 0.3 steps).
+  - Why: MetalFX's result still moves a little with the phase where its input
+    does not, and the 15-bit quantization turned that into whole-level flips: a
+    speckle across dark walls. With raw output (`-quant 3`), centre shading
+    alone already took the blinds from 2316 flashing pixels to 11.
+  - How: `taa_post` keeps each pixel's last dithered colour until the new one
+    is 0.3 of a step away. The gate is per pixel and by value, so a moving
+    object or a lamp passes at once. The moving-chair test scored the same
+    with and without it, and showed no stuck pixels.
+  - Band: 0.6 removed slightly more flicker but held pixels up to a level off
+    and mottled the Bayer pattern on flat floors. At 0.3 the held frame is 0.6
+    levels from the converged mean on average, and the dither still reads as
+    dither.
+
+**Cost of centre shading.** Interleaved, three rounds, both orders (the
+default costs nothing measurable):
+
+| pose | still | strafing |
+|---|---|---|
+| blinds | ±0 | +0.5 ms |
+| refl | +0.2 ms | +1.2 ms |
+| entrance | +0.3 ms | +1.3 ms |
+
+Before the hit reuse, centre shading cost +2 to +3 ms.
+
+**Centre shading in motion.** Strafing, at all four poses and in both orders:
+
+- **Moving frames** are as sharp as before, within 1%.
+- **Settled frames** are 2-4% sharper, because the reflections are no longer
+  jitter-smeared.
+- **"Sharpness kept"** reads 2-4 points lower, only because its reference is
+  that sharper settled frame.
+
+**Tried and not kept:**
+
+- **A reversible tonemap around MetalFX** (`c / (1 + max c)`), for HDR
+  outliers at the lights: no effect at any pose.
+- **A different jitter sign per axis.** The shipped `--` is right; the other
+  three were 2-7× worse.
+- **No jitter, with own AA's in-frame edge pass in front of MetalFX.** Flat,
+  0.02-0.04%. But without the jitter MetalFX adds no edge antialiasing: the
+  frame is own AA's, stair-steps and cost included (+2.5 to +7 ms).
+- **Telling MetalFX no jitter while keeping it** (true for centre-shaded
+  pixels). The blinds dropped to 0.08%, but MetalFX then clamped the edge
+  samples away, and edges stair-stepped like own AA's.
+- **A hold on still pixels after MetalFX**, averaging over the full jitter
+  cycle. Pixels that qualified and pixels that did not showed two different
+  pictures, with a blocky boundary around moving objects. The hysteresis gate
+  replaced it.
+
+**Still open:** thin distant geometry (railings, balcony edges) shimmers
+where the edge itself crosses the pixel. That is coverage, and one jittered
+sample a frame cannot make it stable.
 
 ## Frame interpolation
 

@@ -254,7 +254,10 @@ struct Scene {
     // fi_gbuffer shoot through it; MetalFX's temporal scaler is told it.
     float2 taa_jitter;                                         // offset 1216
     uint taa_on;                                               // offset 1224
-    uint taa_pad0;                                             // offset 1228
+    // What MetalFX AA's jitter may change (RT_TAA_STABLE): 0 everything;
+    // 1 not the glossy lobes' seed (lobe_seed); 2 nor the shading of a pixel
+    // whose centre and jittered rays meet the same surface (trace_main).
+    uint taa_stable;                                           // offset 1228
     // write_pixel stores the linear colour into taa_in, and taa_post reads
     // MetalFX's linear result from taa_res.
     texture2d<float, access::write> taa_in;                    // offset 1232
@@ -264,7 +267,9 @@ struct Scene {
     // RT_TAA_SHARP).
     texture2d<float, access::write> taa_react;                 // offset 1248
     texture2d<float, access::read> taa_mv;                     // offset 1256
-    uint taa_pad1;                                             // offset 1264
+    // taa_post's quantization hysteresis, in quantization steps (RT_TAA_HYST;
+    // 0 off): see taa_hold.
+    float taa_hyst;                                            // offset 1264
     float taa_sharp;                                           // offset 1268
     // taa_res is this many times the frame's size (2 by default;
     // RT_TAA_2X=0 gives 1), and taa_post box-filters it back down.
@@ -298,6 +303,12 @@ struct Scene {
     device float2* fxq_pair;                                   // offset 1320
     uint fxq_pair_on;                                          // offset 1328
     uint fxq_pair_live;                                        // offset 1332
+    // Each pixel's last dithered colour before quantization (w > 0: set).
+    // MetalFX's result moves a little with the jitter phase even where the
+    // input does not, and the 15-bit quantization turned that into whole-
+    // level flips -- a speckle on dark walls. taa_post keeps the held colour
+    // until the new one is taa_hyst steps away from it.
+    device float4* taa_hold;                                   // offset 1336
 };
 
 // Irradiance floor for relative changes (linear).
@@ -397,4 +408,5 @@ static_assert(__builtin_offsetof(Scene, taa_in) == 1232, "host writes taa_in at 
 static_assert(__builtin_offsetof(Scene, taa_react) == 1248, "host writes taa_react at 1248");
 static_assert(__builtin_offsetof(Scene, prev_prims) == 1280, "host writes prev_prims at 1280");
 static_assert(__builtin_offsetof(Scene, fxq_rep) == 1312, "host writes fxq_rep at 1312");
+static_assert(__builtin_offsetof(Scene, taa_hold) == 1336, "host writes taa_hold at 1336");
 static_assert(sizeof(Scene) == 1344, "host allocates 1344 bytes");

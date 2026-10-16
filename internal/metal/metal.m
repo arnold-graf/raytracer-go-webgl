@@ -151,6 +151,7 @@ struct MTLBackend {
     // it is -- and taa_react its reactive mask, written by fi_gbuffer.
     id<MTLFXTemporalScaler> taa;
     id<MTLTexture> taa_hin, taa_hout, taa_exp, taa_react;
+    id<MTLBuffer> taa_hold; // Scene.taa_hold: taa_post's quantization hysteresis
     int taa_scale;       // taa_hout's size over the frame's (RT_TAA_2X=0: 1)
     // Object motion: last frame's prims (binding 2) and instance records
     // (binding 15), copied at the end of every frame, and the per-pixel
@@ -313,6 +314,7 @@ void mtl_free(MTLBackend *b) {
         if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
         if (b->fxq_rep) CFRelease((__bridge CFTypeRef)b->fxq_rep);
         if (b->fxq_pair) CFRelease((__bridge CFTypeRef)b->fxq_pair);
+        if (b->taa_hold) CFRelease((__bridge CFTypeRef)b->taa_hold);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
@@ -802,6 +804,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_rep) [enc useResource:b->fxq_rep usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_pair) [enc useResource:b->fxq_pair usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->taa_hold) [enc useResource:b->taa_hold usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
@@ -1193,6 +1196,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_TAA_TEX 1232
 #define SCENE_PREV_PRIMS 1280
 #define SCENE_FXQ_PAIR 1312
+#define SCENE_TAA_HOLD 1336
 #define AA_TAP_REC_BYTES 160
 #define SCENE_SF 544
 #define SCENE_SV_PTRS 584
@@ -1520,12 +1524,16 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_FXQ_PAIR + 8, &pa, 8);
             memcpy(sc + SCENE_FXQ_PAIR + 16, &pair_on, 4);
             memcpy(sc + SCENE_FXQ_PAIR + 20, &pair_live, 4);
-            // Measured on a chair sliding at 3 m/s (2026-10-14): background
-            // reactivity 0.5 came closest to the settled frame (RMS 2.75,
-            // against 4.34 at 0 and 3.21 at 1, where the box goes visibly
-            // unantialiased). On the object itself it made no difference.
+            // Background reactivity inside the boxes moved objects swept
+            // (RT_TAA_DYN_BG), off. It was 0.5 from 2026-10-14, but every
+            // pixel of the box then took half its colour from the frame's
+            // jittered sample, and shimmered for as long as anything moved --
+            // a settling chair, a swinging door. Re-measured 2026-10-16 with
+            // both block orders, it did nothing for the trail: a chair thrown
+            // at 10 m/s scored RMS 1.88/1.83 against the settled frame
+            // without it and 1.93/1.81 with it. Motion vectors carry it.
             const char *db = getenv("RT_TAA_DYN_BG");
-            float dyn_bg = db ? (float)atof(db) : 0.5f;
+            float dyn_bg = db ? (float)atof(db) : 0.0f;
             memcpy(sc + SCENE_TAA_TEX + 44, &dyn_bg, 4);
             memcpy(sc + SCENE_AA_MODE, &aa_mode, 4);
             memcpy(sc + SCENE_AA_CACHE, &ca, 8);
@@ -1538,6 +1546,14 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             uint32_t taa_on = (b->taa_on && b->taa) ? 1u : 0u;
             memcpy(sc + SCENE_TAA_JITTER, b->taa_j, 8);
             memcpy(sc + SCENE_TAA_ON, &taa_on, 4);
+            // What the jitter may change (Scene.taa_stable): by default all
+            // but the glossy lobes' seed. RT_TAA_STABLE=2 also shades the pixel
+            // centre where no edge crosses the pixel -- steadier on flat
+            // surfaces, but a curved mirror's reflection then has no sub-pixel
+            // variation and converges jagged. 0 lets it change the seed too.
+            const char *st = getenv("RT_TAA_STABLE");
+            uint32_t stable = st ? (uint32_t)atoi(st) : 1u;
+            memcpy(sc + SCENE_TAA_ON + 4, &stable, 4);
             MTLResourceID ti = b->taa_hin ? [b->taa_hin gpuResourceID] : (MTLResourceID){0};
             MTLResourceID tr = b->taa_hout ? [b->taa_hout gpuResourceID] : (MTLResourceID){0};
             memcpy(sc + SCENE_TAA_TEX, &ti, 8);
@@ -1553,6 +1569,12 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             // it (0: off).
             float sharp = sh ? (float)atof(sh) : 0.25f;
             memcpy(sc + SCENE_TAA_TEX + 36, &sharp, 4);
+            // Quantization hysteresis in steps (taa_hysteresis); RT_TAA_HYST=0 off.
+            const char *hy = getenv("RT_TAA_HYST");
+            float hyst = hy ? (float)atof(hy) : 0.3f;
+            memcpy(sc + SCENE_TAA_TEX + 32, &hyst, 4);
+            uint64_t ho = b->taa_hold ? [b->taa_hold gpuAddress] : 0;
+            memcpy(sc + SCENE_TAA_HOLD, &ho, 8);
             uint32_t tsc = (uint32_t)(b->taa_scale > 0 ? b->taa_scale : 1);
             memcpy(sc + SCENE_TAA_TEX + 40, &tsc, 4);
         }
@@ -1985,6 +2007,9 @@ int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int er
         if (!b->taa_exp) { set_err(err, errn, @"create MetalFX AA exposure"); return 0; }
         const __fp16 one = (__fp16)1.0f;
         [b->taa_exp replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&one bytesPerRow:2];
+        b->taa_hold = keep([b->dev newBufferWithLength:(NSUInteger)w * h * 16 options:MTLResourceStorageModeShared]);
+        if (!b->taa_hold) { set_err(err, errn, @"create MetalFX AA hold"); return 0; }
+        memset([b->taa_hold contents], 0, (size_t)w * h * 16);
         return 1;
     }
 }

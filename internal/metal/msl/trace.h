@@ -491,7 +491,8 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         auto rd = seg.rd;
         Hit hit = {};
         if (depth == 0u) {
-            const auto pre = nearest_hit(ro, rd);
+            const auto pre = primary_pre_ok ? primary_pre : nearest_hit(ro, rd);
+            primary_pre_ok = false;
             const auto occluded = pre.idx != 0xffffffffu;
             const auto rd_new = heat_shimmer_dir(ro, rd, scene_time(), pre.t, occluded);
             if (dot(rd_new, rd) < 0.99999) {
@@ -612,7 +613,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         if ((mat == MAT_MIRROR || mat == MAT_METAL) && reflective) {
             prof_inc(PROF_MIRROR_BOUNCES, 1u);
             if (twm_alb * 0.96 > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
-                stack[sp] = RaySeg{ep, jitter_dir(reflect(rd, n), hp, rough), tw * alb * 0.96, depth + 1u, inherit};
+                stack[sp] = RaySeg{ep, jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough), tw * alb * 0.96, depth + 1u, inherit};
                 sp = sp + 1u;
             }
             continue;
@@ -680,7 +681,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 // separate hit with its own Fresnel/refraction lobes.
                 if (!tir && w_refl < 0.98 && w_trans > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
                     const auto cost = sqrt(k);
-                    auto rr = jitter_dir(normalize(rd * eta + n * (eta * cosi - cost)), hp, rough * 0.35);
+                    auto rr = jitter_dir(normalize(rd * eta + n * (eta * cosi - cost)), lobe_seed(ro, hp, n, depth), rough * 0.35);
                     auto ttag = inherit;
                     auto t_skip = false;
                     if (depth == 0u && blur.y > 0.0 && refr_chan_on()) {
@@ -712,7 +713,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 refl_min = 0.2;
             }
             if (w_refl > refl_min && twm * w_refl > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
-                auto rd_refl = jitter_dir(reflect(rd, n), hp, rough);
+                auto rd_refl = jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough);
                 auto rtag = inherit;
                 auto r_skip = false;
                 if (depth == 0u && blur.x > 0.0 && refl_chan_on()) {
@@ -898,7 +899,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             // The filter wants a *mirror* ray: the blur is applied afterwards,
             // from the roughness and the reflected distance, so perturbing the
             // ray here would only sample that blur once and call it noise.
-            auto grd = jitter_dir(reflect(rd, n), hp, rough);
+            auto grd = jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough);
             auto gtag = inherit;
             // The ray keeps its jitter: `rough` is world-space roughness and
             // stays exactly what it was. reflect_blur only decides whether this
@@ -1060,6 +1061,28 @@ float3 taa_res_at(int2 p) {
     return max(s * 0.25, float3(0.0));
 }
 
+// taa_post's dithered colour (0..255), held at last frame's while it stays
+// within taa_hyst quantization steps of it (Scene.taa_hold). Per pixel and by
+// value alone, so a real change -- a moving object, a lamp -- passes at once.
+float3 taa_hysteresis(uint idx, float3 rgb) {
+    if (S.taa_hold == nullptr || S.taa_hyst <= 0.0f || params.color_quant == 3u) {
+        return rgb;
+    }
+    auto step = 1.0f;
+    if (params.color_quant == 1u) {
+        step = 255.0f / 31.0f;
+    } else if (params.color_quant == 2u) {
+        step = 255.0f / 23.0f;
+    }
+    const auto h = S.taa_hold[idx];
+    const auto d = abs(rgb - h.xyz);
+    if (h.w > 0.0f && max(d.x, max(d.y, d.z)) < S.taa_hyst * step) {
+        return h.xyz;
+    }
+    S.taa_hold[idx] = float4(rgb, 1.0f);
+    return rgb;
+}
+
 void taa_post(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height) {
         return;
@@ -1100,6 +1123,7 @@ void taa_post(uint3 gid) {
     } else if (params.color_quant != 3u) {
         rgb = clamp(rgb + float3(bayer_offset(gid.xy, params.color_quant)), float3(0.0), float3(255.0));
     }
+    rgb = taa_hysteresis(idx, rgb);
     rgb = quantize_rgb(rgb, params.color_quant);
     const auto r = to_u32(floor(rgb.x));
     const auto g = to_u32(floor(rgb.y));
@@ -1186,6 +1210,65 @@ float3 hit_prev_pos(Hit hit, float3 hp) {
 // The world-space motion trace_main recorded for this pixel.
 float3 pixel_motion(uint idx) {
     return S.motion_ws != nullptr ? S.motion_ws[idx].xyz : float3(0.0);
+}
+
+// The point jitter_dir seeds a primary glossy lobe from. jitter_dir's pattern
+// is a function of the world point, finer than a distant pixel, so under
+// MetalFX AA's jitter each frame landed on a new phase of it: a rough floor's
+// reflection of the ceiling lights redrew itself every frame and flickered.
+// The pixel centre's ray, met with the hit's tangent plane, lands on the same
+// point every frame and stays fixed to the surface as the camera moves, which
+// is what the unjittered image always had.
+float3 lobe_seed(float3 ro, float3 hp, float3 n, uint depth) {
+    if (depth != 0u || all(lobe_dir0 == float3(0.0))) {
+        return hp;
+    }
+    const auto den = dot(lobe_dir0, n);
+    if (abs(den) < 1.0e-4) {
+        return hp;
+    }
+    return ro + lobe_dir0 * (dot(hp - ro, n) / den);
+}
+
+// The ray trace_main shaded pixel p along, and its hit distance (< 0: none),
+// from motion_ws.w: the jittered one, or the centre's where taa_stable chose
+// it. Passes that rebuild the hit point from a depth must use the same ray --
+// rebuilt along the other, a grazing floor's point lands off the surface.
+float4 primary_ray(uint2 p) {
+    const auto jit = taa_jitter();
+    const auto idx = pixel_index(p.x, p.y);
+    auto t = -1.0f;
+    auto sx = 0.5f + jit.x;
+    auto sy = 0.5f + jit.y;
+    if (S.motion_ws != nullptr) {
+        t = S.motion_ws[idx].w;
+        if (t < -1.0f) {
+            t = -1.0f - t;
+            sx = 0.5f;
+            sy = 0.5f;
+        }
+    }
+    return float4(pixel_ray_dir(float(p.x), float(p.y), sx, sy), t);
+}
+
+// The sub-pixel offset from the pixel centre that primary_ray(p) went through.
+float2 primary_jit(uint2 p) {
+    if (S.motion_ws != nullptr && S.motion_ws[pixel_index(p.x, p.y)].w < -1.0f) {
+        return float2(0.0f);
+    }
+    return taa_jitter();
+}
+
+// Whether two primary rays met the same surface: both missed, or the same
+// primitive of the same instance within TAA_SAME_T of each other's distance
+// (a mesh is one primitive per triangle, so a fold between faces counts as an
+// edge).
+bool taa_same_surface(Hit a, Hit b) {
+    if (a.idx == 0xffffffffu || b.idx == 0xffffffffu) {
+        return a.idx == b.idx;
+    }
+    return a.idx == b.idx && a.kind == b.kind && a.inst_idx == b.inst_idx &&
+           abs(a.t - b.t) <= TAA_SAME_T * min(a.t, b.t);
 }
 
 // The primary ray's sub-pixel offset this frame: MetalFX AA's jitter, or none.
@@ -1652,7 +1735,25 @@ void trace_main(uint3 gid) {
     bounce_pixel = float2(gx, gy);
     bounce_gid = g2;
     const auto jit = taa_jitter();
-    const auto dir0 = pixel_ray_dir(gx, gy, 0.5 + jit.x, 0.5 + jit.y);
+    auto dir0 = pixel_ray_dir(gx, gy, 0.5 + jit.x, 0.5 + jit.y);
+    if (S.taa_on != 0u && S.taa_stable != 0u) {
+        lobe_dir0 = pixel_ray_dir(gx, gy, 0.5, 0.5);
+        // The jitter is only there to find where a surface's edge crosses the
+        // pixel. Where the jittered ray lands on the same surface as the
+        // centre's, there is no edge, and shading the centre leaves the colour
+        // independent of the phase: one ray a frame swung a glossy reflection
+        // across a light, and MetalFX kept each phase as new content.
+        if (S.taa_stable >= 2u && any(jit != float2(0.0))) {
+            const auto hj = nearest_hit(ro, dir0);
+            const auto hc = nearest_hit(ro, lobe_dir0);
+            primary_pre = hj;
+            if (taa_same_surface(hj, hc)) {
+                dir0 = lobe_dir0;
+                primary_pre = hc;
+            }
+            primary_pre_ok = true;
+        }
+    }
     const auto idx = pixel_index(gid.x, gid.y);
     if (S.sv_write != 0u) {
         sv_dst = idx;
@@ -1758,8 +1859,13 @@ void trace_main(uint3 gid) {
             const auto php = ro + dir0 * tr.primary.t;
             mo = hit_prev_pos(tr.primary, php) - php;
         }
-        // w: the primary hit's distance along dir0, for fi_gbuffer (< 0: none).
-        S.motion_ws[idx] = float4(mo, tr.primary.idx != 0xffffffffu ? tr.primary.t : -1.0f);
+        // w: the primary hit's distance along dir0 (-1: none), negated past
+        // -1 when dir0 was the pixel centre's ray (primary_ray).
+        auto w = -1.0f;
+        if (tr.primary.idx != 0xffffffffu) {
+            w = all(dir0 == lobe_dir0) ? -1.0f - tr.primary.t : tr.primary.t;
+        }
+        S.motion_ws[idx] = float4(mo, w);
     }
     if (soft || filt || bfilt || bon) {
         S.shadow_aux[idx] = aux;
@@ -3159,7 +3265,10 @@ void bounce_quarter(uint3 gid) {
     // the point along that same ray, or it slides off the surface by the
     // jitter -- a different point every frame, across every depth edge.
     const auto jit = taa_jitter();
-    const auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5 + jit.x, 0.5 + jit.y);
+    auto dir = pixel_ray_dir(float(p.x), float(p.y), 0.5 + jit.x, 0.5 + jit.y);
+    if (in_screen) {
+        dir = primary_ray(uint2(p)).xyz;
+    }
     auto has = aux.depth > 0.0;
     auto depth = aux.depth;
     auto n = aux.normal;
@@ -3278,7 +3387,7 @@ void bounce_quarter(uint3 gid) {
     const auto prev = fx_reproject(hp);
     auto mv = float2(0.0f);
     if (prev.z > 0.0f) {
-        mv = prev.xy / float2(k) - (float2(p) + 0.5f + jit) / float2(k);
+        mv = prev.xy / float2(k) - (float2(p) + 0.5f + select(jit, primary_jit(uint2(p)), in_screen)) / float2(k);
     }
     S.fx_motion.write(float4(mv, 0.0f, 0.0f), q);
     S.fx_color.write(float4(irr, 1.0f), q);
@@ -4053,14 +4162,14 @@ void fi_gbuffer(uint3 gid) {
         return;
     }
     const auto ro = params.cam_pos.xyz;
-    const auto jit = taa_jitter();
-    const auto dir = pixel_ray_dir(float(gid.x), float(gid.y), 0.5 + jit.x, 0.5 + jit.y);
+    const auto pr = primary_ray(gid.xy);
+    const auto dir = pr.xyz;
     const auto idx = pixel_index(gid.x, gid.y);
     // trace_main's hit along this same ray (motion_ws.w; < 0 for none),
     // rather than tracing it again: 0.3-0.8 ms (2026-10-15).
     auto ht = -1.0f;
     if (S.motion_ws != nullptr) {
-        ht = S.motion_ws[idx].w;
+        ht = pr.w;
     } else {
         const auto hit = nearest_hit(ro, dir);
         ht = hit.idx != 0xffffffffu ? hit.t : -1.0f;
@@ -4079,7 +4188,7 @@ void fi_gbuffer(uint3 gid) {
     if (prev.z > 0.0f) {
         // Jitter-free, as MetalFX wants it: the point sits at the jittered
         // position in this frame and at prev.xy in the last.
-        mv = prev.xy - (float2(gid.xy) + 0.5f + jit);
+        mv = prev.xy - (float2(gid.xy) + 0.5f + primary_jit(gid.xy));
     }
     S.fi_motion.write(float4(mv, 0.0f, 0.0f), gid.xy);
     if (S.taa_on != 0u) {
@@ -4088,7 +4197,7 @@ void fi_gbuffer(uint3 gid) {
         // behind a thrown object, which no motion vector can point away from
         // because the background there really did not move.
         auto react = 0.0f;
-        if (S.sv_dyn_n > 0u && sv_dyn_hit(ro, ro + dir * select(1.0e4f, ht, has))) {
+        if (S.taa_dyn_bg > 0.0f && S.sv_dyn_n > 0u && sv_dyn_hit(ro, ro + dir * select(1.0e4f, ht, has))) {
             const auto mo = pixel_motion(idx);
             const auto on_mover = has && dot(mo, mo) > 1e-12f;
             react = on_mover ? 0.0f : S.taa_dyn_bg;

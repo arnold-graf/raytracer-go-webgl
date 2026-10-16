@@ -105,6 +105,14 @@
     // which does not gather a hemisphere at all.
     float2 bounce_pixel = float2(0.0, 0.0);
     uint2 bounce_gid = uint2(0u, 0u);
+    // trace_main's ray through the pixel centre, without MetalFX AA's jitter;
+    // zero elsewhere. lobe_seed pins glossy lobes to where it lands.
+    float3 lobe_dir0 = float3(0.0, 0.0, 0.0);
+    // trace_main's nearest hit along the ray it passes ray_color, when it
+    // already traced it (taa_stable 2); ray_color takes it for its first
+    // segment instead of tracing again.
+    Hit primary_pre = {};
+    bool primary_pre_ok = false;
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier
     // frame's sample with that frame's random numbers.
     uint bounce_frame_replay = 0xffffffffu;
