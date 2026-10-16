@@ -81,7 +81,7 @@ func TestNavigatorArrivalRadiusScalesWithSpeed(t *testing.T) {
 	nav := character.NavigationParams{ClearanceRadius: 1.45}
 	r := n.arrivalRadius(nav)
 	if r < 1.4 {
-		t.Fatalf("arrival radius = %.2f, want >= 1.4 for fast spider-scale nav", r)
+		t.Fatalf("arrival radius = %.2f, want >= 1.4 for large-creature nav", r)
 	}
 }
 
@@ -100,22 +100,21 @@ func TestNavigatorPatrolLoopsOnNPCTestScene(t *testing.T) {
 	seenReturn := false
 	for i := 0; i < 3600; i++ {
 		m.Update(sc, world, 1.0/60.0)
-		if a.Nav.wpIdx == startIdx && i > 300 && horizDist(a.Spawn, a.LocomotorState().HipPos) < a.Nav.arrivalRadius(a.Rig.Navigation) {
+		if a.Nav.wpIdx == startIdx && i > 300 && horizDist(a.Spawn, a.Driver.HipPos()) < a.Nav.arrivalRadius(a.Rig.Navigation) {
 			seenReturn = true
 			break
 		}
 	}
 	if !seenReturn {
 		t.Fatalf("patrol never returned to start after %d frames: hip=%v wpIdx=%d",
-			3600, a.LocomotorState().HipPos, a.Nav.wpIdx)
+			3600, a.Driver.HipPos(), a.Nav.wpIdx)
 	}
 }
 
 func TestNavigatorPatrolAdvancesHeading(t *testing.T) {
 	sc := navTestScene()
 	sc.NPCSpawns = []scene.NPCSpawn{{
-		Rig:   "data/rigs/humanoid.yaml",
-		Pose:  "idle",
+		Rig:   testRig(t),
 		Pos:   vec.V{X: -1, Z: 0},
 		Speed: 1.0,
 		Patrol: []vec.V{
@@ -133,21 +132,21 @@ func TestNavigatorPatrolAdvancesHeading(t *testing.T) {
 		t.Fatal("expected navigator")
 	}
 	wantHeading := navHeadingFromDelta(5, 0) // toward +X
-	if math.Abs(a.LocomotorState().Heading-wantHeading) > 5 {
-		t.Fatalf("initial heading = %v, want ~%v (+X)", a.LocomotorState().Heading, wantHeading)
+	if math.Abs(a.Driver.Heading()-wantHeading) > 5 {
+		t.Fatalf("initial heading = %v, want ~%v (+X)", a.Driver.Heading(), wantHeading)
 	}
 	for i := 0; i < 240; i++ {
 		m.Update(sc, FootWorld(sc), 1.0/60.0)
 	}
-	if a.LocomotorState().HipPos.X <= -0.5 {
-		t.Fatalf("hip X = %v, expected forward progress toward patrol", a.LocomotorState().HipPos.X)
+	if a.Driver.HipPos().X <= -0.5 {
+		t.Fatalf("hip X = %v, expected forward progress toward patrol", a.Driver.HipPos().X)
 	}
 }
 
 func TestNPCPatrolTOMLLoads(t *testing.T) {
 	sc := navTestScene()
 	sc.NPCSpawns = []scene.NPCSpawn{{
-		Rig:    "data/rigs/humanoid.yaml",
+		Rig:    testRig(t),
 		Pos:    vec.V{},
 		Speed:  1,
 		Patrol: []vec.V{{X: 0, Z: 0}, {X: 2, Z: 0}},
@@ -157,4 +156,3 @@ func TestNPCPatrolTOMLLoads(t *testing.T) {
 		t.Fatal("expected active navigator from patrol spawn")
 	}
 }
-

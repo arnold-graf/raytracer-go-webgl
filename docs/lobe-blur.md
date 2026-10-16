@@ -85,8 +85,8 @@ parsed on a screen at all: the shader reads them from `albedo.w` / `albedo2.w`
 and always has, but nothing put them there. Both are plumbed now, DTO through
 spec through Surface, and the schema advertises them.
 
-The remaining hand-rolled Surfaces are `internal/character/attach.go` and
-`rig.go`; they have the same trap waiting. When adding a surface property,
+The remaining hand-rolled Surface is in `internal/character/attach.go` (NPC
+limb primitives); it has the same trap waiting. When adding a surface property,
 grep for `scene.Surface{` rather than assuming `surfaceDTO` is the only door.
 
 **The offline tools cannot see screens.** `cmd/gpuprof` and `cmd/preview` never

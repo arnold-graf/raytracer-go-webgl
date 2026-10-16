@@ -1891,16 +1891,12 @@
     },
     "npc": {
       "type": "object",
-      "description": "TOML [[npc]]. Procedural character spawn (YAML rig + runtime pose/locomotion).",
+      "description": "TOML [[npc]]. Character spawn: a YAML rig whose animation clips drive a Jolt ragdoll (see plans/npc-jolt-skeletal-animation.md).",
       "properties": {
         "rig": {
           "type": "string",
           "minLength": 1,
           "description": "Path to a YAML rig file (relative to repo root or absolute), e.g. data/rigs/humanoid.yaml."
-        },
-        "pose": {
-          "type": "string",
-          "description": "Named pose from the rig YAML (e.g. idle). Default: idle. Upper body switches to walk when speed > 0."
         },
         "at": {
           "$ref": "#/definitions/vec3",

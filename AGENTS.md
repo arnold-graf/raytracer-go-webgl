@@ -122,6 +122,20 @@ coordinates.
 Do not rely on geometry math or unit tests alone for object authoring — run
 preview and inspect the renders (especially front, side, and top views).
 
+## NPCs
+
+NPC animation is clips (Quaternius CC0 GLB) on a Jolt skeleton, simulated as
+a ragdoll with motors; see `docs/npc-animation.md`. When editing a rig YAML:
+
+- Choose joint limits from `go run ./cmd/rig-inspect <rig>`, never by eye;
+  limits narrower than a clip's range make the motors fight them.
+- Verify visually with physics on:
+  `go run ./cmd/preview -scene scenes/preview/humanoid.toml -cam 0.2,1.2,2.6 -pitch -0.12 -views 1 -w 1024 -h 640 -npc-physics -o tmp/<dated>/npc`.
+- Tests use `internal/character/chartest` (a synthetic biped), never
+  `data/rigs/*.yaml` or the GLB.
+- After changing `third_party/jolt-go/jolt/wrapper/*`, rebuild with
+  `third_party/jolt-go/scripts/build-wrapper-darwin.sh`.
+
 ## When Terminal Tool Calls fail
 
 When using the terminal tool in zed.dev, ALWAYS include the cd parameter with the working directory, on every call, even for commands that don't depend on directory.

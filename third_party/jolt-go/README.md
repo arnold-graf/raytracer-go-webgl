@@ -62,6 +62,35 @@ func main() {
 
 See the [example](example/main.go) for a complete working demo.
 
+## Skeletons, animation and ragdolls
+
+`ragdoll.go` wraps `JPH::Skeleton`, `JPH::SkeletalAnimation`,
+`JPH::SkeletonPose`, `JPH::RagdollSettings` and `JPH::Ragdoll`:
+
+```go
+sk := jolt.NewSkeleton()
+root := sk.AddJoint("pelvis", -1)
+sk.AddJoint("thigh_l", root)
+
+anim := jolt.NewSkeletalAnimation()
+anim.AddJointTrack("thigh_l", times, states) // per-joint keyframes
+pose := jolt.NewSkeletonPose(sk)
+anim.Sample(t, pose)
+
+settings := jolt.NewRagdollSettings(sk)
+settings.SetPart(0, jolt.RagdollPart{Shape: hips, MotionType: jolt.MotionTypeKinematic, ...})
+settings.SetSwingTwist(1, jolt.SwingTwist{..., Motor: jolt.Motor{FrequencyHz: 25, Damping: 1}})
+settings.Finalize(bindMatrices, 0.02)
+
+rd := ps.CreateRagdoll(settings, groupID, 0)
+rd.AddToPhysicsSystem(true)
+rd.MoveKinematic(0, pelvisPos, pelvisRot, dt) // kinematic root
+rd.DriveToPoseUsingMotors(pose)             // motors chase the clip
+```
+
+The darwin/arm64 `libjolt_wrapper.a` includes these functions; the Linux
+libraries must be rebuilt with `scripts/build-libs.sh` before they do.
+
 ## Supported Platforms
 
 | Platform      | Architecture | Status |

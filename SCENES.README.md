@@ -594,6 +594,40 @@ See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 
 - On reload the WebGPU scene buffers rebuild on the swap.
 
+## NPCs: `[[npc]]`
+
+An NPC is a character whose animation clips drive a Jolt ragdoll (see
+`docs/npc-animation.md`). It walks a patrol or toward a goal, collides with the
+world, and its limbs react when pushed or hit by thrown props.
+
+```toml
+[[npc]]
+rig = "data/rigs/humanoid.yaml"  # rig YAML, relative to the repo root (or absolute)
+at = [-1.0, 0.0, 0.0]            # spawn; Y is the feet height (0 = ground under x,z)
+speed = 1.0                      # walking speed in m/s; picks the clip blend (idle, walk, jog, sprint)
+# Pick one of:
+patrol = [[-1.0, 0.0, 0.0], [6.5, 0.0, 0.0]]  # closed loop of waypoints
+# goal = [4.0, 0.0, 2.0]                      # walk there once and stop
+```
+
+| Field | Meaning |
+| --- | --- |
+| `rig` | Rig YAML. `data/rigs/humanoid.yaml` is the CC0 Quaternius humanoid. |
+| `at` | Spawn position. Y is a feet height hint; `0` snaps to the ground. |
+| `yaw` | Facing in degrees (0 faces -Z) when there is no patrol or goal. |
+| `heading` | Walk direction in degrees; defaults to `yaw`. Without a patrol or goal the NPC walks straight along it at `speed`. |
+| `speed` | m/s. `0` with a patrol or goal uses 1 m/s; `0` without one idles in place. |
+| `patrol` | Waypoints walked in a loop; pathfinding routes around obstacles and up stairs. Y is a floor-height hint. |
+| `goal` | A single target instead of a patrol. Setting both is an error. |
+| `target_radius` | Arrival distance for waypoints (m); default 0.75, scaled up for big or fast rigs. |
+
+Ragdolls need the Jolt world (`jolt_physics = true`, the default player config). Without it,
+NPCs still animate but have no collision. `scenes/npc-test.toml` is a test
+scene with stairs and a throwable office chair. `scenes/preview/humanoid.toml`
+is a bright preview scene (`cmd/preview -npc-physics`).
+
+---
+
 ## Hot reload
 
 When you pass `-scene <file>` (and/or `-player <file>`), the app watches those

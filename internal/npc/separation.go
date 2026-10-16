@@ -3,7 +3,6 @@ package npc
 import (
 	"math"
 
-	"raytracer/internal/character"
 	"raytracer/internal/vec"
 )
 
@@ -90,18 +89,18 @@ func separationSpeedScale(hip vec.V, self *Agent, peers []*Agent) float64 {
 	return scale
 }
 
-func (m *Manager) resolveSeparation(world character.FootWorld) {
+func (m *Manager) resolveSeparation() {
 	const passes = 3
 	for range passes {
 		for i := range m.agents {
 			for j := i + 1; j < len(m.agents); j++ {
-				resolveAgentPair(&m.agents[i], &m.agents[j], world)
+				resolveAgentPair(&m.agents[i], &m.agents[j])
 			}
 		}
 	}
 }
 
-func resolveAgentPair(a, b *Agent, world character.FootWorld) {
+func resolveAgentPair(a, b *Agent) {
 	if a == nil || b == nil || a.Driver == nil || b.Driver == nil {
 		return
 	}
@@ -123,24 +122,4 @@ func resolveAgentPair(a, b *Agent, world character.FootWorld) {
 	push := overlap * 0.5
 	a.Driver.TranslateXZ(vec.V{X: nx * push, Z: nz * push})
 	b.Driver.TranslateXZ(vec.V{X: -nx * push, Z: -nz * push})
-	groundAfterNudge(a, world)
-	groundAfterNudge(b, world)
-}
-
-func groundAfterNudge(a *Agent, world character.FootWorld) {
-	if a == nil || a.Driver == nil || a.Rig == nil || world == nil {
-		return
-	}
-	hip := a.Driver.HipPos()
-	headY := hip.Y + a.Rig.HipHeight + 0.5
-	gy := world.GroundHeight(hip.X, hip.Z, headY)
-	if pd, ok := a.Driver.(*character.PhysicsDriver); ok && pd.Body != nil {
-		pd.Body.GroundY = gy
-		pd.Body.Body.Pos.Y = gy + pd.Body.RestHeight
-		return
-	}
-	if loc := a.Driver.Locomotor(); loc != nil {
-		loc.GroundY = gy
-		loc.HipPos = character.HipPositionFromGround(hip.X, gy, hip.Z, a.Rig.HipHeight)
-	}
 }

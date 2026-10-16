@@ -31,6 +31,11 @@ JoltShape JoltCreateConvexHull(const float* points, int numPoints);
 JoltShape JoltCreateMesh(const float* vertices, int numVertices,
                                const int* indices, int numIndices);
 
+// Wrap a shape with a local offset and rotation (e.g. a limb inside its joint frame)
+JoltShape JoltCreateRotatedTranslated(JoltShape shape,
+                                      float posX, float posY, float posZ,
+                                      float rotX, float rotY, float rotZ, float rotW);
+
 // Destroy a shape
 void JoltDestroyShape(JoltShape shape);
 

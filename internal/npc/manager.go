@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/bbitechnologies/jolt-go/jolt"
+
 	"raytracer/internal/character"
 	"raytracer/internal/scene"
 	"raytracer/internal/vec"
@@ -14,18 +16,22 @@ import (
 type Manager struct {
 	agents []Agent
 	rigs   map[string]*character.Rig
+	// nextGroup hands out the unique Jolt collision group per ragdoll.
+	nextGroup uint32
 }
 
 // Agent is one instantiated character in the world.
 type Agent struct {
 	Name   string
 	Rig    *character.Rig
-	Pose   string
-	Body   character.SpawnedBody
 	Spawn  vec.V
-	Yaw    float64
-	Driver character.LocomotionDriver
+	Body   character.SpawnedBody
+	Driver *character.Driver
 	Nav    *Navigator
+	// Ragdoll is set while the agent is simulated in a Jolt world; without
+	// one the clip pose is rendered directly.
+	Ragdoll *character.Ragdoll
+	poses   []vec.Pose
 }
 
 // NewManager returns an empty NPC manager.
@@ -33,23 +39,20 @@ func NewManager() *Manager {
 	return &Manager{rigs: map[string]*character.Rig{}}
 }
 
-// Instantiate spawns all NPCs declared in sc.NPCSpawns, grounds them on the
-// world surface, applies their initial pose, and calls sc.Touch() once.
+// Instantiate spawns all NPCs declared in sc.NPCSpawns on the world surface,
+// applies their initial pose, and calls sc.Touch() once.
 func (m *Manager) Instantiate(sc *scene.Scene, world character.FootWorld) error {
 	if sc == nil || len(sc.NPCSpawns) == 0 {
 		return nil
 	}
-	m.agents = m.agents[:0]
+	m.Destroy()
 	for i, sp := range sc.NPCSpawns {
 		rig, err := m.loadRig(sp.Rig)
 		if err != nil {
 			return fmt.Errorf("npc[%d]: %w", i, err)
 		}
 		name := fmt.Sprintf("npc_%d", i)
-		body, err := character.SpawnAttachments(rig, sc)
-		if err != nil {
-			return fmt.Errorf("npc[%d]: %w", i, err)
-		}
+		body := character.SpawnAttachments(rig, sc)
 		sc.DynamicBodies = append(sc.DynamicBodies, scene.DynamicBody{
 			Name:      name,
 			Boxes:     body.Boxes,
@@ -77,29 +80,73 @@ func (m *Manager) Instantiate(sc *scene.Scene, world character.FootWorld) error 
 		if nav != nil && speed < 0.05 {
 			speed = nav.walkSpeed
 		}
-		agent := Agent{
+		a := Agent{
 			Name:   name,
 			Rig:    rig,
-			Pose:   sp.Pose,
-			Body:   body,
 			Spawn:  sp.Pos,
-			Yaw:    sp.Yaw,
+			Body:   body,
 			Nav:    nav,
-			Driver: character.NewLocomotionDriver(rig, sp.Pos, heading, speed, world, sp.Pose),
+			Driver: character.NewDriver(rig, sp.Pos, heading, speed, world),
 		}
-		m.applyAgentPose(sc, world, &agent)
-		m.agents = append(m.agents, agent)
+		character.ApplyPose(sc, a.Body, a.Driver.World)
+		m.agents = append(m.agents, a)
 	}
 	sc.Touch()
 	return nil
 }
 
-// Update advances locomotion for all agents. Returns true if any pose changed.
+// AttachPhysics gives every agent a ragdoll in ps (replacing any previous
+// ones). Call DetachPhysics before ps is destroyed.
+func (m *Manager) AttachPhysics(ps *jolt.PhysicsSystem) error {
+	m.DetachPhysics()
+	if ps == nil {
+		return nil
+	}
+	for i := range m.agents {
+		a := &m.agents[i]
+		m.nextGroup++
+		rd, err := character.NewRagdoll(a.Driver, ps, m.nextGroup)
+		if err != nil {
+			m.DetachPhysics()
+			return fmt.Errorf("%s: %w", a.Name, err)
+		}
+		a.Ragdoll = rd
+	}
+	return nil
+}
+
+// DetachPhysics removes all ragdolls from their world; agents fall back to
+// rendering the clip pose.
+func (m *Manager) DetachPhysics() {
+	if m == nil {
+		return
+	}
+	for i := range m.agents {
+		m.agents[i].Ragdoll.Destroy()
+		m.agents[i].Ragdoll = nil
+	}
+}
+
+// Destroy frees ragdolls and Jolt poses. The manager is empty afterwards.
+func (m *Manager) Destroy() {
+	if m == nil {
+		return
+	}
+	m.DetachPhysics()
+	for i := range m.agents {
+		m.agents[i].Driver.Destroy()
+	}
+	m.agents = m.agents[:0]
+}
+
+// Update advances navigation and animation by dt seconds (wall-clock; the
+// same step the Jolt world takes) and writes poses into the scene. With
+// ragdolls attached it shows the bodies of the last physics step and aims
+// the next one at the new clip pose. Returns true if any pose changed.
 func (m *Manager) Update(sc *scene.Scene, world character.FootWorld, dt float64) bool {
 	if sc == nil || len(m.agents) == 0 {
 		return false
 	}
-	changed := false
 	peers := make([]*Agent, len(m.agents))
 	for i := range m.agents {
 		peers[i] = &m.agents[i]
@@ -109,70 +156,58 @@ func (m *Manager) Update(sc *scene.Scene, world character.FootWorld, dt float64)
 		if a.Nav != nil {
 			a.Nav.Tick(a, sc, peers, dt)
 		}
-		if a.Driver == nil {
-			continue
-		}
-		if a.Driver.AlwaysAnimate() || a.Driver.Speed() >= 0.05 {
-			a.Driver.Update(dt, a.Rig, world)
-			changed = true
-		}
+		a.Driver.Update(dt, world)
 	}
 	if len(m.agents) > 1 {
-		m.resolveSeparation(world)
-		changed = true
+		m.resolveSeparation()
 	}
 	for i := range m.agents {
 		a := &m.agents[i]
-		if a.Driver == nil {
-			continue
-		}
-		if a.Driver.AlwaysAnimate() || a.Driver.Speed() >= 0.05 {
-			m.applyAgent(sc, world, a)
+		if a.Ragdoll != nil {
+			a.poses = a.Ragdoll.Poses(a.poses)
+			character.ApplyPose(sc, a.Body, a.poses)
+			if dt > 0 {
+				a.Ragdoll.Drive(a.Driver, dt)
+			}
+		} else {
+			character.ApplyPose(sc, a.Body, a.Driver.World)
 		}
 	}
-	if changed {
-		sc.TouchTransforms()
-	}
-	return changed
+	sc.TouchTransforms()
+	return true
 }
 
+// JointPoses returns the poses currently shown for agent i (simulated when a
+// ragdoll is attached, otherwise the clip pose).
+func (m *Manager) JointPoses(i int) []vec.Pose {
+	a := &m.agents[i]
+	if a.Ragdoll != nil && len(a.poses) > 0 {
+		return a.poses
+	}
+	return a.Driver.World
+}
+
+// Agents returns the live agents.
+func (m *Manager) Agents() []Agent { return m.agents }
+
 func (m *Manager) loadRig(path string) (*character.Rig, error) {
-	abs, err := resolveRigPath(path)
+	root, err := moduleRoot()
 	if err != nil {
 		return nil, err
+	}
+	abs := path
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(root, path)
 	}
 	if r, ok := m.rigs[abs]; ok {
 		return r, nil
 	}
-	r, err := character.LoadRig(abs)
+	r, err := loadRigCached(abs, root)
 	if err != nil {
 		return nil, err
 	}
 	m.rigs[abs] = r
 	return r, nil
-}
-
-func (m *Manager) applyAgentPose(sc *scene.Scene, world character.FootWorld, a *Agent) {
-	m.applyAgent(sc, world, a)
-}
-
-func (m *Manager) applyAgent(sc *scene.Scene, world character.FootWorld, a *Agent) {
-	if a.Driver == nil {
-		return
-	}
-	pose := a.Driver.ComputePose(a.Rig, a.Pose, world)
-	character.ApplyPose(a.Rig, sc, a.Body, pose)
-}
-
-func resolveRigPath(rig string) (string, error) {
-	if filepath.IsAbs(rig) {
-		return rig, nil
-	}
-	root, err := moduleRoot()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(root, rig), nil
 }
 
 func moduleRoot() (string, error) {

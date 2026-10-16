@@ -311,8 +311,7 @@ flame_mid = [3.5, 1.6, 0.05]
 flame_tip = [2.0, 1.4, 0.2]
 
 # [[npc]]
-# rig = "data/rigs/spider.yaml"
-# pose = "idle"
+# rig = "data/rigs/humanoid.yaml"
 # at = [0.0, 0.0, 0.0]
 # yaw = 0
 # speed = 5

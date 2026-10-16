@@ -1,198 +1,167 @@
+# Humanoid NPC: a 16-body Jolt ragdoll driven by Quaternius Universal
+# Animation Library clips (CC0, assets/anim/ual).
+#
+# Everything per joint is authored in model axes of the reference pose (the
+# T-pose): x right, y up, -z forward. Shape centres are relative to the joint;
+# limb shapes run along the bone to the child joint.
+#
+# Limits (degrees) are relative to the T-pose: `bend` is the rotation about
+# `bend_axis` (may be asymmetric), `side` the symmetric swing about the axis
+# perpendicular to the bone and bend_axis, `twist` the rotation about the bone.
+# They cover the gait clips' range with margin (go run ./cmd/rig-inspect).
 name: humanoid
-hip_height: 0.80
-ankle_height: 0.06
 
-locomotion:
-  run_speed_threshold: 3.5
-  swing_fraction: 0.38
-  foot_offset_lateral: 0.14
-  stride_forward_limit: 0.55
-  foot_lateral_min: 0.08
-  foot_lateral_max: 0.17
-  step_up: 0.50
-  step_down: 1.20
-  step_up_min_height: 0.06
-  pelvis_forward_probe: 0.18
-  head_clearance: 2.5
-  knee:
-    stance: 18
-    swing: 28
-    step_up_base: 32
-    step_up_scale: 12
-    stance_deep: 22
-    high_ankle: 32
-    fallback_stance: 18
-    fallback_step_up_base: 24
-    fallback_step_up_scale: 10
-    min_outward: 0.06
-  foot_roll:
-    max_deg: 26
-    swing_scale: 0.12
-    toe_off_scale: 0.55
-    heel_strike_end: 0.15
-    toe_off_start: 0.82
-  upper_body:
-    arm_swing: 12
-    lateral_sway: 0.025
-    spine_pitch: 1.5
-    spine_roll: 2
-    hip_roll: 1.5
+source:
+  file: assets/anim/ual/UAL1_Standard.glb
+  forward: +z
+  reference_clip: A_TPose
+  sample_rate: 30
+
+# Speed blend space. Speeds are the clips' authored travel speeds, measured
+# from the root motion in UAL1_Standard_RM.glb (distance per loop / duration).
+gaits:
+  - { clip: Idle_Loop, speed: 0 }
+  - { clip: Walk_Loop, speed: 0.975 }
+  - { clip: Jog_Fwd_Loop, speed: 5.36 }
+  - { clip: Sprint_Loop, speed: 8.25 }
 
 navigation:
-  height: 1.7
+  height: 1.8
   radius: 0.3
   clearance_radius: 0.45
-  max_step_up: 0.50
+  max_step_up: 0.5
 
-bones:
-  hips:
-    parent: null
-    length: 0
-  spine:
-    parent: hips
-    length: 0.35
-    offset: [0, 0, 0]
-  head:
+motor:
+  frequency: 25
+  damping: 1
+  max_torque: 400
+
+colors:
+  jacket: &jacket [0.16, 0.24, 0.38]
+  trousers: &trousers [0.10, 0.10, 0.12]
+  skin: &skin [0.72, 0.58, 0.48]
+  shoes: &shoes [0.28, 0.24, 0.20]
+
+joints:
+  - name: pelvis
+    bone: pelvis
+    mass: 10
+    shapes:
+      - { kind: box, size: [0.32, 0.20, 0.20], center: [0, 0.03, 0], albedo: *trousers }
+
+  - name: spine
+    parent: pelvis
+    bone: spine_01
+    mass: 8
+    limits: { bend_axis: [1, 0, 0], bend: [-30, 30], side: 20, twist: [-30, 30] }
+    shapes:
+      - { kind: box, size: [0.30, 0.26, 0.18], center: [0, 0.13, 0], albedo: *jacket }
+
+  - name: chest
     parent: spine
-    length: 0.22
-    offset: [0, 0, 0]
-  thigh_l:
-    parent: hips
-    length: 0.40
-    offset: [0.10, -0.02, 0]
-  shin_l:
+    bone: spine_03
+    mass: 12
+    limits: { bend_axis: [1, 0, 0], bend: [-60, 30], side: 35, twist: [-50, 50] }
+    shapes:
+      - { kind: box, size: [0.38, 0.28, 0.22], center: [0, 0.11, 0], albedo: *jacket }
+
+  - name: head
+    parent: chest
+    bone: Head
+    mass: 5
+    length: 0.24
+    limits: { bend_axis: [1, 0, 0], bend: [-40, 60], side: 40, twist: [-75, 75] }
+    shapes:
+      - { kind: sphere, radius: 0.12, center: [0, 0.12, -0.01], albedo: *skin }
+
+  - name: upperarm_l
+    parent: chest
+    bone: upperarm_l
+    mass: 2.2
+    limits: { bend_axis: [0, 0, 1], bend: [-40, 110], side: 90, twist: [-80, 80] }
+    shapes:
+      - { kind: limb, radius: 0.055, albedo: *jacket }
+  - name: lowerarm_l
+    parent: upperarm_l
+    bone: lowerarm_l
+    mass: 1.4
+    limits: { bend_axis: [0, 1, 0], bend: [-150, 5], side: 70, twist: [-60, 60] }
+    shapes:
+      - { kind: limb, radius: 0.045, albedo: *jacket }
+  - name: hand_l
+    parent: lowerarm_l
+    bone: hand_l
+    mass: 0.5
+    length: 0.17
+    limits: { bend_axis: [0, 1, 0], bend: [-70, 50], side: 40, twist: [-40, 40] }
+    shapes:
+      - { kind: box, size: [0.15, 0.05, 0.09], center: [-0.075, 0, 0], albedo: *skin }
+
+  - name: upperarm_r
+    parent: chest
+    bone: upperarm_r
+    mass: 2.2
+    limits: { bend_axis: [0, 0, 1], bend: [-110, 40], side: 90, twist: [-80, 80] }
+    shapes:
+      - { kind: limb, radius: 0.055, albedo: *jacket }
+  - name: lowerarm_r
+    parent: upperarm_r
+    bone: lowerarm_r
+    mass: 1.4
+    limits: { bend_axis: [0, 1, 0], bend: [-5, 150], side: 70, twist: [-60, 60] }
+    shapes:
+      - { kind: limb, radius: 0.045, albedo: *jacket }
+  - name: hand_r
+    parent: lowerarm_r
+    bone: hand_r
+    mass: 0.5
+    length: 0.17
+    limits: { bend_axis: [0, 1, 0], bend: [-50, 70], side: 40, twist: [-40, 40] }
+    shapes:
+      - { kind: box, size: [0.15, 0.05, 0.09], center: [0.075, 0, 0], albedo: *skin }
+
+  - name: thigh_l
+    parent: pelvis
+    bone: thigh_l
+    mass: 8
+    limits: { bend_axis: [1, 0, 0], bend: [-45, 120], side: 45, twist: [-40, 40] }
+    shapes:
+      - { kind: limb, radius: 0.075, albedo: *trousers }
+  - name: calf_l
     parent: thigh_l
-    length: 0.34
-    ik: two_bone
-    pole: [0, 0, 1]
-  foot_l:
-    parent: shin_l
-    length: 0.10
-  thigh_r:
-    parent: hips
-    length: 0.40
-    offset: [-0.10, -0.02, 0]
-  shin_r:
+    bone: calf_l
+    mass: 4
+    limits: { bend_axis: [1, 0, 0], bend: [-150, 8], side: 10, twist: [-50, 50] }
+    shapes:
+      - { kind: limb, radius: 0.06, albedo: *trousers }
+  - name: foot_l
+    parent: calf_l
+    bone: foot_l
+    mass: 1.2
+    length: 0.17
+    limits: { bend_axis: [1, 0, 0], bend: [-50, 45], side: 25, twist: [-35, 35] }
+    shapes:
+      - { kind: box, size: [0.10, 0.07, 0.24], center: [0, -0.065, -0.07], albedo: *shoes }
+
+  - name: thigh_r
+    parent: pelvis
+    bone: thigh_r
+    mass: 8
+    limits: { bend_axis: [1, 0, 0], bend: [-45, 120], side: 45, twist: [-40, 40] }
+    shapes:
+      - { kind: limb, radius: 0.075, albedo: *trousers }
+  - name: calf_r
     parent: thigh_r
-    length: 0.34
-    ik: two_bone
-    pole: [0, 0, 1]
-  foot_r:
-    parent: shin_r
-    length: 0.10
-  upper_arm_l:
-    parent: spine
-    length: 0.28
-    offset: [0.24, 0.45, 0]
-  forearm_l:
-    parent: upper_arm_l
-    length: 0.26
-    ik: two_bone
-    pole: [0, 0, 1]
-  upper_arm_r:
-    parent: spine
-    length: 0.28
-    offset: [-0.24, 0.45, 0]
-  forearm_r:
-    parent: upper_arm_r
-    length: 0.26
-    ik: two_bone
-    pole: [0, 0, 1]
-
-attachments:
-  - bone: spine
-    kind: box
-    size: [0.36, 0.6, 0.20]
-    offset: [0, 0.22, 0]
-    albedo: [0.1, 0.1, 0.1]
-  - bone: head
-    kind: sphere
-    radius: 0.13
-    offset: [0, 0.3, 0]
-    albedo: [0.72, 0.58, 0.48]
-  - bone: thigh_l
-    kind: cylinder
-    radius: 0.07
-    length: 0.40
-    albedo: [0.1, 0.1, 0.1]
-  - bone: shin_l
-    kind: cylinder
-    radius: 0.06
-    length: 0.34
-    albedo: [0.1, 0.1, 0.1]
-  - bone: foot_l
-    kind: box
-    size: [0.08, 0.18, 0.05]
-    offset: [0, 0.05, -0.025]
-    albedo: [0.28, 0.28, 0.32]
-  - bone: thigh_r
-    kind: cylinder
-    radius: 0.07
-    length: 0.40
-    albedo: [0.1, 0.1, 0.1]
-  - bone: shin_r
-    kind: cylinder
-    radius: 0.06
-    length: 0.34
-    albedo: [0.1, 0.1, 0.1]
-  - bone: foot_r
-    kind: box
-    size: [0.08, 0.18, 0.05]
-    offset: [0, 0.05, -0.025]
-    albedo: [0.28, 0.28, 0.32]
-  - bone: upper_arm_l
-    kind: cylinder
-    radius: 0.05
-    length: 0.28
-    albedo: [0.1, 0.1, 0.1]
-  - bone: forearm_l
-    kind: cylinder
-    radius: 0.045
-    length: 0.26
-    albedo: [0.1, 0.1, 0.1]
-  - bone: upper_arm_r
-    kind: cylinder
-    radius: 0.05
-    length: 0.28
-    albedo: [0.1, 0.1, 0.1]
-  - bone: forearm_r
-    kind: cylinder
-    radius: 0.045
-    length: 0.26
-    albedo: [0.1, 0.1, 0.1]
-
-poses:
-  idle:
-    spine: { pitch: 4, yaw: 0, roll: 0 }
-    head: { pitch: -2, yaw: 0, roll: 0 }
-    thigh_l: { pitch: 180, yaw: 0, roll: 0 }
-    shin_l: { pitch: 0, yaw: 0, roll: 0 }
-    foot_l: { pitch: 0, yaw: 0, roll: 0 }
-    thigh_r: { pitch: 180, yaw: 0, roll: 0 }
-    shin_r: { pitch: 0, yaw: 0, roll: 0 }
-    foot_r: { pitch: 0, yaw: 0, roll: 0 }
-    upper_arm_l: { pitch: 168, yaw: 0, roll: 5 }
-    forearm_l: { pitch: 12, yaw: 0, roll: 0 }
-    upper_arm_r: { pitch: 168, yaw: 0, roll: -5 }
-    forearm_r: { pitch: 12, yaw: 0, roll: 0 }
-  walk:
-    spine: { pitch: 2, yaw: 0, roll: 0 }
-    head: { pitch: -2, yaw: 0, roll: 0 }
-    upper_arm_l: { pitch: 168, yaw: 0, roll: 5 }
-    forearm_l: { pitch: 10, yaw: 0, roll: 0 }
-    upper_arm_r: { pitch: 168, yaw: 0, roll: -5 }
-    forearm_r: { pitch: 10, yaw: 0, roll: 0 }
-
-gaits:
-  walk:
-    speed: 1
-    step_rate: 1
-    stride: 0.52
-    lift: 0.1
-    bob: 0.0
-  run:
-    speed: 4.0
-    step_rate: 3.5
-    stride: 1.0
-    lift: 0.12
-    bob: 0.03
+    bone: calf_r
+    mass: 4
+    limits: { bend_axis: [1, 0, 0], bend: [-150, 8], side: 10, twist: [-50, 50] }
+    shapes:
+      - { kind: limb, radius: 0.06, albedo: *trousers }
+  - name: foot_r
+    parent: calf_r
+    bone: foot_r
+    mass: 1.2
+    length: 0.17
+    limits: { bend_axis: [1, 0, 0], bend: [-50, 45], side: 25, twist: [-35, 35] }
+    shapes:
+      - { kind: box, size: [0.10, 0.07, 0.24], center: [0, -0.065, -0.07], albedo: *shoes }

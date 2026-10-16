@@ -105,6 +105,20 @@ func CreateMesh(vertices []Vec3, indices []int32) *Shape {
 	return &Shape{handle: handle}
 }
 
+// CreateRotatedTranslated wraps shape with a local offset and rotation.
+func CreateRotatedTranslated(shape *Shape, pos Vec3, rot Quat) *Shape {
+	if shape == nil {
+		return nil
+	}
+	handle := C.JoltCreateRotatedTranslated(shape.handle,
+		C.float(pos.X), C.float(pos.Y), C.float(pos.Z),
+		C.float(rot.X), C.float(rot.Y), C.float(rot.Z), C.float(rot.W))
+	if handle == nil {
+		return nil
+	}
+	return &Shape{handle: handle}
+}
+
 // CompoundPart is one child shape in a compound collider.
 type CompoundPart struct {
 	Shape    *Shape

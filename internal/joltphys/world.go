@@ -259,3 +259,22 @@ func (w *World) BodyCount() int {
 }
 
 var _ camera.World = (*World)(nil)
+
+// PhysicsSystem exposes the Jolt world for systems that add their own bodies
+// (NPC ragdolls). They must remove them before Destroy.
+func (w *World) PhysicsSystem() *jolt.PhysicsSystem {
+	if w == nil {
+		return nil
+	}
+	return w.ps
+}
+
+// Step advances the rigid bodies one game tick without a player (tools and
+// tests); the app steps them inside UpdatePlayer.
+func (w *World) Step(sc *scene.Scene) {
+	if w == nil {
+		return
+	}
+	w.ps.Update(physicsTick)
+	w.SyncDynamicPoses(sc)
+}

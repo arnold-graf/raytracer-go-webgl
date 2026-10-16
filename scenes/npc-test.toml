@@ -1,4 +1,4 @@
-# Minimal scene for testing procedural NPC locomotion.
+# Minimal scene for testing NPC locomotion (animation clips + Jolt ragdoll).
 # Run: go run . -scene scenes/npc-test.toml
 
 [camera]
@@ -60,8 +60,19 @@ radius = 0.3
 
 [[npc]]
 rig = "data/rigs/humanoid.yaml"
-pose = "idle"
 at = [-1.0, 0.0, 0.0]
 speed = 1
 # Patrol across the stepped boxes; navigation picks heading automatically.
 patrol = [[-1.0, 0.0, 0.0], [6.5, 0.0, 0.0], [-1.0, 0.0, 0.0]]
+
+# Office chair to pick up (E) and throw at the patrolling NPC.
+[[include]]
+file = "objects/office-chair.toml"
+transform_origin = [0, 0, 0]
+rotate_y = 160
+at = [-2.0, 0.1, 2.0]
+interact = "pickup"
+hint = "chair"
+[include.physics]
+mode = "compound"
+mass = 10.0

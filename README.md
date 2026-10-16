@@ -95,6 +95,7 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 | `scenes/default.toml` | Embedded fallback |
 | `scenes/indoor-outdoor.toml` | Interior + exterior |
 | `scenes/manhattan_city_block.toml` | Glass towers, stress test |
+| `scenes/npc-test.toml` | Patrolling ragdoll NPC, stairs, a chair to throw at it |
 | `scenes/office-sunset/` | Submodule — private repo [metamorphosis-3d](https://github.com/arnold-graf/metamorphosis-3d). Clone with `git submodule update --init`. |
 
 ## Docs and tools
@@ -103,6 +104,7 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 - `docs/ray-tracing.md` — renderer walkthrough
 - `docs/shader-specialization.md` — specialization and profiling notes
 - `docs/reflection-optimization.md` — shadow culling and bounce-path costs
+- `docs/npc-animation.md` — NPC clips, skeletons and Jolt ragdolls with motors
 - `cmd/preview` — headless orbit renders
 - `cmd/gpuprof` — GPU timing (match app defaults: 512×320, depth 4, AA on); `-passes`, `-trace` and `-heat` for per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
 

@@ -18,6 +18,7 @@ import (
 
 	"raytracer/internal/camera"
 	"raytracer/internal/door"
+	"raytracer/internal/joltphys"
 	"raytracer/internal/npc"
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
@@ -49,6 +50,8 @@ func main() {
 	camYaw := flag.Float64("yaw", 0, "camera yaw in radians (with -cam; 0 looks down -Z)")
 	camPitch := flag.Float64("pitch", 0, "camera pitch in radians (with -cam; positive looks up)")
 	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering (swing direction as from far away)")
+	npcFrames := flag.Int("npc-frames", 180, "60 Hz ticks to advance moving NPCs before rendering")
+	npcPhysics := flag.Bool("npc-physics", false, "simulate NPC ragdolls in a Jolt world (otherwise the clip pose is drawn)")
 	flag.Parse()
 
 	sc := scene.Default()
@@ -66,17 +69,30 @@ func main() {
 		}
 		if len(sc.NPCSpawns) > 0 {
 			npcs = npc.NewManager()
+			defer npcs.Destroy()
 			footWorld := npc.FootWorld(sc)
 			if err := npcs.Instantiate(sc, footWorld); err != nil {
 				log.Fatal(err)
 			}
-			for _, sp := range sc.NPCSpawns {
-				if sp.Speed > 0.05 || len(sp.Patrol) > 0 {
-					for i := 0; i < 180; i++ {
-						npcs.Update(sc, footWorld, 1.0/60.0)
-					}
-					break
+			var world *joltphys.World
+			if *npcPhysics {
+				world, err = joltphys.NewWorldFromScene(sc, vec.V{Y: -100}, camera.DefaultConfig())
+				if err != nil {
+					log.Fatal(err)
 				}
+				defer world.Destroy()
+				if err := npcs.AttachPhysics(world.PhysicsSystem()); err != nil {
+					log.Fatal(err)
+				}
+				defer npcs.DetachPhysics()
+			}
+			for i := 0; i < *npcFrames; i++ {
+				npcs.Update(sc, footWorld, 1.0/60.0)
+				world.Step(sc)
+			}
+			if world != nil {
+				// Show the bodies of the last step, not the pose aimed at the next.
+				npcs.Update(sc, footWorld, 0)
 			}
 		}
 	}

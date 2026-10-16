@@ -10,20 +10,20 @@ import (
 )
 
 const (
-	navCellSize            = 0.4
-	navMaxGridCells        = 128 // cap grid build cost on large outdoor scenes
-	navMaxStepDown         = 2.00 // max downward step between grid cells (m)
-	navPathArriveDist            = 0.35
-	navDefaultTargetRadius       = 0.75 // patrol/goal considered reached within this horizontal distance
-	navArrivalSpeedScale         = 0.30 // arrival radius >= walkSpeed * this
-	navArrivalClearanceScale     = 0.65 // arrival radius >= clearance * this
-	navArrivalOvershootScale     = 2.5  // accept pass-through within this * arrival radius
-	navHeadingTurn         = 120.0 // deg/s toward desired heading
-	navBoundsMargin        = 2.0
-	navGroundProbeY        = 10.0
-	navDefaultWalkSpd      = 1.0
-	navReplanInterval      = 0.35 // seconds between pathfinding retries
-	navLevelTolerance      = 0.60 // max allowed step-up above hinted floor level
+	navCellSize              = 0.4
+	navMaxGridCells          = 128  // cap grid build cost on large outdoor scenes
+	navMaxStepDown           = 2.00 // max downward step between grid cells (m)
+	navPathArriveDist        = 0.35
+	navDefaultTargetRadius   = 0.75  // patrol/goal considered reached within this horizontal distance
+	navArrivalSpeedScale     = 0.30  // arrival radius >= walkSpeed * this
+	navArrivalClearanceScale = 0.65  // arrival radius >= clearance * this
+	navArrivalOvershootScale = 2.5   // accept pass-through within this * arrival radius
+	navHeadingTurn           = 120.0 // deg/s toward desired heading
+	navBoundsMargin          = 2.0
+	navGroundProbeY          = 10.0
+	navDefaultWalkSpd        = 1.0
+	navReplanInterval        = 0.35 // seconds between pathfinding retries
+	navLevelTolerance        = 0.60 // max allowed step-up above hinted floor level
 )
 
 type navPathResult struct {
@@ -113,9 +113,9 @@ func (n *Navigator) Tick(a *Agent, sc *scene.Scene, peers []*Agent, dt float64) 
 		return
 	}
 
-	n.pollPath()
-
 	hip := a.Driver.HipPos()
+	n.pollPath(hip)
+
 	wp := n.currentWaypoint()
 	nav := a.Rig.Navigation
 	if n.atTarget(hip, a.Driver.Heading(), nav) {
@@ -186,7 +186,9 @@ func (n *Navigator) steerToward(a *Agent, hip, target, goal vec.V, dt float64, n
 	a.Driver.SetSpeed(speed)
 }
 
-func (n *Navigator) pollPath() {
+// pollPath adopts a finished background plan, trimmed against the agent's
+// current position (it kept walking while the plan was computed).
+func (n *Navigator) pollPath(at vec.V) {
 	if n.pathReady == nil {
 		return
 	}
@@ -196,7 +198,7 @@ func (n *Navigator) pollPath() {
 		if res.id != n.pathReqID {
 			return
 		}
-		n.applyPath(res.path, res.from, res.to)
+		n.applyPath(res.path, at, res.to)
 	default:
 	}
 }
@@ -665,7 +667,7 @@ func (g navGrid) astar(fromCol, fromRow, toCol, toRow int) []navCell {
 			}
 			node := &navNode{
 				col: nc, row: nr, g: ng,
-				f: ng + g.heuristic(nc, nr, toCol, toRow),
+				f:      ng + g.heuristic(nc, nr, toCol, toRow),
 				parent: cur,
 			}
 			best[nkey] = node

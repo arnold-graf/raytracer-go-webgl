@@ -10,25 +10,23 @@ import (
 
 func TestResolveSeparationPushesOverlappingAgents(t *testing.T) {
 	m := NewManager()
-	rig, err := character.LoadRig(repoFile("data/rigs/spider.yaml"))
+	rig, err := character.LoadRig(testRig(t), "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.rigs["spider"] = rig
 	spawn := vec.V{X: 0, Y: 0, Z: 0}
 	a := Agent{
 		Name:   "a",
 		Rig:    rig,
-		Driver: character.NewPhysicsDriver(rig, spawn, 0, 1, flatSepWorld{}, "idle"),
+		Driver: character.NewDriver(rig, spawn, 0, 1, flatSepWorld{}),
 	}
 	b := Agent{
 		Name:   "b",
 		Rig:    rig,
-		Driver: character.NewPhysicsDriver(rig, spawn, 0, 1, flatSepWorld{}, "idle"),
+		Driver: character.NewDriver(rig, spawn, 0, 1, flatSepWorld{}),
 	}
 	m.agents = []Agent{a, b}
-	world := flatSepWorld{}
-	m.resolveSeparation(world)
+	m.resolveSeparation()
 	d := horizDist(m.agents[0].Driver.HipPos(), m.agents[1].Driver.HipPos())
 	want := pairSeparation(&m.agents[0], &m.agents[1])
 	if d < want-0.08 {
@@ -38,7 +36,7 @@ func TestResolveSeparationPushesOverlappingAgents(t *testing.T) {
 
 func TestResolveSeparationTripleOverlap(t *testing.T) {
 	m := NewManager()
-	rig, err := character.LoadRig(repoFile("data/rigs/spider.yaml"))
+	rig, err := character.LoadRig(testRig(t), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,10 +45,10 @@ func TestResolveSeparationTripleOverlap(t *testing.T) {
 		m.agents = append(m.agents, Agent{
 			Name:   string(rune('a' + i)),
 			Rig:    rig,
-			Driver: character.NewPhysicsDriver(rig, spawn, 0, 1, flatSepWorld{}, "idle"),
+			Driver: character.NewDriver(rig, spawn, 0, 1, flatSepWorld{}),
 		})
 	}
-	m.resolveSeparation(flatSepWorld{})
+	m.resolveSeparation()
 	want := pairSeparation(&m.agents[0], &m.agents[1])
 	for i := range m.agents {
 		for j := i + 1; j < len(m.agents); j++ {
@@ -63,17 +61,17 @@ func TestResolveSeparationTripleOverlap(t *testing.T) {
 }
 
 func TestSeparationHeadingSteersAway(t *testing.T) {
-	rig, err := character.LoadRig(repoFile("data/rigs/spider.yaml"))
+	rig, err := character.LoadRig(testRig(t), "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	self := &Agent{
 		Rig:    rig,
-		Driver: character.NewPhysicsDriver(rig, vec.V{X: 0, Z: 0}, 0, 1, flatSepWorld{}, "idle"),
+		Driver: character.NewDriver(rig, vec.V{X: 0, Z: 0}, 0, 1, flatSepWorld{}),
 	}
 	peer := &Agent{
 		Rig:    rig,
-		Driver: character.NewPhysicsDriver(rig, vec.V{X: 2, Z: 0}, 0, 1, flatSepWorld{}, "idle"),
+		Driver: character.NewDriver(rig, vec.V{X: 2, Z: 0}, 0, 1, flatSepWorld{}),
 	}
 	peers := []*Agent{self, peer}
 	// Base heading toward +X (toward peer); separation should pull heading away.

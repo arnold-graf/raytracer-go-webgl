@@ -297,6 +297,8 @@ func (g *Game) setScene(sc *scene.Scene) {
 		inv.InvalidateDocumentTextures()
 	}
 	g.pb = probe.New(sc)
+	// Free the old NPCs' ragdolls while their Jolt world still exists.
+	g.npcs.Destroy()
 	g.npcs = npc.NewManager()
 	_ = g.npcs.Instantiate(sc, npc.FootWorld(sc))
 	g.doors = door.NewManager()
@@ -928,6 +930,7 @@ func (g *Game) applyPlayerConfig() {
 
 func (g *Game) bindPhysicsWorld() {
 	g.held = nil
+	g.npcs.DetachPhysics()
 	if g.jolt != nil {
 		g.jolt.Destroy()
 		g.jolt = nil
@@ -948,6 +951,9 @@ func (g *Game) bindPhysicsWorld() {
 	}
 	g.jolt = w
 	g.cam.SetWorld(w)
+	if err := g.npcs.AttachPhysics(w.PhysicsSystem()); err != nil {
+		fmt.Fprintf(os.Stderr, "npc ragdolls: %v\n", err)
+	}
 }
 
 func (g *Game) syncJoltPlayer() {

@@ -3,6 +3,8 @@ package npc
 import (
 	"testing"
 
+	"raytracer/internal/character/chartest"
+
 	"raytracer/internal/scene"
 	"raytracer/internal/vec"
 )
@@ -10,10 +12,9 @@ import (
 func TestNPCSpawnIntoScene(t *testing.T) {
 	sc := &scene.Scene{}
 	sc.NPCSpawns = []scene.NPCSpawn{{
-		Rig:  "data/rigs/humanoid.yaml",
-		Pose: "idle",
-		Pos:  vec.V{},
-		Yaw:  0,
+		Rig: testRig(t),
+		Pos: vec.V{},
+		Yaw: 0,
 	}}
 	gen0 := sc.Generation()
 	m := NewManager()
@@ -28,8 +29,8 @@ func TestNPCSpawnIntoScene(t *testing.T) {
 	}
 	body := sc.DynamicBodies[0]
 	nCyl := body.Cylinders[1] - body.Cylinders[0]
-	if nCyl < 6 {
-		t.Fatalf("npc cylinders = %d, want at least 6", nCyl)
+	if nCyl != 4 {
+		t.Fatalf("npc cylinders = %d, want 4 (two limbs per leg)", nCyl)
 	}
 	if len(m.agents) != 1 {
 		t.Fatalf("agents = %d, want 1", len(m.agents))
@@ -39,8 +40,7 @@ func TestNPCSpawnIntoScene(t *testing.T) {
 func TestManagerUpdateMovesAgent(t *testing.T) {
 	sc := &scene.Scene{}
 	sc.NPCSpawns = []scene.NPCSpawn{{
-		Rig:     "data/rigs/humanoid.yaml",
-		Pose:    "idle",
+		Rig:     testRig(t),
 		Pos:     vec.V{},
 		Speed:   1.2,
 		Heading: 0,
@@ -49,7 +49,7 @@ func TestManagerUpdateMovesAgent(t *testing.T) {
 	if err := m.Instantiate(sc, FootWorld(sc)); err != nil {
 		t.Fatal(err)
 	}
-	z0 := m.agents[0].LocomotorState().HipPos.Z
+	z0 := m.agents[0].Driver.HipPos().Z
 	gen0 := sc.Generation()
 	x0 := sc.TransformGeneration()
 	if !m.Update(sc, FootWorld(sc), 0.1) {
@@ -61,17 +61,17 @@ func TestManagerUpdateMovesAgent(t *testing.T) {
 	if sc.TransformGeneration() <= x0 {
 		t.Fatal("expected TransformGeneration bump after locomotion update")
 	}
-	if m.agents[0].LocomotorState().HipPos.Z >= z0 {
+	if m.agents[0].Driver.HipPos().Z >= z0 {
 		t.Fatalf("hip Z should decrease at heading 0, was %v", z0)
 	}
 }
 
 func BenchmarkManagerUpdate10Agents(b *testing.B) {
 	sc := &scene.Scene{}
+	rig := testRig(b)
 	for i := 0; i < 10; i++ {
 		sc.NPCSpawns = append(sc.NPCSpawns, scene.NPCSpawn{
-			Rig:     "data/rigs/humanoid.yaml",
-			Pose:    "idle",
+			Rig:     rig,
 			Pos:     vec.V{X: float64(i) * 0.5},
 			Speed:   1.2,
 			Heading: 270,
@@ -81,10 +81,17 @@ func BenchmarkManagerUpdate10Agents(b *testing.B) {
 	if err := m.Instantiate(sc, FootWorld(sc)); err != nil {
 		b.Fatal(err)
 	}
+	defer m.Destroy()
 	world := FootWorld(sc)
 	dt := 1.0 / 60.0
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		m.Update(sc, world, dt)
 	}
+}
+
+// testRig returns the path of a synthetic biped rig (see chartest).
+func testRig(t testing.TB) string {
+	t.Helper()
+	return chartest.Biped(t)
 }

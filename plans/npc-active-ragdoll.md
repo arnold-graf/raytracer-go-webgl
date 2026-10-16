@@ -47,6 +47,8 @@ isProject: false
 
 ---
 
+> **Superseded (2026-10-16)** by `plans/npc-jolt-skeletal-animation.md` and `docs/npc-animation.md`: NPCs now play animation clips on Jolt ragdolls with motors. Kept for history.
+
 # NPC Active Ragdoll — Implementation Plan
 
 ## Status: PROPOSED

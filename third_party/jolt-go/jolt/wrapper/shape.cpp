@@ -13,6 +13,7 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/Shape/SubShapeID.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+#include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/TransformedShape.h>
 
 using namespace JPH;
@@ -117,6 +118,22 @@ JoltShape JoltCreateMesh(const float* vertices, int numVertices,
 	shape->AddRef();
 
 	return static_cast<JoltShape>(const_cast<Shape*>(shape.GetPtr()));
+}
+
+JoltShape JoltCreateRotatedTranslated(JoltShape shape,
+									  float posX, float posY, float posZ,
+									  float rotX, float rotY, float rotZ, float rotW)
+{
+	const Shape* inner = static_cast<const Shape*>(shape);
+	if (inner == nullptr)
+		return nullptr;
+	RotatedTranslatedShapeSettings settings(Vec3(posX, posY, posZ), Quat(rotX, rotY, rotZ, rotW).Normalized(), inner);
+	ShapeSettings::ShapeResult result = settings.Create();
+	if (!result.IsValid())
+		return nullptr;
+	ShapeRefC out = result.Get();
+	out->AddRef();
+	return static_cast<JoltShape>(const_cast<Shape*>(out.GetPtr()));
 }
 
 void JoltDestroyShape(JoltShape shape)
