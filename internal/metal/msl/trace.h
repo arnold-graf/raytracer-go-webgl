@@ -1061,6 +1061,55 @@ float3 taa_res_at(int2 p) {
     return max(s * 0.25, float3(0.0));
 }
 
+// The G-buffer debug view (key 6): one channel of the primary hit through the
+// pixel centre, written over the finished frame after every other pass. It
+// traces its own ray, so it shows the scene's geometry, not any pass's
+// record of it, and costs nothing while off.
+//   1 albedo, as shaded (textures included);
+//   2 normal, facing the camera, as 0.5 + 0.5 * n;
+//   3 depth, log-scaled from 0.1 (white) to 1000 units (black);
+//   4 motion, last frame's position minus this one in pixels, as
+//     0.5 + mv / 16 in red and green, its length / 8 in blue.
+void gbuf_show(uint3 gid) {
+    if (gid.x >= params.width || gid.y >= params.height) {
+        return;
+    }
+    const auto ro = params.cam_pos.xyz;
+    const auto dir = pixel_ray_dir(float(gid.x), float(gid.y), 0.5, 0.5);
+    const auto hit = nearest_hit(ro, dir);
+    auto c = float3(0.0f);
+    if (hit.idx != 0xffffffffu) {
+        const auto hp = ro + dir * hit.t;
+        const auto sf = surface_at(hit, ro, dir, hp);
+        auto n = float3(sf.n);
+        n = select(n, -n, dot(n, dir) > 0.0f);
+        if (S.gbuf_view == 1u) {
+            c = saturate(float3(sf.alb));
+        } else if (S.gbuf_view == 2u) {
+            c = 0.5f + 0.5f * n;
+        } else if (S.gbuf_view == 3u) {
+            c = float3(1.0f - saturate(log(max(hit.t, 0.1f) / 0.1f) / log(1.0e4f)));
+        } else {
+            const auto prev = fx_reproject(hit_prev_pos(hit, hp));
+            auto mv = float2(0.0f);
+            if (prev.z > 0.0f) {
+                mv = prev.xy - (float2(gid.xy) + 0.5f);
+            }
+            c = float3(saturate(0.5f + mv / 16.0f), saturate(length(mv) / 8.0f));
+        }
+    } else if (S.gbuf_view == 4u) {
+        // Sky: rotation-only motion of a distant point.
+        const auto prev = fx_reproject(ro + dir * 1.0e5f);
+        auto mv = float2(0.0f);
+        if (prev.z > 0.0f) {
+            mv = prev.xy - (float2(gid.xy) + 0.5f);
+        }
+        c = float3(saturate(0.5f + mv / 16.0f), saturate(length(mv) / 8.0f));
+    }
+    const auto rgb = uint3(round(c * 255.0f));
+    S.pixels[pixel_index(gid.x, gid.y)] = rgb.x | (rgb.y << 8u) | (rgb.z << 16u) | (255u << 24u);
+}
+
 // taa_post's dithered colour (0..255), held at last frame's while it stays
 // within taa_hyst quantization steps of it (Scene.taa_hold). Per pixel and by
 // value alone, so a real change -- a moving object, a lamp -- passes at once.

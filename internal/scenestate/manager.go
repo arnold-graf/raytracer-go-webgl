@@ -2,6 +2,7 @@ package scenestate
 
 import (
 	"fmt"
+	"strings"
 
 	"raytracer/internal/scene"
 	"raytracer/internal/sceneio"
@@ -14,6 +15,7 @@ type Manager struct {
 	store         *Store
 	keyFragments  map[string][]int
 	actions       map[int]Action
+	lightBodies   int // state light bodies made so far, for unique names
 	refreshCount  int
 	structChanged bool
 }
@@ -170,15 +172,30 @@ func (m *Manager) refreshFragment(sc *scene.Scene, fi int) error {
 	m.structChanged = true
 	delta, iaDelta := scene.SpliceFragment(sc, &frag.Span, local)
 	spec.ShiftFragmentsAfter(fi, delta, iaDelta)
-	if err := m.syncFragmentInteractables(sc, fi); err != nil {
-		return err
-	}
-	if err := m.syncDetachedStateInteractables(sc); err != nil {
+	// The splice moved every later interactable, and actions are keyed by
+	// interactable index: re-key them all, or using one lamp would run the
+	// action of whichever lamp's index it took over.
+	if err := m.rebuildActions(sc); err != nil {
 		return err
 	}
 	m.registerDynamicBodies(sc, frag.Span)
 	sc.Touch()
 	return nil
+}
+
+// rebuildActions registers every state action afresh from the scene's
+// current interactable indices.
+func (m *Manager) rebuildActions(sc *scene.Scene) error {
+	m.actions = make(map[int]Action, len(m.actions))
+	spec := m.reactiveFor(sc)
+	if spec != nil {
+		for fi := range spec.Fragments {
+			if err := m.syncFragmentInteractables(sc, fi); err != nil {
+				return err
+			}
+		}
+	}
+	return m.syncDetachedStateInteractables(sc)
 }
 
 func (m *Manager) reactiveFor(sc *scene.Scene) *scene.ReactiveSpec {
@@ -278,12 +295,23 @@ func (m *Manager) scopeForStateAction(stateAction string) (string, error) {
 	return "", fmt.Errorf("no reactive scope owns state key %q from action %q", parsed.Key, stateAction)
 }
 
+// registerDynamicBodies gives each light in span a one-light body, so the
+// renderer treats it as one that can change. A body is matched by the light
+// it covers, not by name: splices shift light indices under the bodies (and
+// empty those whose light was removed, which are dropped here).
 func (m *Manager) registerDynamicBodies(sc *scene.Scene, span scene.ReactiveSpan) {
+	kept := sc.DynamicBodies[:0]
+	for _, b := range sc.DynamicBodies {
+		if isStateLightBody(b) && b.Lights[1] <= b.Lights[0] {
+			continue
+		}
+		kept = append(kept, b)
+	}
+	sc.DynamicBodies = kept
 	for i := span.Lights[0]; i < span.Lights[1]; i++ {
-		name := fmt.Sprintf("state_light_%d", i)
 		found := false
 		for _, b := range sc.DynamicBodies {
-			if b.Name == name {
+			if i >= b.Lights[0] && i < b.Lights[1] {
 				found = true
 				break
 			}
@@ -291,11 +319,18 @@ func (m *Manager) registerDynamicBodies(sc *scene.Scene, span scene.ReactiveSpan
 		if found {
 			continue
 		}
+		m.lightBodies++
 		sc.DynamicBodies = append(sc.DynamicBodies, scene.DynamicBody{
-			Name:   name,
+			Name:   fmt.Sprintf("%s%d", stateLightBodyPrefix, m.lightBodies),
 			Lights: [2]int{i, i + 1},
 		})
 	}
+}
+
+const stateLightBodyPrefix = "state_light_"
+
+func isStateLightBody(b scene.DynamicBody) bool {
+	return strings.HasPrefix(b.Name, stateLightBodyPrefix)
 }
 
 // RefreshCount returns how many fragment rebuilds ran (for tests).

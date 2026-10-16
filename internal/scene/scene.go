@@ -71,6 +71,9 @@ type Scene struct {
 	sphereInteract map[int]int
 	// lightInteract maps light index → interactables slice index for ray picking.
 	lightInteract map[int]int
+	// primInteract maps every other primitive (plane, cylinder, cone, torus,
+	// ring, lens) → interactables slice index for ray picking.
+	primInteract map[PrimRef]int
 
 	// staticCounts records flat-slice lengths before instance materialization.
 	staticCounts      PrimitiveCounts

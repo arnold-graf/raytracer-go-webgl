@@ -113,6 +113,15 @@ func applyPrimTransform(sc *scene.Scene, p primBinding, xf *scene.Transform) boo
 		}
 		sc.Cylinders[p.index].Xform = xf
 		return true
+	case 4:
+		if p.index < 0 || p.index >= len(sc.Tori) {
+			return false
+		}
+		if transformsEqual(sc.Tori[p.index].Xform, xf) {
+			return false
+		}
+		sc.Tori[p.index].Xform = xf
+		return true
 	case 3:
 		if p.index < 0 || p.index >= len(sc.Lights) {
 			return false

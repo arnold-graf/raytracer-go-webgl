@@ -1,0 +1,83 @@
+# Classical urn: a flared foot, a round belly with a gilt band, a neck
+# flaring to the lip and a gilt lid knob. Glazed by default.
+#
+# Origin (0,0,0) is the centre of the foot's underside. It is round, so it
+# has no facing. Every part is a sphere or a cylinder so the urn can follow
+# a physics body and be carried:
+#
+#   [[include]]
+#   file = "objects/urn.toml"
+#   at = [0, 1.0, 0]
+#   transform_origin = [0, 0, 0]
+#   interact = "pickup"
+#   hint = "urn"
+#   [include.physics]
+#   mode = "compound"
+#   mass = 4.0
+#   sleep = true
+#
+# Props (all optional):
+#   urn_h           height, foot to knob                    (0.7)
+#   urn_albedo      body (cobalt glaze)
+#   urn_reflect     glaze shine                             (0.15)
+#   gilt            band and knob colour
+
+[props]
+urn_h = 0.7
+urn_albedo = [0.16, 0.26, 0.48]
+urn_reflect = 0.15
+gilt = [0.82, 0.62, 0.30]
+
+[const]
+belly_r = 'urn_h * 0.3'
+foot_h = 'urn_h * 0.18'
+belly_y = 'foot_h + belly_r * 0.8'
+neck_y = 'belly_y + belly_r * 0.7'
+neck_h = 'urn_h * 0.14'
+
+[[cylinder]] # foot
+albedo = 'urn_albedo'
+material = "diffuse"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 'belly_r * 1.1'
+width_top = 'belly_r * 0.6'
+height = 'foot_h'
+reflect = 'urn_reflect'
+rough = 0.03
+
+[[sphere]] # belly
+albedo = 'urn_albedo'
+material = "diffuse"
+center = [0.0, 'belly_y', 0.0]
+radius = 'belly_r'
+reflect = 'urn_reflect'
+rough = 0.03
+
+[[cylinder]] # neck, flaring to the lip
+albedo = 'urn_albedo'
+material = "diffuse"
+pos = [0, 'neck_y - 0.02', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 'belly_r * 1.1'
+width_top = 'belly_r * 1.45'
+height = 'neck_h'
+reflect = 'urn_reflect'
+rough = 0.03
+
+# A short band rather than a torus, so it moves with the body.
+[[cylinder]] # gilt band round the belly
+albedo = 'gilt'
+material = "metal"
+pos = [0, 'belly_y - 0.018', 0]
+anchor = [0.5, 0, 0.5]
+width = 'belly_r * 2 + 0.024'
+height = 0.036
+rough = 0.15
+
+[[sphere]] # lid knob
+albedo = 'gilt'
+material = "metal"
+center = [0.0, 'neck_y + neck_h + 0.03', 0.0]
+radius = 0.045
+rough = 0.15

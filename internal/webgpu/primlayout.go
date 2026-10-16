@@ -66,6 +66,17 @@ func (l primLayout) cylinderGPU(sceneIdx int) (int, bool) {
 	return 0, false
 }
 
+func (l primLayout) torusGPU(sceneIdx int) (int, bool) {
+	if len(l.gpu.torus) > 0 {
+		gi, ok := l.gpu.torus[sceneIdx]
+		return gi, ok
+	}
+	if sceneIdx >= 0 && sceneIdx < l.nTorus {
+		return l.nSphere + l.nPlane + l.nBox + l.nCylinder + l.nCone + sceneIdx, true
+	}
+	return 0, false
+}
+
 func (l primLayout) lensGPU(sceneIdx int) (int, bool) {
 	if len(l.gpu.lens) > 0 {
 		gi, ok := l.gpu.lens[sceneIdx]
@@ -95,6 +106,11 @@ func dynamicGPUIndices(s *scene.Scene, l primLayout) []int {
 		}
 		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
 			if gi, ok := l.cylinderGPU(i); ok {
+				out = append(out, gi)
+			}
+		}
+		for i := db.Tori[0]; i < db.Tori[1]; i++ {
+			if gi, ok := l.torusGPU(i); ok {
 				out = append(out, gi)
 			}
 		}

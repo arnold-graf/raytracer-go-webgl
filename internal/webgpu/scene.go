@@ -1036,9 +1036,9 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 	if s == nil {
 		return nil
 	}
-	var sph, box, cyl, lens map[int]struct{}
+	var sph, box, cyl, tor, lens map[int]struct{}
 	if omitDynamic {
-		sph, box, cyl, lens = dynamicIndexSets(skipFrom)
+		sph, box, cyl, tor, lens = dynamicIndexSets(skipFrom)
 	}
 	var out []uint32
 	for i := range s.Spheres {
@@ -1074,7 +1074,12 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 	for range s.Cones {
 		out = appendZeroFaceSlots(out)
 	}
-	for range s.Tori {
+	for i := range s.Tori {
+		if omitDynamic {
+			if _, skip := tor[i]; skip {
+				continue
+			}
+		}
 		out = appendZeroFaceSlots(out)
 	}
 	for range s.Rings {
@@ -1095,7 +1100,7 @@ func appendDynamicBodyFaceTextures(s *scene.Scene, faces []uint32) []uint32 {
 	if s == nil {
 		return faces
 	}
-	sph, box, cyl, lens := dynamicIndexSets(s)
+	sph, box, cyl, tor, lens := dynamicIndexSets(s)
 	for i := range s.Spheres {
 		if _, ok := sph[i]; !ok {
 			continue
@@ -1110,6 +1115,12 @@ func appendDynamicBodyFaceTextures(s *scene.Scene, faces []uint32) []uint32 {
 	}
 	for i := range s.Cylinders {
 		if _, ok := cyl[i]; !ok {
+			continue
+		}
+		faces = appendZeroFaceSlots(faces)
+	}
+	for i := range s.Tori {
+		if _, ok := tor[i]; !ok {
 			continue
 		}
 		faces = appendZeroFaceSlots(faces)

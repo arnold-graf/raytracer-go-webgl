@@ -197,8 +197,11 @@ type Game struct {
 	interactLights *interactlight.Manager
 	state          *scenestate.Manager
 
-	// npcDebug draws skeleton/foot overlay segments (key 6).
+	// npcDebug draws skeleton/foot overlay segments (key N).
 	npcDebug bool
+	// gbufView is the G-buffer channel drawn over the frame (key 6; see
+	// gbufLabel), 0 for none.
+	gbufView int
 
 	spyglass Spyglass
 	torch    Torch
@@ -381,6 +384,7 @@ func (g *Game) view() *render.View {
 		ColorQuant:     g.colorQuant,
 		AdaptiveAA:     g.aaMode == aaOwn,
 		MetalFXAA:      g.aaMode == aaMetalFX,
+		GBufferView:    g.gbufView,
 		BounceRays:     boolInt(g.bounce, g.bounceRays),
 		BounceAmbient:  g.bounceAmbient,
 		BounceTemporal: g.bounceTemporal,
@@ -998,6 +1002,9 @@ func (g *Game) handleToggles() {
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit5) {
 		g.colorQuant = nextQuant(g.colorQuant)
 	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyDigit6) {
+		g.gbufView = (g.gbufView + 1) % len(gbufLabels)
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit7) {
 		g.aaMode = (g.aaMode + 1) % aaModes
 	}
@@ -1247,14 +1254,14 @@ func (g *Game) backendName() string {
 
 func (g *Game) statusLine() string {
 	if g.locked {
-		return fmt.Sprintf("AA[7]:%s mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s npc[6]:%s bounce[8]:%s ls[L]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
-			aaLabel(g.aaMode), onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), onOff(g.npcDebug), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
+		return fmt.Sprintf("AA[7]:%s mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s gbuf[6]:%s npc[N]:%s bounce[8]:%s ls[L]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
+			aaLabel(g.aaMode), onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), gbufLabels[g.gbufView], onOff(g.npcDebug), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
 	}
 	return "click to capture mouse"
 }
 
 func (g *Game) helpLine() string {
-	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (Shift: outer include)   6 NPC debug   P pose dump+report   G GPU passes   T record trace   pad: sticks move/look, triggers crouch/run, A jump, X use"
+	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (Shift: outer include)   6 G-buffer   N NPC debug   P pose dump+report   G GPU passes   T record trace   pad: sticks move/look, triggers crouch/run, A jump, X use"
 }
 
 // The anti-aliasing key 7 cycles through: the adaptive edge supersampling,
@@ -1288,6 +1295,10 @@ func aaLabel(m int) string {
 	}
 	return "off"
 }
+
+// gbufLabels names the G-buffer views key 6 cycles through, in
+// View.GBufferView's order (pure Metal only).
+var gbufLabels = []string{"off", "albedo", "normal", "depth", "motion"}
 
 func onOff(b bool) string {
 	if b {

@@ -112,9 +112,9 @@ func resolvedPropsFromEnv(env *Env, props map[string]metaEntry) map[string]any {
 }
 
 type metaEntry struct {
-	expr   string // non-empty => evaluate as expression
+	expr    string // non-empty => evaluate as expression
 	literal string
-	isExpr bool
+	isExpr  bool
 }
 
 func parseMetaTables(raw string) (props map[string]metaEntry, consts map[string]metaEntry, state map[string]metaEntry, err error) {
@@ -401,7 +401,10 @@ func stripMetaTables(raw string) string {
 			continue
 		}
 		if section != "" {
-			if strings.HasPrefix(trim, "[[") || strings.HasPrefix(trim, "# for") || strings.HasPrefix(trim, "# if") {
+			// A following table ([physics], [[box]], …) is real scene content.
+			// Only # for / # if directives and blank, comment, or assignment
+			// lines belong to the meta table being stripped.
+			if strings.HasPrefix(trim, "[") || strings.HasPrefix(trim, "# for") || strings.HasPrefix(trim, "# if") {
 				section = ""
 			} else if trim == "" || strings.HasPrefix(trim, "#") || strings.Contains(trim, "=") {
 				continue

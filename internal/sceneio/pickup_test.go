@@ -132,3 +132,58 @@ func TestPickupIncludeErrors(t *testing.T) {
 		})
 	}
 }
+
+// A torus in a pickup rides its body: the pickup and the physics group carry
+// the same torus span, shifted past the tori placed before it.
+func TestPickupIncludeWithTorus(t *testing.T) {
+	dir := t.TempDir()
+	writeTemp(t, dir, "hoop.toml", `
+[[cylinder]]
+material = "diffuse"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.5
+
+[[torus]]
+material = "diffuse"
+center = [0, 0.25, 0]
+major = 0.2
+minor = 0.02
+`)
+	path := writeTemp(t, dir, "scene.toml", `
+[[torus]]
+material = "diffuse"
+center = [5, 1, 0]
+major = 0.5
+minor = 0.1
+
+[[include]]
+file = "hoop.toml"
+at = [2, 0, 0]
+interact = "pickup"
+[include.physics]
+mode = "compound"
+`)
+	sc, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sc.PhysicsGroups) != 1 {
+		t.Fatalf("physics groups = %d, want 1", len(sc.PhysicsGroups))
+	}
+	g := sc.PhysicsGroups[0].Body
+	if g.Tori != [2]int{1, 2} {
+		t.Fatalf("body tori = %v, want [1 2]", g.Tori)
+	}
+	for _, ia := range sc.Interactables {
+		if ia.Handler == "pickup" {
+			if ia.Pickup.Tori != g.Tori || ia.Pickup.Cylinders != g.Cylinders {
+				t.Fatalf("pickup tori %v cylinders %v, body tori %v cylinders %v",
+					ia.Pickup.Tori, ia.Pickup.Cylinders, g.Tori, g.Cylinders)
+			}
+			return
+		}
+	}
+	t.Fatal("no pickup interactable")
+}

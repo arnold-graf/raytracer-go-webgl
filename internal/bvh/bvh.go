@@ -113,10 +113,8 @@ func build(s *scene.Scene, blockersOnly bool) *BVH {
 	if !blockersOnly {
 		for i := range s.Tori {
 			o := &s.Tori[i]
-			rxz := o.R + o.Rm
-			b.add(KindTorus, i,
-				vec.V{X: o.Center.X - rxz, Y: o.Center.Y - o.Rm, Z: o.Center.Z - rxz},
-				vec.V{X: o.Center.X + rxz, Y: o.Center.Y + o.Rm, Z: o.Center.Z + rxz})
+			lmin, lmax := o.LocalBounds()
+			b.addBounded(KindTorus, i, o.Xform, lmin, lmax)
 		}
 	}
 	for i := range s.Rings {

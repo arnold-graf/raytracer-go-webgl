@@ -23,6 +23,7 @@ stem_len = 1.5
 brightness = 1.0
 orb_radius = 0.4
 range = 16.0
+is_on = true
 
 [const]
 orb_y = '-(stem_len + orb_radius * 0.875)'
@@ -57,16 +58,27 @@ specular = 0.5
 shininess = 150
 # shadow = true
 
-[[sphere]] # filament (warm emitter inside the orb)
-albedo = [9.0, 5.4, 2.2]
-center = [0.0, 'orb_y', 0.0]
-material = "emit"
-radius = 'filament_r'
+# if is_on
+  [[sphere]] # filament (warm emitter inside the orb)
+  albedo = [9.0, 5.4, 2.2]
+  center = [0.0, 'orb_y', 0.0]
+  material = "emit"
+  radius = 'filament_r'
 
-[[light]]
-brightness = 'brightness'
-color = [3.5, 2.5, 1.4]
-pos = [0.0, 'orb_y', 0.0]
-radius = 0.5
-interactive = true
-range = 'range'
+  [[light]]
+  brightness = 'brightness'
+  color = [3.5, 2.5, 1.4]
+  pos = [0.0, 'orb_y', 0.0]
+  radius = 0.5
+  interactive = true
+  range = 'range'
+# endif
+
+# if not is_on
+  [[sphere]] # filament (warm emitter inside the orb)
+  albedo = [1,1,1]
+  two_pane = true
+  center = [0.0, 'orb_y', 0.0]
+  material = "glass"
+  radius = 'filament_r'
+# endif

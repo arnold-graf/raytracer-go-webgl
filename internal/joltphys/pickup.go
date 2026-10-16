@@ -88,6 +88,9 @@ func (w *World) HeldRadius(sc *scene.Scene, span scene.DynamicBody, pose *scene.
 	for i := span.Spheres[0]; i < span.Spheres[1]; i++ {
 		grow(sc.Spheres[i].WorldBounds())
 	}
+	for i := span.Tori[0]; i < span.Tori[1]; i++ {
+		grow(sc.Tori[i].WorldBounds())
+	}
 	return r
 }
 
@@ -133,7 +136,7 @@ func (w *World) dynamicBySpan(span scene.DynamicBody) *simBinding {
 	for i := range w.bindings.bindings {
 		b := &w.bindings.bindings[i]
 		if b.shape != nil && b.span.Boxes == span.Boxes && b.span.Cylinders == span.Cylinders &&
-			b.span.Spheres == span.Spheres && b.span.Lights == span.Lights {
+			b.span.Spheres == span.Spheres && b.span.Tori == span.Tori && b.span.Lights == span.Lights {
 			return b
 		}
 	}

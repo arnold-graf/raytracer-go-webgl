@@ -91,6 +91,9 @@ var chainPure = []kernelSpec{
 	// MetalFX AA's dither and quantization, encoded after the scaler
 	// (mtl_taa_init), never as part of the chain.
 	{"taa_post", 8, 8, -1, false},
+	// The G-buffer debug view (View.GBufferView), encoded last, after
+	// taa_post, never as part of the chain.
+	{"gbuf_show", 8, 8, -1, true},
 }
 
 // NewPure creates the pure-Metal renderer. Like New, it uploads nothing until

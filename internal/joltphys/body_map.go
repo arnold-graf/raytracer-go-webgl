@@ -8,7 +8,7 @@ import (
 )
 
 type primBinding struct {
-	kind  uint8 // 0 box, 1 sphere, 2 cylinder, 3 light
+	kind  uint8 // 0 box, 1 sphere, 2 cylinder, 3 light, 4 torus
 	index int
 	rel   *scene.Transform // primitive pose relative to body rest pose
 	dir   vec.V            // body-local emission axis for spot lights (kind 3)

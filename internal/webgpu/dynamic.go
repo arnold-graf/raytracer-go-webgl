@@ -9,12 +9,13 @@ type gpuIndexMap struct {
 	sphere        map[int]int
 	box           map[int]int
 	cylinder      map[int]int
+	torus         map[int]int
 	lens          map[int]int
 	primToBlocker map[int]int // prim GPU index -> blocker GPU index
 }
 
-func dynamicIndexSets(s *scene.Scene) (spheres, boxes, cylinders, lenses map[int]struct{}) {
-	spheres, boxes, cylinders, lenses = map[int]struct{}{}, map[int]struct{}{}, map[int]struct{}{}, map[int]struct{}{}
+func dynamicIndexSets(s *scene.Scene) (spheres, boxes, cylinders, tori, lenses map[int]struct{}) {
+	spheres, boxes, cylinders, tori, lenses = map[int]struct{}{}, map[int]struct{}{}, map[int]struct{}{}, map[int]struct{}{}, map[int]struct{}{}
 	if s == nil {
 		return
 	}
@@ -28,6 +29,9 @@ func dynamicIndexSets(s *scene.Scene) (spheres, boxes, cylinders, lenses map[int
 		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
 			cylinders[i] = struct{}{}
 		}
+		for i := db.Tori[0]; i < db.Tori[1]; i++ {
+			tori[i] = struct{}{}
+		}
 		for i := db.Lenses[0]; i < db.Lenses[1]; i++ {
 			lenses[i] = struct{}{}
 		}
@@ -36,11 +40,12 @@ func dynamicIndexSets(s *scene.Scene) (spheres, boxes, cylinders, lenses map[int
 }
 
 func appendDynamicBodyPrimitives(s *scene.Scene, prims []GPUPrimitive) ([]GPUPrimitive, gpuIndexMap) {
-	sphSet, boxSet, cylSet, lensSet := dynamicIndexSets(s)
+	sphSet, boxSet, cylSet, torSet, lensSet := dynamicIndexSets(s)
 	m := gpuIndexMap{
 		sphere:   map[int]int{},
 		box:      map[int]int{},
 		cylinder: map[int]int{},
+		torus:    map[int]int{},
 		lens:     map[int]int{},
 	}
 	if s == nil {
@@ -69,6 +74,13 @@ func appendDynamicBodyPrimitives(s *scene.Scene, prims []GPUPrimitive) ([]GPUPri
 		m.cylinder[i] = len(prims)
 		prims = append(prims, cylinderPrim(&s.Cylinders[i]))
 	}
+	for i := range s.Tori {
+		if _, ok := torSet[i]; !ok {
+			continue
+		}
+		m.torus[i] = len(prims)
+		prims = append(prims, torusPrim(&s.Tori[i]))
+	}
 	for i := range s.Lenses {
 		if _, ok := lensSet[i]; !ok {
 			continue
@@ -83,11 +95,12 @@ func appendDynamicBodyPrimitives(s *scene.Scene, prims []GPUPrimitive) ([]GPUPri
 }
 
 func appendDynamicBodyBlockers(s *scene.Scene, blockers []GPUPrimitive) ([]GPUPrimitive, gpuIndexMap) {
-	sphSet, boxSet, cylSet, _ := dynamicIndexSets(s)
+	sphSet, boxSet, cylSet, _, _ := dynamicIndexSets(s)
 	m := gpuIndexMap{
 		sphere:   map[int]int{},
 		box:      map[int]int{},
 		cylinder: map[int]int{},
+		torus:    map[int]int{},
 		lens:     map[int]int{},
 	}
 	if s == nil {
@@ -170,7 +183,7 @@ func packPrimitivesOmitDynamic(s *scene.Scene, skipFrom *scene.Scene) []GPUPrimi
 	if s == nil {
 		return nil
 	}
-	sph, box, cyl, lens := dynamicIndexSets(skipFrom)
+	sph, box, cyl, tor, lens := dynamicIndexSets(skipFrom)
 	out := make([]GPUPrimitive, 0, len(s.Spheres)+len(s.Planes)+len(s.Boxes))
 	for i := range s.Spheres {
 		if _, skip := sph[i]; skip {
@@ -209,6 +222,9 @@ func packPrimitivesOmitDynamic(s *scene.Scene, skipFrom *scene.Scene) []GPUPrimi
 		out = append(out, conePrim(&s.Cones[i]))
 	}
 	for i := range s.Tori {
+		if _, skip := tor[i]; skip {
+			continue
+		}
 		out = append(out, torusPrim(&s.Tori[i]))
 	}
 	for i := range s.Rings {
@@ -231,7 +247,7 @@ func packBlockersOmitDynamic(s *scene.Scene, skipFrom *scene.Scene) []GPUPrimiti
 	if s == nil {
 		return nil
 	}
-	sph, box, cyl, lens := dynamicIndexSets(skipFrom)
+	sph, box, cyl, _, lens := dynamicIndexSets(skipFrom)
 	out := make([]GPUPrimitive, 0, len(s.Spheres)+len(s.Planes)+len(s.Boxes))
 	for i := range s.Spheres {
 		if _, skip := sph[i]; skip {
@@ -315,6 +331,13 @@ func repackCylinder(s *scene.Scene, sceneIdx int, dst *GPUPrimitive) {
 		return
 	}
 	*dst = cylinderPrim(&s.Cylinders[sceneIdx])
+}
+
+func repackTorus(s *scene.Scene, sceneIdx int, dst *GPUPrimitive) {
+	if s == nil || dst == nil || sceneIdx < 0 || sceneIdx >= len(s.Tori) {
+		return
+	}
+	*dst = torusPrim(&s.Tori[sceneIdx])
 }
 
 func repackLens(s *scene.Scene, sceneIdx int, dst *GPUPrimitive) {

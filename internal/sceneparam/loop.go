@@ -95,10 +95,24 @@ func expandFor(lines []string, start int, varName, boundExpr string, env *Env) (
 	return 0, nil, fmt.Errorf("missing # endfor for # for %s", varName)
 }
 
+// applyLetLines binds the body's own # let lines in env and drops them. Lets
+// inside a nested # for are left for that loop: they may use its variable,
+// which does not exist yet at this level.
 func applyLetLines(body []string, env *Env) ([]string, error) {
 	var out []string
+	depth := 0
 	for _, line := range body {
 		trim := strings.TrimSpace(line)
+		switch {
+		case reFor.MatchString(trim):
+			depth++
+		case trim == "# endfor":
+			depth--
+		}
+		if depth > 0 {
+			out = append(out, line)
+			continue
+		}
 		if m := reLet.FindStringSubmatch(trim); m != nil {
 			v, err := evalExpr(m[2], env)
 			if err != nil {

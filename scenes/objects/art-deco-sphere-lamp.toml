@@ -4,7 +4,11 @@ stem_len = 2
 brightness = 0.5
 range = 16.0
 albedo = [0.66, 0.45, 0.24]
-lamp_albedo = [1,1,0.8]
+lamp_albedo = [8,8,7]
+lamp_off_albedo = [2,2,2]
+
+[state]
+is_on = true
 
 # base
 
@@ -48,10 +52,16 @@ height = 'stem_len'
 pos = [0, 0.0, 0]
 anchor = [0.5, 0, 0.5]
 width = 0.1
+on_use = 'toggle(is_on)'
 
 [[cylinder]]
-material = "emit"
+material = "diffuse"
+# if is_on
 albedo = 'lamp_albedo'
+# endif
+# if not is_on
+albedo = 'lamp_off_albedo'
+# endif
 height = 0.1
 pos = [0, 'stem_len', 0]
 anchor = [0.5, 0, 0.5]
@@ -59,8 +69,13 @@ width = 0.6
 shadow = false
 
 [[cylinder]]
-material = "emit"
+material = "diffuse"
+# if is_on
 albedo = 'lamp_albedo'
+# endif
+# if not is_on
+albedo = 'lamp_off_albedo'
+# endif
 height = 0.1
 pos = [0, 'stem_len + 0.1', 0]
 anchor = [0.5, 0, 0.5]
@@ -68,8 +83,13 @@ width = 0.4
 shadow = false
 
 [[cylinder]]
-material = "emit"
+material = "diffuse"
+# if is_on
 albedo = 'lamp_albedo'
+# endif
+# if not is_on
+albedo = 'lamp_off_albedo'
+# endif
 height = 0.1
 pos = [0, 'stem_len + 0.2', 0]
 anchor = [0.5, 0, 0.5]
@@ -77,8 +97,13 @@ width = 0.2
 shadow = false
 
 [[cylinder]]
-material = "emit"
+material = "diffuse"
+# if is_on
 albedo = 'lamp_albedo'
+# endif
+# if not is_on
+albedo = 'lamp_off_albedo'
+# endif
 height = 0.1
 pos = [0, 'stem_len - 0.1', 0]
 anchor = [0.5, 0, 0.5]
@@ -86,20 +111,27 @@ width = 0.4
 shadow = false
 
 [[cylinder]]
-material = "emit"
+on_use = 'toggle(is_on)'
+material = "diffuse"
+# if is_on
+hint = "turn light off"
 albedo = 'lamp_albedo'
+# endif
+# if not is_on
+hint = "turn light on"
+albedo = 'lamp_off_albedo'
+# endif
 height = 0.1
 pos = [0, 'stem_len - 0.2', 0]
 anchor = [0.5, 0, 0.5]
 width = 0.2
 shadow = false
 
-
+# if is_on
 [[light]]
 color = [2, 1.5, 1]
 pos = [0, 'stem_len + 0.5', 0]
 brightness = 'brightness'
-interactive = true
 range = 'range'
 # radius = 0.01
-
+# endif

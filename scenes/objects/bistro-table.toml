@@ -80,4 +80,7 @@ transform_origin = [0, 0, 0]
 at = ['ring * sin(a)', 0, 'ring * cos(a)']
 rotate_y = 'a'
 props = { albedo = 'chair_albedo' }
+[include.physics]
+mode = "compound"
+sleep = true
 # endfor

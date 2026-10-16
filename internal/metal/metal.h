@@ -92,6 +92,9 @@ int mtl_fi_read(MTLBackend *b, void *dst, size_t n);
 // jitter (pixels from the centre, y down); turning it on resets its history.
 int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int errn);
 void mtl_taa_frame(MTLBackend *b, int on, float jx, float jy);
+// The G-buffer debug view (View.GBufferView, 0 off): kernel draws it over the
+// finished frame, after MetalFX AA's taa_post.
+void mtl_gbuf_view(MTLBackend *b, int kernel, int view);
 // Shadow visibility reuse (pure mode; plans/shadow-visibility-reuse.md), for
 // the next frame: on, reset (last frame's answers are not this scene's), the
 // previous camera (pos, fwd, right, up as float4s), the refresh period in

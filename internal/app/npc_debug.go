@@ -14,7 +14,7 @@ import (
 )
 
 func (g *Game) handleNPCDebugKeys() {
-	if inpututil.IsKeyJustPressed(ebiten.KeyDigit6) {
+	if inpututil.IsKeyJustPressed(ebiten.KeyN) {
 		g.npcDebug = !g.npcDebug
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyP) {

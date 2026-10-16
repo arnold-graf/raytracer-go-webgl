@@ -725,11 +725,16 @@ func (c *Cylinder) MaxRadius() float64 {
 }
 
 // WorldBounds returns the cylinder's axis-aligned bounds in world space.
-func (c *Cylinder) WorldBounds() (vec.V, vec.V) {
+// LocalBounds is the cylinder's axis-aligned box in its own (pre-Xform) space.
+func (c *Cylinder) LocalBounds() (vec.V, vec.V) {
 	r := c.MaxRadius()
-	return expandXformBounds(c.Xform,
-		vec.V{X: c.CX - r, Y: c.YMin, Z: c.CZ - r},
-		vec.V{X: c.CX + r, Y: c.YMax, Z: c.CZ + r})
+	return vec.V{X: c.CX - r, Y: c.YMin, Z: c.CZ - r},
+		vec.V{X: c.CX + r, Y: c.YMax, Z: c.CZ + r}
+}
+
+func (c *Cylinder) WorldBounds() (vec.V, vec.V) {
+	lmin, lmax := c.LocalBounds()
+	return expandXformBounds(c.Xform, lmin, lmax)
 }
 
 // minWalkableCapUpY is the minimum |world Y| of a cap's upward-facing normal
@@ -956,10 +961,15 @@ func (c *Cone) radiusAt(y float64) float64 {
 }
 
 // WorldBounds returns the cone's axis-aligned bounds in world space.
+// LocalBounds is the cone's axis-aligned box in its own (pre-Xform) space.
+func (c *Cone) LocalBounds() (vec.V, vec.V) {
+	return vec.V{X: c.CX - c.RBase, Y: math.Min(c.YBase, c.YTip), Z: c.CZ - c.RBase},
+		vec.V{X: c.CX + c.RBase, Y: math.Max(c.YBase, c.YTip), Z: c.CZ + c.RBase}
+}
+
 func (c *Cone) WorldBounds() (vec.V, vec.V) {
-	return expandXformBounds(c.Xform,
-		vec.V{X: c.CX - c.RBase, Y: c.YBase, Z: c.CZ - c.RBase},
-		vec.V{X: c.CX + c.RBase, Y: c.YTip, Z: c.CZ + c.RBase})
+	lmin, lmax := c.LocalBounds()
+	return expandXformBounds(c.Xform, lmin, lmax)
 }
 
 // minConeCapUpY is the minimum world-space Y component of a cone base cap's
@@ -1191,12 +1201,17 @@ func (r *Ring) Shell() float64 {
 }
 
 // WorldBounds returns the ring's axis-aligned bounds in world space.
-func (r *Ring) WorldBounds() (vec.V, vec.V) {
+// LocalBounds is the ring's axis-aligned box in its own (pre-Xform) space.
+func (r *Ring) LocalBounds() (vec.V, vec.V) {
 	sh := r.Shell()
 	half := r.HalfHeight()
-	return expandXformBounds(r.Xform,
-		vec.V{X: r.CX - r.Radius - sh, Y: r.CY - half - sh, Z: r.CZ - r.Radius - sh},
-		vec.V{X: r.CX + r.Radius + sh, Y: r.CY + half + sh, Z: r.CZ + r.Radius + sh})
+	return vec.V{X: r.CX - r.Radius - sh, Y: r.CY - half - sh, Z: r.CZ - r.Radius - sh},
+		vec.V{X: r.CX + r.Radius + sh, Y: r.CY + half + sh, Z: r.CZ + r.Radius + sh}
+}
+
+func (r *Ring) WorldBounds() (vec.V, vec.V) {
+	lmin, lmax := r.LocalBounds()
+	return expandXformBounds(r.Xform, lmin, lmax)
 }
 
 // Intersect returns the nearest positive hit distance, or Inf on a miss.
@@ -1295,7 +1310,8 @@ func (l *Lens) frontCenterY() float64 { return l.CY - l.halfThickness() + l.RFro
 func (l *Lens) backCenterY() float64 { return l.CY + l.halfThickness() - l.RBack }
 
 // WorldBounds returns the lens's axis-aligned bounds in world space.
-func (l *Lens) WorldBounds() (vec.V, vec.V) {
+// LocalBounds is the lens's axis-aligned box in its own (pre-Xform) space.
+func (l *Lens) LocalBounds() (vec.V, vec.V) {
 	half := l.halfThickness()
 	ap := l.Aperture
 	if ap <= 0 {
@@ -1305,9 +1321,13 @@ func (l *Lens) WorldBounds() (vec.V, vec.V) {
 	if r < ap {
 		r = ap
 	}
-	return expandXformBounds(l.Xform,
-		vec.V{X: l.CX - r, Y: l.CY - half - r, Z: l.CZ - r},
-		vec.V{X: l.CX + r, Y: l.CY + half + r, Z: l.CZ + r})
+	return vec.V{X: l.CX - r, Y: l.CY - half - r, Z: l.CZ - r},
+		vec.V{X: l.CX + r, Y: l.CY + half + r, Z: l.CZ + r}
+}
+
+func (l *Lens) WorldBounds() (vec.V, vec.V) {
+	lmin, lmax := l.LocalBounds()
+	return expandXformBounds(l.Xform, lmin, lmax)
 }
 
 func lensSphereHit(ray vec.Ray, cy, radius float64, negFacing bool) float64 {
@@ -1392,6 +1412,19 @@ type Torus struct {
 	R      float64 // major radius
 	Rm     float64 // minor radius
 	Surface
+}
+
+// LocalBounds is the torus's axis-aligned box in its own (pre-Xform) space.
+func (tr *Torus) LocalBounds() (vec.V, vec.V) {
+	rxz := tr.R + tr.Rm
+	return vec.V{X: tr.Center.X - rxz, Y: tr.Center.Y - tr.Rm, Z: tr.Center.Z - rxz},
+		vec.V{X: tr.Center.X + rxz, Y: tr.Center.Y + tr.Rm, Z: tr.Center.Z + rxz}
+}
+
+// WorldBounds encloses the torus after its Xform.
+func (tr *Torus) WorldBounds() (vec.V, vec.V) {
+	lmin, lmax := tr.LocalBounds()
+	return expandXformBounds(tr.Xform, lmin, lmax)
 }
 
 // Intersect solves the quartic numerically by scanning for a sign change and

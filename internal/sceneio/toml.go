@@ -146,6 +146,7 @@ type planeDTO struct {
 	D      float64 `toml:"d"`
 	transformDTO
 	surfaceDTO
+	interactPropsDTO
 }
 
 // holeDTO is a rectangular opening subtracted from a box (see scene.AABB). It
@@ -233,6 +234,7 @@ type cylinderDTO struct {
 	OpenMax     bool    `toml:"open_max"`     // omit top end cap
 	transformDTO
 	surfaceDTO
+	interactPropsDTO
 }
 
 // specs resolves the engine cylinder from box-style placement fields. pos_* or
@@ -280,6 +282,7 @@ type coneDTO struct {
 	Capped *bool   `toml:"capped"`
 	transformDTO
 	surfaceDTO
+	interactPropsDTO
 }
 
 // specs resolves the engine cone from box-style placement fields. pos_* or
@@ -318,6 +321,7 @@ type torusDTO struct {
 	Minor  float64 `toml:"minor"`
 	transformDTO
 	surfaceDTO
+	interactPropsDTO
 }
 
 type ringDTO struct {
@@ -328,6 +332,7 @@ type ringDTO struct {
 	Height float64 `toml:"height"`
 	transformDTO
 	surfaceDTO
+	interactPropsDTO
 }
 
 type lensDTO struct {
@@ -340,6 +345,7 @@ type lensDTO struct {
 	Thickness float64 `toml:"thickness"`
 	transformDTO
 	surfaceDTO
+	interactPropsDTO
 }
 
 // xformBounds re-bounds an axis-aligned box after a transform by taking the
@@ -1114,6 +1120,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		surf.Xform = d.transformDTO.buildPlacement(vec.V{})
 		surf.Src = dto.src.id("plane", i)
 		s.Planes = append(s.Planes, scene.Plane{N: d.Normal.toV(), D: d.D, Surface: surf})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimPlane, Index: len(s.Planes) - 1})
 	}
 	for i, d := range dto.Box {
 		surf, err := d.toSurface()
@@ -1161,6 +1168,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			YMin: ymin, YMax: ymax, OpenMin: d.OpenMin, OpenMax: d.OpenMax,
 			Surface: surf,
 		})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimCylinder, Index: len(s.Cylinders) - 1})
 	}
 	for i, d := range dto.Cone {
 		surf, err := d.toSurface()
@@ -1178,6 +1186,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			CX: cx, CZ: cz, YBase: ybase, YTip: ytip, RBase: rbase,
 			Capped: coneCappedFromDTO(d.Capped), Surface: surf,
 		})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimCone, Index: len(s.Cones) - 1})
 	}
 	for i, d := range dto.Torus {
 		surf, err := d.toSurface()
@@ -1188,6 +1197,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		surf.Xform = d.transformDTO.buildPlacement(center)
 		surf.Src = dto.src.id("torus", i)
 		s.Tori = append(s.Tori, scene.Torus{Center: center, R: d.Major, Rm: d.Minor, Surface: surf})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimTorus, Index: len(s.Tori) - 1})
 	}
 	for i, d := range dto.Ring {
 		surf, err := d.toSurface()
@@ -1201,6 +1211,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		surf.Xform = d.transformDTO.buildPlacement(center)
 		surf.Src = dto.src.id("ring", i)
 		s.Rings = append(s.Rings, scene.Ring{CX: d.CX, CZ: d.CZ, CY: d.CY, Radius: d.Radius, Height: d.Height, Surface: surf})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimRing, Index: len(s.Rings) - 1})
 	}
 	for i, d := range dto.Lens {
 		surf, err := d.toSurface()
@@ -1218,6 +1229,7 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			Aperture: d.Aperture, RFront: d.RFront, RBack: d.RBack, Thickness: d.Thickness,
 			Surface: surf,
 		})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimLens, Index: len(s.Lenses) - 1})
 	}
 	for i, d := range dto.Terrain {
 		ter, err := d.build()

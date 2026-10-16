@@ -55,6 +55,7 @@ type DynamicBody struct {
 	Boxes     [2]int
 	Cylinders [2]int
 	Spheres   [2]int
+	Tori      [2]int
 	Lenses    [2]int
 	Lights    [2]int
 	Campfires [2]int
@@ -81,15 +82,16 @@ func (db DynamicBody) Attached(s *Scene) bool {
 	return inRange(db.Boxes, len(s.Boxes)) &&
 		inRange(db.Cylinders, len(s.Cylinders)) &&
 		inRange(db.Spheres, len(s.Spheres)) &&
+		inRange(db.Tori, len(s.Tori)) &&
 		inRange(db.Lenses, len(s.Lenses)) &&
 		inRange(db.Lights, len(s.Lights)) &&
 		inRange(db.Campfires, len(s.Campfires))
 }
 
-// Offset returns db with its box, cylinder, sphere and light spans moved by the
-// given counts, for a body whose sub-scene was appended after that many
+// Offset returns db with its box, cylinder, sphere, torus and light spans moved
+// by the given counts, for a body whose sub-scene was appended after that many
 // primitives. Empty spans stay empty.
-func (db DynamicBody) Offset(boxes, cylinders, spheres, lights int) DynamicBody {
+func (db DynamicBody) Offset(boxes, cylinders, spheres, tori, lights int) DynamicBody {
 	shift := func(span [2]int, by int) [2]int {
 		if span[1] > span[0] {
 			return [2]int{span[0] + by, span[1] + by}
@@ -99,6 +101,7 @@ func (db DynamicBody) Offset(boxes, cylinders, spheres, lights int) DynamicBody 
 	db.Boxes = shift(db.Boxes, boxes)
 	db.Cylinders = shift(db.Cylinders, cylinders)
 	db.Spheres = shift(db.Spheres, spheres)
+	db.Tori = shift(db.Tori, tori)
 	db.Lights = shift(db.Lights, lights)
 	return db
 }
@@ -122,6 +125,7 @@ func (s *Scene) RemoveDynamicBody(db DynamicBody) {
 	s.Boxes = spliceRange(s.Boxes, db.Boxes[0], db.Boxes[1])
 	s.Cylinders = spliceRange(s.Cylinders, db.Cylinders[0], db.Cylinders[1])
 	s.Spheres = spliceRange(s.Spheres, db.Spheres[0], db.Spheres[1])
+	s.Tori = spliceRange(s.Tori, db.Tori[0], db.Tori[1])
 	s.Lenses = spliceRange(s.Lenses, db.Lenses[0], db.Lenses[1])
 	s.Lights = spliceRange(s.Lights, db.Lights[0], db.Lights[1])
 	s.Campfires = spliceRange(s.Campfires, db.Campfires[0], db.Campfires[1])
@@ -147,6 +151,7 @@ func shiftDynamicBody(b, removed DynamicBody) DynamicBody {
 	b.Boxes = shiftSpan(b.Boxes, removed.Boxes)
 	b.Cylinders = shiftSpan(b.Cylinders, removed.Cylinders)
 	b.Spheres = shiftSpan(b.Spheres, removed.Spheres)
+	b.Tori = shiftSpan(b.Tori, removed.Tori)
 	b.Lenses = shiftSpan(b.Lenses, removed.Lenses)
 	b.Lights = shiftSpan(b.Lights, removed.Lights)
 	b.Campfires = shiftSpan(b.Campfires, removed.Campfires)

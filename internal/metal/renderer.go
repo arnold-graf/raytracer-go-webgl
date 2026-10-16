@@ -326,6 +326,9 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	enabled := enabledChain(r.chain, f)
 	// MetalFX AA's jitter first: the quarter bounce's denoiser is told it.
 	r.taaFrame(fv, enabled)
+	if r.pure {
+		C.mtl_gbuf_view(r.b, C.int(chainIndex(chainPure, "gbuf_show")), C.int(fv.GBufferView))
+	}
 	r.fxFrame(cam, fv, enabled)
 	r.fiFrame(enabled)
 	if r.pure {

@@ -165,6 +165,8 @@ struct MTLBackend {
     int mot_dirty;
     int taa_on, taa_reset;
     int taa_post;        // kernel index of taa_post, dispatched after the scaler
+    int gbuf_post;       // kernel index of gbuf_show, dispatched last (mtl_gbuf_view)
+    int gbuf_view;       // Scene.gbuf_view; 0: gbuf_show does not run
     float taa_j[2];      // Scene.taa_jitter
     id<MTLBuffer> fi_read;
     int fi_output;       // binding index of the frame's RGBA8 output buffer
@@ -1133,6 +1135,15 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
         }
         if (enc) [enc endEncoding];
         if (b->taa_on && b->taa) encode_taa(b, cb);
+        if (b->gbuf_view && b->gbuf_post > 0 && b->gbuf_post < b->n_kernels) {
+            // The G-buffer view, over everything else that wrote the frame.
+            Kernel *k = &b->kernels[b->gbuf_post];
+            id<MTLComputeCommandEncoder> ge = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeSerial];
+            make_resident(b, ge);
+            bind_kernel(b, ge, k);
+            [ge dispatchThreadgroups:MTLSizeMake(gx, gy, 1) threadsPerThreadgroup:MTLSizeMake(k->tx, k->ty, 1)];
+            [ge endEncoding];
+        }
         if (b->scene) encode_prev(b, cb);
         if (b->fi_on && b->fi) encode_fi(b, cb);
         [cb commit];
@@ -1509,6 +1520,8 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_PREV_PRIMS + 8, &pi, 8);
             memcpy(sc + SCENE_PREV_PRIMS + 16, &mb, 8);
             memcpy(sc + SCENE_PREV_PRIMS + 24, &mot_ok, 4);
+            uint32_t gv = (uint32_t)b->gbuf_view;
+            memcpy(sc + SCENE_PREV_PRIMS + 28, &gv, 4);
             // Paired change measurement, on by default (RT_FXQ_PAIR=0: off).
             // Records every frame; the replay is live only on a frame where
             // something moved (sv_dyn): nothing else changes the light it
@@ -2012,6 +2025,11 @@ int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int er
         memset([b->taa_hold contents], 0, (size_t)w * h * 16);
         return 1;
     }
+}
+
+void mtl_gbuf_view(MTLBackend *b, int kernel, int view) {
+    b->gbuf_post = kernel;
+    b->gbuf_view = view;
 }
 
 void mtl_taa_frame(MTLBackend *b, int on, float jx, float jy) {

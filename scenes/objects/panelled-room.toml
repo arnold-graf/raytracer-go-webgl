@@ -150,11 +150,12 @@ size = ['width', 'slab_t', 'depth']
 [[box]] # frosted glass pane, inside the walls, resting on the beams
 material = "glass"
 thin = true
-ior = 1
-rough = 0.12
+ior = 1.1
+# rough = 0.3
 albedo = 'frost_tint'
 transmit = 'frost_transmit'
 transmit_blur = 'frost_blur'
+reflect_blur = 'frost_blur'
 specular = 0.5
 shininess = 20
 pos = [0, 'slab_y', 0]

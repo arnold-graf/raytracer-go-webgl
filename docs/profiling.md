@@ -13,6 +13,7 @@ speed drifts with temperature.
 | Which part of the image is expensive? | `gpuprof -heat` |
 | How much work did the frame do? | `gpuprof -profile` (ray and shadow-reuse counters) |
 | Does change A look better than B, still or moving? | `gpuprof -ab-env … -ab-views … -ab-dump` (below) |
+| What does the primary hit's G-buffer hold? | **6** in the app (off, albedo, normal, depth, motion), or `gpuprof -gbuf 1..4` |
 | Register pressure, scratch spills | `tools/occupancy`, `tools/spills` |
 
 ## Per-pass GPU time (`-passes`, G)

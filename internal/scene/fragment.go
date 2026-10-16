@@ -122,6 +122,7 @@ func SpliceFragment(dst *Scene, span *ReactiveSpan, local *Scene) (delta Primiti
 	}
 	oldIA := span.Interactables[1] - span.Interactables[0]
 	iaDelta = len(local.Interactables) - oldIA
+	shiftInteractKeys(dst, *span, delta)
 
 	spliceSlice(&dst.Spheres, span.Spheres, local.Spheres)
 	spliceSlice(&dst.Boxes, span.Boxes, local.Boxes)
@@ -184,6 +185,12 @@ func applyFragmentInteractBindings(dst *Scene, span ReactiveSpan, local *Scene) 
 		Spheres:       span.Spheres[0],
 		Lights:        span.Lights[0],
 		Interactables: span.Interactables[0],
+		Cylinders:     span.Cylinders[0],
+		Cones:         span.Cones[0],
+		Tori:          span.Tori[0],
+		Rings:         span.Rings[0],
+		Lenses:        span.Lenses[0],
+		NoPlanes:      true,
 	}, &iaSpan)
 }
 
@@ -243,6 +250,66 @@ func shiftIndexRange(r *[2]int, span [2]int, delta int) {
 	}
 }
 
+// shiftInteractKeys keeps the primitive → interactable maps on the right
+// primitives across a splice that resizes span by delta: links into the old
+// span go (the splice rebinds them), links past it move by the count change.
+// Lights are handled with the rest of their references (remapLightReferencesAfter).
+func shiftInteractKeys(dst *Scene, old ReactiveSpan, delta PrimitiveCounts) {
+	shift := func(m map[int]int, span [2]int, by int) map[int]int {
+		if m == nil {
+			return nil
+		}
+		next := make(map[int]int, len(m))
+		for i, ia := range m {
+			switch {
+			case i >= span[0] && i < span[1]:
+			case i >= span[1]:
+				next[i+by] = ia
+			default:
+				next[i] = ia
+			}
+		}
+		return next
+	}
+	dst.boxInteract = shift(dst.boxInteract, old.Boxes, delta.Boxes)
+	dst.sphereInteract = shift(dst.sphereInteract, old.Spheres, delta.Spheres)
+	if dst.primInteract == nil {
+		return
+	}
+	next := make(map[PrimRef]int, len(dst.primInteract))
+	for ref, ia := range dst.primInteract {
+		span, by, ok := primSpan(old, delta, ref.Kind)
+		switch {
+		case !ok:
+			next[ref] = ia
+		case ref.Index >= span[0] && ref.Index < span[1]:
+		case ref.Index >= span[1]:
+			next[PrimRef{Kind: ref.Kind, Index: ref.Index + by}] = ia
+		default:
+			next[ref] = ia
+		}
+	}
+	dst.primInteract = next
+}
+
+// primSpan is span's range of kind k and the splice's count change for it;
+// ok is false for planes, which spans do not cover.
+func primSpan(span ReactiveSpan, delta PrimitiveCounts, k PrimKind) (r [2]int, by int, ok bool) {
+	switch k {
+	case PrimCylinder:
+		return span.Cylinders, delta.Cylinders, true
+	case PrimCone:
+		return span.Cones, delta.Cones, true
+	case PrimTorus:
+		return span.Tori, delta.Tori, true
+	case PrimRing:
+		return span.Rings, delta.Rings, true
+	case PrimLens:
+		return span.Lenses, delta.Lenses, true
+	}
+	return [2]int{}, 0, false
+}
+
 func clearInteractMaps(dst *Scene, span ReactiveSpan) {
 	if dst.boxInteract != nil {
 		for i := span.Boxes[0]; i < span.Boxes[1]; i++ {
@@ -257,6 +324,11 @@ func clearInteractMaps(dst *Scene, span ReactiveSpan) {
 	if dst.sphereInteract != nil {
 		for i := span.Spheres[0]; i < span.Spheres[1]; i++ {
 			delete(dst.sphereInteract, i)
+		}
+	}
+	for ref := range dst.primInteract {
+		if r, _, ok := primSpan(span, PrimitiveCounts{}, ref.Kind); ok && ref.Index >= r[0] && ref.Index < r[1] {
+			delete(dst.primInteract, ref)
 		}
 	}
 }
@@ -300,6 +372,11 @@ func remapInteractablesAfter(dst *Scene, startIA, iaShift int) {
 			}
 		}
 		dst.sphereInteract = next
+	}
+	for ref, ia := range dst.primInteract {
+		if ia >= startIA {
+			dst.primInteract[ref] = ia + iaShift
+		}
 	}
 }
 

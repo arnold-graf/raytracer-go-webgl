@@ -177,6 +177,9 @@ func (c *sceneCache) dynamicIndices(s *scene.Scene) (prims, blockers []uint32) {
 		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
 			add(c.layout.cylinderGPU(i))
 		}
+		for i := db.Tori[0]; i < db.Tori[1]; i++ {
+			add(c.layout.torusGPU(i))
+		}
 		for i := db.Lenses[0]; i < db.Lenses[1]; i++ {
 			add(c.layout.lensGPU(i))
 		}
@@ -233,6 +236,11 @@ func (c *sceneCache) updateDynamicTransforms(s *scene.Scene) {
 		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
 			if gi, ok := c.layout.cylinderGPU(i); ok {
 				repack(i, gi, repackCylinder)
+			}
+		}
+		for i := db.Tori[0]; i < db.Tori[1]; i++ {
+			if gi, ok := c.layout.torusGPU(i); ok {
+				repack(i, gi, repackTorus)
 			}
 		}
 		for i := db.Lenses[0]; i < db.Lenses[1]; i++ {

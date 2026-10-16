@@ -101,6 +101,13 @@ func (w *World) newBinding(name string, db scene.DynamicBody, body *jolt.BodyID,
 			rel:   restInv.Compose(copyTransform(sc.Cylinders[i].Xform)),
 		})
 	}
+	for i := db.Tori[0]; i < db.Tori[1]; i++ {
+		prims = append(prims, primBinding{
+			kind:  4,
+			index: i,
+			rel:   restInv.Compose(copyTransform(sc.Tori[i].Xform)),
+		})
+	}
 	for i := db.Lights[0]; i < db.Lights[1]; i++ {
 		prims = append(prims, lightPrimBinding(restInv, sc.Lights[i], i))
 	}
@@ -154,6 +161,14 @@ func bodyOriginForGroup(sc *scene.Scene, db scene.DynamicBody) *scene.Transform 
 		sum = sum.Add(c)
 		n++
 	}
+	for i := db.Tori[0]; i < db.Tori[1]; i++ {
+		c := sc.Tori[i].Center
+		if sc.Tori[i].Xform != nil {
+			c = sc.Tori[i].Xform.ToWorld(c)
+		}
+		sum = sum.Add(c)
+		n++
+	}
 	if n == 0 {
 		return scene.NewRigidTransform(0, 0, 0, vec.V{})
 	}
@@ -184,6 +199,11 @@ func compoundPartsForBody(sc *scene.Scene, db scene.DynamicBody, origin *scene.T
 			parts = append(parts, p)
 			shapes = append(shapes, s)
 		}
+	}
+	for i := db.Tori[0]; i < db.Tori[1]; i++ {
+		ps, ss := torusCompoundParts(sc.Tori[i], inv)
+		parts = append(parts, ps...)
+		shapes = append(shapes, ss...)
 	}
 	return parts, shapes
 }
@@ -282,6 +302,40 @@ func cylinderCompoundPart(c scene.Cylinder, bodyInv *scene.Transform, static boo
 	return jolt.CompoundPart{Shape: shape, LocalPos: pos, LocalRot: rot}, shape
 }
 
+// torusCompoundParts builds the collider for t: a ring of capsules, one per
+// chord of a polygon round the tube's centre line, each as thick as the tube.
+// A ring this way can be stepped through and hooked, which a hull cannot.
+func torusCompoundParts(t scene.Torus, bodyInv *scene.Transform) ([]jolt.CompoundPart, []*jolt.Shape) {
+	if !t.Collides() || t.R <= 0 || t.Rm <= 0 {
+		return nil, nil
+	}
+	halfChord := float32(t.R * math.Sin(math.Pi/torusColliderSegments))
+	var parts []jolt.CompoundPart
+	var shapes []*jolt.Shape
+	for k := 0; k < torusColliderSegments; k++ {
+		shape := jolt.CreateCapsule(halfChord, float32(t.Rm))
+		if shape == nil {
+			continue
+		}
+		// The chord at +Z, its capsule axis turned from Y onto X (the
+		// tangent there), then swung round the torus axis into place.
+		deg := float64(k) * 360 / torusColliderSegments
+		pose := scene.NewRigidTransform(0, deg, 0, t.Center).
+			Compose(scene.NewRigidTransform(0, 0, 90, vec.New(0, 0, t.R*math.Cos(math.Pi/torusColliderSegments))))
+		if t.Xform != nil {
+			pose = t.Xform.Compose(pose)
+		}
+		pos, rot := joltPoseFromTransform(bodyInv.Compose(pose))
+		parts = append(parts, jolt.CompoundPart{Shape: shape, LocalPos: pos, LocalRot: rot})
+		shapes = append(shapes, shape)
+	}
+	return parts, shapes
+}
+
+// torusColliderSegments is how many capsules ring a torus collider: enough
+// that the polygon's corners stay inside a tube of the usual thickness.
+const torusColliderSegments = 12
+
 // squatCylinderSegments is the hull outline of a squat cylinder: fine enough
 // that walking round a rug or a round table doesn't catch on corners.
 const squatCylinderSegments = 16
@@ -324,6 +378,10 @@ func primitiveVolume(sc *scene.Scene, db scene.DynamicBody) float64 {
 		r := c.MaxRadius()
 		h := c.YMax - c.YMin
 		v += math.Pi * r * r * h
+	}
+	for i := db.Tori[0]; i < db.Tori[1]; i++ {
+		t := sc.Tori[i]
+		v += 2 * math.Pi * math.Pi * t.R * t.Rm * t.Rm
 	}
 	return v
 }

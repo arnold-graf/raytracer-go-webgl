@@ -1,6 +1,6 @@
 # A designer's drafting table: two splayed steel trestles with a foot bar,
 # a tilted board carrying a pinned-up drawing, a parallel rule across it,
-# and a tall stool with a ring footrest.
+# and a tall stool (objects/drafting-stool.toml) with physics.
 #
 # Origin (0,0,0) is the centre of the footprint on the floor. The designer
 # stands or sits at +Z; the board rises toward -Z.
@@ -140,36 +140,14 @@ size = ['width', 0.03, 0.06]
 
 # ---- stool -------------------------------------------------------------------------
 # if stool
-[[cylinder]] # base disc
-material = "diffuse"
-albedo = 'vec3_scale(frame, 0.5)'
-pos = ['sx0', 0, 'hd + 0.45']
-anchor = [0.5, 0, 0.5]
-width = 0.46
-height = 0.04
-
-[[cylinder]] # column
-material = "diffuse"
-albedo = [0.55, 0.55, 0.58]
-reflect = 0.3
-pos = ['sx0', 0.04, 'hd + 0.45']
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.62
-
-[[torus]] # footrest ring
-material = "diffuse"
-albedo = [0.55, 0.55, 0.58]
-reflect = 0.3
-center = ['sx0', 0.36, 'hd + 0.45']
-major = 0.2
-minor = 0.015
-
-[[cylinder]] # seat
-material = "diffuse"
-albedo = 'frame'
-pos = ['sx0', 0.66, 'hd + 0.45']
-anchor = [0.5, 0, 0.5]
-width = 0.38
-height = 0.08
+[[include]] # stool on the designer's side, free to be pushed about
+file = "drafting-stool.toml"
+transform_origin = [0, 0, 0]
+at = ['sx0', 0, 'hd + 0.45']
+props = { frame = 'frame' }
+[include.physics]
+mode = "compound"
+mass = 6.0
+friction = 0.5
+sleep = true
 # endif

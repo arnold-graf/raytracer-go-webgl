@@ -58,6 +58,34 @@ func (s *Scene) SetSphereInteract(sphereIdx, iaIdx int) {
 	s.sphereInteract[sphereIdx] = iaIdx
 }
 
+// PrimKind names the primitive slice a PrimRef indexes. Boxes, spheres and
+// lights have maps of their own; these are every other primitive.
+type PrimKind uint8
+
+const (
+	PrimPlane PrimKind = iota + 1
+	PrimCylinder
+	PrimCone
+	PrimTorus
+	PrimRing
+	PrimLens
+)
+
+// PrimRef is one primitive: its kind and its index in that kind's slice.
+type PrimRef struct {
+	Kind  PrimKind
+	Index int
+}
+
+// SetPrimInteract maps a plane, cylinder, cone, torus, ring or lens to an
+// interactable index for ray picking.
+func (s *Scene) SetPrimInteract(ref PrimRef, iaIdx int) {
+	if s.primInteract == nil {
+		s.primInteract = make(map[PrimRef]int)
+	}
+	s.primInteract[ref] = iaIdx
+}
+
 // SetLightInteract maps a light index to an interactable index for ray picking.
 func (s *Scene) SetLightInteract(lightIdx, iaIdx int) {
 	if s.lightInteract == nil {
@@ -91,6 +119,29 @@ func (s *Scene) InteractableSphereIndex(iaIdx int) (sphereIdx int, ok bool) {
 // InteractBindingOffsets maps local primitive and interactable indices onto a parent scene.
 type InteractBindingOffsets struct {
 	Boxes, Spheres, Lights, Interactables int
+	Planes, Cylinders, Cones, Tori, Rings, Lenses int
+	// NoPlanes leaves planes unbound: a reactive fragment's span has none, so
+	// a refresh never moves them and their indices have no offset.
+	NoPlanes bool
+}
+
+// of returns the offset for primitives of kind k.
+func (off InteractBindingOffsets) of(k PrimKind) int {
+	switch k {
+	case PrimPlane:
+		return off.Planes
+	case PrimCylinder:
+		return off.Cylinders
+	case PrimCone:
+		return off.Cones
+	case PrimTorus:
+		return off.Tori
+	case PrimRing:
+		return off.Rings
+	case PrimLens:
+		return off.Lenses
+	}
+	return 0
 }
 
 // ApplyInteractBindings registers pick targets from local onto dst using off.
@@ -129,6 +180,19 @@ func (s *Scene) ApplyInteractBindings(local *Scene, off InteractBindingOffsets, 
 		}
 		s.SetLightInteract(off.Lights+localLight, iaIdx)
 	}
+	for ref, localIA := range local.primInteract {
+		if localIA < 0 || localIA >= len(local.Interactables) {
+			continue
+		}
+		if ref.Kind == PrimPlane && off.NoPlanes {
+			continue
+		}
+		iaIdx := off.Interactables + localIA
+		if iaSpan != nil && (iaIdx < iaSpan[0] || iaIdx >= iaSpan[1]) {
+			continue
+		}
+		s.SetPrimInteract(PrimRef{Kind: ref.Kind, Index: off.of(ref.Kind) + ref.Index}, iaIdx)
+	}
 }
 
 // MergeInteractables appends sub's interactables and remaps box/light links after a merge.
@@ -145,6 +209,7 @@ func (s *Scene) MergeInteractables(sub *Scene, boxOffset int) {
 			ia.Pickup = ia.Pickup.Offset(boxOffset,
 				len(s.Cylinders)-len(sub.Cylinders),
 				len(s.Spheres)-len(sub.Spheres),
+				len(s.Tori)-len(sub.Tori),
 				len(s.Lights)-len(sub.Lights))
 		}
 	}
@@ -153,11 +218,17 @@ func (s *Scene) MergeInteractables(sub *Scene, boxOffset int) {
 		Spheres:       len(s.Spheres) - len(sub.Spheres),
 		Lights:        len(s.Lights) - len(sub.Lights),
 		Interactables: iaOffset,
+		Planes:        len(s.Planes) - len(sub.Planes),
+		Cylinders:     len(s.Cylinders) - len(sub.Cylinders),
+		Cones:         len(s.Cones) - len(sub.Cones),
+		Tori:          len(s.Tori) - len(sub.Tori),
+		Rings:         len(s.Rings) - len(sub.Rings),
+		Lenses:        len(s.Lenses) - len(sub.Lenses),
 	}, nil)
 }
 
-// PickInteractable returns the interactable on the nearest box or interactive
-// light hit along ray, or nil.
+// PickInteractable returns the interactable on the nearest primitive, light or
+// pickup hit along ray, or nil.
 func (s *Scene) PickInteractable(ray vec.Ray) *Interactable {
 	if s == nil {
 		return nil
@@ -228,6 +299,15 @@ func (s *Scene) PickInteractable(ray vec.Ray) *Interactable {
 			bestLight = lightIdx
 		}
 	}
+	for ref, iaIdx := range s.primInteract {
+		t := interactPrimHit(s, ref, ray)
+		if t <= 0 || t >= bestT || t > interactMaxDist(s, iaIdx) {
+			continue
+		}
+		bestT = t
+		bestIA = iaIdx
+		bestBox, bestSphere, bestLight = -1, -1, -1
+	}
 	for iaIdx := range s.Interactables {
 		ia := &s.Interactables[iaIdx]
 		if ia.Handler != "pickup" {
@@ -273,6 +353,56 @@ func interactSphereHit(sp *Sphere, ray vec.Ray) float64 {
 	}
 	s := Sphere{Center: sp.Center, Radius: sp.Radius + interactPickMargin}
 	return s.Intersect(lr)
+}
+
+// interactPrimHit is where ray meets ref's local bounding box grown by
+// interactPickMargin, the same allowance a box gets; a plane, being
+// unbounded, is hit exactly.
+func interactPrimHit(s *Scene, ref PrimRef, ray vec.Ray) float64 {
+	var lmin, lmax vec.V
+	var xf *Transform
+	i := ref.Index
+	switch ref.Kind {
+	case PrimPlane:
+		if i < 0 || i >= len(s.Planes) {
+			return Inf
+		}
+		return s.Planes[i].Intersect(ray)
+	case PrimCylinder:
+		if i < 0 || i >= len(s.Cylinders) {
+			return Inf
+		}
+		lmin, lmax = s.Cylinders[i].LocalBounds()
+		xf = s.Cylinders[i].Xform
+	case PrimCone:
+		if i < 0 || i >= len(s.Cones) {
+			return Inf
+		}
+		lmin, lmax = s.Cones[i].LocalBounds()
+		xf = s.Cones[i].Xform
+	case PrimTorus:
+		if i < 0 || i >= len(s.Tori) {
+			return Inf
+		}
+		lmin, lmax = s.Tori[i].LocalBounds()
+		xf = s.Tori[i].Xform
+	case PrimRing:
+		if i < 0 || i >= len(s.Rings) {
+			return Inf
+		}
+		lmin, lmax = s.Rings[i].LocalBounds()
+		xf = s.Rings[i].Xform
+	case PrimLens:
+		if i < 0 || i >= len(s.Lenses) {
+			return Inf
+		}
+		lmin, lmax = s.Lenses[i].LocalBounds()
+		xf = s.Lenses[i].Xform
+	default:
+		return Inf
+	}
+	b := Box{Min: lmin, Max: lmax}
+	return interactBoxHit(&b, xf.LocalRay(ray))
 }
 
 func interactLightHit(l *Light, ray vec.Ray) float64 {
@@ -330,6 +460,12 @@ func pickupHit(s *Scene, db DynamicBody, ray vec.Ray) float64 {
 		if t := sp.Intersect(lr); t > 0 && t < best {
 			best = t
 		}
+	}
+	for i := db.Tori[0]; i < db.Tori[1]; i++ {
+		var b Box
+		b.Min, b.Max = s.Tori[i].LocalBounds()
+		b.Xform = s.Tori[i].Xform
+		hitBox(b)
 	}
 	return best
 }

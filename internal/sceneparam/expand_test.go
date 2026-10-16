@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"raytracer/internal/sceneio"
+	"raytracer/internal/sceneparam"
 	"raytracer/internal/texture"
 )
 
@@ -59,6 +60,33 @@ func TestStaircaseExpand(t *testing.T) {
 	}
 	if b.Tex != texture.Wood {
 		t.Fatalf("step 3 texture = %d, want wood", b.Tex)
+	}
+}
+
+func TestExpandKeepsTableAfterProps(t *testing.T) {
+	out, err := sceneparam.Expand("box.toml", []byte(`
+[props]
+shade = 1.0
+
+[physics]
+mode = "compound"
+mass = 8.0
+
+[[box]]
+material = "diffuse"
+pos = [0, 0, 0]
+size = [1, 1, 1]
+albedo = [1, 1, 1]
+`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if !strings.Contains(text, `mode = "compound"`) || !strings.Contains(text, "mass = 8.0") {
+		t.Fatalf("physics table stripped:\n%s", text)
+	}
+	if strings.Contains(text, "[props]") || strings.Contains(text, "shade") {
+		t.Fatalf("props leaked:\n%s", text)
 	}
 }
 

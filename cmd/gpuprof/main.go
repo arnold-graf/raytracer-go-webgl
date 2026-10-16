@@ -78,6 +78,7 @@ func main() {
 	mountains := flag.Bool("mountains", false, "use mountain-view camera preset (yaw=0°, villa valley view)")
 	aa := flag.Bool("aa", true, "enable adaptive anti-aliasing (two-pass), as the app does")
 	moveSpec := flag.String("move-body", "", "with -puremetal: slide the first dynamic body whose name contains NAME at a fixed velocity, NAME:vx,vy,vz in units a second, driven by the animation clock (A/B blocks repeat the same motion)")
+	gbuf := flag.Int("gbuf", 0, "with -puremetal: draw a G-buffer channel instead of the frame (the app's key 6): 1 albedo, 2 normal, 3 depth, 4 motion")
 	mfxAA := flag.Bool("mfxaa", false, "with -puremetal: MetalFX temporal AA at 1:1 instead of the adaptive AA (the app's key 7 'mfx')")
 	quant := flag.Uint("quant", 1, "color mode: 0 = 8-bit dither, 1 = 15-bit, 2 = crush, 3 = raw, 4 = path-tracer grain")
 	depth := flag.Uint("depth", defaultBounceDepth, "max mirror/glass bounce depth (app uses 4; 0 = shader default of 2)")
@@ -215,6 +216,7 @@ func main() {
 		GIBoundsOK:        giOK,
 		AdaptiveAA:        *aa && !*mfxAA,
 		MetalFXAA:         *mfxAA,
+		GBufferView:       *gbuf,
 		ColorQuant:        uint32(*quant),
 		BounceRays:        *bounce,
 		BounceAmbient:     *bounceAmb,

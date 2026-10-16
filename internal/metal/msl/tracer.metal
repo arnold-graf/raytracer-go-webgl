@@ -121,6 +121,13 @@ kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],
     t.fi_gbuffer(gid);
 }
 KERNEL_8x8(taa_post)
+// The G-buffer debug view traces the pixel centre's primary ray itself.
+kernel void gbuf_show(constant Scene& S [[buffer(0)]],
+                      constant RTTables& rt [[buffer(1)]],
+                      uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.gbuf_show(gid);
+}
 KERNEL_8x8(shadow_pack)
 KERNEL_8x8(shadow_radius_h)
 KERNEL_8x8(shadow_radius_v)

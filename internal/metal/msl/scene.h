@@ -289,7 +289,9 @@ struct Scene {
     device const InstanceRecord* prev_inst;                    // offset 1288
     device float4* motion_ws;                                  // offset 1296
     uint mot_ok;                                               // offset 1304
-    uint mot_pad;                                              // offset 1308
+    // gbuf_show's channel (View.GBufferView): 0 off, 1 albedo, 2 normal,
+    // 3 depth, 4 motion.
+    uint gbuf_view;                                            // offset 1308
     // Paired change measurement (RT_FXQ_PAIR): every on-screen quarter
     // texel's bounce sample kept whole (fxq_rep: 4 float4s, two sets by frame
     // parity, as fxq_grad's), and on a frame where something moved

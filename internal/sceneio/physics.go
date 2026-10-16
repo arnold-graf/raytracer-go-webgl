@@ -80,6 +80,7 @@ func registerPhysicsGroup(dst *scene.Scene, name string, spec scene.PhysicsSpec,
 			Boxes:     [2]int{before.Boxes, after.Boxes},
 			Cylinders: [2]int{before.Cylinders, after.Cylinders},
 			Spheres:   [2]int{before.Spheres, after.Spheres},
+			Tori:      [2]int{before.Tori, after.Tori},
 			Lights:    [2]int{before.Lights, after.Lights},
 		}
 		dst.DynamicBodies = append(dst.DynamicBodies, body)
@@ -122,6 +123,16 @@ func registerPieceGroups(dst *scene.Scene, prefix string, spec scene.PhysicsSpec
 			Body: body,
 		})
 	}
+	for i := before.Tori; i < after.Tori; i++ {
+		name := fmt.Sprintf("%s_torus_%d", prefix, i-before.Tori)
+		body := scene.DynamicBody{Name: name, Tori: [2]int{i, i + 1}}
+		dst.DynamicBodies = append(dst.DynamicBodies, body)
+		dst.PhysicsGroups = append(dst.PhysicsGroups, scene.PhysicsGroup{
+			Name: name,
+			Spec: spec,
+			Body: body,
+		})
+	}
 }
 
 // mergeScenePhysics copies physics metadata from a merged sub-scene into dst,
@@ -133,9 +144,10 @@ func mergeScenePhysics(dst, sub *scene.Scene, before scene.PrimitiveCounts) {
 	boxOff := before.Boxes
 	sphereOff := before.Spheres
 	cylinderOff := before.Cylinders
+	torusOff := before.Tori
 	lightOff := before.Lights
 	for _, g := range sub.PhysicsGroups {
-		body := shiftDynamicBody(g.Body, boxOff, sphereOff, cylinderOff, lightOff)
+		body := shiftDynamicBody(g.Body, boxOff, sphereOff, cylinderOff, torusOff, lightOff)
 		dst.DynamicBodies = append(dst.DynamicBodies, body)
 		dst.PhysicsGroups = append(dst.PhysicsGroups, scene.PhysicsGroup{
 			Name: g.Name,
@@ -145,7 +157,7 @@ func mergeScenePhysics(dst, sub *scene.Scene, before scene.PrimitiveCounts) {
 	}
 }
 
-func shiftDynamicBody(db scene.DynamicBody, boxOff, sphereOff, cylinderOff, lightOff int) scene.DynamicBody {
+func shiftDynamicBody(db scene.DynamicBody, boxOff, sphereOff, cylinderOff, torusOff, lightOff int) scene.DynamicBody {
 	out := db
 	if out.Boxes[1] > out.Boxes[0] {
 		out.Boxes[0] += boxOff
@@ -158,6 +170,10 @@ func shiftDynamicBody(db scene.DynamicBody, boxOff, sphereOff, cylinderOff, ligh
 	if out.Cylinders[1] > out.Cylinders[0] {
 		out.Cylinders[0] += cylinderOff
 		out.Cylinders[1] += cylinderOff
+	}
+	if out.Tori[1] > out.Tori[0] {
+		out.Tori[0] += torusOff
+		out.Tori[1] += torusOff
 	}
 	if out.Lights[1] > out.Lights[0] {
 		out.Lights[0] += lightOff
@@ -200,9 +216,9 @@ func registerIncludeInteract(dst *scene.Scene, inc includeDTO, spec scene.Physic
 		}
 		return fmt.Errorf("interact = \"pickup\" needs physics mode \"compound\" or \"dynamic\" ([include.physics] or the object's [physics]), have %q", mode)
 	}
-	if after.Cones != before.Cones || after.Tori != before.Tori || after.Rings != before.Rings ||
+	if after.Cones != before.Cones || after.Rings != before.Rings ||
 		after.Lenses != before.Lenses || after.Campfires != before.Campfires {
-		return fmt.Errorf("interact = \"pickup\": only boxes, cylinders, spheres and lights follow a physics body; this object has other primitives")
+		return fmt.Errorf("interact = \"pickup\": only boxes, cylinders, spheres, tori and lights follow a physics body; this object has other primitives")
 	}
 	hint := inc.Hint
 	if hint == "" {
@@ -215,6 +231,7 @@ func registerIncludeInteract(dst *scene.Scene, inc includeDTO, spec scene.Physic
 			Boxes:     [2]int{before.Boxes, after.Boxes},
 			Cylinders: [2]int{before.Cylinders, after.Cylinders},
 			Spheres:   [2]int{before.Spheres, after.Spheres},
+			Tori:      [2]int{before.Tori, after.Tori},
 			Lights:    [2]int{before.Lights, after.Lights},
 		},
 	})

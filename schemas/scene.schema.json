@@ -254,12 +254,24 @@
     },
     "on_use": {
       "type": "string",
-      "enum": [
-        "exit_portal",
-        "door",
-        "document"
+      "anyOf": [
+        {
+          "enum": [
+            "exit_portal",
+            "door",
+            "document"
+          ]
+        },
+        {
+          "pattern": "^\\s*toggle\\(.+\\)\\s*$",
+          "description": "State action: flip a boolean in the object's [state], e.g. toggle(is_on)."
+        },
+        {
+          "pattern": "=",
+          "description": "State action: assign to the object's [state], e.g. is_on = false."
+        }
       ],
-      "description": "Handler invoked when the player uses (E) this interactable within use_range."
+      "description": "Handler invoked when the player uses (E) this interactable within use_range: a handler name, or a state action such as toggle(is_on) or is_on = false (needs [state] in the object file)."
     },
     "sound_id": {
       "type": "string",
@@ -796,6 +808,9 @@
         },
         {
           "$ref": "#/definitions/primitive_surface"
+        },
+        {
+          "$ref": "#/definitions/interact_props"
         }
       ]
     },
@@ -977,6 +992,9 @@
         },
         {
           "$ref": "#/definitions/primitive_surface"
+        },
+        {
+          "$ref": "#/definitions/interact_props"
         }
       ]
     },
@@ -1048,6 +1066,9 @@
         },
         {
           "$ref": "#/definitions/primitive_surface"
+        },
+        {
+          "$ref": "#/definitions/interact_props"
         }
       ]
     },
@@ -1081,6 +1102,9 @@
         },
         {
           "$ref": "#/definitions/primitive_surface"
+        },
+        {
+          "$ref": "#/definitions/interact_props"
         }
       ]
     },
@@ -1123,6 +1147,9 @@
         },
         {
           "$ref": "#/definitions/primitive_surface"
+        },
+        {
+          "$ref": "#/definitions/interact_props"
         }
       ]
     },
@@ -1176,6 +1203,9 @@
         },
         {
           "$ref": "#/definitions/primitive_surface"
+        },
+        {
+          "$ref": "#/definitions/interact_props"
         }
       ]
     },

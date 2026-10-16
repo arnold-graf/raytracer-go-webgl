@@ -1,0 +1,42 @@
+# One cupboard door of tall-bookcase.toml: a leaf with a raised panel and a
+# brass knob, in the bookcase's own coordinates. The bookcase hangs two of
+# these as [[door]] panels, passing its sizes through panel_file_props.
+#
+# Props:
+#   leaf              0 the left door, 1 the right               (0)
+#   inner_w, hd, base_h, wood, panel, brass   from the bookcase
+
+[props]
+leaf = 0
+inner_w = 1.2
+hd = 0.21
+base_h = 0.8
+wood = [0.30, 0.13, 0.07]
+panel = [0.39, 0.17, 0.09]
+brass = [0.82, 0.58, 0.26]
+
+[const]
+dx = '(leaf - 0.5) * inner_w / 2'
+
+[[box]] # door
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['dx', 0.14, '-hd - 0.01']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w / 2 - 0.02', 'base_h - 0.22', 0.02]
+
+[[box]] # raised panel
+material = "diffuse"
+albedo = 'panel'
+texture = "wood"
+pos = ['dx', 0.22, '-hd - 0.025']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w / 2 - 0.16', 'base_h - 0.38', 0.015]
+
+[[sphere]] # knob, by the meeting edge
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+center = ['dx - (leaf - 0.5) * (inner_w / 2 - 0.12)', 'base_h * 0.55', '-hd - 0.04']
+radius = 0.022

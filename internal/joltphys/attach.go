@@ -153,6 +153,8 @@ func bindingBounds(sc *scene.Scene, b *simBinding) (mn, mx vec.V, ok bool) {
 			grow(sc.Spheres[p.index].WorldBounds())
 		case p.kind == 2 && p.index >= 0 && p.index < len(sc.Cylinders):
 			grow(sc.Cylinders[p.index].WorldBounds())
+		case p.kind == 4 && p.index >= 0 && p.index < len(sc.Tori):
+			grow(sc.Tori[p.index].WorldBounds())
 		}
 	}
 	return mn, mx, ok
@@ -208,6 +210,15 @@ func primWorldCenter(sc *scene.Scene, p primBinding) vec.V {
 			return vec.V{}
 		}
 		return sc.Lights[p.index].Pos
+	case 4:
+		if p.index < 0 || p.index >= len(sc.Tori) {
+			return vec.V{}
+		}
+		t := sc.Tori[p.index]
+		if t.Xform != nil {
+			return t.Xform.ToWorld(t.Center)
+		}
+		return t.Center
 	}
 	return vec.V{}
 }

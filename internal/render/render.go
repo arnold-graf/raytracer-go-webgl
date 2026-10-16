@@ -54,6 +54,11 @@ type View struct {
 	// AdaptiveAA off.
 	MetalFXAA bool
 
+	// GBufferView draws one channel of the primary hit over the finished
+	// frame (key 6): 0 off, 1 albedo, 2 normal, 3 depth, 4 motion. Pure Metal
+	// only; ignored elsewhere.
+	GBufferView int
+
 	// ThinGlassGhost enables the second-pane reflection lobe on default thin
 	// glass (double-pane look). It kept key 8 until the diffuse bounce took the
 	// binding, and is now always on.
