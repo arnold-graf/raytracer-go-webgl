@@ -434,7 +434,7 @@ int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
 // xf12 is object->world, three rows of four. MTLPackedFloat4x3 is four columns
 // of three, so this transposes; getting it backwards places every instance at
 // the inverse of where it belongs.
-int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas) {
+int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas, uint32_t mask) {
     if (b->inst_written >= b->n_inst) return 0;
     MTLAccelerationStructureInstanceDescriptor *d =
         (MTLAccelerationStructureInstanceDescriptor *)[b->inst_desc contents];
@@ -445,7 +445,7 @@ int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas) {
     // Not opaque: an opaque bounding box skips the intersection function, which
     // is the entire mechanism for procedural primitives.
     d->options = MTLAccelerationStructureInstanceOptionNone;
-    d->mask = 0xFFFFFFFF;
+    d->mask = mask;
     d->intersectionFunctionTableOffset = 0;
     d->accelerationStructureIndex = blas;
     b->inst_written++;
@@ -1208,6 +1208,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_PREV_PRIMS 1280
 #define SCENE_FXQ_PAIR 1312
 #define SCENE_TAA_HOLD 1336
+#define SCENE_TRAIL_AB 1344
 #define AA_TAP_REC_BYTES 160
 #define SCENE_SF 544
 #define SCENE_SV_PTRS 584
@@ -1234,7 +1235,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 1344
+#define SCENE_BYTES 1360
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1588,6 +1589,9 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_TAA_TEX + 32, &hyst, 4);
             uint64_t ho = b->taa_hold ? [b->taa_hold gpuAddress] : 0;
             memcpy(sc + SCENE_TAA_HOLD, &ho, 8);
+            const char *tab = getenv("RT_TRAIL_AB");
+            uint32_t trail_ab = tab ? (uint32_t)atoi(tab) : 0u;
+            memcpy(sc + SCENE_TRAIL_AB, &trail_ab, 4);
             uint32_t tsc = (uint32_t)(b->taa_scale > 0 ? b->taa_scale : 1);
             memcpy(sc + SCENE_TAA_TEX + 40, &tsc, 4);
         }

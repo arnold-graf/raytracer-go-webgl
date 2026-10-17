@@ -111,6 +111,8 @@
     // trace_main's nearest hit along the ray it passes ray_color, when it
     // already traced it (taa_stable 2); ray_color takes it for its first
     // segment instead of tracing again.
+    // Instance mask rt_nearest traces with (RT_MASK_*); trail_ab narrows it.
+    uint ray_mask = 0xffu;
     Hit primary_pre = {};
     bool primary_pre_ok = false;
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier

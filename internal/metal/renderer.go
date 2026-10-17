@@ -848,10 +848,16 @@ func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
 		return err
 	}
 	if rebuild {
-		for _, in := range p.Instances {
+		for i, in := range p.Instances {
 			xf := in.Xf
+			// AccelPackSplit appends the dynamic bodies' instance last; its
+			// mask lets a ray skip them (msl/scene.h RT_MASK_DYN).
+			mask := C.uint32_t(1)
+			if p.Dynamic && i == len(p.Instances)-1 {
+				mask = 2
+			}
 			if C.mtl_accel_instance(r.b, (*C.float)(unsafe.Pointer(&xf[0])),
-				C.uint32_t(in.BLAS)) == 0 {
+				C.uint32_t(in.BLAS), mask) == 0 {
 				return fmt.Errorf("accel instance")
 			}
 		}

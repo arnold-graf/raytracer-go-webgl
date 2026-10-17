@@ -1215,7 +1215,7 @@ already carry it.
 point on its own clock. gpuprof's animation clock does not run unless
 `-time-step` is set. The harness is in [profiling.md](profiling.md).
 
-### The bounce trail behind a moving object (2026-10-14, open)
+### The bounce trail behind a moving object (2026-10-14, open; causes found 2026-10-17)
 
 **The symptom.** With the camera still, the indirect light behind a thrown or
 sliding object visibly "computes" as the object moves. Nothing tried so far
@@ -1346,6 +1346,82 @@ Window radius 2 scores 1.74; 6 and 8 plateau. It costs about 1.1 ms.
   band score could not see either.
 - **Every other texel** (removed). Nothing saved once the
   replay was restricted.
+
+### The trail has two causes (2026-10-17)
+
+**The test scene.** `scenes/test/bounce-trail.toml` is the indirect-shadow
+room with a dynamic block (0.8 x 1.4 x 0.8 m) in place of the pillar. One
+spot, high on the east wall, lights the white west wall and the ceiling and
+passes 2 m over the block's path. The floor is lit only by bounce, and the
+block can change nothing but its own indirect shadow: no direct light, no
+direct shadow, nothing else moving. The first version had a narrow spot close
+to the wall; the floor was nearly black and the trail barely visible.
+
+**The switch.** `RT_TRAIL_AB` (bits, read every frame): 1 makes primary rays
+skip the dynamic bodies, 2 makes bounce rays (`bounce_ray_hit`) skip them. It
+works through instance masks: the dynamic bodies' instance in the geometry
+structure has mask `RT_MASK_DYN`, everything else `RT_MASK_STATIC`, and
+`rt_nearest` traces with `ray_mask`.
+
+- **1** removes disocclusion: nothing is ever uncovered, but the bounce still
+  changes. The block is not drawn.
+- **2** removes the change: the floor's bounce is what it would be without
+  the block, but newly uncovered floor still starts from the block's history.
+- **3** removes both.
+
+**Harness.**
+
+```sh
+gpuprof -scene scenes/test/bounce-trail.toml -puremetal -bounce 1 -bounce-tile 2 \
+  -bounce-glass -metalfx-bounce-quarter -w 512 -h 320 -quant 3 -warmup 300 \
+  -frames 30 -ab-rounds 1 -ab-views "trail:2.6,3.0,4.2,44,-34" \
+  -move-body "@-1.8,0.7,2.5:0,0,-4" -ab-dump-mean 0 -ab-dump-settle 96 \
+  -ab-env RT_TRAIL_AB=0,2,3,00,02,03 -ab-dump DIR
+```
+
+- `-frames` is set per speed so the block always travels 2 m and ends at
+  z = 0.5 (120 at 1 m/s, 30 at 4, 12 at 10).
+- Each variant order runs both ways, with twins.
+- **Score:** `tmp/trail_score.py DIR trail 60 60 460 300 <variants>` with
+  `TRAIL_EXCLUDE=200,90,280,155`. That is RMS in display levels over the
+  floor, the block's own pixels excluded, against the settled pose. It also
+  writes a red/green diff image per variant.
+
+**Result.** Each cell is the mean of both orders and twins:
+
+| `RT_TRAIL_AB` | 1 m/s | 4 m/s | 10 m/s |
+|---|---|---|---|
+| block standing still (noise floor) | | 0.5 | |
+| 0, shipped | 0.85 | 1.33 | 1.78 |
+| 1, primary skips | 1.04 | 1.79 | 2.34 |
+| 2, bounce skips | 0.57 | 0.81 | 1.09 |
+| **3, both** | | **0.54** | **0.56** |
+
+- **The larger part is real change and lag**, as concluded on 2026-10-14. The
+  block's indirect shadow moves, and the quarter denoiser follows it late: a
+  dark smear where the shadow was, a bright patch where it is arriving.
+- **The rest is disocclusion.** Floor the block just uncovered inherits the
+  block's history, a dark smear directly behind it. The 2026-10-14 seeding
+  test missed it because it seeded `fxq_stab`, while the history lives in the
+  quarter denoiser. It only shows once the larger part is gone.
+- **With both removed, the moving frame is at the noise floor**, even at
+  10 m/s.
+- **1 scoring worse than 0 is unexplained.** A likely cause is that the late
+  shadow under the block becomes visible once the block is not drawn.
+  Unverified.
+
+**What a fix needs, one remedy per cause.**
+
+1. Bounce rays skip moving bodies, and history-free proxy occlusion (the
+   bodies' Jolt boxes and capsules) gives back the contact darkening. A body
+   that falls asleep fades back in as an occluder.
+2. The bounce input (`bounce_quarter`'s surface) comes from behind moving
+   bodies, so the surface there keeps a continuous history. The body's own
+   pixels get their bounce separately, without long history.
+
+**Trap hit:** `pure.metallib` is embedded in every binary. A gpuprof built
+before `genpure.sh` runs the old library silently. Variant 3 first scored
+exactly like 0, and the reversed order gave the same numbers by slot.
 
 ### Clean-up and optimization pass (2026-10-15)
 

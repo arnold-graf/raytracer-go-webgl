@@ -311,7 +311,15 @@ struct Scene {
     // level flips -- a speckle on dark walls. taa_post keeps the held colour
     // until the new one is taa_hyst steps away from it.
     device float4* taa_hold;                                   // offset 1336
+    // Bounce-trail diagnosis (RT_TRAIL_AB), bits: 1 primary rays skip the
+    // dynamic bodies' structure (disocclusion test), 2 bounce rays skip it
+    // (occlusion change test). See docs/metal-pure.md.
+    uint trail_ab;                                             // offset 1344
 };
+// Instance masks on the geometry structure: the dynamic bodies' instance is
+// RT_MASK_DYN, everything else RT_MASK_STATIC.
+constant uint RT_MASK_STATIC = 1u;
+constant uint RT_MASK_DYN = 2u;
 
 // Irradiance floor for relative changes (linear).
 constant float FXQ_FLOOR = 0.01f;
@@ -411,4 +419,5 @@ static_assert(__builtin_offsetof(Scene, taa_react) == 1248, "host writes taa_rea
 static_assert(__builtin_offsetof(Scene, prev_prims) == 1280, "host writes prev_prims at 1280");
 static_assert(__builtin_offsetof(Scene, fxq_rep) == 1312, "host writes fxq_rep at 1312");
 static_assert(__builtin_offsetof(Scene, taa_hold) == 1336, "host writes taa_hold at 1336");
-static_assert(sizeof(Scene) == 1344, "host allocates 1344 bytes");
+static_assert(__builtin_offsetof(Scene, trail_ab) == 1344, "host writes trail_ab at 1344");
+static_assert(sizeof(Scene) == 1360, "host allocates 1360 bytes");

@@ -29,7 +29,7 @@ int mtl_read(MTLBackend *b, int binding, void *dst, size_t len);
 int mtl_accel_begin(MTLBackend *b, int n_geom, int n_blocker, int n_inst);
 int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
                    const uint32_t *gidx, int count);
-int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas);
+int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas, uint32_t mask);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
 int mtl_accel_refit(MTLBackend *b, char *err, int errn);
 // mtl_accel_refit_slot refits one geometry and one blocker BLAS (the dynamic

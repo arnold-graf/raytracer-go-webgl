@@ -26,7 +26,7 @@ Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
     r.max_distance = out.t;
     raytracing::intersector<raytracing::instancing> isect;
     isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
-    auto res = isect.intersect(r, S.geom_accel, rt->geom_table);
+    auto res = isect.intersect(r, S.geom_accel, ray_mask, rt->geom_table);
     if (res.type != raytracing::intersection_type::none && res.distance < out.t) {
         out.t = res.distance;
         out.idx = *(const device uint*)res.primitive_data;

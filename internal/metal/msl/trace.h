@@ -350,7 +350,9 @@ float3 bounce_ray_dir(float3 n, uint seed, uint i, uint rays) {
 // seed.
 BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     prof_inc(PROF_BOUNCE_RAYS, 1u);
+    ray_mask = (S.trail_ab & 2u) != 0u ? RT_MASK_STATIC : 0xffu;
     const auto hit = nearest_hit(ep, rd);
+    ray_mask = 0xffu;
     if (hit.idx == 0xffffffffu) {
         // The sky is indirect light like any other. Note this is the same
         // sky() the primary miss uses, so a bounce off a floor picks up
@@ -491,6 +493,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         auto rd = seg.rd;
         Hit hit = {};
         if (depth == 0u) {
+            ray_mask = (S.trail_ab & 1u) != 0u ? RT_MASK_STATIC : 0xffu;
             const auto pre = primary_pre_ok ? primary_pre : nearest_hit(ro, rd);
             primary_pre_ok = false;
             const auto occluded = pre.idx != 0xffffffffu;
@@ -502,6 +505,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             } else {
                 hit = pre;
             }
+            ray_mask = 0xffu;
         } else {
             hit = nearest_hit(ro, rd);
         }
@@ -1793,8 +1797,10 @@ void trace_main(uint3 gid) {
         // independent of the phase: one ray a frame swung a glossy reflection
         // across a light, and MetalFX kept each phase as new content.
         if (S.taa_stable >= 2u && any(jit != float2(0.0))) {
+            ray_mask = (S.trail_ab & 1u) != 0u ? RT_MASK_STATIC : 0xffu;
             const auto hj = nearest_hit(ro, dir0);
             const auto hc = nearest_hit(ro, lobe_dir0);
+            ray_mask = 0xffu;
             primary_pre = hj;
             if (taa_same_surface(hj, hc)) {
                 dir0 = lobe_dir0;
@@ -3333,7 +3339,9 @@ void bounce_quarter(uint3 gid) {
     // their own record. Only sky stays a hole; it is at infinity anyway.
     auto stand_in = false;
     if (!has) {
+        ray_mask = (S.trail_ab & 1u) != 0u ? RT_MASK_STATIC : 0xffu;
         const auto hit = nearest_hit(ro, dir);
+        ray_mask = 0xffu;
         if (hit.idx != 0xffffffffu) {
             const auto shp = ro + dir * hit.t;
             const auto sf = surface_at(hit, ro, dir, shp);

@@ -1,0 +1,85 @@
+# Bounce trail test.
+#
+# indirect-shadow.toml's closed room, with the pillar replaced by a dynamic
+# block. The only light is a spot high on the east wall, aimed across the room
+# at the white west wall and passing above anything the block can reach, so
+# nothing but that wall and the ceiling is lit directly: the floor is lit entirely by bounce, and the
+# block's only effect on the lighting is the indirect shadow it throws onto
+# the floor east of it. Moving the block moves that shadow and nothing else
+# -- no direct shadow, no change in the light reaching the wall.
+#
+# What it is for: the trail of "computing" bounce light behind a moving object
+# (docs/metal-pure.md). The block slides north along x = -1.8, through the
+# middle of the bounce path; the camera looks at the floor it uncovers and at
+# the moving indirect shadow.
+#
+#   gpuprof -scene scenes/test/bounce-trail.toml -puremetal -bounce 1 -bounce-tile 2 \
+#     -metalfx-bounce-quarter -w 512 -h 320 -quant 3 -warmup 300 -frames 30 \
+#     -ab-views "trail:2.6,3.0,4.2,44,-34" -move-body "@-1.8,0.7,2.5:0,0,-4" \
+#     -ab-dump-mean 0 -ab-dump-settle 96 -ab-env RT_TRAIL_AB=0,1,2 -ab-dump DIR
+#
+# Note on authoring: camera yaw and light yaw run in OPPOSITE directions in
+# this codebase (see indirect-shadow.toml).
+
+[camera]
+pos = [2.6, 3.0, 4.2]
+yaw = 0.768
+pitch = -0.593
+
+# ---- room: a closed box so nothing is lit by the sky ----
+
+[[box]]  # floor
+material = "diffuse"
+albedo = [0.70, 0.70, 0.70]
+pos = [-4.0, -0.1, -5.0]
+size = [8.0, 0.1, 10.0]
+
+[[box]]  # ceiling
+material = "diffuse"
+albedo = [0.12, 0.12, 0.12]
+pos = [-4.0, 5.0, -5.0]
+size = [8.0, 0.1, 10.0]
+
+[[box]]  # reflector: the only bright surface, and the source of all bounce
+material = "diffuse"
+albedo = [0.92, 0.90, 0.86]
+pos = [-4.1, 0.0, -5.0]
+size = [0.1, 5.0, 10.0]
+
+[[box]]  # east wall, dark so it contributes little bounce
+material = "diffuse"
+albedo = [0.10, 0.10, 0.12]
+pos = [4.0, 0.0, -5.0]
+size = [0.1, 5.0, 10.0]
+
+[[box]]  # north wall
+material = "diffuse"
+albedo = [0.10, 0.10, 0.12]
+pos = [-4.0, 0.0, -5.1]
+size = [8.0, 5.0, 0.1]
+
+[[box]]  # south wall, behind the camera
+material = "diffuse"
+albedo = [0.10, 0.10, 0.12]
+pos = [-4.0, 0.0, 5.0]
+size = [8.0, 5.0, 0.1]
+
+# ---- the moving occluder ----
+
+[[include]]
+file = "objects/trail-block.toml"
+at = [-1.8, 0.0, 2.5]
+
+# ---- light: a spot that only ever touches the reflector and the ceiling ----
+# A 44-degree cone from 4.5 m up the east wall. Its lower edge is still 2.0 m
+# up over the block's path (x -2.2..-1.4), so the 1.4 m block is never lit by
+# it and never shadows what it lights; the edge meets the west wall at 1.35 m
+# and never the floor.
+
+[[light]]
+pos = [3.8, 4.5, 0.0]
+color = [620.0, 570.0, 480.0]
+dir = [-1.0, 0.0, 0.0]
+cone_angle = 44.0
+range = 30.0
+radius = 0.12

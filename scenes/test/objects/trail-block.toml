@@ -1,0 +1,13 @@
+# A block for bounce-trail tests: one dynamic body, 0.8 x 1.4 x 0.8 m,
+# standing on its base at the include point.
+
+[physics]
+mode = "dynamic"
+mass = 40.0
+friction = 0.6
+
+[[box]]
+material = "diffuse"
+pos = [-0.4, 0.0, -0.4]
+size = [0.8, 1.4, 0.8]
+albedo = [0.40, 0.40, 0.42]
