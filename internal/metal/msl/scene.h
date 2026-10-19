@@ -315,6 +315,40 @@ struct Scene {
     // dynamic bodies' structure (disocclusion test), 2 bounce rays skip it
     // (occlusion change test). See docs/metal-pure.md.
     uint trail_ab;                                             // offset 1344
+    // Moving bodies (RT_DYN_SKIP). dyn_fade holds, per prims[] index, how
+    // much a primitive counts as moving: 1 while it moves, falling to 0 over
+    // DYN_FADE_FRAMES after it stops, 0 for everything static. A bounce ray
+    // skips a primitive with that probability, so the bounce behind a moving
+    // body never changes and the denoiser has nothing to lag behind; a body
+    // that stops fades back in as an occluder. dyn_proxy lists the moving
+    // primitives (x: prims[] index, y: the fade's bits) whose occlusion
+    // bounce_resolve puts back analytically, every frame and without
+    // history (dyn_proxy_blocked). Null / 0 when nothing moves.
+    device const float* dyn_fade;                              // offset 1352
+    device const uint2* dyn_proxy;                             // offset 1360
+    uint dyn_proxy_n;                                          // offset 1368
+    // What each proxy blocks: the light arriving at its centre, as an
+    // octahedral map of DYN_PROBE_RES^2 float4 bins (rgb sum, ray count).
+    // bounce_quarter traces it (dyn_probe_ray), bounce_resolve reads it
+    // (dyn_probe_at); the host zeroes it before every frame.
+    device atomic_float* dyn_probe;                            // offset 1376
+    // Moving bodies get a denoiser of their own (RT_FXQ_BEHIND=0 turns this
+    // off). Where a quarter texel is on a moving body, bounce_quarter hands
+    // fx_* the static surface behind it, so that history never holds the body
+    // and has nothing of it to leave behind; fxm_* gets the full G-buffer,
+    // bodies included (fxq_mov_only: the bodies alone, empty texels
+    // elsewhere), and fx_quarter_upsample reads fxm_out for the bodies' pixels.
+    uint fxq_behind;                                           // offset 1384
+    uint fxq_mov_only;                                         // offset 1388
+    texture2d<float, access::write> fxm_color;                 // offset 1392
+    texture2d<float, access::write> fxm_depth;                 // offset 1400
+    texture2d<float, access::write> fxm_motion;                // offset 1408
+    texture2d<float, access::write> fxm_normal;                // offset 1416
+    texture2d<float, access::write> fxm_diffuse;               // offset 1424
+    texture2d<float, access::write> fxm_specular;              // offset 1432
+    texture2d<float, access::write> fxm_rough;                 // offset 1440
+    texture2d<float, access::read> fxm_out;                    // offset 1448
+    texture2d<float, access::write> fxm_reactive;              // offset 1456
 };
 // Instance masks on the geometry structure: the dynamic bodies' instance is
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -388,6 +422,31 @@ struct ShadowPayload {
     float nearest;
 };
 
+// rt_nearest's payload: skip_u >= 0 makes prim_isect skip a primitive whose
+// dyn_fade exceeds it (a bounce ray past a moving body); < 0 skips nothing.
+struct NearPayload {
+    float skip_u;
+};
+
+// The most moving primitives whose occlusion is put back (host: dynProxyMax),
+// and how each is shaped: a box or cylinder becomes the ellipsoid with the
+// same silhouette area (2 / sqrt(pi) times the half extents).
+constant uint DYN_PROXY_MAX = 64u;
+constant float DYN_PROXY_SCALE = 1.128f;
+// Rays per proxy probe, along the same spherical Fibonacci set every frame,
+// so a still scene gives a still probe, and the probe's octahedral map edge.
+// A bin is about 0.2 sr: a body hides light from a cone that narrow, and an
+// ambient cube (tried first) smeared the bright wall into every direction.
+constant uint DYN_PROBE_RAYS = 512u;
+constant uint DYN_PROBE_RES = 8u;
+// dyn_proxy_blocked: the share below which a proxy is too far to matter, and
+// how far out along each semi-axis it looks up the probe.
+constant float DYN_PROXY_MIN_SHARE = 1e-3f;
+constant float DYN_PROXY_SPREAD = 0.6f;
+// The world motion a frame (m) from which fxq_on_mover counts a surface as
+// moving.
+constant float FXQ_MOVER_MIN = 1e-4f;
+
 static_assert(__builtin_offsetof(Scene, aa_list_len) == 256, "host writes aa_list_len at 256");
 static_assert(__builtin_offsetof(Scene, fx_on) == 260, "host writes fx_on at 260");
 static_assert(__builtin_offsetof(Scene, fx_color) == 264, "host writes fx texture IDs from 264");
@@ -420,4 +479,9 @@ static_assert(__builtin_offsetof(Scene, prev_prims) == 1280, "host writes prev_p
 static_assert(__builtin_offsetof(Scene, fxq_rep) == 1312, "host writes fxq_rep at 1312");
 static_assert(__builtin_offsetof(Scene, taa_hold) == 1336, "host writes taa_hold at 1336");
 static_assert(__builtin_offsetof(Scene, trail_ab) == 1344, "host writes trail_ab at 1344");
-static_assert(sizeof(Scene) == 1360, "host allocates 1360 bytes");
+static_assert(__builtin_offsetof(Scene, dyn_fade) == 1352, "host writes dyn_fade at 1352");
+static_assert(__builtin_offsetof(Scene, dyn_probe) == 1376, "host writes dyn_probe at 1376");
+static_assert(__builtin_offsetof(Scene, fxq_behind) == 1384, "host writes fxq_behind at 1384");
+static_assert(__builtin_offsetof(Scene, fxm_color) == 1392, "host writes the fxm texture IDs from 1392");
+static_assert(__builtin_offsetof(Scene, fxm_reactive) == 1456, "host writes fxm_reactive at 1456");
+static_assert(sizeof(Scene) == 1472, "host allocates 1472 bytes");

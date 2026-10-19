@@ -163,6 +163,9 @@ type Renderer struct {
 	// Shadow visibility reuse (pure only; shadowreuse.go).
 	sv svState
 
+	// Moving bodies' fades and proxies (pure only; dynfade.go).
+	dyn dynFade
+
 	// Shader workload counters (SetProfiling): profiling arms the next frames,
 	// profInflight says the frame in flight was armed, prof holds the last
 	// collected frame's counts.
@@ -333,6 +336,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	r.fiFrame(enabled)
 	if r.pure {
 		r.svFrame(cam, enabled)
+		r.dynFrame(f)
 	}
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)

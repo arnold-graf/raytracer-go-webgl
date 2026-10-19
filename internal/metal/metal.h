@@ -30,6 +30,11 @@ int mtl_accel_begin(MTLBackend *b, int n_geom, int n_blocker, int n_inst);
 int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
                    const uint32_t *gidx, int count);
 int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas, uint32_t mask);
+// Moving bodies for the next frame (Scene.dyn_fade, dyn_proxy); n = 0 turns
+// them off.
+int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy);
+// Whether anything moved this frame: the moving bodies' denoiser runs only then.
+void mtl_fx_mov_frame(MTLBackend *b, int moving);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
 int mtl_accel_refit(MTLBackend *b, char *err, int errn);
 // mtl_accel_refit_slot refits one geometry and one blocker BLAS (the dynamic

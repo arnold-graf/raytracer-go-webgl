@@ -66,9 +66,10 @@ size = [8.0, 5.0, 0.1]
 
 # ---- the moving occluder ----
 
+# `at` places the centre of the block's bounds: 0.7 m up stands it on the floor.
 [[include]]
 file = "objects/trail-block.toml"
-at = [-1.8, 0.0, 2.5]
+at = [-1.8, 0.7, 2.5]
 
 # ---- light: a spot that only ever touches the reflector and the ceiling ----
 # A 44-degree cone from 4.5 m up the east wall. Its lower edge is still 2.0 m

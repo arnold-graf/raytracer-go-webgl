@@ -351,8 +351,13 @@ float3 bounce_ray_dir(float3 n, uint seed, uint i, uint rays) {
 BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     prof_inc(PROF_BOUNCE_RAYS, 1u);
     ray_mask = (S.trail_ab & 2u) != 0u ? RT_MASK_STATIC : 0xffu;
+    // Only where bounce_resolve can put the shadow back: quarter mode.
+    if (S.dyn_fade != nullptr && S.fx_on != 0u && ray_skip_u < 0.0f) {
+        ray_skip_u = grain_u01(s ^ 0x5bd1e995u);
+    }
     const auto hit = nearest_hit(ep, rd);
     ray_mask = 0xffu;
+    ray_skip_u = -1.0f;
     if (hit.idx == 0xffffffffu) {
         // The sky is indirect light like any other. Note this is the same
         // sky() the primary miss uses, so a bounce off a floor picks up
@@ -2627,6 +2632,9 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
     auto wsum = 0.0f;
     auto any_sum = float3(0.0);
     auto any_w = 0.0f;
+    // A moving body's pixels take the moving bodies' denoiser (fxm_out): the
+    // static one's image under it is the surface behind (bounce_quarter).
+    const auto mov = S.fxq_behind != 0u && fxq_on_mover(int2(gid.xy));
     for (auto dy = -1; dy <= 1; dy = dy + 1) {
         for (auto dx = -1; dx <= 1; dx = dx + 1) {
             const auto b = clamp(c + int2(dx, dy), int2(0), int2(qw - 1, qh - 1));
@@ -2650,6 +2658,9 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
                 irr = S.fxq_hist[fxq_stab_slot(bq.y * uint(qw + 2 * to_i32(S.fx_guard)) + bq.x,
                                                bounce_frame())].col.xyz;
             }
+            if (mov) {
+                irr = S.fxm_out.read(bq).xyz;
+            }
             any_sum = any_sum + irr * w;
             any_w = any_w + w;
             const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
@@ -2663,6 +2674,181 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
         return sum / wsum;
     }
     return any_sum / max(any_w, 1e-6f);
+}
+
+// A proxy's ellipsoid in its primitive's own frame: centre c, semi-axes ax.
+// A box or cylinder becomes the ellipsoid with its silhouette area
+// (DYN_PROXY_SCALE). false for kinds that get no proxy.
+bool dyn_proxy_shape(Prim pr, thread float3& c, thread float3& ax) {
+    const auto kind = pr.info.x;
+    if (kind == PRIM_BOX) {
+        c = 0.5f * (pr.geo_a.xyz + pr.geo_b.xyz);
+        ax = 0.5f * DYN_PROXY_SCALE * (pr.geo_b.xyz - pr.geo_a.xyz);
+    } else if (kind == PRIM_CYLINDER) {
+        const auto r = max(pr.geo_a.z, pr.geo_b.y);
+        c = float3(pr.geo_a.x, 0.5f * (pr.geo_a.w + pr.geo_b.x), pr.geo_a.y);
+        ax = float3(r, 0.5f * DYN_PROXY_SCALE * (pr.geo_b.x - pr.geo_a.w), r);
+    } else if (kind == PRIM_SPHERE) {
+        c = pr.geo_a.xyz;
+        ax = float3(pr.geo_a.w);
+    } else {
+        return false;
+    }
+    ax = max(ax, float3(1e-4f));
+    return true;
+}
+
+// The proxy's centre in world space.
+float3 dyn_proxy_center(Prim pr, float3 c) {
+    if ((pr.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
+        return xf_to_world_point(pr, c);
+    }
+    return c;
+}
+
+// The cosine-weighted share of the hemisphere over p (normal n) that a
+// proxy's ellipsoid covers. Scaled to a unit sphere, a sphere at angular
+// radius alpha and angle theta from the normal covers cos(theta) *
+// sin^2(alpha) of it. A point inside is the body's own surface and gets 0, as
+// does anything facing away.
+float dyn_proxy_share(Prim pr, float3 c, float3 ax, float3 p, float3 n) {
+    auto lp = p;
+    auto ln = n;
+    if ((pr.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
+        lp = xf_to_local_point(pr, p);
+        ln = xf_to_local_dir(pr, n);
+    }
+    const auto d = (c - lp) / ax;
+    const auto dist2 = dot(d, d);
+    if (dist2 <= 1.0f) {
+        return 0.0f;
+    }
+    // A normal goes through the inverse scale's transpose: times ax.
+    const auto cosv = dot(normalize(ln * ax), d) * rsqrt(dist2);
+    return max(cosv, 0.0f) / dist2;
+}
+
+// One of a proxy probe's rays (Scene.dyn_probe), from bounce_quarter's
+// thread lin: proxy lin / DYN_PROBE_RAYS, ray lin % DYN_PROBE_RAYS. It skips
+// every moving primitive, its own body included, so the probe sees what the
+// body hides.
+void dyn_probe_ray(uint lin) {
+    if (S.dyn_probe == nullptr || S.dyn_proxy == nullptr) {
+        return;
+    }
+    const auto j = lin / DYN_PROBE_RAYS;
+    if (j >= S.dyn_proxy_n) {
+        return;
+    }
+    const auto k = lin % DYN_PROBE_RAYS;
+    const auto pr = S.prims[S.dyn_proxy[j].x];
+    auto c = float3(0.0);
+    auto ax = float3(1.0);
+    if (!dyn_proxy_shape(pr, c, ax)) {
+        return;
+    }
+    const auto o = dyn_proxy_center(pr, c);
+    // Spherical Fibonacci direction k of DYN_PROBE_RAYS.
+    const auto z = 1.0f - (2.0f * float(k) + 1.0f) / float(DYN_PROBE_RAYS);
+    const auto r = sqrt(max(1.0f - z * z, 0.0f));
+    const auto phi = float(k) * 2.39996323f;
+    const auto d = float3(r * cos(phi), z, r * sin(phi));
+    ray_skip_u = 0.0f;
+    const auto lo = bounce_ray_hit(o, d, float3(1.0f), 0x9e3779b9u * (k + 1u)).lo;
+    ray_skip_u = -1.0f;
+    const auto bin = uint2(min(dyn_oct(d) * float(DYN_PROBE_RES), float2(float(DYN_PROBE_RES) - 0.5f)));
+    const auto base = ((j * DYN_PROBE_RES + bin.y) * DYN_PROBE_RES + bin.x) * 4u;
+    atomic_fetch_add_explicit(&S.dyn_probe[base + 0u], lo.x, memory_order_relaxed);
+    atomic_fetch_add_explicit(&S.dyn_probe[base + 1u], lo.y, memory_order_relaxed);
+    atomic_fetch_add_explicit(&S.dyn_probe[base + 2u], lo.z, memory_order_relaxed);
+    atomic_fetch_add_explicit(&S.dyn_probe[base + 3u], 1.0f, memory_order_relaxed);
+}
+
+// Octahedral map of a unit direction onto [0,1]^2, +y in the middle.
+float2 dyn_oct(float3 d) {
+    auto p = d.xz / (abs(d.x) + abs(d.y) + abs(d.z));
+    if (d.y < 0.0f) {
+        const auto s = float2(select(-1.0f, 1.0f, p.x >= 0.0f), select(-1.0f, 1.0f, p.y >= 0.0f));
+        p = (1.0f - abs(p.yx)) * s;
+    }
+    return p * 0.5f + 0.5f;
+}
+
+// One bin of proxy j's probe: mean radiance, and whether any ray landed.
+float4 dyn_probe_bin(uint j, int2 b) {
+    const auto c = clamp(b, int2(0), int2(int(DYN_PROBE_RES) - 1));
+    const auto base = ((j * DYN_PROBE_RES + uint(c.y)) * DYN_PROBE_RES + uint(c.x)) * 4u;
+    const auto n = atomic_load_explicit(&S.dyn_probe[base + 3u], memory_order_relaxed);
+    if (n <= 0.0f) {
+        return float4(0.0f);
+    }
+    return float4(atomic_load_explicit(&S.dyn_probe[base + 0u], memory_order_relaxed),
+                  atomic_load_explicit(&S.dyn_probe[base + 1u], memory_order_relaxed),
+                  atomic_load_explicit(&S.dyn_probe[base + 2u], memory_order_relaxed), n) / n;
+}
+
+// Proxy j's probe looked up along w, bilinear over the bins that have rays:
+// the radiance its body hides from a point that sees it in direction w.
+float3 dyn_probe_at(uint j, float3 w) {
+    const auto uv = dyn_oct(w) * float(DYN_PROBE_RES) - 0.5f;
+    const auto b0 = int2(floor(uv));
+    const auto f = uv - floor(uv);
+    auto sum = float3(0.0);
+    auto wsum = 0.0f;
+    for (auto dy = 0; dy <= 1; dy = dy + 1) {
+        for (auto dx = 0; dx <= 1; dx = dx + 1) {
+            const auto v = dyn_probe_bin(j, b0 + int2(dx, dy));
+            const auto wt = (dx == 1 ? f.x : 1.0f - f.x) * (dy == 1 ? f.y : 1.0f - f.y) * v.w;
+            sum = sum + v.xyz * wt;
+            wsum = wsum + wt;
+        }
+    }
+    return wsum > 0.0f ? sum / wsum : float3(0.0f);
+}
+
+// The bounce irradiance the moving bodies would block at p (normal n), in the
+// bounce's own units (mean cosine-weighted radiance): bounce rays skip them
+// (Scene.dyn_fade), so what comes out of the denoiser is the scene without
+// them, and this puts their shadow back. Each proxy blocks its share of the
+// hemisphere (dyn_proxy_share) times the light its probe saw coming from
+// behind it. Recomputed every frame and never filtered, so it moves with the
+// body exactly.
+float3 dyn_proxy_blocked(float3 p, float3 n, float3 irr_here) {
+    auto sum = float3(0.0);
+    for (auto i = 0u; i < S.dyn_proxy_n; i = i + 1u) {
+        const auto e = S.dyn_proxy[i];
+        const auto pr = S.prims[e.x];
+        auto c = float3(0.0);
+        auto ax = float3(1.0);
+        if (!dyn_proxy_shape(pr, c, ax)) {
+            continue;
+        }
+        const auto share = dyn_proxy_share(pr, c, ax, p, n);
+        if (share <= DYN_PROXY_MIN_SHARE) {
+            continue;
+        }
+        // A negative weight asks for the isotropic form: the share of the
+        // pixel's own irradiance, as if light came equally from everywhere.
+        const auto wt = as_type<float>(e.y);
+        if (wt < 0.0f) {
+            sum = sum + min(share * -wt, 1.0f) * irr_here;
+            continue;
+        }
+        // Up close a body fills a wide cone, and what it hides is the light
+        // across all of it, not just behind its centre (from the floor beside
+        // a block, the centre is the ceiling; the block also hides the bright
+        // wall). So the probe is averaged toward the centre and six points
+        // at DYN_PROXY_SPREAD of each semi-axis.
+        auto lit = dyn_probe_at(i, normalize(dyn_proxy_center(pr, c) - p));
+        for (auto a = 0u; a < 3u; a = a + 1u) {
+            auto off = float3(0.0f);
+            off[a] = DYN_PROXY_SPREAD * ax[a];
+            lit = lit + dyn_probe_at(i, normalize(dyn_proxy_center(pr, c + off) - p));
+            lit = lit + dyn_probe_at(i, normalize(dyn_proxy_center(pr, c - off) - p));
+        }
+        sum = sum + min(share, 1.0f) * as_type<float>(e.y) * lit * (1.0f / 7.0f);
+    }
+    return sum;
 }
 
 void bounce_resolve(uint3 gid) {
@@ -2685,7 +2871,13 @@ void bounce_resolve(uint3 gid) {
     // the albedo goes back on at full resolution, so texture detail never went
     // through the quarter-resolution image.
     if (S.fx_on != 0u) {
-        radiance = select(float3(0.0), fx_quarter_upsample(gid, aux) * aux.bounce_alb, aux.depth > 0.0);
+        auto irr = fx_quarter_upsample(gid, aux);
+        // The moving bodies' shadow, put back (dyn_proxy_blocked).
+        if (S.dyn_proxy_n > 0u && S.dyn_probe != nullptr && aux.depth > 0.0) {
+            const auto hp = params.cam_pos.xyz + primary_ray(gid.xy).xyz * aux.depth;
+            irr = max(irr - dyn_proxy_blocked(hp, aux.normal, irr), float3(0.0));
+        }
+        radiance = select(float3(0.0), irr * aux.bounce_alb, aux.depth > 0.0);
     }
 
     // Parked back in bounce so an AA tap can be handed the neighbourhood's
@@ -3296,6 +3488,62 @@ float3 fx_reproject(float3 wp) {
 // while moving. With it, what enters the screen has been accumulating in the
 // margin for as many frames as it took to cross it. Guard blocks have no
 // ShadowAux record, so they trace their own primary ray, as stand-ins do.
+// Whether the surface at full-resolution pixel p moved this frame: a moving
+// body. trace_main's world motion for static geometry is rounding noise
+// (hit_prev_pos re-anchors the point), under 1e-5; FXQ_MOVER_MIN is well
+// above that and well below any visible motion.
+bool fxq_on_mover(int2 p) {
+    if (S.motion_ws == nullptr || p.x < 0 || p.y < 0 || p.x >= int(params.width) || p.y >= int(params.height)) {
+        return false;
+    }
+    const auto m = S.motion_ws[pixel_index(uint(p.x), uint(p.y))].xyz;
+    return dot(m, m) > FXQ_MOVER_MIN * FXQ_MOVER_MIN;
+}
+
+// The moving bodies' denoiser's G-buffer for quarter texel q (bounce_quarter):
+// a texel on a moving body gets the body's own surface, bounce and motion;
+// every other texel the same as the static denoiser (fx_*), or nothing with
+// fxq_mov_only. Its reactive mask is written here only for the body's texels;
+// bounce_quarter writes the rest with its own.
+void fxq_write_mov(uint2 q, int2 p, bool in_screen, bool behind, float3 own_irr, float own_depth, float3 own_n,
+                   float3 dir, float2 jit, int2 k, float3 irr, bool has, float dz, float2 mv, float3 n, bool fresh) {
+    const auto ro = params.cam_pos.xyz;
+    if (behind) {
+        const auto ohp = ro + dir * own_depth;
+        const auto oz = max(dot(ohp - ro, params.fwd.xyz), FX_NEAR);
+        const auto a = -FX_NEAR / (FX_FAR - FX_NEAR);
+        const auto b = FX_NEAR * FX_FAR / (FX_FAR - FX_NEAR);
+        // The body's point last frame, through last frame's camera: its
+        // history follows the body.
+        const auto prev = fx_reproject(ohp + pixel_motion(pixel_index(uint(p.x), uint(p.y))));
+        auto omv = float2(0.0f);
+        if (prev.z > 0.0f) {
+            omv = prev.xy / float2(k) - (float2(p) + 0.5f + select(jit, primary_jit(uint2(p)), in_screen)) / float2(k);
+        }
+        S.fxm_color.write(float4(own_irr, 1.0f), q);
+        S.fxm_depth.write(float4(clamp(a + b / oz, 0.0f, 1.0f)), q);
+        S.fxm_motion.write(float4(omv, 0.0f, 0.0f), q);
+        S.fxm_normal.write(float4(own_n, 0.0f), q);
+        S.fxm_diffuse.write(float4(1.0f), q);
+        S.fxm_reactive.write(float4(select(0.0f, 1.0f, prev.z <= 0.0f)), q);
+    } else if (S.fxq_mov_only != 0u) {
+        S.fxm_color.write(float4(0.0f), q);
+        S.fxm_depth.write(float4(0.0f), q);
+        S.fxm_motion.write(float4(0.0f), q);
+        S.fxm_normal.write(float4(0.0f), q);
+        S.fxm_diffuse.write(float4(0.0f, 0.0f, 0.0f, 1.0f), q);
+        S.fxm_reactive.write(float4(1.0f), q);
+    } else {
+        S.fxm_color.write(float4(irr, 1.0f), q);
+        S.fxm_depth.write(float4(select(0.0f, clamp(dz, 0.0f, 1.0f), has)), q);
+        S.fxm_motion.write(float4(mv, 0.0f, 0.0f), q);
+        S.fxm_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
+        S.fxm_diffuse.write(float4(select(float3(0.0f), float3(1.0f), has), 1.0f), q);
+    }
+    S.fxm_specular.write(float4(0.0f), q);
+    S.fxm_rough.write(float4(1.0f), q);
+}
+
 void bounce_quarter(uint3 gid) {
     const auto guard = to_i32(S.fx_guard);
     const auto qw = to_i32(fxq_dims().x);
@@ -3304,6 +3552,8 @@ void bounce_quarter(uint3 gid) {
     if (to_i32(gid.x) >= qw + 2 * guard || to_i32(gid.y) >= qh + 2 * guard) {
         return;
     }
+    // The moving bodies' probes ride on the first threads of the grid.
+    dyn_probe_ray(gid.y * uint(qw + 2 * guard) + gid.x);
     const auto blk = int2(gid.xy) - guard;
     const auto in_screen = blk.x >= 0 && blk.y >= 0 && blk.x < qw && blk.y < qh;
     // On screen, clamped as before; in the margin, wherever the lattice falls.
@@ -3353,7 +3603,45 @@ void bounce_quarter(uint3 gid) {
             stand_in = true;
         }
     }
+    // A moving body is kept out of the static denoiser's G-buffer: where this
+    // texel's surface moves (fxq_on_mover), fx_* gets the static surface
+    // behind it -- its point, normal and bounce -- so that history only ever
+    // holds the static scene and has nothing of the body to leave behind
+    // where it was (the short trail that remained once bounce rays skipped
+    // moving bodies; the reactive mask did not clear it). The body's own
+    // surface and bounce go to the second denoiser (fxm_*, below), which
+    // bounce_resolve reads for the body's pixels.
+    auto behind = false;
+    const auto own_depth = depth;
+    const auto own_n = n;
+    const auto own_alb = alb;
+    if (S.fxq_behind != 0u && in_screen && has && !stand_in && fxq_on_mover(p)) {
+        ray_mask = RT_MASK_STATIC;
+        const auto hit = nearest_hit(ro, dir);
+        ray_mask = 0xffu;
+        if (hit.idx != 0xffffffffu) {
+            const auto shp = ro + dir * hit.t;
+            const auto sf = surface_at(hit, ro, dir, shp);
+            n = float3(sf.n);
+            n = select(n, -n, dot(n, dir) > 0.0f);
+            depth = hit.t;
+            alb = sf.alb;
+        } else {
+            has = false;
+        }
+        behind = true;
+    }
     const auto hp = ro + dir * select(1.0e5f, depth, has);
+    // The body's own bounce, with the same rays as every other texel: MetalFX
+    // loses energy in proportion to the noise it is handed, so a body keeps
+    // its brightness from motion to rest only if both get the same.
+    auto own_irr = float3(0.0f);
+    if (behind) {
+        const auto ohp = ro + dir * own_depth;
+        bounce_pixel = float2(p);
+        bounce_gid = uint2(p);
+        own_irr = bounce_gather(ohp, ohp + own_n * SURFACE_EPSILON, own_n, own_alb, float3(1.0f), bounce_rays_wanted());
+    }
     if (S.gi_mode != 0u) {
         // No receiver unless gi_initial runs for this texel below.
         S.gi_surf[fxq_stab_slot(gid.y * uint(qw + 2 * guard) + gid.x, bounce_frame())] = GiSurf{};
@@ -3391,7 +3679,7 @@ void bounce_quarter(uint3 gid) {
             rays = 1u;
         }
 
-        if (in_screen && aux.bounce_len >= 0.0) {
+        if (in_screen && aux.bounce_len >= 0.0 && !behind) {
             // Behind glass: trace_main gathered at the true hit (ray_color's
             // thru_here); this point is only rebuilt along the camera ray.
             irr = float3(aux.bounce);
@@ -3404,7 +3692,7 @@ void bounce_quarter(uint3 gid) {
         } else {
             irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
         }
-        if (in_screen && aux.depth > 0.0 && aux.bounce_len < 0.0) {
+        if (in_screen && aux.depth > 0.0 && aux.bounce_len < 0.0 && !behind) {
             // One sample per tile is kept whole, so fxq_grad can replay it
             // next frame; which one rotates by frame. Not behind glass: that
             // gather ran in ray_color at the true hit, with the panes'
@@ -3452,6 +3740,10 @@ void bounce_quarter(uint3 gid) {
     S.fx_specular.write(float4(0.0f), q);
     S.fx_rough.write(float4(1.0f), q);
     S.fx_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
+    if (S.fxq_behind != 0u) {
+        fxq_write_mov(q, p, in_screen, behind, own_irr, own_depth, own_n, dir, jit, k,
+                      irr, has, a + b / z, mv, n, fresh);
+    }
     auto react = select(0.0f, 1.0f, fresh);
     if (S.fxq_pair_live != 0u && in_screen) {
         // Where the light was measured to change (fxq_pairs ran first), the
@@ -3459,6 +3751,9 @@ void bounce_quarter(uint3 gid) {
         react = max(react, saturate(FXQ_PAIR_REACT * abs(fxq_pair_raw(blk) - 1.0f)));
     }
     S.fx_reactive.write(float4(react), q);
+    if (S.fxq_behind != 0u && !behind && S.fxq_mov_only == 0u) {
+        S.fxm_reactive.write(float4(react), q);
+    }
     if (S.fxq_stab > 0.0f) {
         // fxq_stab's geometry for this texel: its surface, and where it was
         // last frame in quarter-resolution texel coordinates. A texel's own

@@ -99,6 +99,13 @@ struct MTLBackend {
     uint32_t fx_guard;   // Scene.fx_guard: the quarter image's margin, per side
     id<MTLBuffer> fxq_grad; // Scene.fxq_grad: temporal gradient slots
     id<MTLBuffer> fxq_rep, fxq_pair; // Scene.fxq_rep / fxq_pair (RT_FXQ_PAIR)
+    // The second denoiser (RT_FXQ_BEHIND): the moving bodies' G-buffer, while
+    // fx_quarter gets the static scene behind them. Same size and settings.
+    id<MTLFXTemporalDenoisedScaler> fx_mov;
+    id<MTLTexture> fx_m[8], fx_m_reactive;
+    int fx_mov_live; // this frame uses it (Scene.fxq_behind)
+    int fx_mov_want; // something moved this frame (mtl_fx_mov_frame)
+    int fx_mov_was;  // fx_mov_live last frame: a restart resets its history
     id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
     // Scene.sf_*: the soft-shadow filter's packed neighbour reads (geo, pen,
     // r, frac, frac_h), sized to the dispatch grid; sf_px is that size.
@@ -152,6 +159,12 @@ struct MTLBackend {
     id<MTLFXTemporalScaler> taa;
     id<MTLTexture> taa_hin, taa_hout, taa_exp, taa_react;
     id<MTLBuffer> taa_hold; // Scene.taa_hold: taa_post's quantization hysteresis
+    // Moving bodies (mtl_dyn_frame): Scene.dyn_fade, one float per prims[]
+    // entry, and Scene.dyn_proxy. dyn_on: this frame has any.
+    id<MTLBuffer> dyn_fade, dyn_proxy, dyn_probe;
+    size_t dyn_fade_cap;
+    uint32_t dyn_proxy_n;
+    int dyn_on;
     int taa_scale;       // taa_hout's size over the frame's (RT_TAA_2X=0: 1)
     // Object motion: last frame's prims (binding 2) and instance records
     // (binding 15), copied at the end of every frame, and the per-pixel
@@ -315,8 +328,15 @@ void mtl_free(MTLBackend *b) {
         if (b->mot_buf) CFRelease((__bridge CFTypeRef)b->mot_buf);
         if (b->fxq_grad) CFRelease((__bridge CFTypeRef)b->fxq_grad);
         if (b->fxq_rep) CFRelease((__bridge CFTypeRef)b->fxq_rep);
+        if (b->fx_mov) CFRelease((__bridge CFTypeRef)b->fx_mov);
+        for (int i = 0; i < 8; i++)
+            if (b->fx_m[i]) CFRelease((__bridge CFTypeRef)b->fx_m[i]);
+        if (b->fx_m_reactive) CFRelease((__bridge CFTypeRef)b->fx_m_reactive);
         if (b->fxq_pair) CFRelease((__bridge CFTypeRef)b->fxq_pair);
         if (b->taa_hold) CFRelease((__bridge CFTypeRef)b->taa_hold);
+        if (b->dyn_fade) CFRelease((__bridge CFTypeRef)b->dyn_fade);
+        if (b->dyn_proxy) CFRelease((__bridge CFTypeRef)b->dyn_proxy);
+        if (b->dyn_probe) CFRelease((__bridge CFTypeRef)b->dyn_probe);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
@@ -805,8 +825,14 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     if (b->fxq_grad)
         [enc useResource:b->fxq_grad usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_rep) [enc useResource:b->fxq_rep usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    for (int i = 0; i < 8; i++)
+        if (b->fx_m[i]) [enc useResource:b->fx_m[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fx_m_reactive) [enc useResource:b->fx_m_reactive usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_pair) [enc useResource:b->fxq_pair usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->taa_hold) [enc useResource:b->taa_hold usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->dyn_fade) [enc useResource:b->dyn_fade usage:MTLResourceUsageRead];
+    if (b->dyn_proxy) [enc useResource:b->dyn_proxy usage:MTLResourceUsageRead];
+    if (b->dyn_probe) [enc useResource:b->dyn_probe usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
@@ -1060,6 +1086,21 @@ static void encode_fx(MTLBackend *b, id<MTLCommandBuffer> cb) {
     s.worldToViewMatrix = b->fx_w2v;
     s.viewToClipMatrix = b->fx_v2c;
     [s encodeToCommandBuffer:cb];
+    // The moving bodies' denoiser, told the same.
+    id<MTLFXTemporalDenoisedScaler> m = b->fx_mov;
+    if (m && b->fx_mov_live) {
+        // Its history is from before the pause, if any: start over.
+        const int restart = !b->fx_mov_was;
+        m.jitterOffsetX = b->fx_told[0];
+        m.jitterOffsetY = b->fx_told[1];
+        m.motionVectorScaleX = 1.0f;
+        m.motionVectorScaleY = 1.0f;
+        m.shouldResetHistory = (b->fx_reset || restart) ? YES : NO;
+        m.worldToViewMatrix = b->fx_w2v;
+        m.viewToClipMatrix = b->fx_v2c;
+        [m encodeToCommandBuffer:cb];
+    }
+    b->fx_mov_was = b->fx_mov_live;
     b->fx_reset = 0;
 }
 
@@ -1209,6 +1250,9 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_FXQ_PAIR 1312
 #define SCENE_TAA_HOLD 1336
 #define SCENE_TRAIL_AB 1344
+#define SCENE_DYN 1352
+#define DYN_PROXY_MAX 64
+#define DYN_PROBE_BINS 64 // DYN_PROBE_RES^2 in msl/scene.h
 #define AA_TAP_REC_BYTES 160
 #define SCENE_SF 544
 #define SCENE_SV_PTRS 584
@@ -1235,7 +1279,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 1360
+#define SCENE_BYTES 1472
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1592,6 +1636,32 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             const char *tab = getenv("RT_TRAIL_AB");
             uint32_t trail_ab = tab ? (uint32_t)atoi(tab) : 0u;
             memcpy(sc + SCENE_TRAIL_AB, &trail_ab, 4);
+            uint64_t df = b->dyn_on ? [b->dyn_fade gpuAddress] : 0;
+            uint64_t dp = b->dyn_on && b->dyn_proxy_n ? [b->dyn_proxy gpuAddress] : 0;
+            uint32_t dn = b->dyn_on ? b->dyn_proxy_n : 0u;
+            memcpy(sc + SCENE_DYN, &df, 8);
+            memcpy(sc + SCENE_DYN + 8, &dp, 8);
+            memcpy(sc + SCENE_DYN + 16, &dn, 4);
+            uint64_t dpr = b->dyn_on && b->dyn_proxy_n ? [b->dyn_probe gpuAddress] : 0;
+            memcpy(sc + SCENE_DYN + 24, &dpr, 8);
+            // The moving bodies' denoiser: on, and RT_FXQ_MOV_ONLY=1 hands it
+            // only the bodies (empty texels elsewhere) instead of the full
+            // G-buffer.
+            const char *mo = getenv("RT_FXQ_MOV_ONLY");
+            const char *bh = getenv("RT_FXQ_BEHIND");
+            // Only on frames where something moves: with nothing moving no
+            // pixel reads it, and it costs as much as the static denoiser.
+            uint32_t behind = (b->fx_mov && b->fx_active && b->fx_mov_want && !(bh && atoi(bh) == 0)) ? 1u : 0u;
+            b->fx_mov_live = (int)behind;
+            uint32_t mov_only = (mo && atoi(mo) != 0) ? 1u : 0u;
+            memcpy(sc + SCENE_DYN + 32, &behind, 4);
+            memcpy(sc + SCENE_DYN + 36, &mov_only, 4);
+            id<MTLTexture> mt[9] = { b->fx_m[0], b->fx_m[1], b->fx_m[2], b->fx_m[3], b->fx_m[4], b->fx_m[5],
+                                     b->fx_m[6], b->fx_m[7], b->fx_m_reactive };
+            for (int i = 0; i < 9; i++) {
+                MTLResourceID id = mt[i] ? [mt[i] gpuResourceID] : (MTLResourceID){0};
+                memcpy(sc + SCENE_DYN + 40 + 8 * i, &id, 8);
+            }
             uint32_t tsc = (uint32_t)(b->taa_scale > 0 ? b->taa_scale : 1);
             memcpy(sc + SCENE_TAA_TEX + 40, &tsc, 4);
         }
@@ -1837,6 +1907,43 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
         if (!b->fxq_rep || !b->fxq_pair) { set_err(err, errn, @"create pair buffers"); return 0; }
         memset([b->fxq_rep contents], 0, (size_t)nq * 128);
         memset([b->fxq_pair contents], 0, (size_t)nq * 8);
+        // The second denoiser, for the moving bodies (RT_FXQ_BEHIND=0: none,
+        // and the bodies stay in fx_quarter's G-buffer).
+        const char *beh = getenv("RT_FXQ_BEHIND");
+        if (!(beh && atoi(beh) == 0)) {
+            id<MTLFXTemporalDenoisedScaler> m = [qd newTemporalDenoisedScalerWithDevice:b->dev];
+            if (!m) { set_err(err, errn, @"create moving-body denoiser"); return 0; }
+            b->fx_mov = keep(m);
+            m.depthReversed = YES;
+            const MTLTextureUsage mneed[8] = {
+                m.colorTextureUsage, m.depthTextureUsage, m.motionTextureUsage, m.normalTextureUsage,
+                m.diffuseAlbedoTextureUsage, m.specularAlbedoTextureUsage, m.roughnessTextureUsage,
+                m.outputTextureUsage,
+            };
+            for (int i = 0; i < 8; i++) {
+                MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt[i]
+                                                                                               width:qw height:qh mipmapped:NO];
+                td.storageMode = MTLStorageModePrivate;
+                td.usage = mneed[i] | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+                b->fx_m[i] = keep([b->dev newTextureWithDescriptor:td]);
+                if (!b->fx_m[i]) { set_err(err, errn, @"create moving-body denoiser texture"); return 0; }
+            }
+            m.colorTexture = b->fx_m[0];
+            m.depthTexture = b->fx_m[1];
+            m.motionTexture = b->fx_m[2];
+            m.normalTexture = b->fx_m[3];
+            m.diffuseAlbedoTexture = b->fx_m[4];
+            m.specularAlbedoTexture = b->fx_m[5];
+            m.roughnessTexture = b->fx_m[6];
+            m.outputTexture = b->fx_m[7];
+            MTLTextureDescriptor *mrd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
+                                                                                            width:qw height:qh mipmapped:NO];
+            mrd.storageMode = MTLStorageModePrivate;
+            mrd.usage = m.reactiveTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            b->fx_m_reactive = keep([b->dev newTextureWithDescriptor:mrd]);
+            if (!b->fx_m_reactive) { set_err(err, errn, @"create moving-body reactive texture"); return 0; }
+            m.reactiveMaskTexture = b->fx_m_reactive;
+        }
         // fxq_stab's history: two sets of every quarter texel.
         b->fxq_hist = keep([b->dev newBufferWithLength:(NSUInteger)qw * qh * 2 * FXQ_TEXEL_BYTES
                                                options:MTLResourceStorageModeShared]);
@@ -1905,6 +2012,49 @@ void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t 
     b->sv_dyn_n = (uint32_t)ndyn;
     memset(b->sv_dyn, 0, sizeof(b->sv_dyn));
     if (ndyn > 0) memcpy(b->sv_dyn, dyn, (size_t)ndyn * 8 * sizeof(float));
+}
+
+// Whether anything moved this frame, which is when the moving bodies'
+// denoiser runs.
+void mtl_fx_mov_frame(MTLBackend *b, int moving) {
+    b->fx_mov_want = moving;
+}
+
+// Moving bodies for the next frame: fade is one float per prims[] entry (n of
+// them; 0 turns the whole mechanism off), proxy nproxy (prims[] index, fade
+// bits) pairs. Written host-side into shared buffers, so the caller must not
+// have a frame in flight (Render waits first).
+int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy) {
+    @autoreleasepool {
+        b->dyn_on = 0;
+        b->dyn_proxy_n = 0;
+        if (n <= 0 || !fade) return 1;
+        size_t need = (size_t)n * sizeof(float);
+        if (!b->dyn_fade || b->dyn_fade_cap < need) {
+            if (b->dyn_fade) CFRelease((__bridge CFTypeRef)b->dyn_fade);
+            b->dyn_fade = keep([b->dev newBufferWithLength:need options:MTLResourceStorageModeShared]);
+            b->dyn_fade_cap = b->dyn_fade ? need : 0;
+            if (!b->dyn_fade) return 0;
+        }
+        memcpy([b->dyn_fade contents], fade, need);
+        if (!b->dyn_proxy) {
+            b->dyn_proxy = keep([b->dev newBufferWithLength:DYN_PROXY_MAX * 8 options:MTLResourceStorageModeShared]);
+            if (!b->dyn_proxy) return 0;
+        }
+        // DYN_PROBE_BINS float4 bins per proxy, accumulated by bounce_quarter
+        // from zero.
+        if (!b->dyn_probe) {
+            b->dyn_probe = keep([b->dev newBufferWithLength:DYN_PROXY_MAX * DYN_PROBE_BINS * 16
+                                                    options:MTLResourceStorageModeShared]);
+            if (!b->dyn_probe) return 0;
+        }
+        memset([b->dyn_probe contents], 0, DYN_PROXY_MAX * DYN_PROBE_BINS * 16);
+        if (nproxy > DYN_PROXY_MAX) nproxy = DYN_PROXY_MAX;
+        if (nproxy > 0) memcpy([b->dyn_proxy contents], proxy, (size_t)nproxy * 8);
+        b->dyn_proxy_n = nproxy > 0 ? (uint32_t)nproxy : 0u;
+        b->dyn_on = 1;
+        return 1;
+    }
 }
 
 // --- MetalFX frame interpolation ---------------------------------------------------

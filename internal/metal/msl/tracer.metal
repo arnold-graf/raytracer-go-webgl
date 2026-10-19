@@ -180,10 +180,17 @@ PrimIsect prim_isect(float3 origin [[origin]],
                      float tmin [[min_distance]],
                      float tmax [[max_distance]],
                      const device uint* gidx [[primitive_data]],
+                     ray_data NearPayload& pl [[payload]],
                      constant Scene& S [[buffer(0)]]) {
+    PrimIsect r;
+    // A bounce ray past a moving body (Scene.dyn_fade).
+    if (pl.skip_u >= 0.0f && S.dyn_fade != nullptr && S.dyn_fade[gidx[0]] > pl.skip_u) {
+        r.accept = false;
+        r.distance = 0.0f;
+        return r;
+    }
     Tracer t(S);
     const float d = t.intersect(gidx[0], origin, direction);
-    PrimIsect r;
     r.accept = d > tmin && d < tmax;
     r.distance = d;
     return r;
