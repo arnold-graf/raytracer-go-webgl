@@ -2,7 +2,7 @@
 
 ![office sunset scene](screenshot.png)
 
-**A low-res 3D engine that uses classic Ray Tracing techniques to create the look of early 90s CGI in real-time. It can run complex scenes at around 60 FPS on an Apple Silicon M2 Max, without hardware accelerated BVH.**
+**A low-res 3D engine that uses classic Ray Tracing techniques to re-create the look of late 80s CGI in real-time. It can run complex scenes at around 60 FPS on an Apple Silicon M2 Max, without hardware accelerated BVH.**
 
 RetroTrace doesn’t use polygonal meshes, and doesn’t rasterize anything. Instead it uses analytic shapes (spheres, cylinders, cones etc) and draws them with ray intersection (Whitted-style). Ray-marching is used for outdoor terrains.
 
@@ -104,7 +104,8 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 - `docs/ray-tracing.md` — renderer walkthrough
 - `docs/shader-specialization.md` — specialization and profiling notes
 - `docs/reflection-optimization.md` — shadow culling and bounce-path costs
-- `docs/npc-animation.md` — NPC clips, skeletons and Jolt ragdolls with motors
+- `docs/lifecycle-of-an-npc.md` — how an NPC moves, start to finish, and what the full system will add
+- `docs/npc-animation.md` — NPC clips, skeletons and Jolt ragdolls with motors (engineering reference)
 - `cmd/preview` — headless orbit renders
 - `cmd/gpuprof` — GPU timing (match app defaults: 512×320, depth 4, AA on); `-passes`, `-trace` and `-heat` for per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
 

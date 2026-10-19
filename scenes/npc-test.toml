@@ -9,7 +9,8 @@ pitch = 0.0
 [[plane]]
 normal = [0.0, 1.0, 0.0]
 d = 0.0
-material = "checker"
+material = "diffuse"
+texture = "wood"
 albedo = [0.75, 0.7, 0.65]
 albedo2 = [0.15, 0.15, 0.18]
 reflect = 0.15
