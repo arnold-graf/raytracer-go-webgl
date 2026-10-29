@@ -1735,6 +1735,25 @@ Measure these in separate processes with the setting fixed at startup:
 switched inside one, MetalFX's long history carries the previous variant's
 regime into the next block.
 
+### Optimization pass (2026-10-29)
+
+Office-sunset, app settings (MetalFX AA, quarter bounce, 1 ray), the lamp,
+sphere and floor views above; interleaved rounds, rounds disturbed by
+another GPU load (20-40 ms spikes for every variant) left out. Frames are not
+bit-identical between gpuprof processes (MetalFX: 0.85 RMS run to run), so
+"unchanged" means within that.
+
+| change | lamp | sphere | floor | image |
+|---|---|---|---|---|
+| reflection blur: one tap per pixel below 16 px (was 33 rounded onto a few) | -0.1 | **-0.5** | 0 | unchanged |
+| soft-shadow gathers: one tap per pixel below 30 px (was 61) | -0.2 | **-0.3** | -0.07 | unchanged |
+| upsample reads tap geometry from `sf_geo` (`shadow_pack` moved ahead of `bounce_resolve`) | | within noise | | unchanged |
+| running mean: gate first, skip history reads on flat or moving texels | | within noise | | unchanged |
+
+Priced, not taken: the guard band (`RT_FXQ_GUARD` 16, +0.6 ms; 8 brought back
+the edge seams measured above) and `trace_main`'s remaining levers
+(docs/megakernel-optimization.md: they cost pixels).
+
 ### Clean-up and optimization pass (2026-10-15)
 
 **Removed:**

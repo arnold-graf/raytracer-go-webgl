@@ -563,6 +563,9 @@ constant uint SHADOW_SOFTEN_TAPS = 61u;
 // pixel. Removing the jitter dropped that to the floor exactly.
 //
 // If MAX_PX is ever raised, raise TAPS with it or the comb starts skipping.
+// Below MAX_PX the gathers take one tap per pixel instead (2r + 1): the comb
+// would land several taps on each, -0.3 ms on office-sunset's sphere view
+// (2026-10-29), image unchanged.
 
 // SHADOW_SOFTEN_MAX_PX bounds the gather radius so a huge penumbra cannot turn
 // this into a full-screen blur. It is a *shoulder*, not a clip — see

@@ -2049,8 +2049,13 @@ void refl_blur_h(uint3 gid) {
     auto wsum_r = 1.0;
     auto acc_t = me.refr_color;
     auto wsum_t = 1.0;
-    for (auto i = 0u; i < REFL_TAPS; i = i + 1u) {
-        const auto o = (float(i) / float(REFL_TAPS - 1u) * 2.0 - 1.0) * r_max;
+    // One tap per pixel when the comb is wider than the radius: 33 taps over
+    // a few pixels' radius rounded onto the same pixels, each a read of a
+    // 288-byte record. Same kernel shape, without the duplicates: -0.5 ms on
+    // office-sunset's glossy sphere view (2026-10-29), image unchanged.
+    const auto ntaps = min(REFL_TAPS, 2u * uint(ceil(r_max)) + 1u);
+    for (auto i = 0u; i < ntaps; i = i + 1u) {
+        const auto o = (float(i) / float(ntaps - 1u) * 2.0 - 1.0) * r_max;
         const auto tx = refl_clamp_x(ix + to_i32(rint(o)));
         const auto t = S.shadow_aux[pixel_index(to_u32(tx), to_u32(iy))];
         if (!lobe_compatible(me, t, tx, iy, ndv0)) {
@@ -2097,8 +2102,12 @@ void refl_blur_v(uint3 gid) {
         auto wsum_r = 1.0;
         auto acc_t = me.refr_color_h;
         auto wsum_t = 1.0;
-        for (auto i = 0u; i < REFL_TAPS; i = i + 1u) {
-            const auto o = (float(i) / float(REFL_TAPS - 1u) * 2.0 - 1.0) * r_max;
+        // One tap per pixel when the comb is wider than the radius: 33 taps over
+        // a few pixels' radius rounded onto the same pixels, each a read of a
+        // 288-byte record. Same kernel shape, without the duplicates.
+        const auto ntaps = min(REFL_TAPS, 2u * uint(ceil(r_max)) + 1u);
+        for (auto i = 0u; i < ntaps; i = i + 1u) {
+            const auto o = (float(i) / float(ntaps - 1u) * 2.0 - 1.0) * r_max;
             const auto ty = refl_clamp_y(iy + to_i32(rint(o)));
             const auto t = S.shadow_aux[pixel_index(to_u32(ix), to_u32(ty))];
             if (!lobe_compatible(me, t, ix, ty, ndv0)) {
@@ -2698,8 +2707,18 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
             }
             any_sum = any_sum + irr * w;
             any_w = any_w + w;
-            const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
-            if (t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0)) {
+            // The tap's normal and depth from shadow_pack's dense copy when it
+            // ran (it now precedes bounce_resolve): consecutive taps share
+            // cache lines instead of each touching a 288-byte record.
+            auto same = false;
+            if (params.soft_shadows != 0u) {
+                const auto tg = S.sf_geo[pixel_index(uint(tp.x), uint(tp.y))];
+                same = tg.w > 0.0 && shadow_same_surface_g(me, tg, tp.x, tp.y, ndv0);
+            } else {
+                const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
+                same = t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0);
+            }
+            if (same) {
                 sum = sum + irr * w;
                 wsum = wsum + w;
             }
@@ -3310,8 +3329,12 @@ float3 shadow_soften_gather_h(ShadowAux me, int ix, int iy, float ndv0, float r,
         acc = me.frac_m;
     }
     auto wsum = 1.0;
-    for (auto i = 0u; i < SHADOW_SOFTEN_TAPS; i = i + 1u) {
-        const auto o = (float(i) / float(SHADOW_SOFTEN_TAPS - 1u) * 2.0 - 1.0) * r;
+    // One tap per pixel below SHADOW_SOFTEN_MAX_PX: the comb is sized to
+    // step at most a pixel at the widest radius, so a narrower one lands
+    // several taps on every pixel. Never skips one.
+    const auto ntaps = min(SHADOW_SOFTEN_TAPS, 2u * uint(ceil(r)) + 1u);
+    for (auto i = 0u; i < ntaps; i = i + 1u) {
+        const auto o = (float(i) / float(ntaps - 1u) * 2.0 - 1.0) * r;
         const auto tx = shadow_clamp_x(ix + to_i32(rint(o)));
         const auto ti = shadow_tap_idx(tx, iy);
         if (!shadow_same_surface_g(me, S.sf_geo[ti], tx, iy, ndv0)) {
@@ -3376,8 +3399,12 @@ float3 shadow_soften_apply_v(uint idx, ShadowAux me, int ix, int iy, float ndv0,
     }
     auto acc = own_frac_h;
     auto wsum = 1.0;
-    for (auto i = 0u; i < SHADOW_SOFTEN_TAPS; i = i + 1u) {
-        const auto o = (float(i) / float(SHADOW_SOFTEN_TAPS - 1u) * 2.0 - 1.0) * r;
+    // One tap per pixel below SHADOW_SOFTEN_MAX_PX: the comb is sized to
+    // step at most a pixel at the widest radius, so a narrower one lands
+    // several taps on every pixel. Never skips one.
+    const auto ntaps = min(SHADOW_SOFTEN_TAPS, 2u * uint(ceil(r)) + 1u);
+    for (auto i = 0u; i < ntaps; i = i + 1u) {
+        const auto o = (float(i) / float(ntaps - 1u) * 2.0 - 1.0) * r;
         const auto ty = shadow_clamp_y(iy + to_i32(rint(o)));
         const auto ti = shadow_tap_idx(ix, ty);
         if (!shadow_same_surface_g(me, S.sf_geo[ti], ix, ty, ndv0)) {
@@ -4687,12 +4714,44 @@ void fxq_prefilter(uint3 gid) {
 float3 fxq_pacc_step(uint3 gid, uint qw, uint qh, uint f, FxqTexel c, float3 v) {
     const auto me = fxq_stab_slot(gid.y * qw + gid.x, f);
     const auto pq = c.prev;
+    const auto valid = c.col.w < 0.5f && (uint(pq.w) & FXQ_PREV_VALID) != 0u;
+    const auto own = (0.5f + taa_jitter()) / float2(fxq_k());
+    const auto moved = valid ? length(pq.xy - (float2(gid.xy) + own)) : 0.0f;
+    // Only where the surface stands still on screen: walking forwards, a
+    // floor moving a fraction of a texel a frame kept ~6 frames, resampled
+    // at a shifted position every frame on top of MetalFX's own history, and
+    // came out 2.4x blotchier than without (1.64 against 0.69 levels against
+    // a 16-ray walk, 2026-10-29). In motion it passes the frame through.
+    //
+    // And only on curved surfaces -- a sphere, a capsule, a pole -- where
+    // MetalFX's blotches swim: a flat floor or wall gains nothing from it
+    // and its blotches only changed character. How curved is how far the
+    // normal turns towards the 4 neighbours on this surface (this frame's
+    // geometry, fxq_stab's depth test); a sphere 30 texels across turns
+    // ~0.002 (1 - cos) a texel, a plane 0.
+    auto bend = 0.0f;
+    for (auto k = 0u; k < 4u; k = k + 1u) {
+        const auto t = int2(gid.xy) + int2(select(0, select(-1, 1, k == 1u), k < 2u), select(0, select(-1, 1, k == 3u), k >= 2u));
+        if (t.x < 0 || t.y < 0 || t.x >= to_i32(qw) || t.y >= to_i32(qh)) {
+            continue;
+        }
+        const auto og = S.fxq_hist[fxq_stab_slot(uint(t.y) * qw + uint(t.x), f)].geo;
+        if (og.w <= 0.0f || abs(og.w - c.geo.w) > FXQ_STAB_DEPTH_REL * c.geo.w) {
+            continue;
+        }
+        bend = max(bend, 1.0f - dot(og.xyz, c.geo.xyz));
+    }
+    const auto curved = smoothstep(FXQ_PACC_BEND_LO, FXQ_PACC_BEND_HI, bend);
+    const auto still = 1.0f - saturate(moved / FXQ_PACC_MOVE_PX);
+    // Flat or moving: the frame passes through, and nothing of last frame's
+    // need be read.
+    if (curved * still <= 0.0f) {
+        S.fxq_pacc[me] = float4(v, 1.0f);
+        return v;
+    }
     auto hist = float3(0.0f);
     auto len = 0.0f;
-    auto moved = 0.0f;
-    if (c.col.w < 0.5f && (uint(pq.w) & FXQ_PREV_VALID) != 0u) {
-        const auto own = (0.5f + taa_jitter()) / float2(fxq_k());
-        moved = length(pq.xy - (float2(gid.xy) + own));
+    if (valid) {
         const auto u = pq.xy - own;
         const auto c0 = floor(u);
         const auto fr = u - c0;
@@ -4730,32 +4789,6 @@ float3 fxq_pacc_step(uint3 gid, uint qw, uint qh, uint f, FxqTexel c, float3 v) 
             len = len * (1.0f - fxq_grad_change(uint2(blk) / FXQ_GRAD_TILE));
         }
     }
-    // Only where the surface stands still on screen: walking forwards, a
-    // floor moving a fraction of a texel a frame kept ~6 frames, resampled
-    // at a shifted position every frame on top of MetalFX's own history, and
-    // came out 2.4x blotchier than without (1.64 against 0.69 levels against
-    // a 16-ray walk, 2026-10-29). In motion it passes the frame through.
-    //
-    // And only on curved surfaces -- a sphere, a capsule, a pole -- where
-    // MetalFX's blotches swim: a flat floor or wall gains nothing from it
-    // and its blotches only changed character. How curved is how far the
-    // normal turns towards the 4 neighbours on this surface (this frame's
-    // geometry, fxq_stab's depth test); a sphere 30 texels across turns
-    // ~0.002 (1 - cos) a texel, a plane 0.
-    auto bend = 0.0f;
-    for (auto k = 0u; k < 4u; k = k + 1u) {
-        const auto t = int2(gid.xy) + int2(select(0, select(-1, 1, k == 1u), k < 2u), select(0, select(-1, 1, k == 3u), k >= 2u));
-        if (t.x < 0 || t.y < 0 || t.x >= to_i32(qw) || t.y >= to_i32(qh)) {
-            continue;
-        }
-        const auto og = S.fxq_hist[fxq_stab_slot(uint(t.y) * qw + uint(t.x), f)].geo;
-        if (og.w <= 0.0f || abs(og.w - c.geo.w) > FXQ_STAB_DEPTH_REL * c.geo.w) {
-            continue;
-        }
-        bend = max(bend, 1.0f - dot(og.xyz, c.geo.xyz));
-    }
-    const auto curved = smoothstep(FXQ_PACC_BEND_LO, FXQ_PACC_BEND_HI, bend);
-    const auto still = 1.0f - saturate(moved / FXQ_PACC_MOVE_PX);
     const auto nmax = mix(1.0f, float(S.fxq_pacc_n), curved * still);
     len = min(len + 1.0f, max(nmax, 1.0f));
     const auto acc = mix(hist, v, 1.0f / len);
