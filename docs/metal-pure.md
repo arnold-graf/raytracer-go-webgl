@@ -432,7 +432,7 @@ one):
 | | game | gpuprof |
 |---|---|---|
 | spatial: adaptive supersampling (`aa_classify` / `aa_resolve`) | `RAYTRACER_AA_SPATIAL=0\|1`, key 7 at runtime | `-aa` |
-| MetalFX AA: jittered primary rays resolved by a 1:1 `MTLFXTemporalScaler` (reads `fi_gbuffer`'s depth and motion) | `RAYTRACER_AA=mfx`, key 7 cycles own / mfx / off | `-mfxaa`, `-ab-env AA=own,mfx,off` |
+| MetalFX AA: jittered primary rays resolved by a 1:1 `MTLFXTemporalScaler` (reads `fi_gbuffer`'s depth and motion) | default in the app (`RAYTRACER_AA=own` / `off` to start elsewhere), key 7 cycles own / mfx / off | `-mfxaa`, `-ab-env AA=own,mfx,off` |
 | temporal: MetalFX's plain temporal scaler, no denoiser | `RAYTRACER_AA_TEMPORAL=0\|1` | `-taa` |
 
 Spatial defaults on, except under the denoiser (`RAYTRACER_METALFX=1` /
@@ -1086,8 +1086,10 @@ pipeline and both intersection functions are rebuilt with them.
 
 ## MetalFX AA (2026-10-13/14)
 
-Key **7** cycles own AA → MetalFX AA → none; `RAYTRACER_AA=mfx` starts on
-MetalFX; `gpuprof -mfxaa` or `-ab-env AA=own,mfx,off`. Pure backend only.
+Key **7** cycles own AA → MetalFX AA → none. MetalFX AA is the app's
+startup default on the pure backend since 2026-10-26 (`RAYTRACER_AA=own` or
+`off` starts on the others; other backends start on own AA). `gpuprof
+-mfxaa` or `-ab-env AA=own,mfx,off`. Pure backend only.
 
 ### What runs
 
