@@ -383,7 +383,15 @@ BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     // draw and forced nonzero (zero means "trace every shadow ray"). It
     // already carries the frame counter through bounce_seed, so successive
     // frames roulette differently and the temporal mean converges.
-    const auto lo = shade_diffuse(bhp, sf.alb, sf.n, bhp + sf.n * SURFACE_EPSILON, sub_tw, rd, 0.0, 0.0, false,
+    //
+    // Albedo above 1 is how a lamp shade is made to glow (lamp_albedo [8,8,7]
+    // on art-deco-sphere-lamp): fine for the eye, but its light is already
+    // its [[light]]'s, and reflected 8x into the bounce it makes the shade a
+    // tiny, extreme source that one ray in thousands finds -- isolated
+    // spikes the denoiser cannot spread, speckling thin geometry metres
+    // away. A bounce sees it as a white surface (Scene.bounce_alb_cap).
+    const auto balb = select(sf.alb, min(sf.alb, float3(1.0f)), S.bounce_alb_cap != 0u);
+    const auto lo = shade_diffuse(bhp, balb, sf.n, bhp + sf.n * SURFACE_EPSILON, sub_tw, rd, 0.0, 0.0, false,
                                   (s ^ 0xb5297a4du) | 1u);
     return BounceHit{lo, hit.t, float3(sf.n)};
 }
@@ -1927,6 +1935,15 @@ void trace_main(uint3 gid) {
         }
         S.motion_ws[idx] = float4(mo, w);
     }
+    if (S.dyn_px != nullptr) {
+        // The primary hit's dynamic body state (Scene.dyn_state), for the
+        // movers' layer: dynamic bodies are plain prims[] entries.
+        auto ds = 0.0f;
+        if (tr.primary.idx != 0xffffffffu && tr.primary.kind == 0u && tr.primary.inst_idx == HIT_NO_INSTANCE) {
+            ds = S.dyn_state[tr.primary.idx];
+        }
+        S.dyn_px[idx] = ds;
+    }
     if (soft || filt || bfilt || bon) {
         S.shadow_aux[idx] = aux;
     }
@@ -2633,8 +2650,16 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
     auto any_sum = float3(0.0);
     auto any_w = 0.0f;
     // A moving body's pixels take the moving bodies' denoiser (fxm_out): the
-    // static one's image under it is the surface behind (bounce_quarter).
-    const auto mov = S.fxq_behind != 0u && fxq_on_mover(int2(gid.xy));
+    // static one's image under it is the surface behind (bounce_quarter). A
+    // resting body's go over from it to the static one, which has had the
+    // body since the stop, as its rest runs out (FXQ_REST_*): the static
+    // denoiser's restart on the body is never shown.
+    auto mw = 0.0f;
+    if (S.fxq_behind != 0u) {
+        mw = fxq_on_mover(int2(gid.xy))
+                 ? 1.0f
+                 : smoothstep(FXQ_REST_LO, FXQ_REST_HI, dyn_px_rest(pixel_index(gid.x, gid.y)));
+    }
     for (auto dy = -1; dy <= 1; dy = dy + 1) {
         for (auto dx = -1; dx <= 1; dx = dx + 1) {
             const auto b = clamp(c + int2(dx, dy), int2(0), int2(qw - 1, qh - 1));
@@ -2652,14 +2677,24 @@ float3 fx_quarter_upsample(uint3 gid, ShadowAux me) {
                 continue;
             }
             const auto bq = uint2(b + to_i32(S.fx_guard));
-            auto irr = S.fx_out.read(bq).xyz;
-            if (S.fxq_stab > 0.0f) {
-                // fxq_stab's answer, where it runs.
-                irr = S.fxq_hist[fxq_stab_slot(bq.y * uint(qw + 2 * to_i32(S.fx_guard)) + bq.x,
-                                               bounce_frame())].col.xyz;
+            // One read a tap per source that weighs in.
+            auto irr = float3(0.0f);
+            if (mw < 1.0f) {
+                if (S.fxq_stab > 0.0f) {
+                    // fxq_stab's answer, where it runs.
+                    irr = S.fxq_hist[fxq_stab_slot(bq.y * uint(qw + 2 * to_i32(S.fx_guard)) + bq.x,
+                                                   bounce_frame())].col.xyz;
+                } else {
+                    irr = S.fx_out.read(bq).xyz;
+                }
             }
-            if (mov) {
-                irr = S.fxm_out.read(bq).xyz;
+            if (mw > 0.0f) {
+                // A body's pixels read the movers' denoiser, its own answer.
+                // stab bypassed for them: measured, laying stab's memory over
+                // the movers boiled instead of soothing (their history
+                // correspondence wobbles with the body's march, and MetalFX's
+                // own answer is the better of the two).
+                irr = mix(irr, S.fxm_out.read(bq).xyz, mw);
             }
             any_sum = any_sum + irr * w;
             any_w = any_w + w;
@@ -2893,9 +2928,47 @@ void bounce_resolve(uint3 gid) {
     aux.bounce_prev_z = aux.depth;
     S.shadow_aux[idx] = aux;
 
-    const auto col = max(S.hdr_pixels[idx].xyz + radiance, float3(0.0, 0.0, 0.0));
+    auto col = max(S.hdr_pixels[idx].xyz + radiance, float3(0.0, 0.0, 0.0));
+    if (S.bounce_view != 0u && S.fx_on != 0u) {
+        col = bounce_view_at(gid, aux);
+    }
     S.hdr_pixels[idx] = float4(col, display_luma(col));
     write_pixel(uint2(gid.xy), col);
+}
+
+// RT_BOUNCE_VIEW (Scene.bounce_view): one stage of the quarter-resolution
+// indirect light at this pixel, for diagnosis.
+float3 bounce_view_at(uint3 gid, ShadowAux aux) {
+    const auto k = fxq_k();
+    const auto qw = to_i32(fxq_dims().x);
+    const auto qh = to_i32(fxq_dims().y);
+    const auto guard = to_i32(S.fx_guard);
+    const auto c = clamp(int2(gid.xy) / k, int2(0), int2(qw - 1, qh - 1));
+    const auto bq = uint2(c + guard);
+    if (S.bounce_view == 1u) {
+        return S.fx_color.read(bq).xyz;
+    }
+    if (S.bounce_view == 2u) {
+        return S.fx_out.read(bq).xyz;
+    }
+    if (S.bounce_view == 3u && S.fxq_stab > 0.0f) {
+        return S.fxq_hist[fxq_stab_slot(bq.y * uint(qw + 2 * guard) + bq.x, bounce_frame())].col.xyz;
+    }
+    if (S.bounce_view == 4u) {
+        return fx_quarter_upsample(gid, aux);
+    }
+    if (S.bounce_view == 5u) {
+        const auto p = min(c * k, int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+        const auto me = S.shadow_aux[pixel_index(uint(p.x), uint(p.y))];
+        if (me.depth <= 0.0) {
+            return float3(0.0f, 0.0f, 0.3f);
+        }
+        const auto g = float(fxq_same_count(me, p, c, k)) / 8.0f;
+        // Linear grey, so the display shows the count's steps evenly enough.
+        const auto v = float3(g * g);
+        return select(v, float3(v.x + 0.6f, v.y * 0.3f, v.z * 0.3f), me.bounce_len >= 0.0);
+    }
+    return float3(0.0f);
 }
 
 // Same surface? Normal agreement rejects corners; a plane test rejects
@@ -3500,32 +3573,109 @@ bool fxq_on_mover(int2 p) {
     return dot(m, m) > FXQ_MOVER_MIN * FXQ_MOVER_MIN;
 }
 
+// A pixel's dynamic body rest (Scene.dyn_state - 1 at its primary hit): 1
+// while the body moves, falling to 0 over the rest window after it stops;
+// negative for static geometry, the sky, or without dynamic bodies.
+float dyn_px_rest(uint idx) {
+    return S.dyn_px != nullptr ? S.dyn_px[idx] - 1.0f : -1.0f;
+}
+
+// Whether the texel at texel-space coordinates blk (margin included, so pass
+// int2(gid.xy) - guard) covers a body of the movers' layer anywhere in its
+// block of kx by ky full-resolution pixels -- one moving, or at rest with
+// rest left (dyn_px_rest) -- and if so which pixel to take the body from: the
+// one that moved most, else any resting one. Classifying by the block's
+// *coverage* rather than by its top-left pixel's own luck is what keeps a
+// texel's class and content from flipping between body and static scene
+// frame to frame at the silhouette, whose swaps are the chunky flicker on a
+// moving body's edge. Returns false for a texel whose block's body pixels
+// have no usable record (an empty ShadowAux: sky behind everything). top
+// says whether the block's top-left pixel, the texel's own sample, is itself
+// a *moving* one -- fxq_on_mover(p) with a record, without reading it twice.
+bool fxq_texel_mover(int2 blk, int2 k, thread int2& mpix, thread bool& top) {
+    mpix = int2(0);
+    top = false;
+    auto best = 0.0f;
+    if (S.motion_ws == nullptr || blk.x < 0 || blk.y < 0) {
+        return false;
+    }
+    for (auto dy = 0; dy < k.y; dy = dy + 1) {
+        for (auto dx = 0; dx < k.x; dx = dx + 1) {
+            const auto q = blk * k + int2(dx, dy);
+            if (q.x >= int(params.width) || q.y >= int(params.height)) {
+                continue;
+            }
+            const auto idx = pixel_index(uint(q.x), uint(q.y));
+            const auto m = dot(S.motion_ws[idx].xyz, S.motion_ws[idx].xyz);
+            const auto moving = m > FXQ_MOVER_MIN * FXQ_MOVER_MIN;
+            // A resting body's pixel scores below any moving one.
+            const auto score = moving ? m : select(0.0f, 1e-30f, dyn_px_rest(idx) > 0.0f);
+            if (score > best && S.shadow_aux[idx].depth > 0.0) {
+                best = score;
+                mpix = q;
+                top = top || (moving && dx == 0 && dy == 0);
+            }
+        }
+    }
+    return best > 0.0f;
+}
+
+// Whether quarter texel blk's sample (pixel p, record me) sits on thin
+// geometry: fewer than Scene.bounce_thin_min of the 8 neighbouring texels'
+// samples on its own surface, by the test the resolve and the soft-shadow
+// filters use. A window mullion one texel wide keeps two (along the bar), a
+// pole the same, a flat surface's edge five; a small sphere's texels fail
+// the normal test against most of theirs. The denoisers average a texel
+// only with its own surface, so on these nothing averages one ray's noise
+// and it stays as blotches that swim.
+bool fxq_thin(ShadowAux me, int2 p, int2 blk, int2 k) {
+    return fxq_same_count(me, p, blk, k) < S.bounce_thin_min;
+}
+
+// How many of quarter texel blk's 8 neighbouring texels' samples are on the
+// surface of its own (pixel p, record me), for fxq_thin.
+uint fxq_same_count(ShadowAux me, int2 p, int2 blk, int2 k) {
+    const auto ndv0 = dot(float3(me.normal), pixel_ray_dir(float(p.x), float(p.y), 0.5, 0.5));
+    auto same = 0u;
+    for (auto dy = -1; dy <= 1; dy = dy + 1) {
+        for (auto dx = -1; dx <= 1; dx = dx + 1) {
+            if (dx == 0 && dy == 0) {
+                continue;
+            }
+            const auto tp = int2(shadow_clamp_x((blk.x + dx) * k.x), shadow_clamp_y((blk.y + dy) * k.y));
+            const auto t = S.shadow_aux[pixel_index(uint(tp.x), uint(tp.y))];
+            if (t.depth > 0.0 && shadow_same_surface(me, t, tp.x, tp.y, ndv0)) {
+                same = same + 1u;
+            }
+        }
+    }
+    return same;
+}
+
 // The moving bodies' denoiser's G-buffer for quarter texel q (bounce_quarter):
-// a texel on a moving body gets the body's own surface, bounce and motion;
-// every other texel the same as the static denoiser (fx_*), or nothing with
-// fxq_mov_only. Its reactive mask is written here only for the body's texels;
-// bounce_quarter writes the rest with its own.
-void fxq_write_mov(uint2 q, int2 p, bool in_screen, bool behind, float3 own_irr, float own_depth, float3 own_n,
-                   float3 dir, float2 jit, int2 k, float3 irr, bool has, float dz, float2 mv, float3 n, bool fresh) {
-    const auto ro = params.cam_pos.xyz;
+// a mover texel gets the body's own surface (from its coverage pixel mpix,
+// own_prev its correspondence), bounce and motion; every other texel the same
+// as the static denoiser (fx_*), or nothing with fxq_mov_only. Its reactive
+// mask is written here only for the body's texels; bounce_quarter writes the
+// rest with its own.
+void fxq_write_mov(uint2 q, int2 mpix, float4 own_prev, bool behind, float3 own_irr, float3 mov_n,
+                   int2 k, float3 irr, bool has, float dz, float2 mv, float3 n) {
     if (behind) {
-        const auto ohp = ro + dir * own_depth;
-        const auto oz = max(dot(ohp - ro, params.fwd.xyz), FX_NEAR);
+        auto omv = float2(0.0f);
+        if (own_prev.w > 0.0f) {
+            // The body's point last frame, minus this frame's sample's
+            // position: the history follows the body.
+            omv = own_prev.xy / float2(k) - (float2(mpix) + 0.5f + primary_jit(uint2(mpix))) / float2(k);
+        }
         const auto a = -FX_NEAR / (FX_FAR - FX_NEAR);
         const auto b = FX_NEAR * FX_FAR / (FX_FAR - FX_NEAR);
-        // The body's point last frame, through last frame's camera: its
-        // history follows the body.
-        const auto prev = fx_reproject(ohp + pixel_motion(pixel_index(uint(p.x), uint(p.y))));
-        auto omv = float2(0.0f);
-        if (prev.z > 0.0f) {
-            omv = prev.xy / float2(k) - (float2(p) + 0.5f + select(jit, primary_jit(uint2(p)), in_screen)) / float2(k);
-        }
+        const auto oz = max(own_prev.z, FX_NEAR);
         S.fxm_color.write(float4(own_irr, 1.0f), q);
         S.fxm_depth.write(float4(clamp(a + b / oz, 0.0f, 1.0f)), q);
         S.fxm_motion.write(float4(omv, 0.0f, 0.0f), q);
-        S.fxm_normal.write(float4(own_n, 0.0f), q);
+        S.fxm_normal.write(float4(mov_n, 0.0f), q);
         S.fxm_diffuse.write(float4(1.0f), q);
-        S.fxm_reactive.write(float4(select(0.0f, 1.0f, prev.z <= 0.0f)), q);
+        S.fxm_reactive.write(float4(1.0f - own_prev.w), q);
     } else if (S.fxq_mov_only != 0u) {
         S.fxm_color.write(float4(0.0f), q);
         S.fxm_depth.write(float4(0.0f), q);
@@ -3604,44 +3754,93 @@ void bounce_quarter(uint3 gid) {
         }
     }
     // A moving body is kept out of the static denoiser's G-buffer: where this
-    // texel's surface moves (fxq_on_mover), fx_* gets the static surface
-    // behind it -- its point, normal and bounce -- so that history only ever
-    // holds the static scene and has nothing of the body to leave behind
-    // where it was (the short trail that remained once bounce rays skipped
-    // moving bodies; the reactive mask did not clear it). The body's own
-    // surface and bounce go to the second denoiser (fxm_*, below), which
-    // bounce_resolve reads for the body's pixels.
+    // texel's top-left pixel's surface moves (fxq_on_mover), fx_* gets the
+    // static surface behind it -- its point, normal and bounce -- so that
+    // history only ever holds the static scene and has nothing of
+    // the body to leave behind where it was (the short trail that remained
+    // once bounce rays skipped moving bodies; the reactive mask did not clear
+    // it). The body's own surface and bounce go to the second denoiser
+    // (fxm_*, below), which bounce_resolve reads for the body's pixels.
+    //
+    // Which texels are *mover texels* is a property of the block's coverage
+    // (fxq_texel_mover), not of the top-left pixel's luck with this frame's
+    // jitter: a texel whose block holds a body pixel anywhere holds the body
+    // for the movers' layer, taken from the coverage pixel that moved most.
+    // Classified by the top-left alone, a texel flipped between body and
+    // static content frame to frame at the silhouette -- the chunky edge
+    // flicker.
     auto behind = false;
-    const auto own_depth = depth;
-    const auto own_n = n;
-    const auto own_alb = alb;
-    if (S.fxq_behind != 0u && in_screen && has && !stand_in && fxq_on_mover(p)) {
-        ray_mask = RT_MASK_STATIC;
-        const auto hit = nearest_hit(ro, dir);
-        ray_mask = 0xffu;
-        if (hit.idx != 0xffffffffu) {
-            const auto shp = ro + dir * hit.t;
-            const auto sf = surface_at(hit, ro, dir, shp);
-            n = float3(sf.n);
-            n = select(n, -n, dot(n, dir) > 0.0f);
-            depth = hit.t;
-            alb = sf.alb;
-        } else {
-            has = false;
+    auto mpix = int2(0);
+    auto mov_n = float3(0.0f);
+    auto own_prev = float4(0.0f);
+    // top: this texel's own sample is on a moving body (fxq_on_mover(p),
+    // with a record of its own: has && !stand_in), so fx_* gets the surface
+    // behind it.
+    auto top = false;
+    if (S.fxq_behind != 0u && in_screen) {
+        behind = fxq_texel_mover(blk, k, mpix, top);
+        if (top) {
+            ray_mask = RT_MASK_STATIC;
+            const auto hit = nearest_hit(ro, dir);
+            ray_mask = 0xffu;
+            if (hit.idx != 0xffffffffu) {
+                const auto shp = ro + dir * hit.t;
+                const auto sf = surface_at(hit, ro, dir, shp);
+                n = float3(sf.n);
+                n = select(n, -n, dot(n, dir) > 0.0f);
+                depth = hit.t;
+                alb = sf.alb;
+            } else {
+                has = false;
+            }
         }
-        behind = true;
     }
     const auto hp = ro + dir * select(1.0e5f, depth, has);
     // The body's own bounce, with the same rays as every other texel: MetalFX
     // loses energy in proportion to the noise it is handed, so a body keeps
-    // its brightness from motion to rest only if both get the same.
+    // its brightness from motion to rest only if both get the same. Taken at
+    // the coverage pixel (mpix), whose record is the body's own, along its
+    // own ray; own_prev records where the body's point was last frame -- in
+    // full-resolution pixel coordinates and view depth, valid if on screen --
+    // the correspondence both the movers' denoiser (fxq_write_mov) and the
+    // stab history follow.
     auto own_irr = float3(0.0f);
     if (behind) {
-        const auto ohp = ro + dir * own_depth;
-        bounce_pixel = float2(p);
-        bounce_gid = uint2(p);
-        own_irr = bounce_gather(ohp, ohp + own_n * SURFACE_EPSILON, own_n, own_alb, float3(1.0f), bounce_rays_wanted());
+        const auto midx = pixel_index(uint(mpix.x), uint(mpix.y));
+        const auto maux = S.shadow_aux[midx];
+        mov_n = float3(maux.normal);
+        const auto mdir = primary_ray(uint2(mpix)).xyz;
+        const auto mhp = ro + mdir * maux.depth;
+        bounce_pixel = float2(mpix);
+        bounce_gid = uint2(mpix);
+        own_irr = bounce_gather(mhp, mhp + mov_n * SURFACE_EPSILON, mov_n, float3(maux.bounce_alb),
+                                float3(1.0f), bounce_rays_wanted());
+        const auto mprev = fx_reproject(mhp + pixel_motion(midx));
+        own_prev = float4(mprev.xy, max(dot(mhp - ro, params.fwd.xyz), FX_NEAR), mprev.z > 0.0f ? 1.0f : 0.0f);
     }
+    // body: fx_* holds a dynamic body's own surface here -- its sample is on
+    // a body (moving or not) and was not traced past it. The movers' layer
+    // keeps the static denoiser's history the static scene's while a body
+    // moves (the surface behind it), and hands the body to it once it rests,
+    // so body flips exactly where that content swaps: a body stopping on the
+    // texel, or starting to move from it -- not as a moving body's coverage
+    // passes over, where fx_* is the static scene both sides and its history
+    // is good, nor when a rest runs out. MetalFX's own geometry tests do not
+    // reliably reject the swap when the body sits against a surface of
+    // similar depth (the bright flash on a body that stops, seen on
+    // bounce-trail at 41 against 27 display levels one frame after the stop),
+    // and fxq_stab can then inherit the flash and smear it over its memory.
+    // Announce it through the static denoiser's reactive mask, and spend rays
+    // on the switched content as for fresh texels. Last frame's body rides in
+    // the stab history's prev.w (FXQ_PREV_BODY).
+    const auto body = in_screen && aux.depth > 0.0 && !top &&
+                      dyn_px_rest(pixel_index(uint(p.x), uint(p.y))) >= 0.0f;
+    auto handover = false;
+    if (S.dyn_px != nullptr && S.fxq_stab > 0.0f && in_screen) {
+        const auto o = S.fxq_hist[fxq_stab_slot(gid.y * uint(qw + 2 * guard) + gid.x, bounce_frame() + 1u)].prev;
+        handover = ((uint(o.w) & FXQ_PREV_BODY) != 0u) != body;
+    }
+
     if (S.gi_mode != 0u) {
         // No receiver unless gi_initial runs for this texel below.
         S.gi_surf[fxq_stab_slot(gid.y * uint(qw + 2 * guard) + gid.x, bounce_frame())] = GiSurf{};
@@ -3668,10 +3867,14 @@ void bounce_quarter(uint3 gid) {
         bounce_pixel = float2(p);
         bounce_gid = uint2(p);
         auto rays = bounce_rays_wanted();
-        if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u && fresh && !stand_in && in_screen) {
+        if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u &&
+            (fresh || (handover && (S.fxq_handover & 2u) != 0u)) && !stand_in && in_screen) {
             // Four times SVGF's boost: one quarter-resolution sample stands
             // for four pixels, so this matches its rays per area.
             rays = min(rays * BOUNCE_ADAPT_BOOST * 4u, BOUNCE_MAX_RAYS);
+        }
+        if (S.bounce_thin > 1u && in_screen && aux.depth > 0.0 && !top && fxq_thin(aux, p, blk, k)) {
+            rays = max(rays, min(rays * S.bounce_thin, BOUNCE_MAX_RAYS));
         }
         if (!in_screen) {
             // The margin is never shown; it only has to have been averaging
@@ -3679,7 +3882,7 @@ void bounce_quarter(uint3 gid) {
             rays = 1u;
         }
 
-        if (in_screen && aux.bounce_len >= 0.0 && !behind) {
+        if (in_screen && aux.bounce_len >= 0.0 && !top) {
             // Behind glass: trace_main gathered at the true hit (ray_color's
             // thru_here); this point is only rebuilt along the camera ray.
             irr = float3(aux.bounce);
@@ -3692,7 +3895,7 @@ void bounce_quarter(uint3 gid) {
         } else {
             irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
         }
-        if (in_screen && aux.depth > 0.0 && aux.bounce_len < 0.0 && !behind) {
+        if (in_screen && aux.depth > 0.0 && aux.bounce_len < 0.0 && !top) {
             // One sample per tile is kept whole, so fxq_grad can replay it
             // next frame; which one rotates by frame. Not behind glass: that
             // gather ran in ray_color at the true hit, with the panes'
@@ -3741,14 +3944,20 @@ void bounce_quarter(uint3 gid) {
     S.fx_rough.write(float4(1.0f), q);
     S.fx_normal.write(float4(select(float3(0.0), n, has), 0.0f), q);
     if (S.fxq_behind != 0u) {
-        fxq_write_mov(q, p, in_screen, behind, own_irr, own_depth, own_n, dir, jit, k,
-                      irr, has, a + b / z, mv, n, fresh);
+        fxq_write_mov(q, mpix, own_prev, behind, own_irr, mov_n,
+                      k, irr, has, a + b / z, mv, n);
     }
     auto react = select(0.0f, 1.0f, fresh);
     if (S.fxq_pair_live != 0u && in_screen) {
         // Where the light was measured to change (fxq_pairs ran first), the
         // denoiser's own history is out of date: let it drop it.
         react = max(react, saturate(FXQ_PAIR_REACT * abs(fxq_pair_raw(blk) - 1.0f)));
+    }
+    // The mover class's switch announced: the static denoiser's history at
+    // this texel is the other surface's, bright when the body stopped against
+    // a lit one.
+    if (handover && (S.fxq_handover & 1u) != 0u) {
+        react = 1.0f;
     }
     S.fx_reactive.write(float4(react), q);
     if (S.fxq_behind != 0u && !behind && S.fxq_mov_only == 0u) {
@@ -3757,14 +3966,24 @@ void bounce_quarter(uint3 gid) {
     if (S.fxq_stab > 0.0f) {
         // fxq_stab's geometry for this texel: its surface, and where it was
         // last frame in quarter-resolution texel coordinates. A texel's own
-        // sample sits at +0.5/k of it (the top-left pixel of its block).
-        auto pq = float4(0.0f);
+        // sample sits at +0.5/k of it (the top-left pixel of its block). All
+        // of it is the static scene's, mover texels included: their fx_*
+        // content is the static surface behind the body, so its stab column
+        // stays what the floor's neighbourhood reads on reveal.
+        // prev.w's bits (FXQ_PREV_*): the body bit is kept apart from
+        // whether there is a correspondence, so it is never lost to one.
+        const auto cls = select(0u, FXQ_PREV_BODY, body);
+        auto pq = float4(0.0f, 0.0f, 0.0f, float(cls));
         if (has && prev.z > 0.0f) {
-            pq = float4(prev.xy / float2(k) + float(guard), prev.z, 1.0f);
+            pq = float4(prev.xy / float2(k) + float(guard), prev.z, float(cls | FXQ_PREV_VALID));
         }
         const auto ti = fxq_stab_slot(q.y * uint(qw + 2 * guard) + q.x, bounce_frame());
         S.fxq_hist[ti].geo = select(float4(0.0f), float4(n, z), has);
         S.fxq_hist[ti].prev = pq;
+        // The raw gather, for fxq_prefilter: this frame's col is free until
+        // fxq_stab writes it, after MetalFX. w: its running mean starts over
+        // here (new to view, a body's handover, measured change).
+        S.fxq_hist[ti].col = float4(irr, select(0.0f, 1.0f, react >= 0.5f));
     }
 }
 
@@ -4382,6 +4601,168 @@ bool fxq_finite(float3 v) {
 // and in motion it is clamped to MetalFX's 3x3 neighbourhood, so what the
 // reprojection gets wrong cannot ghost.
 
+// fxq_prefilter: the quarter-resolution gather averaged over its own surface
+// before MetalFX sees it. MetalFX's answer to a one-ray input is not the
+// input's mean: on the lamp-lit window bars of office-sunset it came out ~17
+// display levels brighter at 1 ray than at 16 (2026-10-29), and it leaves
+// one-ray noise as blotches. A (2r+1)^2 binomial average (r = 2, 5x5, by
+// default) over the texels of the same surface
+// -- normal and view depth by fxq_stab's own tests -- hands it a calmer
+// input. bounce_quarter stashed the raw gather in this frame's stab slot;
+// this writes the average into fx_color. Holes are left as they are. Off
+// with RT_FXQ_PRE=0, and under ReSTIR GI, whose gi_spatial writes fx_color
+// itself. It needs fxq_stab's clamp wide (RT_FXQ_STAB_CLAMP 3): its calmer
+// input narrows the range the clamp holds history to, and at 3x3 a sphere
+// swam twice as much as with no filter at all (docs/metal-pure.md).
+void fxq_prefilter(uint3 gid) {
+    const auto guard = S.fx_guard;
+    const auto qw = fxq_dims().x + 2u * guard;
+    const auto qh = fxq_dims().y + 2u * guard;
+    if (S.fxq_pre == 0u || S.fxq_stab <= 0.0f || S.gi_mode != 0u || gid.x >= qw || gid.y >= qh) {
+        return;
+    }
+    const auto f = bounce_frame();
+    const auto me = fxq_stab_slot(gid.y * qw + gid.x, f);
+    const auto c = S.fxq_hist[me];
+    // A running mean that did not step this frame is no history for the
+    // next: switched on again later, it would hand MetalFX a stale one.
+    const auto pacc_on = S.fxq_pacc != nullptr && S.fxq_pacc_n > 0u;
+    if (S.fxq_pacc != nullptr && (!pacc_on || c.geo.w <= 0.0f)) {
+        S.fxq_pacc[me] = float4(0.0f);
+    }
+    if (c.geo.w <= 0.0f) {
+        return;
+    }
+    const auto r = to_i32(min(S.fxq_pre, 2u));
+    auto sum = float3(0.0f);
+    auto wsum = 0.0f;
+    for (auto dy = -r; dy <= r; dy = dy + 1) {
+        for (auto dx = -r; dx <= r; dx = dx + 1) {
+            const auto t = int2(gid.xy) + int2(dx, dy);
+            if (t.x < 0 || t.y < 0 || t.x >= to_i32(qw) || t.y >= to_i32(qh)) {
+                continue;
+            }
+            const auto o = S.fxq_hist[fxq_stab_slot(uint(t.y) * qw + uint(t.x), f)];
+            if (o.geo.w <= 0.0f || !fxq_finite(o.col.xyz)) {
+                continue;
+            }
+            // Normal and depth agreement fade a neighbour's weight out, 1 at
+            // full agreement and 0 at fxq_stab's own limits, rather than cut
+            // it: under MetalFX AA a curved surface's sample normals move
+            // with the jitter. (Measured against hard tests: the same.)
+            const auto nd = dot(o.geo.xyz, c.geo.xyz);
+            const auto zd = abs(o.geo.w - c.geo.w) / (FXQ_STAB_DEPTH_REL * c.geo.w);
+            const auto wg = smoothstep(FXQ_STAB_MIN_DOT, 1.0f, nd) * (1.0f - smoothstep(0.0f, 1.0f, zd));
+            if (wg <= 0.0f) {
+                continue;
+            }
+            // Binomial: 1 2 1 (r = 1), 1 4 6 4 1 (r = 2), per axis.
+            const auto wx = r == 1 ? select(1.0f, 2.0f, dx == 0) : select(select(1.0f, 4.0f, abs(dx) == 1), 6.0f, dx == 0);
+            const auto wy = r == 1 ? select(1.0f, 2.0f, dy == 0) : select(select(1.0f, 4.0f, abs(dy) == 1), 6.0f, dy == 0);
+            sum = sum + o.col.xyz * (wx * wy * wg);
+            wsum = wsum + wx * wy * wg;
+        }
+    }
+    if (wsum <= 0.0f) {
+        return;
+    }
+    auto v = sum / wsum;
+    if (pacc_on) {
+        v = fxq_pacc_step(gid, qw, qh, f, c, v);
+    }
+    S.fx_color.write(float4(v, 1.0f), gid.xy);
+}
+
+// One step of fxq_prefilter's running mean at texel gid (c its stab record,
+// v this frame's filtered gather): last frame's mean, followed by the
+// texel's correspondence and taken only from slots of the same surface (by
+// last frame's geometry in fxq_hist, fxq_stab's tests), blended with v over
+// up to Scene.fxq_pacc_n frames -- 1 (none) once the texel moves FXQ_PACC_MOVE_PX a
+// frame, none where bounce_quarter marked it to start over, and cut where
+// fxq_grad measured a change. MetalFX's answer to a one-ray input is not
+// its mean and drifts in blotches (a sphere's swim): measured on
+// office-sunset, its blotch-scale drift fell from 0.48 levels at 1 ray to
+// 0.08 at 4 and 0.01 at 16 (2026-10-29). On still surfaces this hands it
+// what more rays would, for one read and write.
+float3 fxq_pacc_step(uint3 gid, uint qw, uint qh, uint f, FxqTexel c, float3 v) {
+    const auto me = fxq_stab_slot(gid.y * qw + gid.x, f);
+    const auto pq = c.prev;
+    auto hist = float3(0.0f);
+    auto len = 0.0f;
+    auto moved = 0.0f;
+    if (c.col.w < 0.5f && (uint(pq.w) & FXQ_PREV_VALID) != 0u) {
+        const auto own = (0.5f + taa_jitter()) / float2(fxq_k());
+        moved = length(pq.xy - (float2(gid.xy) + own));
+        const auto u = pq.xy - own;
+        const auto c0 = floor(u);
+        const auto fr = u - c0;
+        auto wsum = 0.0f;
+        for (auto k = 0u; k < 4u; k = k + 1u) {
+            const auto t = int2(c0) + int2(to_i32(k & 1u), to_i32(k >> 1u));
+            if (t.x < 0 || t.y < 0 || t.x >= to_i32(qw) || t.y >= to_i32(qh)) {
+                continue;
+            }
+            const auto w = select(1.0f - fr.x, fr.x, (k & 1u) != 0u) * select(1.0f - fr.y, fr.y, (k >> 1u) != 0u);
+            if (w <= 0.0f) {
+                continue;
+            }
+            const auto ts = fxq_stab_slot(uint(t.y) * qw + uint(t.x), f + 1u);
+            const auto og = S.fxq_hist[ts].geo;
+            const auto o = S.fxq_pacc[ts];
+            if (o.w <= 0.0f || og.w <= 0.0f || dot(og.xyz, c.geo.xyz) < FXQ_STAB_MIN_DOT ||
+                abs(og.w - pq.z) > FXQ_STAB_DEPTH_REL * pq.z || !fxq_finite(o.xyz)) {
+                continue;
+            }
+            hist = hist + w * o.xyz;
+            len = len + w * o.w;
+            wsum = wsum + w;
+        }
+        if (wsum > 0.5f) {
+            hist = hist / wsum;
+            len = len / wsum;
+        } else {
+            len = 0.0f;
+        }
+    }
+    if (len > 0.0f) {
+        const auto blk = int2(gid.xy) - to_i32(S.fx_guard);
+        if (blk.x >= 0 && blk.y >= 0 && blk.x < to_i32(fxq_dims().x) && blk.y < to_i32(fxq_dims().y)) {
+            len = len * (1.0f - fxq_grad_change(uint2(blk) / FXQ_GRAD_TILE));
+        }
+    }
+    // Only where the surface stands still on screen: walking forwards, a
+    // floor moving a fraction of a texel a frame kept ~6 frames, resampled
+    // at a shifted position every frame on top of MetalFX's own history, and
+    // came out 2.4x blotchier than without (1.64 against 0.69 levels against
+    // a 16-ray walk, 2026-10-29). In motion it passes the frame through.
+    //
+    // And only on curved surfaces -- a sphere, a capsule, a pole -- where
+    // MetalFX's blotches swim: a flat floor or wall gains nothing from it
+    // and its blotches only changed character. How curved is how far the
+    // normal turns towards the 4 neighbours on this surface (this frame's
+    // geometry, fxq_stab's depth test); a sphere 30 texels across turns
+    // ~0.002 (1 - cos) a texel, a plane 0.
+    auto bend = 0.0f;
+    for (auto k = 0u; k < 4u; k = k + 1u) {
+        const auto t = int2(gid.xy) + int2(select(0, select(-1, 1, k == 1u), k < 2u), select(0, select(-1, 1, k == 3u), k >= 2u));
+        if (t.x < 0 || t.y < 0 || t.x >= to_i32(qw) || t.y >= to_i32(qh)) {
+            continue;
+        }
+        const auto og = S.fxq_hist[fxq_stab_slot(uint(t.y) * qw + uint(t.x), f)].geo;
+        if (og.w <= 0.0f || abs(og.w - c.geo.w) > FXQ_STAB_DEPTH_REL * c.geo.w) {
+            continue;
+        }
+        bend = max(bend, 1.0f - dot(og.xyz, c.geo.xyz));
+    }
+    const auto curved = smoothstep(FXQ_PACC_BEND_LO, FXQ_PACC_BEND_HI, bend);
+    const auto still = 1.0f - saturate(moved / FXQ_PACC_MOVE_PX);
+    const auto nmax = mix(1.0f, float(S.fxq_pacc_n), curved * still);
+    len = min(len + 1.0f, max(nmax, 1.0f));
+    const auto acc = mix(hist, v, 1.0f / len);
+    S.fxq_pacc[me] = float4(acc, len);
+    return acc;
+}
+
 uint fxq_stab_texels() {
     const auto guard = S.fx_guard;
     return (fxq_dims().x + 2u * guard) * (fxq_dims().y + 2u * guard);
@@ -4407,10 +4788,17 @@ void fxq_stab(uint3 gid) {
     }
     const auto geo = S.fxq_hist[me].geo;
     const auto pq = S.fxq_hist[me].prev;
+    const auto pbits = uint(pq.w);
+    // History is not borrowed across bounce_quarter's handover: a slot
+    // whose static content was a body's own surface while this texel's is
+    // the static scene, or the reverse, holds the other surface's light
+    // (FXQ_PREV_BODY; Scene.fxq_handover bit 4).
+    const auto cut = (S.fxq_handover & 4u) != 0u;
+    const auto my_body = pbits & FXQ_PREV_BODY;
     auto hist = float3(0.0f);
     auto len = 0.0f;
     auto moved = 0.0f;
-    if (geo.w > 0.0f && pq.w > 0.0f) {
+    if (geo.w > 0.0f && (pbits & FXQ_PREV_VALID) != 0u) {
         // Where this texel's sample sits in it: its block's top-left pixel
         // centre, moved by MetalFX AA's jitter.
         const auto own = (0.5f + taa_jitter()) / float2(fxq_k());
@@ -4430,7 +4818,8 @@ void fxq_stab(uint3 gid) {
             }
             const auto o = S.fxq_hist[fxq_stab_slot(uint(t.y) * qw + uint(t.x), f + 1u)];
             if (o.col.w <= 0.0f || o.geo.w <= 0.0f || dot(o.geo.xyz, geo.xyz) < FXQ_STAB_MIN_DOT ||
-                abs(o.geo.w - pq.z) > FXQ_STAB_DEPTH_REL * pq.z || !fxq_finite(o.col.xyz)) {
+                abs(o.geo.w - pq.z) > FXQ_STAB_DEPTH_REL * pq.z || !fxq_finite(o.col.xyz) ||
+                (cut && (uint(o.prev.w) & FXQ_PREV_BODY) != my_body)) {
                 continue;
             }
             hist = hist + w * o.col.xyz;

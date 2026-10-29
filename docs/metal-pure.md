@@ -1425,6 +1425,316 @@ gpuprof -scene scenes/test/bounce-trail.toml -puremetal -bounce 1 -bounce-tile 2
 before `genpure.sh` runs the old library silently. Variant 3 first scored
 exactly like 0, and the reversed order gave the same numbers by slot.
 
+### The fix, and the flicker it left on the body's own II (2026-10-19)
+
+**Shipped (18cf45dd).** Bounce rays skip moving bodies (`dynfade.go`,
+`RT_DYN_SKIP=0` off); `fx_quarter` gets the static surface behind them; a
+second MetalFX denoiser (`fxm_*`) takes the bodies' own G-buffer and
+`bounce_resolve` reads it for their pixels. On `bounce-trail` the floor
+behind a block moving at 4 and 10 m/s is at the noise floor: with nothing
+else moving the outer floor reads 0.1-0.16 levels RMS between consecutive
+frames, and it was 2.1-2.9 through the old single-denoiser path with the
+block's trail removed by hand.
+
+**The flicker that stayed.** On the block's own pixels -- the layer the
+second denoiser is alone responsible for -- consecutive moving frames churn
+at ~2.6 levels RMS (10 m/s), against 0.1 on the floor and ~0.5 for the same
+body standing still. Two measured parts:
+
+- **Texel-class flips at the silhouette.** `bounce_quarter` classified a
+  texel by the top-left pixel's *own* primary hit: with the jitter and the
+  body's sub-texel march, a boundary texel's top-left lands on the body one
+  frame and on the floor the next, and the texel's content in both denoisers
+  flipped with it -- 2x2-pixel chunky swaps of ~90 display levels at the body's
+  edge. That is why the split's edges churn worse than the old single-image
+  path's (band 73-77 against 8-45 in the first measurement).
+- **1-ray texel gathers, redrawn every frame.** `bounce_seed` XORs the frame
+  (`bounce_temporal` is on wherever a temporal filter follows), and the seed
+  is world-anchored, so a *marching* body's texels re-seed anyway; the input
+  to the movers' denoiser redraws every frame, and its memory is MetalFX's
+  own.
+
+**The fix (this commit): `fxq_texel_mover`** classifies the texel by its
+block's *coverage* -- any of its kx by ky pixels on a mover makes the texel a
+mover texel -- and the body is taken from the coverage pixel that moved most
+(`mpix`): its own ray, depth, normal, albedo and its own
+`pixel_motion`-carried correspondence (`own_prev`), which both the movers'
+G-buffer (`fxq_write_mov`) and its motion vector follow. A texel's class and
+content now change only when the body truly arrives or leaves.
+
+**Tried and not kept: stab's memory over the movers.** Feeding
+`fxq_stab`'s reprojected running mean the movers' image (`fxm_out`) for
+mover texels, and reading the movers' pixels from that history, measured
+*worse* than the raw read: ~3.0-3.2 against ~1.9-2.4 on late pairs, with an
+extra history multiplier (1-8x) changing almost nothing. The underlying
+per-texel field is spatially noisy (the gathered inputs redraw every frame),
+and the correspondence marches, so re-sampling the noisy accumulated field at
+the marched position re-rolls spatial noise every frame -- temporal memory
+cannot quiet it, and MetalFX's own answer (which averages the same input
+with rejection machinery of its own) is the better of the two.
+
+**Numbers** (block's dark core, pooled over pairs, projection-anchored;
+`tmp/2026-10-19-flicker`):
+
+| body's core churn | old (one denoiser) | before the fix | coverage fix |
+|---|---|---|---|
+| 4 m/s | 4.48 | 2.70 | **2.40** (late pairs 2.59 -> 2.23) |
+| 10 m/s | 4.38 | - | **2.62** |
+| settled-look RMS (vs the block's own converged look) | 3.91 | 7.30 | 6.80 |
+
+The mover-denoiser frame keeps its +1.3 ms cost on moving frames and 0 when
+nothing moves.
+
+### The stop flash (2026-10-19)
+
+**What it is.** When a body stops, its surface's indirect illumination
+flashes bright for a frame or two and settles over the next ~15: on
+bounce-trail the block's dark core jumped 23 -> 41 against a converged 27
+display levels, one frame after the stop. The old single-denoiser path (a
+body's pixels as ordinary texels) does not do this; it settles smoothly
+(28.2, 27.9, 27.6...). The flash is the split's handover, and it is two
+things stacked.
+
+**1. The stab's behind-bleed.** While the body runs, its covered texels'
+`fxq_stab` history is the static surface behind it (the floor past the
+block), converged at its own bright level; reading the stab column at those
+texels back for the *body's* pixels the frame the class switches would put
+the floor's II on the body. The class switch needs announcing.
+
+- The mover class rides in the stab history's `prev.w`, as bits
+  (`FXQ_PREV_VALID` 1, `FXQ_PREV_MOVER` 2): the class is kept even where the
+  texel has no correspondence, so a body over sky still counts.
+- Only the frame the movers' layer switches on or off is a handover
+  (`Scene.fxq_mov_was`, last frame's `fxq_behind`). In between, fx_* holds the
+  static scene at a body's texels both sides of a class flip, so its history
+  is good there and announcing it only throws that away. Turning on, the
+  handover texels are this frame's movers; turning off -- the stop, when
+  nothing moves any more and the coverage test has nothing to see -- last
+  frame's, read from the class bit.
+- There `bounce_quarter` writes the static denoiser's reactive mask to 1, and
+  `fxq_stab` refuses history across the switch: turning on, mover texels
+  start over; turning off, nothing borrows from last frame's mover slots --
+  the normal/depth tests already reject most of those borrows, but not where
+  the body sits flush against a parallel surface.
+
+**2. The II level deficit, which the switch uncovers.** The steady indirect
+level the denoisers hold at rest *decays with the noise of the per-frame
+redrawn input*: MetalFX's temporal memory rejects the tail of a noisy
+draw distribution, and its per-frame exposure estimate (log-luminance
+average) sits below the mean by half the variance. Measured on the same
+body, pose, camera, 64 frames of warm-up, one frame dumped
+(`tmp/2026-10-19-flicker` sweeps; the block's face interior, display median
+-> linear):
+
+| rays a texel | exposure ON | exposure OFF | difference |
+|---|---|---|---|
+| 1 | 21.0 (0.0106) | 44.3 (0.0314) | the exposure loses ~65% |
+| 2 | 43.4 (0.0305) | 53.6 (0.0410) | ~25% |
+| 16 | 58.3 (0.0461) | 59.6 (0.0475) | ~3%, converged |
+
+The floor's steady shows the same shape (57, 115, 135, 141, 152 display at
+1/2/4/8/16 rays), stab on or off. So a body's stop both (a) leaks its own
+stab's bright history and (b) replaces the *decayed* steady with freshly
+gathered, full-level estimates -- and the pop that comes from (b) does not
+go away on its own, it decays *back* into the deficit.
+
+**What runs now:**
+
+- `RT_FXQ_EXP=0` (the default, `=` 1 puts it back): the quarter denoisers
+  are created with `autoExposureEnabled = NO`. Their inputs are raw scene
+  linear, not the 16-bit-exposed content the exposure was made for, and the
+  reversible-tonemap experiment had already found nothing in the HDR range
+  to protect.
+- `RT_FXQ_HANDOVER` bits (default **5**): 1 the class-switch announce above,
+  4 the stab's cross-class refusal; both together beat either alone, and
+  2 (a one-frame 16-ray boost of the switched content, the fresh texels'
+  boost) measured as an *added* burst on the first settle frame and is left
+  opt-in.
+
+With both, the stop burst is gone at AE-off (the first settle frames go
+16.5, 10.5, 8.5 ... 4.3 RMS against the settled look, no second-frame peak)
+where the exposure-on baseline spiked 14.0 on its second. (A single stop,
+and a different core mask from the table below: the twins below show the
+second-frame peak varies by 2x with the frame the stop lands on.)
+
+**The stop frame was never announced (fixed the same day).** The first
+version compared each texel's class every frame, gated on `fxq_behind` --
+which is already 0 on the stop frame, since nothing moves then. So the
+reactive mask never fired at the stop, and it fired on every texel entering
+or leaving a body's coverage in motion, where nothing had switched. Against
+the switch-frame-only version, 6 twins each, 4 m/s, AE off
+(`tmp/2026-10-19-handover/q2`, `stopflash.py` with `DARK=80`, `flick2.py`
+with `THR=80`):
+
+| | settle RMS s00 / s01 / s02 | sum s00-s11 | core churn in motion |
+|---|---|---|---|
+| every frame | 12.7 / 22.4 / 17.5 | 139 | 5.96 |
+| switch frame only | 12.8 / 15.0 / 12.5 | **111** | 5.96 |
+
+### A resting body stays in the movers' layer (2026-10-21)
+
+**Why any handover flashes.** The settle after a stop (AE off) went: the stop
+frame dark (49-56 against a converged 63-65), then 65-91, then down over ~15
+frames. That decay is the denoiser's own bias: at 1 ray MetalFX's steady
+state sits ~20% below the true level (the exposure sweep above), and a
+denoiser restarting on the body shows the true level first and sinks back.
+No announce can remove it -- only not showing the restart.
+
+**What runs now: learn underneath, then cross-fade.**
+
+- `dynfade.go` keeps a *rest* per dynamic primitive, independent of
+  `RT_DYN_SKIP`: 1 while it moves, falling to 0 over `dynRestFrames` (45,
+  `RT_DYN_REST`; 0 is the old immediate handover) after it stops.
+  `Scene.dyn_state` holds 1 + rest per `prims[]` entry (0 static); the
+  moving bodies' denoiser runs while anything moves *or rests*.
+- `trace_main` writes the primary hit's state per pixel (`Scene.dyn_px`, the
+  tail of the motion buffer).
+- `fxq_texel_mover` counts resting body pixels into the movers' layer (a
+  moving one still wins `mpix`), so the movers' denoiser carries a body
+  through its stop with zero motion -- no restart there.
+- The static denoiser gets the surface *behind* a body only where its
+  sample moves (`top`); at a resting body it gets the body, so it restarts on
+  it at the stop, unseen. The handover is now per texel and exact: the stab
+  history's `FXQ_PREV_BODY` bit says fx_* held a body's own surface, and the
+  announce (bit 1) and the stab's refusal (bit 4) fire where it changes --
+  a stop or a start, not a moving body's coverage passing over and not a
+  rest running out. `Scene.fxq_mov_was` is gone.
+- `fx_quarter_upsample` takes a resting body's pixels from the movers'
+  denoiser while rest > `FXQ_REST_HI` (0.6, ~18 frames), then cross-fades
+  to the static one by `FXQ_REST_LO` (0.15).
+
+**Result** (6 twins each, 4 m/s, AE off, `tmp/2026-10-21-rest/q1`,
+`agg.sh`; block core level and RMS against settled):
+
+| | s00 | s04 | s08 | s12 | s16 | s20 | peak | sum s00-s59 |
+|---|---|---|---|---|---|---|---|---|
+| `RT_DYN_REST=0` level | 49.8 | **65.7** | 63.9 | 63.2 | 62.6 | 62.5 | 16.6 RMS at s01 | 211 |
+| `RT_DYN_REST=45` level | 49.3 | 54.5 | 58.5 | 60.8 | 62.4 | 63.7 | 14.2 RMS at s00 | **190** |
+
+The flash is gone: the level rises monotonically. Moving churn is unchanged
+(5.93 against 5.97).
+
+**What is left is the moving level.** s00 continues the moving frames'
+level (the block's core ~10-25% below its settled look in motion), and the
+rise after it is the movers' denoiser converging once the body holds still
+-- the "moving path's own level deficit" below. It is continuous now, not a
+jump; closing it needs the deficit itself fixed (more rays or a less noisy
+input for the movers' texels, matched by the static denoiser's level, or the
+bias removed for both).
+
+**Cost:** the movers' denoiser (~1.2 ms) runs `dynRestFrames` longer after
+each stop; with nothing dynamic, `dyn_state` is null and nothing changes.
+Untested: a body starting to move from rest after its rest ran out still
+restarts the movers' denoiser.
+
+**Still open.**
+
+- **The body's remaining churn in motion** (~2.2 levels on late pairs) and
+  the *moving path's own level deficit*: the `fxm` denoiser's II for a body
+  under continuous motion sits ~4x below its true level (its input redraws
+  every frame at ~1.4 quarter-texels of seed march). The variance-side fix
+  (more rays there, or a world-space irradiance cache, which gathers dozens
+  of pixels per cell) is the same one that fixes the rest-scene deficit that
+  remains after exposure-off at 1-2 rays (~25%).
+
+### Window bars and a swimming sphere: a pre-filter and a wider clamp (2026-10-29)
+
+**Views** (office-sunset index, gpuprof flags as the app's HUD prints them):
+`lamp: -cam-x 64.9 -cam-y 210.2 -cam-z 103.2 -yaw-deg -915.8 -pitch-deg 20.86`
+(the sphere lamp in front of the window bars) and `sphere: 83.7, 201.3, 99.11,
+yaw -91.4, pitch 12.38`.
+
+**What it was.** The bars near the lamp looked speckled, and only with the
+lamp on. Not the lamp shade's albedo of 8 (capped for bounce rays anyway, now
+`RT_BOUNCE_ALB_CAP`, 10.8 -> 10.2 RMS), not the light sampler, not thin
+geometry (`RT_BOUNCE_THIN`, off: 10.3 -> 10.5 and +1 ms). `RT_BOUNCE_VIEW`
+(1 input, 2 MetalFX, 3 stab, 4 upsampled, 5 same-surface map) showed it: the
+bar segment nearest the lamp came out of *MetalFX* +17 display levels
+brighter at 1 ray than at 16, though the 1-ray input is unbiased. MetalFX's
+answer to a noisy input is not its mean.
+
+**What runs now.**
+
+- `fxq_prefilter` (`RT_FXQ_PRE`, 5x5 by default, 0 off, not under ReSTIR
+  GI): the raw gather averaged over its own surface -- binomial weights,
+  normal and depth agreement fading by `fxq_stab`'s limits -- before MetalFX.
+  `bounce_quarter` stashes the raw gather in this frame's stab slot.
+- `fxq_stab`'s still clamp at 7x7 (`RT_FXQ_STAB_CLAMP` 3, was 1). The calmer
+  input narrowed the range the clamp holds history to, and at 3x3 history
+  followed MetalFX's every flicker: the sphere swam twice as much as without
+  the filter.
+
+**Numbers** (against 16 rays, display levels; churn is the frame-to-frame
+RMS of a still camera on the sphere):
+
+| | bars RMS | strip | sphere churn | sphere vs 16 rays |
+|---|---|---|---|---|
+| before | 10.17 | +22.7 | 0.57 | 6.45 |
+| pre-filter 5x5, clamp 3x3 | 2.74 | +3.9 | 1.29 | 3.80 |
+| **pre-filter 5x5, clamp 7x7** | 3.18 | | **0.38** | **2.72** |
+
+Cost within timing noise at both views (13.2-13.3 ms sphere, 14.0 ms lamp).
+4 rays everywhere, for comparison, took the bars to 4.6 for ~5 ms.
+
+**The sphere's swim is all bounce, and the stab's memory sets it.** With the
+bounce off its interior does not change frame to frame (0.00); the AA mode
+barely matters. Through the chain the change is 19.4 (input) -> 1.45
+(MetalFX) -> 0.65 (stab) -> 0.42 (upsampled). `RT_FXQ_STAB` is now 32 frames
+(was 16):
+
+| sphere, still camera | churn | vs 16 rays |
+|---|---|---|
+| stab 16 | 0.71 | 3.63 |
+| **stab 32** | **0.29** | **2.95** |
+| stab 64 | 0.30 | 2.99 |
+| stab 16, `RT_FXQ_GRAD=0` | 0.43 | 3.25 |
+
+64 gains nothing: something else caps the history, and `fxq_grad`'s change
+detector is the suspect -- with it off the swim drops too, so on this view
+it fires on one-ray noise. Not turned off: it is what keeps a lighting change
+from lagging. Unmeasured: how much slower a change the detector misses now
+fades in.
+
+**A running mean in front of MetalFX (`RT_FXQ_PACC`, 8 frames).** Averaging
+after MetalFX barely thins its blotches -- they are correlated over many
+frames. What MetalFX is *given* decides them: the sphere's blotch-scale drift
+(7x7 blur, per-pixel std over 32 still frames) is 0.48 at 1 ray, 0.08 at 4
+and 0.01 at 16. So `fxq_prefilter` now also keeps each texel's filtered
+gather as a running mean over up to 8 frames still and 2 once the texel moves
+(`fxq_pacc_step`: fxq_stab's reprojection and same-surface tests against
+last frame's geometry, cut by `fxq_grad`, restarted where `bounce_quarter`
+marks the texel reactive) and hands MetalFX that.
+
+| sphere, still | drift (twins) | vs 16 rays | moving penalty |
+|---|---|---|---|
+| no running mean | 0.40 / 0.62 | 3.33 | +0.17 |
+| **8 frames** | 0.20 / 0.20 / 0.22 | 3.02 | +0.09 |
+| 16 frames | 0.18 / 0.25 | 2.75 | **+1.38** (lag) |
+
+Bars unchanged (3.3-3.4); cost within timing noise. Trap hit measuring it: a
+running mean that does not step while switched off is stale history when
+switched on (one -ab-env block read 2.19 and 6.51); the filter now clears it.
+
+**Only on curved surfaces that stand still.** Walking into the front office
+(`floor: 44.7, 201.3, 14.1, yaw -372.3, pitch -18.39`, `-cam-vel
+0.010,0,-0.046`) the floor came out 2.4x blotchier with it (1.64 against
+0.74, blotch-scale RMS against a 16-ray walk): a floor moving a fraction of a
+texel a frame kept ~6 frames, resampled at a shifted position every frame on
+top of MetalFX's own history. Two gates now: from `FXQ_PACC_MOVE_PX` (0.1
+quarter texels a frame) it passes the frame through, and it accumulates only
+where the normal turns towards the same-surface neighbours
+(`FXQ_PACC_BEND_LO`..`HI`, 1 - cos 0.0003..0.0015; a sphere 30 texels across
+turns ~0.002, a plane 0) -- spheres, capsules, poles, not floors and walls.
+
+| separate processes, 4 samples each | sphere drift | floor still | floor walking |
+|---|---|---|---|
+| `RT_FXQ_PACC=0` | 0.65 | 0.62 | 0.74 |
+| gated running mean (default) | **0.16** | 0.62 | 0.74 |
+
+Measure these in separate processes with the setting fixed at startup:
+switched inside one, MetalFX's long history carries the previous variant's
+regime into the next block.
+
 ### Clean-up and optimization pass (2026-10-15)
 
 **Removed:**

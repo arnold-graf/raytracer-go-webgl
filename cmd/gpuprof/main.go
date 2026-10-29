@@ -110,6 +110,9 @@ func main() {
 	flag.IntVar(&abDumpMean, "ab-dump-mean", 32, "with -ab-dump: frames averaged into each dump, rendered standing still after the block (1: one such frame; 0: the block's own last frame, still moving with -cam-vel/-cam-yaw-vel)")
 	flag.IntVar(&abSettle2, "ab-dump-settle", 0, "with -ab-dump-mean 0: after each moving dump, hold still this many frames and also write <view>-<value>-settled.rgba")
 	flag.StringVar(&abDump, "ab-dump", "", "with -ab-env: write each view's frame per variant from round 1 to DIR/<view>-<value>.rgba, and one with adaptive AA off (first value) to DIR/<view>-aaoff.rgba")
+	flag.IntVar(&abDumpSeq, "ab-dump-seq", 0, "with -ab-dump: also write each of the last N frames of round 1's moving blocks as DIR/<view>-<value>-NN.rgba")
+	flag.IntVar(&abDumpSettleSeq, "ab-dump-settleseq", 0, "with -ab-dump-settle: also write each of the first N frames of the settle as DIR/<view>-<value>-sNN.rgba (the transient after a body stops)")
+	flag.IntVar(&stabDumpFrames, "stab-dump-frames", 0, "with -ab-dump: also write the raw stab-history buffer (both parity sets) of the first N frames of every dumped sequence (-ab-dump-seq, -ab-dump-settleseq) and of each -settled frame as DIR/<view>-<tag>-stab.bin next to its .rgba, for inspecting the stabiliser directly")
 	cpuProfile := flag.String("cpuprofile", "", "write a Go CPU profile of the whole run to this file (go tool pprof)")
 	flag.StringVar(&doorOnly, "door-only", "", "with -door-toggle-at: toggle only the doors whose id contains this (e.g. cupboard), as a player opens one")
 	flag.IntVar(&doorToggleAt, "door-toggle-at", 0, "with -metal/-puremetal: toggle every [[door]] at this frame of the timed loop and animate it as the app does (a shadow sweeping across a floor)")
@@ -606,6 +609,18 @@ func runAB(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View
 // the pixels between any two frames, which buries a sub-pixel AA change.
 var abDumpMean = 32
 
+// abDumpSeq is -ab-dump-seq: with -ab-dump, also write each of the last N
+// frames of a variant's moving block as <view>-<value>-NN.rgba, in the round
+// 0 blocks (frame-to-frame flicker is invisible in one frame).
+var abDumpSeq int
+
+// abDumpSettleSeq is -ab-dump-settleseq: with -ab-dump-settle, also write the
+// first N frames of each settle as <view>-<value>-sNN.rgba.
+var abDumpSettleSeq int
+
+// stabDumpFrames is -stab-dump-frames: raw stab-history dumps per dumped run.
+var stabDumpFrames int
+
 // abWriteMean renders abDumpMean more frames at the block's pose and writes
 // their mean.
 func abWriteMean(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.View, viewName, tag string) {
@@ -781,6 +796,25 @@ func abSet(view *render.View, name, val string) {
 	view.MetalFXAA = val == "mfx"
 }
 
+// stabDumpMaybe writes the stab history's raw buffer after a render, for
+// -stab-dump-frames: both parity sets, texel-major. i is the frame's index in
+// its dumped sequence; only the first stabDumpFrames of each are written.
+// Only frames from a synchronous Render call have a settled state; all the
+// dumped ones are.
+func stabDumpMaybe(mr *metal.Renderer, dir, viewName, tag string, i int) {
+	if i >= stabDumpFrames || mr == nil {
+		return
+	}
+	raw := mr.DebugStab()
+	if raw == nil {
+		return
+	}
+	p := filepath.Join(dir, fmt.Sprintf("%s-%s-stab.bin", viewName, tag))
+	if err := os.WriteFile(p, raw, 0o644); err != nil {
+		log.Fatalf("-stab-dump-frames: %v", err)
+	}
+}
+
 // abWrite writes the frame in buf to DIR/<view>-<tag>.rgba for -ab-dump.
 func abWrite(buf []byte, viewName, tag string) {
 	if viewName == "" {
@@ -830,6 +864,11 @@ func runABView(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.
 				if i < frames-1 {
 					step()
 				}
+				if abDump != "" && abDumpSeq > 0 && r == 0 && i >= frames-abDumpSeq {
+					tag := fmt.Sprintf("%s-%02d", vals[vi], i-(frames-abDumpSeq))
+					abWrite(buf, viewName, tag)
+					stabDumpMaybe(mr, abDump, viewName, tag, i-(frames-abDumpSeq))
+				}
 			}
 			mr.SetPipelined(false)
 			d := time.Since(t0) / time.Duration(frames)
@@ -856,8 +895,13 @@ func runABView(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.
 					for i := 0; i < abSettle2; i++ {
 						renderAt(mr, buf, cam, view)
 						view.Time += timeStep
+						if abDump != "" && abDumpSettleSeq > 0 && i < abDumpSettleSeq {
+							abWrite(buf, viewName, fmt.Sprintf("%s-s%02d", vals[vi], i))
+							stabDumpMaybe(mr, abDump, viewName, fmt.Sprintf("%s-s%02d", vals[vi], i), i)
+						}
 					}
 					abWrite(buf, viewName, vals[vi]+"-settled")
+					stabDumpMaybe(mr, abDump, viewName, vals[vi]+"-settled", 0)
 					moveHold = -1
 				}
 			} else if abDump != "" && r == 0 {

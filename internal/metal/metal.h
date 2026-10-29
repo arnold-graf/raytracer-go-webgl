@@ -22,6 +22,13 @@ int mtl_write(MTLBackend *b, int binding, const void *data, size_t len);
 int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_t len);
 int mtl_zero(MTLBackend *b, int binding, size_t len);
 int mtl_read(MTLBackend *b, int binding, void *dst, size_t len);
+// The stab history, a shared-memory buffer the pure backend creates itself
+// (not a WGSL binding): two sets of every quarter texel's record (col, geo,
+// prev float4s, 48 bytes a texel, margin included). mtl_stab_bytes gives its
+// length, 0 when absent; mtl_read_stab copies it from host-mapped memory, 0
+// when absent or short.
+size_t mtl_stab_bytes(MTLBackend *b);
+int mtl_read_stab(MTLBackend *b, void *dst, size_t len);
 
 // Acceleration structures. begin/add_blas/add_instance/build replaces
 // everything; refit keeps the topology and updates bounds in place, which is
@@ -33,6 +40,7 @@ int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas, uint32_t
 // Moving bodies for the next frame (Scene.dyn_fade, dyn_proxy); n = 0 turns
 // them off.
 int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy);
+int mtl_dyn_state(MTLBackend *b, const float *state, int n);
 // Whether anything moved this frame: the moving bodies' denoiser runs only then.
 void mtl_fx_mov_frame(MTLBackend *b, int moving);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
