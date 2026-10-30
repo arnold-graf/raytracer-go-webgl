@@ -694,6 +694,7 @@ func (g *Game) Update() error {
 		g.updateReverb()
 		g.updateAmbience()
 		g.updateFootsteps()
+		g.playImpacts()
 		end()
 
 		end = frametrace.Span("update", "interact")

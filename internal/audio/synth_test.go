@@ -163,3 +163,27 @@ func TestBiquadLowpassFinite(t *testing.T) {
 		}
 	}
 }
+
+func TestImpactSoundsAreAudibleAndFinite(t *testing.T) {
+	rng := rand.New(rand.NewSource(3))
+	for _, hard := range []float64{0, 0.5, 1} {
+		for name, buf := range map[string][]float32{
+			"chonk": SynthesizeChonk(44100, hard, rng),
+			"glass": SynthesizeGlassClink(44100, hard, rng),
+		} {
+			if !allFinite(buf) {
+				t.Fatalf("%s hard=%v: NaN/Inf/out-of-range samples", name, hard)
+			}
+			var peak float64
+			for _, v := range buf {
+				peak = math.Max(peak, math.Abs(float64(v)))
+			}
+			if peak < 0.1 {
+				t.Fatalf("%s hard=%v: nearly silent (peak %v)", name, hard, peak)
+			}
+			if tail := math.Abs(float64(buf[len(buf)-1])); tail > 1e-3 {
+				t.Fatalf("%s hard=%v: ends on %v, would click", name, hard, tail)
+			}
+		}
+	}
+}

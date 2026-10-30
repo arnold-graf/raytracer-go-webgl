@@ -32,6 +32,12 @@ type simBinding struct {
 	shape *jolt.Shape
 	spec  scene.PhysicsSpec
 	mass  float64
+
+	// Dynamic groups only, for impact sounds: whether the body is glass, the
+	// reach of its primitives from its origin, and its recent motion.
+	glass  bool
+	radius float64
+	motion bodyMotion
 }
 
 type bodyMap struct {

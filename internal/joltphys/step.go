@@ -30,16 +30,19 @@ func (w *World) SyncDynamicPoses(sc *scene.Scene) bool {
 	}
 	changed := false
 	traceTick++
+	w.ticks++
 	for i := range w.bindings.bindings {
 		b := &w.bindings.bindings[i]
 		if b.isDoor || b.kinematic || b.body == nil {
 			continue
 		}
 		if !w.bi.IsActive(b.body) && !bodyMovedSinceSleep(w, b) {
+			b.motion.atRest()
 			continue
 		}
 		pos := w.bi.GetPosition(b.body)
 		rot := w.bi.GetRotation(b.body)
+		w.trackMotion(b, pos, rot)
 		current := transformFromJolt(pos, rot)
 		moved := false
 		for _, p := range b.prims {

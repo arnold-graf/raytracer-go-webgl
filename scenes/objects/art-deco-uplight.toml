@@ -4,13 +4,13 @@ stem_len = 2
 brightness = 0.5
 range = 16.0
 albedo = [0.66, 0.45, 0.24]
-
+metal_reflect = 0.4
 # base
 
 [[cylinder]]
 material = "diffuse"
-reflect = 0.1
-rough = 0.1
+reflect = 'metal_reflect'
+rough = 0.02
 albedo = 'albedo'
 height = 0.1
 pos = [0.0, 0.0, 0.0]
@@ -19,8 +19,8 @@ width = 0.8
 
 [[cylinder]]
 material = "diffuse"
-reflect = 0.1
-rough = 0.1
+reflect = 'metal_reflect'
+rough = 0.02
 albedo = 'albedo'
 height = 0.05
 pos = [0, 0.1, 0]
@@ -29,8 +29,8 @@ width = 0.6
 
 [[cylinder]]
 material = "diffuse"
-reflect = 0.1
-rough = 0.1
+reflect = 'metal_reflect'
+rough = 0.02
 albedo = 'albedo'
 height = 0.05
 pos = [0, 0.15, 0]
@@ -52,7 +52,7 @@ width_top = 0.2
 
 [[cone]]
 material = "diffuse"
-reflect = 0.2
+reflect = 'metal_reflect'
 specular = 0.5
 shininess = 50
 albedo = 'albedo'

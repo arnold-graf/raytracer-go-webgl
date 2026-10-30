@@ -48,6 +48,7 @@ func (w *World) spawnDynamicGroup(sc *scene.Scene, g scene.PhysicsGroup) {
 	w.bodies = append(w.bodies, ownedBody{body: body})
 	b := w.newBinding(g.Name, g.Body, body, origin, sc, false)
 	b.span, b.shape, b.spec, b.mass = g.Body, compound, g.Spec, mass
+	b.glass, b.radius = spanIsGlass(sc, g.Body), spanRadius(sc, g.Body, origin.Translation())
 	w.bindings.bindings = append(w.bindings.bindings, b)
 	for _, s := range childShapes {
 		w.shapes = append(w.shapes, ownedShape{shape: s})

@@ -20,6 +20,7 @@ func (w *World) Hold(span scene.DynamicBody) (*scene.Transform, bool) {
 	pose := transformFromJolt(w.bi.GetPosition(b.body), w.bi.GetRotation(b.body))
 	w.bi.RemoveAndDestroy(b.body)
 	b.body = nil
+	b.motion = bodyMotion{}
 	return pose, true
 }
 
@@ -58,6 +59,7 @@ func (w *World) Release(sc *scene.Scene, span scene.DynamicBody, pose *scene.Tra
 	}
 	w.bodies = append(w.bodies, ownedBody{body: body})
 	b.body = body
+	b.motion = bodyMotion{}
 	w.bi.ActivateBody(body)
 	w.bi.ApplyImpulse(body, pos, toJoltVec(vel.Scale(b.mass)))
 	return true
@@ -70,7 +72,12 @@ func (w *World) HeldRadius(sc *scene.Scene, span scene.DynamicBody, pose *scene.
 	if b == nil || sc == nil {
 		return 0
 	}
-	c := pose.Translation()
+	return spanRadius(sc, span, pose.Translation())
+}
+
+// spanRadius is the distance from c to the farthest corner of the bounds of
+// span's primitives.
+func spanRadius(sc *scene.Scene, span scene.DynamicBody, c vec.V) float64 {
 	r := 0.0
 	grow := func(mn, mx vec.V) {
 		for _, p := range []vec.V{mn, mx} {

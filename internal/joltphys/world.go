@@ -32,6 +32,9 @@ type World struct {
 	cfg       collisionConfig
 	fallback  *scene.Scene
 	bindings  bodyMap
+	// ticks counts SyncDynamicPoses calls; impacts queues what they heard.
+	ticks   int
+	impacts []Impact
 }
 
 // NewWorldFromScene builds static colliders from sc and spawns the player at eye.
