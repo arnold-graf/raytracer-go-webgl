@@ -111,7 +111,6 @@ kernel void gi_pair(constant Scene& S [[buffer(0)]],
 }
 KERNEL_8x8(gi_spatial)
 KERNEL_8x8(gi_dup)
-KERNEL_8x8(fxq_prefilter)
 KERNEL_8x8(fxq_stab)
 KERNEL_8x8(bounce_resolve)
 // Traces the primary ray again for its depth, so it needs its tables too.

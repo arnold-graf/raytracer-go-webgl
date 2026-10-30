@@ -130,8 +130,7 @@ struct Scene {
     // gathers one sample per 2x2 block into the low-resolution G-buffer below,
     // MetalFX denoises it 1:1, and bounce_resolve upsamples fx_out per surface.
     uint fx_on;                                                // offset 260
-    // read_write only for bounce_resolve's RT_BOUNCE_VIEW 1.
-    texture2d<float, access::read_write> fx_color;             // offset 264
+    texture2d<float, access::write> fx_color;                  // offset 264
     texture2d<float, access::write> fx_depth;                  // offset 272
     texture2d<float, access::write> fx_motion;                 // offset 280
     texture2d<float, access::write> fx_normal;                 // offset 288
@@ -350,58 +349,6 @@ struct Scene {
     texture2d<float, access::write> fxm_rough;                 // offset 1440
     texture2d<float, access::read> fxm_out;                    // offset 1448
     texture2d<float, access::write> fxm_reactive;              // offset 1456
-    // A texel's static content switching between a body's surface and the
-    // surface behind it (a body stops, or starts moving): bits, read per
-    // frame. 1 announces the switch through the static denoiser's reactive
-    // mask, 2 also spends the fresh-texel ray boost on the switched content,
-    // 4 makes fxq_stab refuse history across it. 1 and 4 on (5: both
-    // together beat either alone); 2 is opt-in, it measured as an added
-    // burst. RT_FXQ_HANDOVER on the host.
-    uint fxq_handover;                                         // offset 1464
-    // A bounce ray shades its hit with the surface's albedo capped at 1
-    // (bounce_ray_hit): a lamp shade made to glow with albedo > 1 (8 on
-    // art-deco-sphere-lamp) reflects 8x its own light into the bounce, a
-    // tiny source sampled by one ray in thousands -- speckles on distant
-    // thin geometry. RT_BOUNCE_ALB_CAP=0 turns it off.
-    uint bounce_alb_cap;                                       // offset 1468
-    // Per prims[] index, 0 for everything static, 1 + rest for a dynamic
-    // body's primitive: rest is 1 while it moves and falls to 0 over the
-    // rest window after it stops (dynfade.go, RT_DYN_REST). A resting body
-    // stays in the movers' layer while the static denoiser learns it
-    // underneath; bounce_resolve cross-fades between the two. Null without
-    // dynamic bodies.
-    device const float* dyn_state;                             // offset 1472
-    // dyn_state of each pixel's primary hit, written by trace_main (the tail
-    // of the motion_ws allocation). Null with dyn_state.
-    device float* dyn_px;                                      // offset 1480
-    // Thin geometry's bounce (bounce_quarter): a texel with fewer than
-    // bounce_thin_min of its 8 neighbouring texels on its own surface
-    // (shadow_same_surface) -- a window mullion, a pole, a small sphere --
-    // gathers bounce_thin times the rays. The denoisers average a texel only
-    // with its own surface, so there one ray's noise is left as blotches that
-    // swim (the lamp-lit mullions, 2026-10-27). 1, the default: off -- at 4
-    // it did not move the mullions (10.3 -> 10.5 RMS) and cost 1 ms there
-    // (2026-10-29), so the classification misses them. RT_BOUNCE_THIN and
-    // RT_BOUNCE_THIN_MIN on the host.
-    uint bounce_thin;                                          // offset 1488
-    uint bounce_thin_min;                                      // offset 1492
-    // Debug (RT_BOUNCE_VIEW): bounce_resolve draws one stage of the quarter-
-    // resolution indirect light instead of the frame, before albedo -- 1 the
-    // denoiser's input (fx_color), 2 MetalFX's output, 3 fxq_stab's, 4 the
-    // upsampled result, nearest texel for 1-3; 5 each texel's same-surface
-    // neighbours (fxq_same_count) as grey out of 8, red where the pixel's
-    // bounce was gathered behind glass. 0: off.
-    uint bounce_view;                                          // offset 1496
-    // fxq_prefilter's radius in quarter texels (RT_FXQ_PRE, 2; 0: off): the
-    // gather averaged over its own surface before MetalFX sees it.
-    uint fxq_pre;                                              // offset 1500
-    // fxq_prefilter's temporal half: a running mean of each texel's filtered
-    // gather over up to fxq_pacc_n frames still (2 moving), handed to MetalFX
-    // instead of one frame's -- two sets, indexed like fxq_hist, rgb + frames.
-    // RT_FXQ_PACC (8; 0: off). Null without fxq_stab.
-    device float4* fxq_pacc;                                   // offset 1504
-    uint fxq_pacc_n;                                           // offset 1512
-    uint fxq_pacc_pad;                                         // offset 1516
 };
 // Instance masks on the geometry structure: the dynamic bodies' instance is
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -417,13 +364,6 @@ constant float FXQ_FLOOR = 0.01f;
 constant float FXQ_STAB_MIN_DOT = 0.9f;
 constant float FXQ_STAB_DEPTH_REL = 0.05f;
 constant float FXQ_STAB_MOVE_PX = 1.0f;
-// fxq_prefilter's running mean is off from this motion on (quarter texels a
-// frame): it only helps a surface that holds still on screen.
-constant float FXQ_PACC_MOVE_PX = 0.1f;
-// ... and on only curved surfaces: the normal's turn towards a neighbouring
-// texel of the same surface (1 - cos) from which it starts and is full.
-constant float FXQ_PACC_BEND_LO = 0.0003f;
-constant float FXQ_PACC_BEND_HI = 0.0015f;
 // Temporal gradients (fxq_grad): the tile edge in quarter-resolution samples,
 // float4s per tile, and the relative change below which nothing is done and
 // above which history is dropped entirely (linear ramp between).
@@ -506,20 +446,6 @@ constant float DYN_PROXY_SPREAD = 0.6f;
 // The world motion a frame (m) from which fxq_on_mover counts a surface as
 // moving.
 constant float FXQ_MOVER_MIN = 1e-4f;
-// bounce_resolve's cross-fade of a resting body's pixels from the movers'
-// denoiser to the static one, over its rest (dyn_state - 1, 1 at the stop):
-// all movers' above FXQ_REST_HI, all static below FXQ_REST_LO. The static
-// denoiser restarts on the body at the stop; at 45 rest frames this gives it
-// ~18 frames to settle before it shows, and blends over the next ~20.
-constant float FXQ_REST_HI = 0.6f;
-constant float FXQ_REST_LO = 0.15f;
-// fxq_hist's prev.w, as bits: the correspondence in prev.xyz is valid; the
-// texel's static content (fx_*) is a dynamic body's own surface -- a body at
-// rest, not the surface behind a moving one -- whether or not it has one.
-// A texel where the second bit changes has had its static content swapped
-// (bounce_quarter's handover).
-constant uint FXQ_PREV_VALID = 1u;
-constant uint FXQ_PREV_BODY = 2u;
 
 static_assert(__builtin_offsetof(Scene, aa_list_len) == 256, "host writes aa_list_len at 256");
 static_assert(__builtin_offsetof(Scene, fx_on) == 260, "host writes fx_on at 260");
@@ -558,12 +484,4 @@ static_assert(__builtin_offsetof(Scene, dyn_probe) == 1376, "host writes dyn_pro
 static_assert(__builtin_offsetof(Scene, fxq_behind) == 1384, "host writes fxq_behind at 1384");
 static_assert(__builtin_offsetof(Scene, fxm_color) == 1392, "host writes the fxm texture IDs from 1392");
 static_assert(__builtin_offsetof(Scene, fxm_reactive) == 1456, "host writes fxm_reactive at 1456");
-static_assert(__builtin_offsetof(Scene, fxq_handover) == 1464, "host writes fxq_handover at 1464");
-static_assert(__builtin_offsetof(Scene, bounce_alb_cap) == 1468, "host writes bounce_alb_cap at 1468");
-static_assert(__builtin_offsetof(Scene, dyn_state) == 1472, "host writes dyn_state at 1472");
-static_assert(__builtin_offsetof(Scene, dyn_px) == 1480, "host writes dyn_px at 1480");
-static_assert(__builtin_offsetof(Scene, bounce_thin) == 1488, "host writes bounce_thin at 1488");
-static_assert(__builtin_offsetof(Scene, bounce_view) == 1496, "host writes bounce_view at 1496");
-static_assert(__builtin_offsetof(Scene, fxq_pre) == 1500, "host writes fxq_pre at 1500");
-static_assert(__builtin_offsetof(Scene, fxq_pacc) == 1504, "host writes fxq_pacc at 1504");
-static_assert(sizeof(Scene) == 1520, "host allocates 1520 bytes");
+static_assert(sizeof(Scene) == 1472, "host allocates 1472 bytes");

@@ -33,25 +33,15 @@ import (
 // again: long enough that the denoiser follows the change without a trail.
 const dynFadeFrames = 45
 
-// dynRestFrames is how long a stopped body stays in the moving bodies'
-// denoiser (RT_DYN_REST; 0: only while it moves): long enough for the static
-// denoiser, handed the body at the stop, to settle before bounce_resolve
-// cross-fades to it (FXQ_REST_* in msl/scene.h).
-const dynRestFrames = 45
-
 // dynProxyMax matches DYN_PROXY_MAX in msl/scene.h.
 const dynProxyMax = 64
 
 type dynFade struct {
-	// prev: every dynamic primitive as of last frame, for mtl_fx_mov_frame;
-	// rest: each one's rest, absent at 0; state: Scene.dyn_state, one per
-	// prims[] entry (0 static, 1 + rest dynamic).
-	prev  map[uint32]webgpu.GPUPrimitive
-	rest  map[uint32]float32
-	state []float32
-	last  map[uint32]webgpu.GPUPrimitive
-	fade  map[uint32]float32
-	buf   []float32
+	// prev: every dynamic primitive as of last frame, for mtl_fx_mov_frame.
+	prev map[uint32]webgpu.GPUPrimitive
+	last map[uint32]webgpu.GPUPrimitive
+	fade map[uint32]float32
+	buf  []float32
 	// live: buf has nonzero entries that the next frame must clear.
 	live []uint32
 }
@@ -67,52 +57,26 @@ func dynEnv(name string, def float64) float64 {
 // them to the backend. Called once per Render, with no frame in flight.
 func (r *Renderer) dynFrame(f *webgpu.Frame) {
 	d := &r.dyn
-	// Whether any dynamic primitive changed this frame, and each one's rest:
-	// 1 while it moves, falling to 0 over restFrames after it stops. The
-	// moving bodies' denoiser runs while anything moves or rests, and a
-	// resting body stays in it while the static denoiser learns it
-	// underneath (Scene.dyn_state). Independent of RT_DYN_SKIP.
-	moving, resting := false, false
-	if f.Prims != nil && len(f.DynPrims) > 0 {
+	// Whether any dynamic primitive changed this frame, for the moving
+	// bodies' denoiser, which runs only then. Independent of RT_DYN_SKIP.
+	moving := false
+	if f.Prims != nil {
 		if d.prev == nil {
 			d.prev = make(map[uint32]webgpu.GPUPrimitive, len(f.DynPrims))
-			d.rest = make(map[uint32]float32, len(f.DynPrims))
 		}
-		if len(d.state) != len(f.Prims) {
-			d.state = make([]float32, len(f.Prims))
-		} else {
-			clear(d.state)
-		}
-		restFrames := dynEnv("RT_DYN_REST", dynRestFrames)
 		for _, i := range f.DynPrims {
 			if int(i) >= len(f.Prims) {
 				continue
 			}
 			p := f.Prims[i]
-			rs := d.rest[i]
 			if old, ok := d.prev[i]; ok && old != p {
 				moving = true
-				rs = 1
-			} else if restFrames > 0 {
-				rs = float32(math.Max(0, float64(rs)-1.0/restFrames))
-			} else {
-				rs = 0
 			}
 			d.prev[i] = p
-			if rs > 0 {
-				d.rest[i] = rs
-				resting = true
-			} else {
-				delete(d.rest, i)
-			}
-			d.state[i] = 1 + rs
 		}
-		C.mtl_dyn_state(r.b, (*C.float)(unsafe.Pointer(&d.state[0])), C.int(len(d.state)))
-	} else {
-		C.mtl_dyn_state(r.b, nil, 0)
 	}
 	mv := C.int(0)
-	if moving || resting {
+	if moving {
 		mv = 1
 	}
 	C.mtl_fx_mov_frame(r.b, mv)

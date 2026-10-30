@@ -73,9 +73,6 @@ var chainPure = []kernelSpec{
 	{"gi_temporal", 8, 8, -1, false},
 	{"gi_pair", 8, 8, -1, true},
 	{"gi_spatial", 8, 8, -1, false},
-	// The gather averaged over its own surface before MetalFX
-	// (RT_FXQ_PRE): MetalFX is then encoded after it.
-	{"fxq_prefilter", 8, 8, -1, false},
 	{"fxq_stab", 8, 8, -1, false},
 	// The duplication map, from this frame's final reservoirs for the next.
 	{"gi_dup", 8, 8, -1, false},
@@ -374,8 +371,6 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	after := chainIndex(chainPure, "bounce_quarter")
 	if giOn {
 		after = chainIndex(chainPure, "gi_spatial")
-	} else if fxqPreOn() {
-		after = chainIndex(chainPure, "fxq_prefilter")
 	}
 	C.mtl_fx_frame(r.b, flag, C.float(tx), C.float(ty),
 		(*C.float)(unsafe.Pointer(&w2v[0])), (*C.float)(unsafe.Pointer(&v2c[0])),
@@ -399,9 +394,6 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 		enabled[chainIndex(chainPure, "fxq_grad")] = 1
 	}
 	enabled[chainIndex(chainPure, "bounce_quarter")] = 1
-	if !giOn && fxqPreOn() {
-		enabled[chainIndex(chainPure, "fxq_prefilter")] = 1
-	}
 	enabled[chainIndex(chainPure, "fxq_stab")] = 1
 	// The paired replay: only on a frame where something moved (the boxes
 	// syncAccel found), as metal.m arms the shaders.
@@ -437,11 +429,4 @@ func fxMatrices(cam *camera.Camera, w, h int) (w2v, v2c [16]float32) {
 		0, 0, float32(b), 0,
 	}
 	return
-}
-
-// fxqPreOn reports whether fxq_prefilter runs (RT_FXQ_PRE, on unless 0; read
-// every frame for gpuprof -ab-env). metal.m reads the same variable for its
-// radius.
-func fxqPreOn() bool {
-	return strings.TrimSpace(os.Getenv("RT_FXQ_PRE")) != "0"
 }
