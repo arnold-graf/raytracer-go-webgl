@@ -1662,6 +1662,10 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                 MTLResourceID id = mt[i] ? [mt[i] gpuResourceID] : (MTLResourceID){0};
                 memcpy(sc + SCENE_DYN + 40 + 8 * i, &id, 8);
             }
+            // Bounce rays see albedo at most 1 (Scene.bounce_alb_cap).
+            const char *bac = getenv("RT_BOUNCE_ALB_CAP");
+            uint32_t alb_cap = (bac && atoi(bac) == 0) ? 0u : 1u;
+            memcpy(sc + SCENE_DYN + 112, &alb_cap, 4);
             uint32_t tsc = (uint32_t)(b->taa_scale > 0 ? b->taa_scale : 1);
             memcpy(sc + SCENE_TAA_TEX + 40, &tsc, 4);
         }

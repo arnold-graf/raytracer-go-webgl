@@ -349,6 +349,13 @@ struct Scene {
     texture2d<float, access::write> fxm_rough;                 // offset 1440
     texture2d<float, access::read> fxm_out;                    // offset 1448
     texture2d<float, access::write> fxm_reactive;              // offset 1456
+    // A bounce ray shades its hit with the surface's albedo capped at 1
+    // (bounce_ray_hit): a lamp shade made to glow with albedo > 1 (8 on
+    // art-deco-sphere-lamp) reflects 8x its own light into the bounce, a
+    // tiny source sampled by one ray in thousands -- speckles on distant
+    // thin geometry. RT_BOUNCE_ALB_CAP=0 turns it off.
+    uint bounce_alb_cap;                                       // offset 1464
+    uint bounce_alb_cap_pad;                                   // offset 1468 (alignment)
 };
 // Instance masks on the geometry structure: the dynamic bodies' instance is
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -484,4 +491,5 @@ static_assert(__builtin_offsetof(Scene, dyn_probe) == 1376, "host writes dyn_pro
 static_assert(__builtin_offsetof(Scene, fxq_behind) == 1384, "host writes fxq_behind at 1384");
 static_assert(__builtin_offsetof(Scene, fxm_color) == 1392, "host writes the fxm texture IDs from 1392");
 static_assert(__builtin_offsetof(Scene, fxm_reactive) == 1456, "host writes fxm_reactive at 1456");
+static_assert(__builtin_offsetof(Scene, bounce_alb_cap) == 1464, "host writes bounce_alb_cap at 1464");
 static_assert(sizeof(Scene) == 1472, "host allocates 1472 bytes");

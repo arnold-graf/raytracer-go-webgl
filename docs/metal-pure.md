@@ -1425,6 +1425,17 @@ gpuprof -scene scenes/test/bounce-trail.toml -puremetal -bounce 1 -bounce-tile 2
 before `genpure.sh` runs the old library silently. Variant 3 first scored
 exactly like 0, and the reversed order gave the same numbers by slot.
 
+### Bounce rays see albedo at most 1 (2026-10-27)
+
+Lamp shades are made to glow with albedo above 1 (`lamp_albedo = [8,8,7]` on
+art-deco-sphere-lamp, and most glowing lamps and monitors). A bounce ray that
+hit one reflected 8x the shade's own light back into the gather: a tiny,
+extreme source one ray in thousands finds, speckling thin geometry metres
+away (the window bars behind that lamp, 10.8 -> 10.2 RMS against 16 rays).
+Its light is already its `[[light]]`'s. `bounce_ray_hit` now shades with
+`min(albedo, 1)`; what the camera sees is unchanged. `RT_BOUNCE_ALB_CAP=0`
+turns it off. No measurable cost.
+
 ### Optimization pass (2026-10-29)
 
 Office-sunset, app settings (MetalFX AA, quarter bounce, 1 ray), views

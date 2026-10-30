@@ -383,7 +383,15 @@ BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     // draw and forced nonzero (zero means "trace every shadow ray"). It
     // already carries the frame counter through bounce_seed, so successive
     // frames roulette differently and the temporal mean converges.
-    const auto lo = shade_diffuse(bhp, sf.alb, sf.n, bhp + sf.n * SURFACE_EPSILON, sub_tw, rd, 0.0, 0.0, false,
+    //
+    // Albedo above 1 is how a lamp shade is made to glow (lamp_albedo [8,8,7]
+    // on art-deco-sphere-lamp): fine for the eye, but its light is already
+    // its [[light]]'s, and reflected 8x into the bounce it makes the shade a
+    // tiny, extreme source that one ray in thousands finds -- isolated
+    // spikes the denoiser cannot spread, speckling thin geometry metres
+    // away. A bounce sees it as a white surface (Scene.bounce_alb_cap).
+    const auto balb = select(sf.alb, min(sf.alb, float3(1.0f)), S.bounce_alb_cap != 0u);
+    const auto lo = shade_diffuse(bhp, balb, sf.n, bhp + sf.n * SURFACE_EPSILON, sub_tw, rd, 0.0, 0.0, false,
                                   (s ^ 0xb5297a4du) | 1u);
     return BounceHit{lo, hit.t, float3(sf.n)};
 }
