@@ -1436,6 +1436,45 @@ Its light is already its `[[light]]`'s. `bounce_ray_hit` now shades with
 `min(albedo, 1)`; what the camera sees is unchanged. `RT_BOUNCE_ALB_CAP=0`
 turns it off. No measurable cost.
 
+### Optimization pass: the night villa's entrance hall (2026-11-09)
+
+`outdoors-night-villa`, app settings, `46.4, 5.6, -6.4, yaw -44.3, pitch
+7.62`: 23.0 ms. Priced in one process (`gpuprof -ab-env SHADOW=1,0`,
+`MIRROR=1,0`, `BOUNCE=1,0`, new for this): shadows ~10 ms, the bounce ~8 ms,
+mirror and glass ~6 ms. Diagnostic scene copies put the two fires at 3.5 ms:
+the lake campfire 56 m away 1.1 ms, the salon hearth, one sub-light, 2.4 ms.
+Almost every hall pixel, and every bounce hit, sends it a shadow ray that the
+salon's walls stop.
+
+**Kept: campfire sub-lights join the bounce sampler.** A bounce hit traced
+the light sampler's one shadow ray for the light grid, then a roulette ray per
+campfire sub-light. `ls_resolve` now runs after the campfire loop, so one ray
+covers both. 23.57 -> 22.51 ms (3 interleaved rounds, every round below every
+baseline), and 18.85 -> 17.86 ms walking and turning. Per pass (`-passes`, the committed build against the
+baseline): `fxq_grad+bounce_quarter` 5.24 -> 3.83 ms, the command buffer
+22.99 -> 21.15 ms. The estimator stays
+unbiased. The 32-frame mean is unchanged to the eye. Per 32-px block it moves
+-2.9% to +5.3% against a twin's -1.1% to +2.7%, about one display level near
+the hearth's doorway. Moving against settled it is no worse: RMS 0.00530
+against the twins' 0.00565 and 0.00557.
+
+**Measured, not kept:**
+
+| | effect |
+|---|---|
+| static BLASes built for fast intersection instead of refit (only the dynamic slot is refit) | 24.08 vs 24.18 ms: none |
+| a distant campfire's sub-lights sharing one shadow ray | 23.62 vs 23.57 ms: none |
+| `RT_SHADOW_REUSE_N` 8 -> 16 | -0.35 ms. Left at 8: it doubles how long a change the invalidation misses stays wrong |
+| opaque bounding boxes for blockers | no effect: an opaque bounding box still calls its intersection function |
+
+**Counts.** `-profile` now prints intersection-function calls (`isect
+calls`, in the counters the software BVH used for node visits and leaf tests).
+Shadow rays average about 3 calls, nearest-hit rays about 5.6. Terrain is 59k
+steps a frame here, negligible. At ~20 ns a shadow ray with only ~3 boxes
+tested, the cost is in the call and traversal path itself (the M2 has no ray
+tracing hardware), not in a traversal that visits too much. That is what
+"plain boxes as triangle geometry" below would test.
+
 ### Optimization pass (2026-10-29)
 
 Office-sunset, app settings (MetalFX AA, quarter bounce, 1 ray), views

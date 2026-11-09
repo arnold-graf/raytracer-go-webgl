@@ -38,8 +38,8 @@ bool ls_offer(float3 total, float peak, float3 ln, float ldist) {
 }
 
 // Traces the one kept light's shadow and returns its estimate for all the
-// offered lights. Disarms the sampler, so lights shaded after this (the
-// campfire's sub-lights) fall back to the roulette.
+// offered lights. Disarms the sampler; shade_diffuse calls it after the
+// campfire loop, so the campfire's sub-lights are among the offered lights.
 float3 ls_resolve(float3 ep) {
     if (!ls_on) {
         return float3(0.0);
@@ -47,6 +47,9 @@ float3 ls_resolve(float3 ep) {
     ls_on = false;
     auto est = float3(0.0);
     if (ls_wsum > 0.0) {
+        // Only bounce hits arm the sampler. Said here because shade_diffuse
+        // resolves after its campfire loop, which has set sh_src to that.
+        sh_src = SHR_BOUNCE;
         const auto blk = shadow_blocker_t(ep, ls_ln, ls_dist);
         // x < 0: nothing in the way. Otherwise y is the transmittance: 0
         // behind anything opaque, GLASS_SHADOW_TRANSMIT behind a casting pane.

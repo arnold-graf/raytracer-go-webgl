@@ -197,6 +197,9 @@ PrimIsect prim_isect(float3 origin [[origin]],
         return r;
     }
     Tracer t(S);
+    // One intersection-function call, in the counter the software BVH used
+    // for leaf tests (gpuprof -profile prints it as "isect calls").
+    t.prof_inc(PROF_PRIM_TESTS, 1u);
     const float d = t.intersect(gidx[0], origin, direction);
     r.accept = d > tmin && d < tmax;
     r.distance = d;
@@ -221,6 +224,9 @@ PrimIsect blocker_isect(float3 origin [[origin]],
                         ray_data ShadowPayload& pl [[payload]],
                         constant Scene& S [[buffer(0)]]) {
     Tracer t(S);
+    // One shadow intersection-function call, in the software BVH's node-visit
+    // counter, which nothing else on this backend writes.
+    t.prof_inc(PROF_BVH_STEPS, 1u);
     const float d = t.intersect_blocker(gidx[0], origin, direction);
     PrimIsect r;
     r.accept = false;

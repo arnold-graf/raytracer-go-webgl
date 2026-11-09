@@ -1213,9 +1213,8 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     for (auto i = span.x; i < span.y; i = i + 1u) {
         lit = add_point_light(lit, hp, alb, n, ep, S.lights[S.idx_tables[i]], tw, rd, spec, shine, true);
     }
-    // The lights the sampler took, as one traced shadow ray. The campfire
-    // below keeps the roulette.
-    lit = lit + ls_resolve(ep);
+    // The sampler's one shadow ray is traced after the campfire loop below
+    // (ls_resolve), so the campfire's sub-lights are offered to it too.
     sv_on = false;
     if (sv_live) {
         sv_end(hp, n);
@@ -1243,6 +1242,13 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
             lit = add_point_light_raw(lit, hp, alb, n, ep, sl.pos, sl.col, cull.x, cull.y, tw, float3(0.0, 1.0, 0.0), 0.0, rd, spec, shine, true, campfire_light_radius(sl), campfire_steady_scale(cf, sl), 0.0, 0.0);
         }
     }
+    // The lights the sampler took -- the light grid's and, at a bounce hit,
+    // the campfire's sub-lights -- as one traced shadow ray. The campfire used
+    // to keep the roulette, which cost a second shadow ray at nearly every
+    // bounce hit within a fire's reach: on the night villa's entrance hall,
+    // where the salon hearth reaches the whole room, sampling it with the rest
+    // took the frame from 23.57 to 22.51 ms (docs/metal-pure.md, 2026-11-09).
+    lit = lit + ls_resolve(ep);
     sh_ambient = ambient;
     if ((params.ao_enabled & AO_ENABLED) != 0u) {
         sh_ao = ao_sample(ep, n);
