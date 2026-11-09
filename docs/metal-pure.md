@@ -1475,57 +1475,65 @@ tested, the cost is in the call and traversal path itself (the M2 has no ray
 tracing hardware), not in a traversal that visits too much. That is what
 "plain boxes as triangle geometry" below would test; it lost (see there).
 
-**Kept: rotated geometry gets a structure in its own frame.** The villa is
+**Kept: the static structure is built in its cheapest frame.** The villa is
 included with `rotate_y = -45` and flattened into world space. Apple's builder
 bounds every leaf with a world-axis-aligned box, so a thin wall turned 45
 degrees gets a box across a room's diagonal: 1,854 of the villa's 1,964
 blocker boxes, about twice their own surface area. Built unrotated, with the
 camera at the same pose, the same room traced in 10.2 ms instead of 13.8.
 
-`AccelPack.GroupRotations` (accelpack.go) now does this for any scene:
+`AccelPack.GroupRotations` (accelpack.go) now picks the frame the static
+structure is built in:
 
-- **Grouping.** Static primitives sharing a rotation, up to quarter turns,
-  move into a structure built in that rotation's frame. A pure-rotation
-  instance places it back in the world.
-- **Same answers.** Their leaves carry `ACCEL_WORLD_RAY` in the primitive data,
-  so the intersection functions test the world-space ray
-  (`world_space_data`). That is the same ray as before, with the same t.
-- **One frame, not one per rotation.** Rotations that differ by quarter turns
-  share a frame, and primitives only quarter-turned from the world stay put.
-  A first version kept one structure per exact rotation: 12 overlapping
-  structures for the villa, -0.5 ms instead of -2.4.
-- **Only where it pays.** A group must remove at least 5,000 m2 of leaf
-  surface area (`RotGroupMinSavedSA`). Every ray entering a group's extent
-  walks its structure on top of the static one. Office-sunset's furniture
-  orientations each remove under 3,000 m2. Grouped, they made its frames
-  1.4-1.9 ms slower; at the threshold its structures are exactly the
-  ungrouped ones.
+- **Candidates.** The world frame, and each rotation class whose own members
+  save at least 5,000 m2 of leaf surface area in it (`RotGroupMinSavedSA`).
+  Rotations equal up to quarter turns form one class.
+- **One structure, the cheapest frame.** Every static leaf is bounded in the
+  candidate with the least total leaf surface area. For the villa scene that
+  is the house's frame: walls and quarter-turned furniture exact, tilted roof
+  slopes much tighter, the garden's world-aligned boxes looser. A
+  pure-rotation instance places the structure.
+- **Same answers.** Leaves in a rotated frame carry `ACCEL_WORLD_RAY` in the
+  primitive data, so the intersection functions test the world-space ray
+  (`world_space_data`): the same ray, with the same t.
 
-| entrance hall, 3 interleaved rounds | GPU |
+What did not work, on the way there (entrance hall):
+
+| static structure | GPU |
 |---|---|
-| `RT_ACCEL_ROT=0` (off) | 23.04 ms |
-| default | **20.61 ms** |
+| world-aligned, as before | 22.52 ms |
+| plus one structure per exact rotation: 12 overlapping | -0.5 ms against its own baseline |
+| plus one per rotation class (house, second building) | 20.61 ms |
+| the same, with tilted pieces moved into the house's frame | 19.86 ms |
+| split by surface area: the garden earned the world frame back | 19.88 ms |
+| **one structure in the house's frame** | **17.86 ms** |
 
-Per pass against the morning's baseline: `trace_main` 14.20 -> 11.89 ms and
-the command buffer 22.99 -> 19.22 ms, both changes together.
+Measured with the static structure emptied (a wrong image), the second
+structure cost ~1.4 ms even holding only the grounds. That is the cost of
+every ray in the house entering a second bottom-level structure, and it
+outweighs the empty box it saves. Two rotated estates far apart would deserve
+a structure each; no scene here has that.
 
-The calls fell too, from 1.62M to 0.68M nearest-hit and from 2.32M to 0.67M
+Office-sunset's furniture orientations each save under 3,000 m2, so none is a
+candidate and its structures are exactly the ungrouped ones. An earlier
+version that grouped them made its frames 1.4-1.9 ms slower.
+
+Per pass against the morning's baseline: `trace_main` 14.20 -> 10.59 ms and
+the command buffer 22.99 -> 16.88 ms, all three changes together. The unrotated
+villa traced 10.2 ms.
+
+The calls fell too, from 1.62M to 0.59M nearest-hit and from 2.32M to 0.67M
 shadow, but that is not what pays: boxes-as-triangles cut calls as far for no
 gain. What changed is the empty space the traversal walks.
 
-**Image.** Blocked shadow rays are unchanged (482,014 against 482,008). A
-32-frame mean differs on 0.42% of pixels by more than 4 levels, against 0.00%
+**Image.** Blocked shadow rays are unchanged (482,016 against 482,008). A
+32-frame mean differs on 0.40% of pixels by more than 4 levels, against 0.00%
 for a twin. That difference sits on the rim of the hall's lamp filaments, an
 emitter sphere and a glass sphere with the same centre and radius, and on one
 door jamb. The tie between coincident surfaces now resolves the other way. At
 3x the two frames look the same. Office-sunset with a chair sliding through
-(`-move-body`), grouping on: 17.27 -> 17.09 ms, and the dynamic structure still
-refits.
-
-**Still on the table.** The unrotated villa is ~1.7 ms faster again in
-`trace_main` (10.2 against 11.9). What remains is the second structure every
-ray in the house walks: the static one, which holds the terrain, the grounds
-and the unrotated parts.
+(`-move-body`): 14.17 -> 14.13 ms, and the dynamic structure still refits.
+`RT_ACCEL_ROT=0` turns it off; a number sets the threshold.
 
 ### Optimization pass (2026-10-29)
 
