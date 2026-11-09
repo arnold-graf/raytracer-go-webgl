@@ -53,6 +53,58 @@ func TestDefaultTOMLMatchesDefaultScene(t *testing.T) {
 	}
 }
 
+func TestFogSectionDecodes(t *testing.T) {
+	data := []byte(`
+[fog]
+density = 0.02
+albedo = [0.9, 0.95, 1.0]
+anisotropy = 0.5
+attenuate_lights = false
+`)
+	got, err := Decode(data)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got.Fog == nil {
+		t.Fatal("no fog")
+	}
+	f := got.Fog
+	if f.Density != 0.02 || f.Anisotropy != 0.5 {
+		t.Fatalf("density/anisotropy = %v/%v", f.Density, f.Anisotropy)
+	}
+	if f.Albedo != vec.New(0.9, 0.95, 1.0) {
+		t.Fatalf("albedo = %v", f.Albedo)
+	}
+	if f.AttenuateLights {
+		t.Fatal("attenuate_lights = false was ignored")
+	}
+}
+
+// The defaults a bare [fog] table gets: white albedo, attenuating lights (the
+// truncations are only exact with it), and no medium at all without the table.
+func TestFogDefaults(t *testing.T) {
+	got, err := Decode([]byte("[fog]\ndensity = 0.01\n"))
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got.Fog == nil || got.Fog.Albedo != vec.New(1, 1, 1) || !got.Fog.AttenuateLights {
+		t.Fatalf("fog defaults = %+v", got.Fog)
+	}
+	plain, err := Decode([]byte(""))
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if plain.Fog != nil {
+		t.Fatalf("no [fog] table, want no fog, got %+v", plain.Fog)
+	}
+}
+
+func TestFogRejectsBadAnisotropy(t *testing.T) {
+	if _, err := Decode([]byte("[fog]\ndensity = 0.01\nanisotropy = 1.5\n")); err == nil {
+		t.Fatal("anisotropy = 1.5 decoded, want an error")
+	}
+}
+
 func TestBoxPosSizeDecodes(t *testing.T) {
 	data := []byte(`
 [[box]]

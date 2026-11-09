@@ -44,8 +44,16 @@ Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
 }
 
 Hit nearest_hit(float3 ro, float3 rd) {
+    return nearest_hit_max(ro, rd, T_MISS);
+}
+
+// nearest_hit with a distance cut: anything past t_max counts as no hit. Fog
+// uses it to stop secondary rays at the medium's visibility distance, where
+// their light has been attenuated to under 5% (fog_atten). The cut also
+// shortens the accelerated traversal and the plane/terrain/water walks below.
+Hit nearest_hit_max(float3 ro, float3 rd, float t_max) {
     Hit h = {};
-    h.t = T_MISS;
+    h.t = t_max;
     h.idx = 0xffffffffu;
     h.kind = 0u;
     h.inst_idx = HIT_NO_INSTANCE;

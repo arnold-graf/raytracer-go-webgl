@@ -47,6 +47,8 @@ type Scene struct {
 	Start          CameraStart
 	PlayerMovement PlayerMovement
 	Env            Environment
+	// Fog is the volumetric medium along camera rays (nil: no fog).
+	Fog *Fog
 
 	doorGhost DoorGhostBox
 
@@ -175,6 +177,28 @@ func (e Environment) HasAmbient() bool { return e.AmbientSky != (vec.V{}) }
 
 // HasSun reports whether a directional sun was configured.
 func (e Environment) HasSun() bool { return e.SunColor != (vec.V{}) }
+
+// Fog is a homogeneous participating medium along camera rays: single
+// scattering with a Henyey-Greenstein phase function, rendered at quarter
+// resolution and composited before tonemapping (msl/trace.h's fog_march).
+//
+// Density is the extinction sigma_t per world unit; Albedo the
+// single-scattering albedo (the medium's colour); Anisotropy the
+// Henyey-Greenstein g, positive for forward scattering (beams read when
+// looking toward the light). With AttenuateLights (the default) direct light
+// and bounce rays are attenuated by the medium too, which is what makes the
+// march's and the secondary rays' visibility-distance cut exact: past
+// ~3 / Density everything is under 5% of its unfogged value.
+//
+// A foggy scene dims with distance as it should: a light 200 m away through
+// a medium of density 0.0035 arrives at about half. Set AttenuateLights =
+// false to keep the authored lighting and take only the camera-path fog.
+type Fog struct {
+	Density         float64
+	Albedo          vec.V
+	Anisotropy      float64
+	AttenuateLights bool
+}
 
 func surf(mat int, r, g, b, rough, ior float64) Surface {
 	return Surface{Mat: mat, Albedo: vec.New(r, g, b), Rough: rough, IOR: ior}

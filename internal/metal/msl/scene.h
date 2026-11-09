@@ -108,6 +108,28 @@ struct AaTapRec {
     float4 j;  // sh.full_m, -
 };
 static_assert(sizeof(AaTapRec) == 160, "host allocates 160 bytes per pixel");
+// One fog texel's history: the accumulated in-scatter and transmittance, with
+// the history length in geo.x (col.w is the transmittance); the ray's hit
+// distance in geo.w (1e5 for sky), which is the history's sky-versus-surface
+// gate. geo.yz are unused.
+struct FogTexel {
+    float4 col;
+    float4 geo;
+};
+static_assert(sizeof(FogTexel) == 32, "host allocates 32 bytes per fog texel");
+constant float FOG_STAB = 16.0f;       // history length standing still
+constant float FOG_STAB_MOVE = 6.0f;   // ... and while the view moves
+// The most lights the fog shadows per texel (Scene.fog_light_n picks how many
+// of them are used). Kept here, not in trace.h: that file is included inside
+// struct Tracer, where a constant would be a field.
+constant uint FOG_MAX_LIGHTS = 4u;
+// The most glass panes the fog's camera ray continues through before it treats
+// the path as opaque (fog_path_end).
+constant uint FOG_GLASS_MAX = 4u;
+// How many points along its ray the march samples when picking the lights it
+// shadows, so a light the camera is outside of but the ray crosses still
+// counts.
+constant uint FOG_PICK_PROBES = 3u;
 // Boxes swept by blockers that moved since last frame, the most the host
 // hands over (it merges the rest).
 constant uint SV_DYN_MAX = 16u;
@@ -356,6 +378,45 @@ struct Scene {
     // thin geometry. RT_BOUNCE_ALB_CAP=0 turns it off.
     uint bounce_alb_cap;                                       // offset 1464
     uint bounce_alb_cap_pad;                                   // offset 1468 (alignment)
+    // --- volumetric fog (msl/trace.h's fog_march, 2026-10-19) ----------------
+    // A homogeneous participating medium along camera rays. fog_tex is the
+    // quarter-resolution result, one float4 a texel: rgb in-scattered radiance,
+    // w the transmittance to the integration end (so a surface beyond the
+    // visibility distance is fully fogged). fog_scatter is the scattering
+    // coefficient's colour (sigma_s, per unit length) with the
+    // Henyey-Greenstein g in w; fog_density is sigma_t; fog_t_vis the distance
+    // the march and secondary rays are cut at (max_tau / sigma_t);
+    // fog_vis_every how many march steps share one shadow ray. fog_attenuate
+    // also attenuates direct light and bounce rays by the medium, which is what
+    // makes the truncations exact rather than a look change.
+    device float4* fog_tex;                                    // offset 1472
+    uint fog_w;                                                // offset 1480
+    uint fog_h;                                                // offset 1484
+    float4 fog_scatter;                                        // offset 1488
+    float fog_density;                                         // offset 1504
+    float fog_t_vis;                                           // offset 1508
+    uint fog_steps;                                            // offset 1512
+    uint fog_vis_every;                                        // offset 1516
+    uint fog_on;                                               // offset 1520
+    uint fog_attenuate;                                        // offset 1524
+    // Full-resolution pixels per fog texel (1 or 2; RT_FOG_RES).
+    uint fog_res;                                              // offset 1528
+    // History invalid this frame: the scene was rebuilt or the medium's
+    // parameters changed. Deliberately not a moving body or an animated light.
+    uint fog_reset;                                            // offset 1532
+    // Two parity sets of every fog texel's history, for the reprojected EMA.
+    device FogTexel* fog_hist;                                 // offset 1536
+    // Frames since that history was reset. The march's jitter and the parity of
+    // the two history sets come from this, not from bounce_frame(): that counter
+    // only advances while the bounce is on (bounceHistory.apply), and the bounce
+    // is off by default, so the fog would jitter identically every frame and
+    // read a parity set nothing ever wrote.
+    uint fog_frame;                                            // offset 1544
+    // How many lights the fog shadows per texel, 1..FOG_MAX_LIGHTS (2 by
+    // default; RT_FOG_LIGHTS). The others are left out of the in-scatter
+    // entirely rather than summed unshadowed, which is what leaked light
+    // through walls.
+    uint fog_light_n;                                          // offset 1548
 };
 // Instance masks on the geometry structure: the dynamic bodies' instance is
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -492,4 +553,13 @@ static_assert(__builtin_offsetof(Scene, fxq_behind) == 1384, "host writes fxq_be
 static_assert(__builtin_offsetof(Scene, fxm_color) == 1392, "host writes the fxm texture IDs from 1392");
 static_assert(__builtin_offsetof(Scene, fxm_reactive) == 1456, "host writes fxm_reactive at 1456");
 static_assert(__builtin_offsetof(Scene, bounce_alb_cap) == 1464, "host writes bounce_alb_cap at 1464");
-static_assert(sizeof(Scene) == 1472, "host allocates 1472 bytes");
+static_assert(__builtin_offsetof(Scene, fog_tex) == 1472, "host writes fog_tex at 1472");
+static_assert(__builtin_offsetof(Scene, fog_w) == 1480, "host writes fog_w at 1480");
+static_assert(__builtin_offsetof(Scene, fog_scatter) == 1488, "host writes fog_scatter at 1488");
+static_assert(__builtin_offsetof(Scene, fog_density) == 1504, "host writes fog_density at 1504");
+static_assert(__builtin_offsetof(Scene, fog_steps) == 1512, "host writes fog_steps at 1512");
+static_assert(__builtin_offsetof(Scene, fog_on) == 1520, "host writes fog_on at 1520");
+static_assert(__builtin_offsetof(Scene, fog_hist) == 1536, "host writes fog_hist at 1536");
+static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_frame at 1544");
+static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
+static_assert(sizeof(Scene) == 1552, "host allocates 1552 bytes");

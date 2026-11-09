@@ -33,6 +33,12 @@ int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas, uint32_t
 // Moving bodies for the next frame (Scene.dyn_fade, dyn_proxy); n = 0 turns
 // them off.
 int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy);
+// The volumetric medium (scene [fog]): extinction per unit length, the
+// scattering albedo, the Henyey-Greenstein g, and whether direct light and
+// bounce rays are attenuated by it too. mtl_pure_frame applies the RT_FOG*
+// overrides and renders the quarter-resolution in-scatter into a buffer it
+// manages.
+void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int reset);
 // Whether anything moved this frame: the moving bodies' denoiser runs only then.
 void mtl_fx_mov_frame(MTLBackend *b, int moving);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);

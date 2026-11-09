@@ -101,7 +101,7 @@ snow_hi = 10.5
   width = 13.0
   steepness = 2.0
 
-  [[terrain.feature]]   
+  [[terrain.feature]]
   kind = "peak"
   pos = [-18.0, -2.0]
   height = 4
@@ -217,12 +217,12 @@ at = [48.586, 0.0, -8.586]
 rotate_y = -45.0
 transform_origin = [0.0, 0.0, 0.0]
 
-[[npc]]
-rig = "data/rigs/humanoid.yaml"
-at = [45.0, 0.0, -10.0]
-speed = 1
-# Patrol across the stepped boxes; navigation picks heading automatically.
-patrol = [[45.0, 0.0, -10.0], [6.5, 0.0, 0.0], [-1.0, 0.0, 0.0], [45.0, 0.0, -10.0]]
+# [[npc]]
+# rig = "data/rigs/humanoid.yaml"
+# at = [45.0, 0.0, -10.0]
+# speed = 1
+# # Patrol across the stepped boxes; navigation picks heading automatically.
+# patrol = [[45.0, 0.0, -10.0], [6.5, 0.0, 0.0], [-1.0, 0.0, 0.0], [45.0, 0.0, -10.0]]
 
 
 [[include]]
@@ -317,4 +317,3 @@ speed = 1.0
 flame_ember = [3.0, 0.2, 0.0]
 flame_mid = [3.5, 1.6, 0.05]
 flame_tip = [2.0, 1.4, 0.2]
-

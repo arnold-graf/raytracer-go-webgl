@@ -59,7 +59,7 @@ texture = 'texture'
 # if primitive is "cylinder"
 # bottom sphere
 [[sphere]]
-center = [0.1, 'rise + pole_height - 0.1', 0.1]
+center = [0.05, 'rise + pole_height - 0.1', 0.1]
 radius = 0.1
 material = 'material'
 reflect = 0.5
@@ -67,7 +67,7 @@ texture = 'texture'
 albedo = 'albedo'
 # top sphere
 [[sphere]]
-center = ['poles * run - 0.1', 'steps * rise + pole_height + 0.1', 0.1]
+center = ['poles * run - 0.05', 'steps * rise + pole_height + 0.1', 0.1]
 radius = 0.1
 material = 'material'
 reflect = 0.5

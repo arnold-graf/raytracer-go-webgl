@@ -19,9 +19,9 @@
 #   lamp_range                   both lamps                (16)
 
 [props]
-lamp_a_mount = 5.406
-lamp_b_mount = 4.906
-lamp_brightness = 0.25
+lamp_a_mount = 5.8
+lamp_b_mount = 5.4
+lamp_brightness = 0.4
 lamp_range = 16.0
 
 # ---------------------------------------------------------------- spheres ----

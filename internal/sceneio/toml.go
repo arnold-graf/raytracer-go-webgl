@@ -772,6 +772,38 @@ type environmentDTO struct {
 	Sun           *sunDTO `toml:"sun"`
 }
 
+// fogDTO is the [fog] table: a homogeneous participating medium along camera
+// rays (scene.Fog; msl/trace.h's fog_march).
+type fogDTO struct {
+	// Density is the extinction sigma_t per world unit.
+	Density float64 `toml:"density"`
+	// Albedo is the single-scattering albedo; omitted means white.
+	Albedo vec3 `toml:"albedo"`
+	// Anisotropy is the Henyey-Greenstein g, clamped to [-0.95, 0.95].
+	// Positive forward-scatters: beams read when looking toward the light.
+	Anisotropy float64 `toml:"anisotropy"`
+	// AttenuateLights, when false, keeps the authored lighting and applies
+	// only the camera-path fog. Nil (omitted) means true.
+	AttenuateLights *bool `toml:"attenuate_lights"`
+}
+
+func (d fogDTO) build() (*scene.Fog, error) {
+	if d.Density < 0 {
+		return nil, fmt.Errorf("density must be >= 0")
+	}
+	if d.Anisotropy < -0.95 || d.Anisotropy > 0.95 {
+		return nil, fmt.Errorf("anisotropy must be within [-0.95, 0.95]")
+	}
+	f := &scene.Fog{Density: d.Density, Albedo: vec.New(1, 1, 1), Anisotropy: d.Anisotropy, AttenuateLights: true}
+	if d.Albedo != (vec3{}) {
+		f.Albedo = d.Albedo.toV()
+	}
+	if d.AttenuateLights != nil {
+		f.AttenuateLights = *d.AttenuateLights
+	}
+	return f, nil
+}
+
 // sunDTO configures the visible celestial body (sun/moon disc). Its position is
 // taken from the environment's sun_dir, so only its appearance lives here.
 type sunDTO struct {
@@ -856,6 +888,7 @@ type sceneDTO struct {
 	Camera          *cameraDTO           `toml:"camera"`
 	Player          *playerSceneDTO      `toml:"player"`
 	Environment     *environmentDTO      `toml:"environment"`
+	Fog             *fogDTO              `toml:"fog"`
 	Include         []includeDTO         `toml:"include"`
 	Sphere          []sphereDTO          `toml:"sphere"`
 	Plane           []planeDTO           `toml:"plane"`
@@ -1067,6 +1100,13 @@ func (dto sceneDTO) applyOverrides(s *scene.Scene) error {
 			return err
 		}
 		s.Env = env
+	}
+	if dto.Fog != nil {
+		fog, err := dto.Fog.build()
+		if err != nil {
+			return fmt.Errorf("fog: %w", err)
+		}
+		s.Fog = fog
 	}
 	if dto.Light != nil {
 		s.Lights = s.Lights[:0]
@@ -1286,6 +1326,13 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			return nil, err
 		}
 		s.Env = env
+	}
+	if dto.Fog != nil {
+		fog, err := dto.Fog.build()
+		if err != nil {
+			return nil, fmt.Errorf("fog: %w", err)
+		}
+		s.Fog = fog
 	}
 	seenPoint := map[string]bool{}
 	for i, d := range dto.Point {

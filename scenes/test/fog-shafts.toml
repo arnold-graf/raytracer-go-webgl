@@ -1,0 +1,86 @@
+# Fog shafts: the bounce-trail room, with a volumetric medium, seen from
+# inside the spot's cone. The spot (44 degrees, high on the east wall, aimed
+# west) lights the white west wall and the ceiling; in clear air the cone is
+# invisible. With fog the cone's own in-scatter is what you see, bounded by the
+# geometry it meets -- the god-ray check for msl/trace.h's fog_march
+# (variant 2: optical-depth march, one shadow ray per three steps for the
+# dominant light, interpolated; the march and secondary rays cut at three
+# optical depths).
+#
+#   go run ./cmd/gpuprof -scene scenes/test/fog-shafts.toml -puremetal -bounce 1 \
+#     -bounce-tile 2 -metalfx-bounce-quarter -w 1024 -h 640 -quant 3 \
+#     -warmup 32 -frames 1 -dump tmp/fog-shafts.rgba
+#
+# Note on authoring: camera yaw and light yaw run in OPPOSITE directions in
+# this codebase (see indirect-shadow.toml).
+
+[fog]
+# Optically thick enough that the cone reads: about one optical depth over the
+# 4 m the beam crosses the room.
+density = 0.22
+albedo = [1.0, 0.98, 0.95]
+anisotropy = 0.55
+
+[camera]
+pos = [2.6, 2.2, 3.0]
+yaw = 0.98
+pitch = 0.39
+
+# ---- room: a closed box so nothing is lit by the sky ----
+
+[[box]]  # floor
+material = "diffuse"
+albedo = [0.70, 0.70, 0.70]
+pos = [-4.0, -0.1, -5.0]
+size = [8.0, 0.1, 10.0]
+
+[[box]]  # ceiling
+material = "diffuse"
+albedo = [0.12, 0.12, 0.12]
+pos = [-4.0, 5.0, -5.0]
+size = [8.0, 0.1, 10.0]
+
+[[box]]  # reflector: the only bright surface, and the source of all bounce
+material = "diffuse"
+albedo = [0.92, 0.90, 0.86]
+pos = [-4.1, 0.0, -5.0]
+size = [0.1, 5.0, 10.0]
+
+[[box]]  # east wall, dark so it contributes little bounce
+material = "diffuse"
+albedo = [0.10, 0.10, 0.12]
+pos = [4.0, 0.0, -5.0]
+size = [0.1, 5.0, 10.0]
+
+[[box]]  # north wall
+material = "diffuse"
+albedo = [0.10, 0.10, 0.12]
+pos = [-4.0, 0.0, -5.1]
+size = [8.0, 5.0, 0.1]
+
+[[box]]  # south wall, behind the camera
+material = "diffuse"
+albedo = [0.10, 0.10, 0.12]
+pos = [-4.0, 0.0, 5.0]
+size = [8.0, 5.0, 0.1]
+
+# ---- the moving occluder ----
+
+# The block, standing where bounce-trail leaves it: an occluder below the beam.
+[[include]]
+file = "objects/trail-block.toml"
+at = [-1.8, 0.7, 2.5]
+
+# ---- light: a spot that only ever touches the reflector and the ceiling ----
+# A 44-degree cone from 4.5 m up the east wall. Its lower edge is still 2.0 m
+# up over the block's path (x -2.2..-1.4), so the 1.4 m block is never lit by
+# it and never shadows what it lights; the edge meets the west wall at 1.35 m
+# and never the floor.
+
+[[light]]
+pos = [3.8, 4.5, 0.0]
+color = [620.0, 570.0, 480.0]
+dir = [-1.0, 0.0, 0.0]
+cone_angle = 44.0
+range = 30.0
+radius = 0.12

@@ -756,6 +756,25 @@ pos = [-4.2, 5.85, 4.55]
 size = [8.4, 0.25, 3.75]
 texture = "cement"
 
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [-2.5, 5.3, 6.5]
+transform_origin = [0,0,0]
+[include.props]
+stem_len = 0.5
+orb_radius = 0.3
+brightness = 0.1
+
+[[include]]
+file = "otto-wagner-sphere-lamp.toml"
+at = [2.5, 5.3, 6.5]
+transform_origin = [0,0,0]
+[include.props]
+stem_len = 0.5
+orb_radius = 0.3
+brightness = 0.1
+
+
 [[box]] # balcony floor
 albedo = [0.62, 0.58, 0.52]
 material = "diffuse"

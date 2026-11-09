@@ -166,6 +166,11 @@ type Renderer struct {
 	// Moving bodies' fades and proxies (pure only; dynfade.go).
 	dyn dynFade
 
+	// Volumetric fog (pure only; fog.go, msl/trace.h's fog_march): the last
+	// medium hash the fog history was built against. Only the medium and a
+	// scene rebuild reset it -- see fogFrame.
+	fogKey uint64
+
 	// Shader workload counters (SetProfiling): profiling arms the next frames,
 	// profInflight says the frame in flight was armed, prof holds the last
 	// collected frame's counts.
@@ -337,6 +342,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	if r.pure {
 		r.svFrame(cam, enabled)
 		r.dynFrame(f)
+		r.fogFrame(fv.Scene, enabled, f.StaticChanged)
 	}
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)

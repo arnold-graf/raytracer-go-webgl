@@ -113,6 +113,13 @@ KERNEL_8x8(gi_spatial)
 KERNEL_8x8(gi_dup)
 KERNEL_8x8(fxq_stab)
 KERNEL_8x8(bounce_resolve)
+// Traces the hero light's visibility rays, so it needs its tables too.
+kernel void fog_march(constant Scene& S [[buffer(0)]],
+                      constant RTTables& rt [[buffer(1)]],
+                      uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.fog_march(gid);
+}
 // Traces the primary ray again for its depth, so it needs its tables too.
 kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],
                        constant RTTables& rt [[buffer(1)]],

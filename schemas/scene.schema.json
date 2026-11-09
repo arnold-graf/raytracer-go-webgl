@@ -23,6 +23,10 @@
       "$ref": "#/definitions/environment",
       "description": "TOML table [environment]. Sky gradient, ambient light, and directional sun."
     },
+    "fog": {
+      "$ref": "#/definitions/fog",
+      "description": "TOML table [fog]. Homogeneous participating medium along camera rays: single scattering with a Henyey-Greenstein phase function, rendered at quarter resolution."
+    },
     "physics": {
       "$ref": "#/definitions/physics",
       "description": "TOML [physics]. Jolt simulation metadata for object library files (mass in kilograms)."
@@ -1807,6 +1811,32 @@
         "glow": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Halo strength around the disc. Omitted or 0 defaults to 1 when sun is configured."
+        }
+      },
+      "additionalProperties": false
+    },
+    "fog": {
+      "type": "object",
+      "description": "A homogeneous participating medium along camera rays: single scattering with a Henyey-Greenstein phase function, rendered at quarter resolution and composited before tonemapping. The march stops at three optical depths; with attenuate_lights direct light and bounce rays are attenuated by the medium too, which makes that cut exact and dims the scene with distance.",
+      "properties": {
+        "density": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Extinction sigma_t per world unit length. 0 or omitted means no fog."
+        },
+        "albedo": {
+          "$ref": "#/definitions/rgb",
+          "description": "Single-scattering albedo, the medium's colour. Omitted means white."
+        },
+        "anisotropy": {
+          "type": "number",
+          "minimum": -0.95,
+          "maximum": 0.95,
+          "description": "Henyey-Greenstein g. Positive forward-scatters, so light shafts read when looking toward the light; 0 is isotropic."
+        },
+        "attenuate_lights": {
+          "type": "boolean",
+          "description": "Attenuate direct light and bounce rays by the medium too (default true). False keeps the authored lighting and applies only the camera-path fog."
         }
       },
       "additionalProperties": false

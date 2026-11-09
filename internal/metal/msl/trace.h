@@ -355,19 +355,21 @@ BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     if (S.dyn_fade != nullptr && S.fx_on != 0u && ray_skip_u < 0.0f) {
         ray_skip_u = grain_u01(s ^ 0x5bd1e995u);
     }
-    const auto hit = nearest_hit(ep, rd);
+    const auto hit = nearest_hit_max(ep, rd, fog_ray_limit());
     ray_mask = 0xffu;
     ray_skip_u = -1.0f;
     if (hit.idx == 0xffffffffu) {
         // The sky is indirect light like any other. Note this is the same
         // sky() the primary miss uses, so a bounce off a floor picks up
         // the real gradient rather than the ambient constant's average.
-        return BounceHit{sky(rd), -1.0f, float3(0.0f)};
+        // Fog attenuates it over the medium's whole extent (fog_atten caps
+        // the distance at the visibility distance).
+        return BounceHit{sky(rd) * fog_atten(fog_ray_limit()), -1.0f, float3(0.0f)};
     }
     const auto bhp = ep + rd * hit.t;
     const auto sf = surface_at(hit, ep, rd, bhp);
     if (sf.mat == MAT_EMIT) {
-        return BounceHit{sf.alb, hit.t, float3(sf.n)};
+        return BounceHit{sf.alb * fog_atten(hit.t), hit.t, float3(sf.n)};
     }
     // record = false: the primary hit's shadow record was snapshotted
     // before this ran, and shade_diffuse resets those accumulators on
@@ -393,7 +395,7 @@ BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     const auto balb = select(sf.alb, min(sf.alb, float3(1.0f)), S.bounce_alb_cap != 0u);
     const auto lo = shade_diffuse(bhp, balb, sf.n, bhp + sf.n * SURFACE_EPSILON, sub_tw, rd, 0.0, 0.0, false,
                                   (s ^ 0xb5297a4du) | 1u);
-    return BounceHit{lo, hit.t, float3(sf.n)};
+    return BounceHit{lo * fog_atten(hit.t), hit.t, float3(sf.n)};
 }
 
 // bounce_gather returns the indirect radiance leaving this hit, already
@@ -1689,7 +1691,375 @@ float3 aa_tap_correct(TraceResult res, ShadowAux aux) {
     return extra;
 }
 
+// --- volumetric fog (2026-10-19) -------------------------------------------
+//
+// Homogeneous single scattering along camera rays, at quarter resolution
+// (fog_march), composited by write_pixel. Variant 2 of the design in
+// docs/metal-pure.md: the march is bounded by the medium's visibility
+// distance (RT_FOG_TAU optical depths of 3), samples visibility with one
+// shadow ray every fog_vis_every steps for the light that dominates the
+// in-scatter, interpolated between, and treats the other lights unshadowed.
+//
+// Three truncations make it affordable, and fog_atten is what makes them
+// exact rather than a look change: past the visibility distance the medium
+// has attenuated a light, a bounce hit or the sky to under 5%, so
+//   - the march stops there (the pixel sees the saturated remainder),
+//   - lights beyond it are culled (add_point_light_raw clamps the cull
+//     radius, fog_light_at does the same for the in-scatter), and
+//   - secondary rays are cut there (nearest_hit_max via fog_ray_limit).
+// RT_FOG=0 turns the pass off; RT_FOG_TRUNC=0 keeps the fog but not the
+// light path and bounce-ray attenuation/cut.
+
+float fog_atten(float t) {
+    if (S.fog_on == 0u) {
+        return 1.0f;
+    }
+    return exp(-S.fog_density * min(t, S.fog_t_vis));
+}
+
+// The distance secondary rays are cut at: the medium's visibility distance
+// while it attenuates their light too, unbounded otherwise.
+float fog_ray_limit() {
+    if (S.fog_on != 0u && S.fog_attenuate != 0u) {
+        return S.fog_t_vis;
+    }
+    return 1.0e30f;
+}
+
+// Henyey-Greenstein phase, forward peaked for g > 0: beams read when looking
+// toward the light.
+float fog_phase(float3 ln, float3 rd) {
+    const auto g = clamp(S.fog_scatter.w, -0.95f, 0.95f);
+    const auto ct = dot(-ln, rd);
+    const auto den = max(1.0f + g * g - 2.0f * g * ct, 1.0e-4f);
+    return (1.0f - g * g) / (12.566370614f * den * sqrt(den));
+}
+
+float fog_lum(float3 c) {
+    return dot(c, float3(0.2126f, 0.7152f, 0.0722f));
+}
+
+// The medium's in-scatter source from one light at p, with the phase for view
+// direction rd, unshadowed: radiance arriving at p times the phase. Zero past
+// the light's cull radius or the fog's visibility distance, and already
+// attenuated by the light's own path through the medium.
+float3 fog_light_at(Light light, float3 p, float3 rd) {
+    const auto ld = light.pos.xyz - p;
+    const auto d2 = dot(ld, ld);
+    const auto cull = min(light.falloff.x, S.fog_t_vis * S.fog_t_vis);
+    if (d2 > cull) {
+        return float3(0.0f);
+    }
+    const auto ldist = max(sqrt(d2), 1.0e-3f);
+    const auto ln = ld / ldist;
+    auto att = light_atten(d2);
+    if (light.falloff.y > 0.0f) {
+        const auto x = d2 * light.falloff.y;
+        const auto w = max(1.0f - x * x, 0.0f);
+        att = att * w * w;
+    }
+    if (light.pos.w > 0.5f) {
+        const auto axis = spot_dir(light.falloff.z, light.falloff.w);
+        const auto cos_outer = light.color.w;
+        const auto cs = dot(-ln, axis);
+        if (cs < cos_outer) {
+            return float3(0.0f);
+        }
+        const auto edge = min(0.2f, 1.0f - cos_outer);
+        att = att * smoothstepf(cos_outer, cos_outer + edge, cs);
+    }
+    if (S.fog_attenuate != 0u) {
+        att = att * exp(-S.fog_density * ldist);
+    }
+    return light.color.xyz * att * fog_phase(ln, rd);
+}
+
+// The fog is lit by the fog_light_n lights that contribute most at the camera
+// end of the ray, each with its own shadow ray, and by nothing else. Summing
+// the remaining lights unshadowed is how light leaks through walls: in the
+// office's server room (2026-11-05) the shadowed light added no in-scatter at
+// all along most rays, while the unshadowed tail of 365 other lights -- many of
+// them behind another room's wall -- added every one of the 21 display levels
+// the fog showed. Left out, a light cannot leak.
+
+// Insert one light's in-scatter into the descending top-n list, if it belongs.
+void fog_insert(float3 l, int idx, uint n, thread float4& lum, thread uint4& idxs) {
+    const auto y = fog_lum(l);
+    auto slot = n;
+    for (auto s = 0u; s < n; s = s + 1u) {
+        if (y > lum[s]) {
+            slot = s;
+            break;
+        }
+    }
+    if (slot >= n) {
+        return;
+    }
+    for (auto s = n - 1u; s > slot; s = s - 1u) {
+        lum[s] = lum[s - 1u];
+        idxs[s] = idxs[s - 1u];
+    }
+    lum[slot] = y;
+    idxs[slot] = uint(idx);
+}
+
+// Insert the n lights that contribute most at p into a running top-n list. The
+// march probes this at a few points along its ray (see fog_march) and keeps the
+// highest-ranked candidates overall: a light the camera is outside of but the
+// ray crosses (a spot cone, a lamp around a corner) has to be eligible, and
+// the first sample alone was not enough -- with the pick made there, a scene
+// shot from just outside its only spot's cone rendered no fog at all.
+void fog_pick_into(float3 p, float3 rd, uint n, thread float4& lums, thread uint4& idxs) {
+    const auto wide = wide_span();
+    for (auto i = wide.x; i < wide.y; i = i + 1u) {
+        const auto idx = to_i32(S.idx_tables[i]);
+        fog_insert(fog_light_at(S.lights[idx], p, rd), idx, n, lums, idxs);
+    }
+    const auto span = light_span(p);
+    for (auto i = span.x; i < span.y; i = i + 1u) {
+        const auto idx = to_i32(S.idx_tables[i]);
+        fog_insert(fog_light_at(S.lights[idx], p, rd), idx, n, lums, idxs);
+    }
+}
+
+// A light's visibility at p: one shadow ray, glass panes passing their share
+// (blocker_bvh_any_hit). No reuse records: a fog sample is a point in space,
+// not the pixel's surface, and its own points move with the march.
+float fog_visibility(int idx, float3 p) {
+    if (idx < 0) {
+        return 1.0f;
+    }
+    const auto ld = S.lights[idx].pos.xyz - p;
+    const auto ldist = length(ld);
+    if (ldist < 1.0e-3f) {
+        return 1.0f;
+    }
+    const auto blk = blocker_bvh_any_hit(p, ld / ldist, ldist);
+    return blk.x < 0.0f ? 1.0f : blk.y;
+}
+
+// How far the camera ray travels through the medium: to the first surface it
+// meets that is not glass, or to the medium's visibility distance. The frame
+// passes through glass -- refracted, and attenuated by its transmittance -- so
+// the fog has to as well; stopping at the pane left every window with no medium
+// behind it. At most FOG_GLASS_MAX panes, then the march stops as if the last
+// one were opaque.
+float fog_path_end(float3 ro, float3 dir, float t_primary) {
+    if (t_primary < 0.0f) {
+        return S.fog_t_vis;  // sky
+    }
+    const auto vis = S.fog_t_vis;
+    auto base = 0.0f;
+    auto limit = min(t_primary * 1.001f + 1.0e-3f, vis);
+    auto h = nearest_hit_max(ro, dir, limit);
+    for (auto i = 0u; i < FOG_GLASS_MAX; i = i + 1u) {
+        if (h.idx == 0xffffffffu) {
+            return min(base + limit, vis);
+        }
+        const auto t = base + h.t;
+        if (h.kind != 0u || S.prims[h.idx].info.y != MAT_GLASS) {
+            return min(t, vis);
+        }
+        base = t + 1.0e-3f;
+        if (base >= vis) {
+            return vis;
+        }
+        limit = vis - base;
+        h = nearest_hit_max(ro + dir * base, dir, limit);
+    }
+    return min(base, vis);
+}
+
+// One quarter-resolution texel of the fog: march in-scattered radiance up to
+// min(hit, visibility), and store it with the transmittance to that end.
+void fog_march(uint3 gid) {
+    if (S.fog_on == 0u || S.fog_tex == nullptr) {
+        return;
+    }
+    if (to_i32(gid.x) >= to_i32(S.fog_w) || to_i32(gid.y) >= to_i32(S.fog_h)) {
+        return;
+    }
+    const auto res = max(to_i32(S.fog_res), 1);
+    const auto p = min(int2(gid.xy) * res, int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+    const auto pr = primary_ray(uint2(p));
+    const auto ro = params.cam_pos.xyz;
+    const auto dir = pr.xyz;
+    const auto t_hit = pr.w;
+    const auto sigma = S.fog_density;
+    const auto t_end = fog_path_end(ro, dir, t_hit);
+    const auto steps = max(S.fog_steps, 1u);
+    const auto dt = t_end / float(steps);
+    const auto slot = gid.y * S.fog_w + gid.x;
+    if (dt <= 0.0f) {
+        S.fog_tex[slot] = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        return;
+    }
+    // The lights whose shadows make the shafts (Scene.fog_light_n of them, 2 by
+    // default), chosen once per texel over FOG_PICK_PROBES points along the ray
+    // so that a light only part of the ray sees is still eligible. Every other
+    // light is left out rather than added unshadowed -- see fog_pick_into.
+    auto lums = float4(0.0f);
+    auto ids = uint4(0u);
+    const auto want = min(max(S.fog_light_n, 1u), FOG_MAX_LIGHTS);
+    for (auto q = 0u; q < FOG_PICK_PROBES; q = q + 1u) {
+        const auto u = (float(q) + 0.5f) / float(FOG_PICK_PROBES);
+        fog_pick_into(ro + dir * (u * t_end), dir, want, lums, ids);
+    }
+    auto nsel = 0u;
+    for (auto j = 0u; j < FOG_MAX_LIGHTS; j = j + 1u) {
+        if (lums[j] > 0.0f) {
+            nsel = j + 1u;
+        }
+    }
+    // Per-texel, per-frame offset: banding becomes noise the jittered AA and
+    // the temporal filters turn into grain rather than steps. The frame counter
+    // is the fog's own (Scene.fog_frame), which advances whether or not the
+    // bounce is on.
+    const auto jit = grain_u01((uint(p.x) * 73856093u) ^ (uint(p.y) * 19349663u) ^ (S.fog_frame * 83492791u));
+    const auto seg = max(S.fog_vis_every, 1u);
+    const auto nseg = (steps + seg - 1u) / seg;
+    const auto sig_s = S.fog_scatter.xyz;
+    auto T = 1.0f;
+    auto acc = float3(0.0f);
+    auto v_prev = float4(1.0f);
+    auto v_next = float4(1.0f);
+    for (auto j = 0u; j < nsel; j = j + 1u) {
+        v_next[j] = fog_visibility(to_i32(ids[j]), ro + dir * (0.5f * float(seg) * dt));
+    }
+    for (auto k = 0u; k < nseg; k = k + 1u) {
+        v_prev = v_next;
+        if (k + 1u < nseg) {
+            for (auto j = 0u; j < nsel; j = j + 1u) {
+                v_next[j] = fog_visibility(to_i32(ids[j]), ro + dir * (float((k + 1u) * seg) * dt));
+            }
+        } else {
+            v_next = v_prev;
+        }
+        for (auto s = 0u; s < seg; s = s + 1u) {
+            const auto i = k * seg + s;
+            if (i >= steps) {
+                break;
+            }
+            const auto t = min((float(i) + jit) * dt, t_end);
+            const auto pos = ro + dir * t;
+            const auto f = saturate((float(s) + 0.5f) / float(seg));
+            // Only the picked lights, each by its own visibility.
+            auto lsel = float3(0.0f);
+            for (auto j = 0u; j < nsel; j = j + 1u) {
+                lsel = lsel + fog_light_at(S.lights[to_i32(ids[j])], pos, dir) * mix(v_prev[j], v_next[j], f);
+            }
+            acc = acc + T * sig_s * lsel * dt;
+            T = T * exp(-sigma * dt);
+        }
+    }
+    // Temporal history: a reprojected EMA, the same arrangement fxq_stab uses
+    // for the quarter bounce. Each texel's ray ends at its hit (or at the
+    // medium's visibility distance for sky); that point's last-frame screen
+    // position is the correspondence, gated on sky against surface. The march's
+    // per-frame jitter then averages into a stable image instead of swimming,
+    // and a still camera converges. Scene.fog_frame drives what must advance
+    // every frame: the jitter and the parity of the two sets.
+    auto col = float4(acc, exp(-sigma * t_end));
+    if (S.fog_hist != nullptr) {
+        const auto set = S.fog_frame & 1u;
+        const auto n = S.fog_w * S.fog_h;
+        // The point the history follows: the surface behind the fog, or a
+        // distant point along the ray for sky (rotation-only motion there).
+        const auto depth = t_end >= S.fog_t_vis ? 1.0e5f : t_end;
+        const auto wp = ro + dir * depth;
+        const auto prev = fx_reproject(wp);
+        // Where this texel's own sample sits inside its block, in texel units:
+        // primary_ray above put the ray through the block's top-left pixel
+        // centre, moved by the AA jitter (fxq_stab's `own`). Subtracting it is
+        // what makes a still camera reproject to exactly gid; without it every
+        // frame reads a quarter texel off and history leaks between texels.
+        const auto own = (0.5f + taa_jitter()) / float(res);
+        auto hsum = float3(0.0f);
+        auto hT = 0.0f;
+        auto len = 0.0f;
+        auto moved = 0.0f;
+        if (prev.z > 0.0f && S.fog_reset == 0u) {
+            const auto u = prev.xy / float(res) - own;
+            moved = length(u - float2(gid.xy));
+            const auto c0 = floor(u);
+            const auto fr = u - c0;
+            auto wsum = 0.0f;
+            for (auto k = 0u; k < 4u; k = k + 1u) {
+                const auto t = int2(c0) + int2(to_i32(k & 1u), to_i32(k >> 1u));
+                if (t.x < 0 || t.y < 0 || t.x >= to_i32(S.fog_w) || t.y >= to_i32(S.fog_h)) {
+                    continue;
+                }
+                const auto w = select(1.0f - fr.x, fr.x, (k & 1u) != 0u) * select(1.0f - fr.y, fr.y, (k >> 1u) != 0u);
+                if (w <= 0.0f) {
+                    continue;
+                }
+                const auto o = S.fog_hist[(set ^ 1u) * n + uint(t.y) * S.fog_w + uint(t.x)];
+                // geo.x is the history length (col.w is the transmittance), and
+                // the gate is sky versus surface, not the hit depth: the fog is
+                // a function of the camera ray, and its value is continuous
+                // across a grazing surface whose depth changes by more than any
+                // depth tolerance would allow (a 5% test rejected the beam over
+                // an eye-level floor wholesale, leaving the history at ~2 frames).
+                const auto o_sky = o.geo.w > 1.0e4f;
+                const auto sky_here = depth > 1.0e4f;
+                if (o.geo.x <= 0.0f || o.geo.w <= 0.0f || !fxq_finite(o.col.xyz) || o_sky != sky_here) {
+                    continue;
+                }
+                hsum = hsum + w * o.col.xyz;
+                hT = hT + w * o.col.w;
+                len = len + w * o.geo.x;
+                wsum = wsum + w;
+            }
+            if (wsum > 0.5f) {
+                hsum = hsum / wsum;
+                hT = hT / wsum;
+                len = len / wsum;
+            } else {
+                len = 0.0f;
+            }
+        }
+        // Longer memory standing still, shorter in motion, as fxq_stab does
+        // (FOG_STAB and FOG_STAB_MOVE); the jitter is what it averages.
+        const auto nmax = mix(FOG_STAB, FOG_STAB_MOVE, saturate(moved));
+        len = min(len + 1.0f, max(nmax, 1.0f));
+        if (len > 1.0f) {
+            col = float4(mix(hsum, col.xyz, 1.0f / len), mix(hT, col.w, 1.0f / len));
+        }
+        S.fog_hist[set * n + slot] = FogTexel{col, float4(len, 0.0f, 0.0f, depth)};
+    }
+    S.fog_tex[slot] = col;
+}
+
+// The fog's bilinear read for a full-resolution pixel: the texel grid covers
+// the frame at one sample per 2x2 pixels, so a pixel centre sits at
+// (px + 0.5) / 2 - 0.5 in texel coordinates.
+float4 fog_lookup(uint2 px) {
+    const auto res = max(to_i32(S.fog_res), 1);
+    const auto fw = to_i32(S.fog_w);
+    const auto fh = to_i32(S.fog_h);
+    const auto uv = (float2(px) + 0.5f) / float(res) - 0.5f;
+    const auto b0 = int2(floor(uv));
+    const auto f = uv - floor(uv);
+    auto sum = float4(0.0f);
+    for (auto dy = 0; dy <= 1; dy = dy + 1) {
+        for (auto dx = 0; dx <= 1; dx = dx + 1) {
+            const auto b = clamp(b0 + int2(dx, dy), int2(0), int2(fw - 1, fh - 1));
+            const auto w = (dx == 1 ? f.x : 1.0f - f.x) * (dy == 1 ? f.y : 1.0f - f.y);
+            sum = sum + S.fog_tex[b.y * fw + b.x] * w;
+        }
+    }
+    return sum;
+}
+
 void write_pixel(uint2 gid, float3 col) {
+    // Fog last, on the pixel's final radiance: one bilinear read of the
+    // quarter-resolution in-scatter. Every writer of the frame goes through
+    // here (main, the AA resolve, the soft-shadow pass), so the fog cannot be
+    // applied twice or skipped at one of them.
+    if (S.fog_on != 0u && S.fog_tex != nullptr) {
+        const auto fog = fog_lookup(gid);
+        col = col * fog.w + fog.xyz;
+    }
     if (S.taa_on != 0u) {
         // MetalFX AA in linear light: the colour as traced, before grain,
         // tonemap, dither and quantization, which taa_post applies to the
