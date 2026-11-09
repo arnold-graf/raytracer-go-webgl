@@ -1,6 +1,10 @@
 package webgpu
 
-import "raytracer/internal/scene"
+import (
+	"math"
+
+	"raytracer/internal/scene"
+)
 
 // Deriving Metal acceleration structures from the BVH this package already builds.
 //
@@ -29,6 +33,10 @@ import "raytracer/internal/scene"
 type AccelLeaf struct {
 	Prim     uint32
 	Min, Max [3]float32
+	// WorldRay: the leaf lives in a rotation group's structure (GroupRotations),
+	// bounded in that group's frame, and its primitive is tested against the
+	// world-space ray -- its own Xf already undoes the rotation.
+	WorldRay bool
 }
 
 // AccelBLAS is one bottom-level structure's worth of primitives.
@@ -276,4 +284,214 @@ func withoutPrims(leaves []AccelLeaf, drop []uint32) []AccelLeaf {
 		}
 	}
 	return out
+}
+
+// RotGroupMinSavedSA is the default for GroupRotations' minSavedSA, in square
+// metres of leaf surface area. A group's structure is walked by every ray that
+// enters its extent, on top of the static one, so it has to take a lot of
+// empty box off its leaves to pay for that. Measured 2026-11-09:
+//
+//   - The night villa's house removes ~36,000 m2: 22.31 -> 20.27 ms.
+//   - Its second building removes ~4,300 and adds nothing measurable.
+//   - Office-sunset's furniture orientations remove under 3,000 each. Grouping
+//     all of them made its frames 1.4-1.9 ms slower; the one above 2,000 cost
+//     0.3 ms on one view. At 5,000 none qualifies and its structures are
+//     exactly the ungrouped ones.
+const RotGroupMinSavedSA = 5000
+
+// GroupRotations moves the static primitives that share a rotation out of the
+// static structures (Geom[0], Blockers[0]) into structures of their own, built
+// in that rotation's frame and placed by an instance carrying the rotation.
+//
+// Why: Apple's builder bounds every leaf with a world-axis-aligned box. A
+// rotated include is flattened into world space, so a thin wall turned 45
+// degrees gets a box spanning a room's diagonal, and nearly every ray in the
+// room enters it. In the include's own frame the same wall is axis-aligned and
+// its box is the wall. On the night villa (rotate_y -45) building the house
+// unrotated took trace_main from 13.8 to 10.2 ms.
+//
+// The rotation is pure (orthonormal, no translation), so a ray's parameter t is
+// the same in the group's frame as in the world, and the leaves are marked
+// WorldRay so the intersection functions test the world-space ray, exactly as
+// before. A primitive with local = R(world - t) sits in the frame of R at
+// local + R t, so its bounds there are its local box shifted by R t: as tight
+// as the primitive's own box.
+//
+// Groups go after the placements and before the dynamic bodies' slot, which
+// stays last (refitDynamic and the instance mask rely on that); their
+// instance_ids are past inst_count, so hits in them read as static geometry.
+func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA float64) {
+	type group struct {
+		r         [3][3]float32
+		geom, blk []AccelLeaf
+	}
+	var groups []*group
+	rotOf := func(q *GPUPrimitive) [3][3]float32 {
+		return [3][3]float32{
+			{q.Xf0[0], q.Xf0[1], q.Xf0[2]},
+			{q.Xf1[0], q.Xf1[1], q.Xf1[2]},
+			{q.Xf2[0], q.Xf2[1], q.Xf2[2]},
+		}
+	}
+	identity := [3][3]float32{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+	// split returns the leaves that stay and files the rest under their group.
+	split := func(leaves []AccelLeaf, src []GPUPrimitive, blk bool) []AccelLeaf {
+		keep := leaves[:0:0]
+		for _, l := range leaves {
+			if int(l.Prim) >= len(src) || src[l.Prim].Meta[3]&primFlagTransformed == 0 {
+				keep = append(keep, l)
+				continue
+			}
+			q := &src[l.Prim]
+			mn, mx, ok := localBounds(q)
+			r := rotOf(q)
+			if _, axisAligned := signedPerm(identity, r); !ok || axisAligned {
+				// Turned by multiples of 90 degrees: its world box is
+				// already tight.
+				keep = append(keep, l)
+				continue
+			}
+			// A group whose frame this rotation is a quarter-turn away from
+			// holds it axis-aligned too: one structure per frame, not per
+			// rotation, so a ray walks one structure for the whole house
+			// rather than one per furniture orientation.
+			var g *group
+			var perm [3][3]float32
+			for _, c := range groups {
+				if pm, ok := signedPerm(c.r, r); ok {
+					g, perm = c, pm
+					break
+				}
+			}
+			if g == nil {
+				g = &group{r: r}
+				groups = append(groups, g)
+				perm = identity
+			}
+			// Frame point o = G w = G R^T l + G t, and G R^T = perm.
+			t := [3]float64{float64(q.Xf0[3]), float64(q.Xf1[3]), float64(q.Xf2[3])}
+			var off [3]float64
+			for i := 0; i < 3; i++ {
+				off[i] = float64(g.r[i][0])*t[0] + float64(g.r[i][1])*t[1] + float64(g.r[i][2])*t[2]
+			}
+			lo := [3]float64{mn.X, mn.Y, mn.Z}
+			hi := [3]float64{mx.X, mx.Y, mx.Z}
+			var gl AccelLeaf
+			gl.Prim, gl.WorldRay = l.Prim, true
+			for i := 0; i < 3; i++ {
+				a, b := off[i], off[i]
+				for j := 0; j < 3; j++ {
+					pij := float64(perm[i][j])
+					x, y := pij*lo[j], pij*hi[j]
+					a += math.Min(x, y)
+					b += math.Max(x, y)
+				}
+				gl.Min[i], gl.Max[i] = float32(a), float32(b)
+			}
+			if blk {
+				g.blk = append(g.blk, gl)
+			} else {
+				g.geom = append(g.geom, gl)
+			}
+		}
+		return keep
+	}
+	geomKeep := split(p.Geom[0].Leaves, prims, false)
+	blkKeep := split(p.Blockers[0].Leaves, blockers, true)
+
+	// savedSA is how much leaf surface area moving g into its frame removes.
+	savedSA := func(g *group) float64 {
+		var saved float64
+		for si, set := range [][]AccelLeaf{g.geom, g.blk} {
+			src := prims
+			if si == 1 {
+				src = blockers
+			}
+			for _, l := range set {
+				if w, ok := AccelLeafFor(src, l.Prim); ok {
+					saved += leafSA(w.Min, w.Max) - leafSA(l.Min, l.Max)
+				}
+			}
+		}
+		return saved
+	}
+	var big []*group
+	for _, g := range groups {
+		if savedSA(g) >= minSavedSA {
+			big = append(big, g)
+			continue
+		}
+		// Too small: back into the static structures with world bounds.
+		for _, l := range g.geom {
+			if wl, ok := AccelLeafFor(prims, l.Prim); ok {
+				geomKeep = append(geomKeep, wl)
+			}
+		}
+		for _, l := range g.blk {
+			if wl, ok := AccelLeafFor(blockers, l.Prim); ok {
+				blkKeep = append(blkKeep, wl)
+			}
+		}
+	}
+	if len(big) == 0 {
+		return
+	}
+	p.Geom[0].Leaves, p.Blockers[0].Leaves = geomKeep, blkKeep
+
+	var dynGeom, dynBlk AccelBLAS
+	var dynInst AccelInstance
+	if p.Dynamic {
+		n := len(p.Geom) - 1
+		dynGeom, dynBlk, dynInst = p.Geom[n], p.Blockers[n], p.Instances[len(p.Instances)-1]
+		p.Geom, p.Blockers, p.Instances = p.Geom[:n], p.Blockers[:n], p.Instances[:len(p.Instances)-1]
+	}
+	for _, g := range big {
+		p.Geom = append(p.Geom, AccelBLAS{Leaves: g.geom})
+		p.Blockers = append(p.Blockers, AccelBLAS{Leaves: g.blk})
+		// object -> world is R^T, rows of four with no translation.
+		var xf [12]float32
+		for row := 0; row < 3; row++ {
+			for c := 0; c < 3; c++ {
+				xf[row*4+c] = g.r[c][row]
+			}
+		}
+		p.Instances = append(p.Instances, AccelInstance{Xf: xf, BLAS: uint32(len(p.Geom) - 1)})
+	}
+	if p.Dynamic {
+		p.Geom = append(p.Geom, dynGeom)
+		p.Blockers = append(p.Blockers, dynBlk)
+		dynInst.BLAS = uint32(len(p.Geom) - 1)
+		p.Instances = append(p.Instances, dynInst)
+	}
+}
+
+// signedPerm returns G R^T and whether it is a signed permutation matrix:
+// whether the two rotations differ only by quarter turns about the axes, so a
+// box axis-aligned in R's frame is axis-aligned in G's as well.
+func signedPerm(g, r [3][3]float32) ([3][3]float32, bool) {
+	var m [3][3]float32
+	ok := true
+	for i := 0; i < 3; i++ {
+		for j := 0; j < 3; j++ {
+			v := g[i][0]*r[j][0] + g[i][1]*r[j][1] + g[i][2]*r[j][2]
+			switch {
+			case math.Abs(float64(v)) < 1e-4:
+				v = 0
+			case math.Abs(float64(v)-1) < 1e-4:
+				v = 1
+			case math.Abs(float64(v)+1) < 1e-4:
+				v = -1
+			default:
+				ok = false
+			}
+			m[i][j] = v
+		}
+	}
+	return m, ok
+}
+
+// leafSA is a box's surface area: what the chance a ray enters it scales with.
+func leafSA(mn, mx [3]float32) float64 {
+	dx, dy, dz := float64(mx[0]-mn[0]), float64(mx[1]-mn[1]), float64(mx[2]-mn[2])
+	return 2 * (dx*dy + dy*dz + dz*dx)
 }

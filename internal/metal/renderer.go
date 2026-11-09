@@ -22,6 +22,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -114,10 +115,13 @@ type Renderer struct {
 	w, h   int
 	maxDim int
 
-	built   bool
-	builds  int
-	refits  int
-	lastAcc *webgpu.AccelPack
+	built bool
+	// accelRot is the rotation-group threshold the structures were last
+	// built with (accelRotMinSA); 0 is off.
+	accelRot float64
+	builds   int
+	refits   int
+	lastAcc  *webgpu.AccelPack
 	// dynPos locates the dynamic structure's leaves for refitDynamic.
 	dynPos dynLeafPos
 
@@ -699,6 +703,11 @@ func (r *Renderer) syncAccel(f *webgpu.Frame) error {
 // structure each frame: ~6 ms of CPU while the GPU waited.
 func (r *Renderer) syncAccelSplit(f *webgpu.Frame) error {
 	full := !r.built || f.StaticChanged
+	if rot := accelRotMinSA(); rot != r.accelRot || !r.built {
+		// RT_ACCEL_ROT changed (an in-process A/B): rebuild to apply it.
+		r.accelRot = rot
+		full = true
+	}
 	if !full && !f.TransformsChanged {
 		return nil
 	}
@@ -721,6 +730,9 @@ func (r *Renderer) syncAccelSplit(f *webgpu.Frame) error {
 	}
 	pack := webgpu.AccelPackSplit(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart,
 		f.Prims, f.Blockers, f.DynPrims, f.DynBlockers)
+	if r.accelRot > 0 {
+		pack.GroupRotations(f.Prims, f.Blockers, r.accelRot)
+	}
 	r.svNoteAccel(pack, true)
 	if err := r.uploadAccel(pack, true); err != nil {
 		return err
@@ -881,6 +893,10 @@ func (r *Renderer) putBLAS(blocker, slot int, bl webgpu.AccelBLAS) error {
 	gidx := make([]uint32, len(bl.Leaves))
 	for i, l := range bl.Leaves {
 		gidx[i] = l.Prim
+		if l.WorldRay {
+			// msl/bvh_decl.h ACCEL_WORLD_RAY: test the world-space ray.
+			gidx[i] |= 1 << 31
+		}
 		copy(bounds[i*6:], l.Min[:])
 		copy(bounds[i*6+3:], l.Max[:])
 	}
@@ -929,6 +945,17 @@ func (r *Renderer) AccelStats() (builds, refits int) { return r.builds, r.refits
 // structure still traces the scene correctly, on both a non-instanced and an
 // instanced scene.
 func refitEnabled() bool { return os.Getenv("RT_METAL_REFIT") != "0" }
+
+// accelRotMinSA is GroupRotations' threshold: static primitives sharing a
+// rotation get a structure of their own in that rotation's frame when it takes
+// at least this much leaf surface area off them. RT_ACCEL_ROT sets it (0 keeps
+// everything in the world-aligned static structure, for A/B).
+func accelRotMinSA() float64 {
+	if v, err := strconv.ParseFloat(os.Getenv("RT_ACCEL_ROT"), 64); err == nil && v >= 0 {
+		return v
+	}
+	return webgpu.RotGroupMinSavedSA
+}
 
 func cstr(b []byte) string {
 	for i, c := range b {

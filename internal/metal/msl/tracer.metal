@@ -174,24 +174,33 @@ kernel void aa_resolve(constant Scene& S [[buffer(0)]],
 // The instancing tag is load-bearing and silent when wrong: an intersection
 // function whose tags do not match the intersector calling it is never called,
 // every ray misses, and the frame gets faster. These are reached through
-// instance structures, so they are tagged.
+// instance structures, so they are tagged. world_space_data is the same kind
+// of tag: it gives them the world-space ray (ACCEL_WORLD_RAY), and the
+// intersectors in bvh.h and the tables in scene.h must carry it too.
 
 struct PrimIsect {
     bool accept [[accept_intersection]];
     float distance [[distance]];
 };
 
-[[intersection(bounding_box, raytracing::instancing)]]
+[[intersection(bounding_box, raytracing::instancing, raytracing::world_space_data)]]
 PrimIsect prim_isect(float3 origin [[origin]],
                      float3 direction [[direction]],
+                     float3 w_origin [[world_space_origin]],
+                     float3 w_direction [[world_space_direction]],
                      float tmin [[min_distance]],
                      float tmax [[max_distance]],
                      const device uint* gidx [[primitive_data]],
                      ray_data NearPayload& pl [[payload]],
                      constant Scene& S [[buffer(0)]]) {
     PrimIsect r;
+    const uint gi = gidx[0] & ~ACCEL_WORLD_RAY;
+    // A rotation group's leaf (ACCEL_WORLD_RAY): its instance only rotates,
+    // so the world-space ray has the same t, and the primitive's own Xf
+    // applies to it as it always did.
+    const bool w = (gidx[0] & ACCEL_WORLD_RAY) != 0u;
     // A bounce ray past a moving body (Scene.dyn_fade).
-    if (pl.skip_u >= 0.0f && S.dyn_fade != nullptr && S.dyn_fade[gidx[0]] > pl.skip_u) {
+    if (pl.skip_u >= 0.0f && S.dyn_fade != nullptr && S.dyn_fade[gi] > pl.skip_u) {
         r.accept = false;
         r.distance = 0.0f;
         return r;
@@ -200,7 +209,7 @@ PrimIsect prim_isect(float3 origin [[origin]],
     // One intersection-function call, in the counter the software BVH used
     // for leaf tests (gpuprof -profile prints it as "isect calls").
     t.prof_inc(PROF_PRIM_TESTS, 1u);
-    const float d = t.intersect(gidx[0], origin, direction);
+    const float d = t.intersect(gi, w ? w_origin : origin, w ? w_direction : direction);
     r.accept = d > tmin && d < tmax;
     r.distance = d;
     return r;
@@ -215,9 +224,11 @@ PrimIsect prim_isect(float3 origin [[origin]],
 // SHADOW_WIDEST_BLOCKER it keeps the farthest, and returns the first opaque hit
 // in far-first order. Kept as-is for parity with the current Metal backend; see
 // docs/metal-pure.md.
-[[intersection(bounding_box, raytracing::instancing)]]
+[[intersection(bounding_box, raytracing::instancing, raytracing::world_space_data)]]
 PrimIsect blocker_isect(float3 origin [[origin]],
                         float3 direction [[direction]],
+                        float3 w_origin [[world_space_origin]],
+                        float3 w_direction [[world_space_direction]],
                         float tmin [[min_distance]],
                         float tmax [[max_distance]],
                         const device uint* gidx [[primitive_data]],
@@ -227,7 +238,9 @@ PrimIsect blocker_isect(float3 origin [[origin]],
     // One shadow intersection-function call, in the software BVH's node-visit
     // counter, which nothing else on this backend writes.
     t.prof_inc(PROF_BVH_STEPS, 1u);
-    const float d = t.intersect_blocker(gidx[0], origin, direction);
+    const uint gi = gidx[0] & ~ACCEL_WORLD_RAY;
+    const bool w = (gidx[0] & ACCEL_WORLD_RAY) != 0u;
+    const float d = t.intersect_blocker(gi, w ? w_origin : origin, w ? w_direction : direction);
     PrimIsect r;
     r.accept = false;
     r.distance = d;
@@ -235,7 +248,7 @@ PrimIsect blocker_isect(float3 origin [[origin]],
         if (pl.nearest < 0.0f || d < pl.nearest) {
             pl.nearest = d;
         }
-        if (S.blockers[gidx[0]].info.y == MAT_GLASS) {
+        if (S.blockers[gi].info.y == MAT_GLASS) {
             pl.trans = pl.trans * GLASS_SHADOW_TRANSMIT;
         } else {
             pl.trans = 0.0f;

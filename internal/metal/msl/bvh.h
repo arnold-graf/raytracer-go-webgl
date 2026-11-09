@@ -24,14 +24,14 @@ Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
     r.direction = rd;
     r.min_distance = 1e-4f;
     r.max_distance = out.t;
-    raytracing::intersector<raytracing::instancing> isect;
+    raytracing::intersector<raytracing::instancing, raytracing::world_space_data> isect;
     isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
     NearPayload pl;
     pl.skip_u = ray_skip_u;
     auto res = isect.intersect(r, S.geom_accel, ray_mask, rt->geom_table, pl);
     if (res.type != raytracing::intersection_type::none && res.distance < out.t) {
         out.t = res.distance;
-        out.idx = *(const device uint*)res.primitive_data;
+        out.idx = *(const device uint*)res.primitive_data & ~ACCEL_WORLD_RAY;
         out.kind = 0u;
         // Instance 0 is the static geometry at identity; instance k is
         // placement k-1, the numbering inst_records uses. One past the last
@@ -121,7 +121,7 @@ float2 blocker_bvh_any_hit(float3 ro, float3 rd, float max_t) {
     ShadowPayload pl;
     pl.trans = 1.0f;
     pl.nearest = -1.0f;
-    raytracing::intersector<raytracing::instancing> isect;
+    raytracing::intersector<raytracing::instancing, raytracing::world_space_data> isect;
     isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
     // Glass does not end the walk, so blocker_isect decides what terminates:
     // it accepts only an opaque blocker, and accept_any_intersection makes that

@@ -216,7 +216,22 @@ func (b *gpuBVHBuilder) medianSplit(start, end int) int {
 }
 
 func primBounds(idx uint32, p *GPUPrimitive) (gpuPrimRef, bool) {
-	var min, max vec.V
+	min, max, ok := localBounds(p)
+	if !ok {
+		return gpuPrimRef{}, false
+	}
+	// For a transformed primitive the geo fields describe a local-space AABB;
+	// enclose its eight transformed corners in world space so the bounds match
+	// the rotated geometry (and the shader, which intersects in local space).
+	if p.Meta[3]&primFlagTransformed != 0 {
+		min, max = xformBounds(p, min, max)
+	}
+	return gpuPrimRef{idx: idx, min: min, max: max, centroid: min.Add(max).Scale(0.5)}, true
+}
+
+// localBounds is the primitive's AABB in its own space: world space for an
+// untransformed primitive, the space its Xf maps the world into otherwise.
+func localBounds(p *GPUPrimitive) (min, max vec.V, ok bool) {
 	switch p.Meta[0] {
 	case primSphere:
 		c := vec.V{X: float64(p.GeoA[0]), Y: float64(p.GeoA[1]), Z: float64(p.GeoA[2])}
@@ -289,16 +304,9 @@ func primBounds(idx uint32, p *GPUPrimitive) (gpuPrimRef, bool) {
 		min = vec.V{X: cx - r, Y: cy - half - r, Z: cz - r}
 		max = vec.V{X: cx + r, Y: cy + half + r, Z: cz + r}
 	default:
-		return gpuPrimRef{}, false
+		return min, max, false
 	}
-
-	// For a transformed primitive the geo fields describe a local-space AABB;
-	// enclose its eight transformed corners in world space so the bounds match
-	// the rotated geometry (and the shader, which intersects in local space).
-	if p.Meta[3]&primFlagTransformed != 0 {
-		min, max = xformBounds(p, min, max)
-	}
-	return gpuPrimRef{idx: idx, min: min, max: max, centroid: min.Add(max).Scale(0.5)}, true
+	return min, max, true
 }
 
 // xformBounds returns the world-space AABB enclosing the eight corners of the

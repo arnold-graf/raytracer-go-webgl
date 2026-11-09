@@ -4,6 +4,13 @@
 
 #pragma once
 
+// The top bit of a leaf's primitive data: the leaf is in a rotation group's
+// structure (webgpu.AccelPack.GroupRotations), whose instance carries a pure
+// rotation, so the intersection functions test the world-space ray -- the
+// primitive's own transform already undoes that rotation. The rest of the
+// word is the prims[] / blockers[] index.
+constant uint ACCEL_WORLD_RAY = 0x80000000u;
+
 // bvh.wesl — Spatial acceleration and visibility queries.
 // Walks the flat BVH (+ instanced TLAS/BLAS) to find the nearest surface along a
 // ray (nearest_hit) or any blocker along a shadow ray (shadowed). Also walks

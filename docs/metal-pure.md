@@ -1473,7 +1473,59 @@ Shadow rays average about 3 calls, nearest-hit rays about 5.6. Terrain is 59k
 steps a frame here, negligible. At ~20 ns a shadow ray with only ~3 boxes
 tested, the cost is in the call and traversal path itself (the M2 has no ray
 tracing hardware), not in a traversal that visits too much. That is what
-"plain boxes as triangle geometry" below would test.
+"plain boxes as triangle geometry" below would test; it lost (see there).
+
+**Kept: rotated geometry gets a structure in its own frame.** The villa is
+included with `rotate_y = -45` and flattened into world space. Apple's builder
+bounds every leaf with a world-axis-aligned box, so a thin wall turned 45
+degrees gets a box across a room's diagonal: 1,854 of the villa's 1,964
+blocker boxes, about twice their own surface area. Built unrotated, with the
+camera at the same pose, the same room traced in 10.2 ms instead of 13.8.
+
+`AccelPack.GroupRotations` (accelpack.go) now does this for any scene:
+
+- **Grouping.** Static primitives sharing a rotation, up to quarter turns,
+  move into a structure built in that rotation's frame. A pure-rotation
+  instance places it back in the world.
+- **Same answers.** Their leaves carry `ACCEL_WORLD_RAY` in the primitive data,
+  so the intersection functions test the world-space ray
+  (`world_space_data`). That is the same ray as before, with the same t.
+- **One frame, not one per rotation.** Rotations that differ by quarter turns
+  share a frame, and primitives only quarter-turned from the world stay put.
+  A first version kept one structure per exact rotation: 12 overlapping
+  structures for the villa, -0.5 ms instead of -2.4.
+- **Only where it pays.** A group must remove at least 5,000 m2 of leaf
+  surface area (`RotGroupMinSavedSA`). Every ray entering a group's extent
+  walks its structure on top of the static one. Office-sunset's furniture
+  orientations each remove under 3,000 m2. Grouped, they made its frames
+  1.4-1.9 ms slower; at the threshold its structures are exactly the
+  ungrouped ones.
+
+| entrance hall, 3 interleaved rounds | GPU |
+|---|---|
+| `RT_ACCEL_ROT=0` (off) | 23.04 ms |
+| default | **20.61 ms** |
+
+Per pass against the morning's baseline: `trace_main` 14.20 -> 11.89 ms and
+the command buffer 22.99 -> 19.22 ms, both changes together.
+
+The calls fell too, from 1.62M to 0.68M nearest-hit and from 2.32M to 0.67M
+shadow, but that is not what pays: boxes-as-triangles cut calls as far for no
+gain. What changed is the empty space the traversal walks.
+
+**Image.** Blocked shadow rays are unchanged (482,014 against 482,008). A
+32-frame mean differs on 0.42% of pixels by more than 4 levels, against 0.00%
+for a twin. That difference sits on the rim of the hall's lamp filaments, an
+emitter sphere and a glass sphere with the same centre and radius, and on one
+door jamb. The tie between coincident surfaces now resolves the other way. At
+3x the two frames look the same. Office-sunset with a chair sliding through
+(`-move-body`), grouping on: 17.27 -> 17.09 ms, and the dynamic structure still
+refits.
+
+**Still on the table.** The unrotated villa is ~1.7 ms faster again in
+`trace_main` (10.2 against 11.9). What remains is the second structure every
+ray in the house walks: the static one, which holds the terrain, the grounds
+and the unrotated parts.
 
 ### Optimization pass (2026-10-29)
 
@@ -1906,12 +1958,36 @@ A concurrent compute encoder with barriers only where a pass reads another's
 output would let independent passes overlap. Expect a few percent at most: the
 passes are short, and most do depend on their predecessor.
 
-### 6. Plain boxes as triangle geometry -- speculative
+### 6. Plain boxes as triangle geometry -- measured on M2 (2026-11-09): slower
 
 Every candidate a ray meets calls a custom bounding-box intersection function.
-Boxes without holes could instead be 12 triangles, which Metal's intersector
-tests natively without a function call, in hardware from M3 on. Unknown on M2,
-and the shading would need the box face from the triangle index.
+Boxes could instead be 12 triangles, which Metal's intersector tests without a
+function call (in hardware from M3 on).
+
+Built for shadow rays only, as an experiment (not merged):
+
+- Every static, non-glass blocker box became triangles: 1964 on the night villa.
+- A box with holes was first cut into the solid cells between its holes, which
+  is exact.
+- Metal keeps one geometry type per structure, so each blocker slot got a
+  triangle structure of its own, reached through a twin instance in the
+  blocker top level.
+
+Entrance hall view, interleaved:
+
+| | shadow isect calls | GPU |
+|---|---|---|
+| boxes (shipping) | 2.30M | 22.36 ms |
+| boxes as triangles | 333k (-86%) | 22.70 ms |
+| triangles only: every other blocker dropped (wrong image, a bound) | -- | 21.52 ms |
+
+Blocked shadow rays matched to one in 480k, so the geometry was right. **On
+the M2 the call is not the cost; traversal is.** Removing 86% of the calls
+made the frame slower. Even the bound, which casts no shadow from 900
+cylinders, spheres and cones rather than tessellating them, gains only 0.8 ms.
+The holed walls were what drew the calls (58 boxes whose bounds span whole
+rooms), not the plain boxes. Worth re-measuring on an M3 or later, where
+triangles are tested in hardware.
 
 ### Not Metal-only, for the record
 

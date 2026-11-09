@@ -478,8 +478,8 @@ constant float FX_FAR = 4000.0f;
 // Intersection function tables are created from a pipeline and valid only for
 // it, so each tracing kernel is handed its own. Everything else is shared.
 struct RTTables {
-    raytracing::intersection_function_table<raytracing::instancing> geom_table;
-    raytracing::intersection_function_table<raytracing::instancing> blocker_table;
+    raytracing::intersection_function_table<raytracing::instancing, raytracing::world_space_data> geom_table;
+    raytracing::intersection_function_table<raytracing::instancing, raytracing::world_space_data> blocker_table;
 };
 
 // The blocker walk's running state. The intersection function is the only
