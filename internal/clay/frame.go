@@ -2,6 +2,7 @@ package clay
 
 import (
 	"math"
+	"strings"
 )
 
 // Frame is one held claymation pose: the plan's ClayFrame. Its layout is the
@@ -73,6 +74,52 @@ func HeadFromCamera(m [16]float32) [16]float32 {
 	for c := 0; c < 3; c++ {
 		for r := 0; r < 3; r++ {
 			out[c*4+r] = d[r] * d[c] * m[c*4+r]
+		}
+	}
+	return out
+}
+
+// mirrorPair maps every "...Left" channel to its "...Right" twin and back;
+// other channels map to themselves.
+var mirrorPair = func() [NumChannels]Channel {
+	var m [NumChannels]Channel
+	for c := Channel(0); c < NumChannels; c++ {
+		m[c] = c
+		name := c.String()
+		var twin string
+		switch {
+		case strings.HasSuffix(name, "Left"):
+			twin = strings.TrimSuffix(name, "Left") + "Right"
+		case strings.HasSuffix(name, "Right"):
+			twin = strings.TrimSuffix(name, "Right") + "Left"
+		default:
+			continue
+		}
+		if t, ok := ChannelByName(twin); ok {
+			m[c] = t
+		}
+	}
+	return m
+}()
+
+// Mirror returns f as seen in a mirror: every Left channel trades places
+// with its Right twin, and the head pose is reflected across head space's
+// x = 0 plane (yaw and roll change sign, pitch stays). The performer winks
+// their left eye and the head on screen closes the eye on the same side of
+// the screen.
+func Mirror(f Frame) Frame {
+	out := f
+	for c := range f.Weights {
+		out.Weights[mirrorPair[c]] = f.Weights[c]
+	}
+	// diag(-1, 1, 1) * M * diag(-1, 1, 1), translation included.
+	for c := 0; c < 4; c++ {
+		for r := 0; r < 3; r++ {
+			s := float32(1)
+			if (r == 0) != (c == 0) {
+				s = -1
+			}
+			out.Head[c*4+r] = s * f.Head[c*4+r]
 		}
 	}
 	return out

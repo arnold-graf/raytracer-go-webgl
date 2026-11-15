@@ -1,13 +1,11 @@
 // Command clayface captures a face from the webcam and a voice from the
 // microphone and drives a claymation SDF head with them, rendered by the
-// pure-Metal renderer. See plans/Claymation Face Capture — Implementation
-// Plan.md.
+// pure-Metal renderer. See plans/clayface-and-capture.md.
 //
-// M0: the head is a placeholder animated by a dummy ClayFrame. M1: live
-// camera and microphone capture on the host clock, recorded per take. M2:
-// MediaPipe's face detector and mesh in Go, 478 landmarks on the preview. M3:
-// blendshapes, head pose, calibration and tracks.bin; the tracked face drives
-// the placeholder head.
+// The tracked face (MediaPipe's detector, mesh and blendshapes in Go, with
+// the head pose and a per-performer calibration) drives the SDF head defined
+// in assets/clayface/face.toml, mirrored by default. Takes record audio.wav,
+// tracks.bin and optionally video.mov on one host clock.
 //
 //	clayface                               live view: head, camera preview, mic level
 //	clayface -record [-record-video]       ... and record a take straight away (R toggles)
@@ -61,6 +59,7 @@ func main() {
 	noTrack := flag.Bool("no-track", false, "capture without face tracking")
 	fovY := flag.Float64("fov", track.DefaultFovYDeg, "camera's vertical field of view in degrees, for the head pose's depth")
 	sweep := flag.Bool("sweep", false, "animate every channel 0 -> 1 in turn instead of the tracked face")
+	mirror := flag.Bool("mirror", true, "show the tracked face as a mirror image of the performer (false: as the camera sees them)")
 	flag.Parse()
 	calibrateAtStart := false
 
@@ -114,7 +113,7 @@ func main() {
 		} else if calibrateAtStart {
 			log.Fatal("calibrate needs tracking (drop -no-track)")
 		}
-		capt.hook(game)
+		capt.hook(game, *mirror)
 		if *record {
 			if err := capt.startTake(); err != nil {
 				log.Fatal(err)

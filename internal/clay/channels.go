@@ -4,7 +4,7 @@
 // the renderer, so the tracker, the session recorder and the renderer can all
 // depend on it.
 //
-// See plans/Claymation Face Capture — Implementation Plan.md.
+// See plans/clayface-and-capture.md.
 package clay
 
 // Channel indexes ClayFrame.Weights. The order is MediaPipe Face Landmarker's

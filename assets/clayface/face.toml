@@ -101,16 +101,6 @@ bone = "jaw"
 at = [0, -0.42, -0.30]
 size = [0.13, 0.09, 0.11]
 
-# Down to the stage's plinth (the head origin sits 0.3 m above it at the
-# stage's scale of 0.25).
-[[part]]
-name = "neck"
-type = "cone"
-from = [0, -0.25, 0.08]
-to = [0, -1.25, 0.12]
-radius = [0.25, 0.30]
-softness = 0.08
-
 [[part]]
 name = "muzzle_up"
 type = "ellipsoid"

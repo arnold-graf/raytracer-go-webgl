@@ -2,6 +2,8 @@
 
 Nov 11, 2026 · @Arni
 
+**Status (2026-11-15):** M0–M3 are done and M4 (face geometry) is in progress: the tracked face drives a data-driven SDF head live. Two checks wait on the performer: the ±3° head-angle check against a phone level (M3) and a live review of every channel (M4). Next: finish M4, then M5, the claymation layer. Where this plan and the code disagree, the milestone results below record what was built and why.
+
 ## Goal and scope
 
 Build `clayface`, a standalone macOS binary written in Go, built on Ebiten and the existing renderer. It captures the user's face from the webcam and their voice from the microphone. It shows a raymarched SDF (Signed Distance Field) face, animated live, that looks like claymation, and it records everything for later playback and export.
@@ -35,8 +37,8 @@ The pose stage also writes `tracks.bin` and the clay layer writes `clay.bin`. Re
 
 - **Main thread:** owned by `ebiten.RunGame`.
 - **Camera and audio callbacks:** AVFoundation's own queues. They only timestamp and hand off, and never block.
-- **Tracker goroutine:** ROI warp, ONNX inference and pose fit, at camera rate.
-- **Clay goroutine:** driven by a 12 Hz ticker. It reads the latest tracker state and publishes a `ClayFrame`.
+- **Tracker goroutine** (`cmd/clayface/tracking.go`): ROI warp, ONNX inference, pose fit, calibration and filtering, at camera rate. It polls the camera for a newer frame, so a slow frame skips camera frames rather than queueing them, and hands each `track.Sample` to the recorder.
+- **Clay goroutine (M5, not built yet):** driven by a 12 Hz ticker. It reads the latest tracker state and publishes a `ClayFrame`. Until then `Draw` takes the newest tracked sample directly, unheld.
 - **Ebiten `Update` / `Draw`:** `Update` handles input; `Draw` reads the latest `ClayFrame`, hands it to the renderer and draws the debug overlay.
 - **Writer goroutines:** one per session file, fed through buffered channels.
 
@@ -46,36 +48,42 @@ Go owns the logic: tracking glue, the claymation layer, recording and configurat
 
 | Concern | Choice | Notes |
 | --- | --- | --- |
-| Language | Go 1.23+ with cgo | `CGO_ENABLED=1`, macOS 14+, Apple Silicon |
+| Language | Go 1.26 with cgo | `CGO_ENABLED=1`, macOS 14+, Apple Silicon |
 | Window, loop, input | Ebiten (existing) | `ebiten.RunGame` owns the main thread. `Update` handles input and debug keys; `Draw` hands the latest `ClayFrame` to the renderer and draws the debug overlay. |
 | Rendering | Existing renderer | The Renderer section lists techniques as suggestions only |
 | Camera | AVFoundation shim: `AVCaptureSession` → `CVPixelBuffer` → Go `[]byte` | One copy per frame (about 3.7 MB at 720p). The preview is uploaded to an `ebiten.Image` with `WritePixels`. |
 | Microphone | `AVAudioEngine` input tap, 48 kHz mono float32 |  |
 | Inference | ONNX Runtime 1.31.0 via `github.com/yalue/onnxruntime_go` v1.38.0 | The binding's C headers pin the runtime version. CPU (Central Processing Unit) is the default: in M2 the CoreML execution provider ran Face Mesh about 3× slower (14 ms against 4.9 ms) at the same accuracy. `-provider coreml` keeps it selectable. |
-| Linear algebra | `gonum.org/v1/gonum/mat` | SVD (Singular Value Decomposition) for the head-pose fit |
+| Linear algebra | `gonum.org/v1/gonum/mat` v0.17 | SVD (Singular Value Decomposition) for the head-pose fit |
 | Video export | `AVAssetWriter` (H.264 or HEVC (High Efficiency Video Coding) plus AAC (Advanced Audio Coding)) | Through the shim. Frames come from the renderer's offscreen output. |
-| Config | TOML (Tom's Obvious Minimal Language) file plus CLI (Command-Line Interface) flags | All claymation settings live here |
+| Config | TOML (Tom's Obvious Minimal Language) files plus CLI (Command-Line Interface) flags | The face model is `assets/clayface/face.toml`; the stage is `scenes/clayface/stage.toml`. The claymation settings (`config/default.toml`) arrive with M5. |
 
 **Repo layout**
 
 ```
-cmd/clayface/          main.go: flags, wiring, ebiten.RunGame (needs a display)
-cmd/claytool/          headless commands on recorded takes: synccheck, tracks, dump, landmarkcheck (later replay, export)
-internal/platform/     cgo shim: capture.m, audio.m, export.m + Go wrappers
-internal/track/        roiwarp (CPU), detector, facemesh, blendshapes, headpose, calibration
-internal/clay/         hold-on-twos, keypose snapping, jitter, head-pose stepping
-internal/clayapp/      ebiten.Game: Update, Draw, debug overlay
-internal/clayrender/   glue between ClayFrame and the existing renderer
-internal/session/      recording, replay, file formats
-assets/models/face/    ONNX models + canonical_face_model.obj + landmark subset index
-tools/clayface/        fetch_models.sh, mp_reference.py (Python tools, not needed at runtime)
-assets/keyposes.json   mouth keypose library
-config/default.toml
+cmd/clayface/          the live window: capture, tracking, calibration, recording (needs a display)
+cmd/claytool/          headless commands: devices, synccheck, tracks, dump, frames, landmarkcheck, sweep (later replay, export)
+internal/platform/     cgo shim: capture.m (camera + video.mov), audio.m (mic), reader.m (reads video.mov) + Go wrappers
+internal/track/        roi + anchors + detector + mesh (M2), blendshapes, headpose, euro, calibration, pipeline (M3), ort (runtime)
+internal/clay/         channel enum, ClayFrame, the face model (face.go), Sweep, Mirror; later hold-on-twos, keyposes, jitter, stepping
+internal/clayapp/      ebiten.Game: Update, Draw, status overlay
+internal/clayrender/   the stage scene, camera and view; face.toml hot reload
+internal/session/      takes: recorder, audio.wav, tracks.bin, meta.json, the clap-test sync check
+internal/metal/        the renderer's clay hit kind: clay.go (packing), msl/clay_decl.h + msl/clay.h (march, SDF, albedo)
+assets/models/face/    ONNX models, face_geometry.json (canonical face + Procrustes basis), SHA256SUMS, LICENSE
+assets/clayface/       face.toml: the face model (schema: schemas/clayface-face.schema.json)
+scenes/clayface/       stage.toml: backdrop, lights, plinth, camera, [clay_face]
+tools/clayface/        fetch_models.sh, check_conversion.py, face_geometry.py, mp_reference.py (Python, not needed at runtime)
+third_party/onnxruntime-osx-arm64-1.31.0/   fetched by fetch_models.sh, gitignored
+assets/keyposes.json   mouth keypose library (M5)
+config/default.toml    claymation settings (M5)
 ```
 
 `internal/app` and `internal/render` already exist in this repo for the main game, so the clayface packages take the `clay` prefix instead.
 
-**Camera and microphone permission:** a bare binary needs an embedded Info.plist containing `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`. Embed it with `-ldflags "-linkmode=external -extldflags '-sectcreate __TEXT __info_plist Info.plist'"`, or build an `.app` bundle. Without it, macOS silently denies access.
+**Camera and microphone permission:** a bare binary needs an embedded Info.plist containing `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`, or macOS silently denies access. `cmd/clayface/plist.go` embeds `cmd/clayface/Info.plist` through a cgo directive (`#cgo LDFLAGS: -Wl,-sectcreate,__TEXT,__info_plist,...`), so a plain `go build` or `go run` gets it; no `-ldflags` and no `.app` bundle.
+
+**Headless commands:** Ebiten's package initialization needs a display, so any binary that imports Ebiten crashes at startup while the screen sleeps. Everything that works on recorded takes, or renders offline, lives in `cmd/claytool` instead, which never imports Ebiten.
 
 ## Capture and recording
 
@@ -85,12 +93,13 @@ Every sample is stamped with the host clock (`CMClockGetHostTimeClock`, converte
 
 - Request 1280×720 at 30 fps (frames per second) in the BGRA (Blue Green Red Alpha) format. Lock exposure and white balance after a 1 s settle, so lighting drift doesn't read as expression change.
 - Copy each frame into a reused Go buffer and pass it on with its timestamp, through a channel with capacity 1 that drops the oldest frame. Tracking must always work on the newest frame, never a backlog.
-- Mirroring: send unmirrored frames to the tracker. \*Left/\*Right blendshapes refer to the subject's face, and mirroring swaps them. Mirror only the debug preview.
+- Mirroring: send unmirrored frames to the tracker. \*Left/\*Right blendshapes refer to the subject's face, and mirroring swaps them. The camera preview is mirrored, and so is the clay head on screen by default (`clay.Mirror`, see M4); `video.mov` and `tracks.bin` stay unmirrored.
+- The FaceTime HD camera supports neither exposure nor white-balance locking; the lock is attempted and its outcome recorded in `meta.json`.
 
 **Microphone**
 
 - Use an `AVAudioEngine` input tap with 1024-frame buffers at 48 kHz mono float32. Each buffer carries its host-time stamp.
-- Write to disk from a goroutine through a lock-free ring buffer. Never do I/O (Input/Output) on the audio callback thread.
+- Write to disk from a goroutine fed by a buffered channel (512 buffers, about 11 s); a full channel drops and counts the buffer rather than blocking. Never do I/O (Input/Output) on the audio callback thread. The tap converts the device's native format (44.1 kHz on the built-in microphone) to 48 kHz mono.
 - Also compute a per-buffer RMS (Root Mean Square) level and expose it to the claymation layer, for the optional audio-assisted mouth in section 6.
 
 **Session format**: one folder per take, `sessions/2026-11-11_1642_take03/`:
@@ -111,13 +120,13 @@ Because `tracks.bin` stores raw tracking, you can re-run a recorded take through
 
 Tracking reproduces MediaPipe Face Landmarker's three-model pipeline in Go, plus the head-pose fit that MediaPipe computes outside the networks. Output per frame: 478 landmarks, 52 blendshape weights, a head pose and a presence score.
 
-**Channel set:** MediaPipe's 52 outputs are not ARKit's 52. Index 0 is `_neutral`, and there is no `tongueOut`; the remaining 51 match ARKit by name, but not by index. Define one channel enum in `internal/track` with an explicit name for each index, and use it everywhere. Nothing downstream (keyposes, `ClayFrame.Weights`, the mapping table) may assume ARKit's ordering. `_neutral` drives nothing, and `--sweep` skips it.
+**Channel set:** MediaPipe's 52 outputs are not ARKit's 52. Index 0 is `_neutral`, and there is no `tongueOut`; the remaining 51 match ARKit by name, but not by index. One channel enum with an explicit name for each index lives in `internal/clay` (`channels.go`, so the renderer side needs no tracking dependency) and is used everywhere; `claytool landmarkcheck` checks it against MediaPipe's own category names. Nothing downstream (keyposes, `ClayFrame.Weights`, the mapping table) may assume ARKit's ordering. `_neutral` drives nothing, and `--sweep` skips it.
 
 **Getting the models** (a one-time script, `tools/clayface/fetch_models.sh`, with the output committed to `assets/models/face/` with hashes; the same script unpacks ONNX Runtime into the gitignored `third_party/`)
 
 1. Download `face_landmarker.task` from Google's MediaPipe model storage. It's a zip containing three TFLite (TensorFlow Lite) models: face detector, face mesh V2 and blendshapes.
 2. Convert each one to ONNX with `tf2onnx`. Alternatively, use the published community ONNX conversions of Face Mesh V2, but verify them against the originals either way.
-3. From the MediaPipe source, copy the 146-landmark subset indices that the blendshape model takes (`face_blendshapes_graph.cc`) and `canonical_face_model.obj` into `assets/`.
+3. The 146-landmark subset the blendshape model takes is copied from `face_blendshapes_graph.cc` into `internal/track/blendshapes.go`. The canonical face and the Procrustes landmark weights come from the task bundle's `geometry_pipeline_metadata_landmarks.binarypb`, decoded by `tools/clayface/face_geometry.py` into `assets/models/face/face_geometry.json`; no `.obj` is needed.
 4. The models are Apache 2.0 licensed. Keep the license file next to them.
 
 **Per-frame pipeline**
@@ -129,7 +138,7 @@ Tracking reproduces MediaPipe Face Landmarker's three-model pipeline in Go, plus
 5. **Blendshapes**: take the 146-landmark subset (x, y in image pixels), shape it into 1×146×2, and get 52 weights in \[0, 1\], in MediaPipe's channel order (see Channel set).
 6. **Head pose**: a similarity fit (Umeyama: rotation, translation and uniform scale, through an SVD) of about 40 stable landmarks to the canonical model. Use the forehead, nose bridge, cheekbones and outer eye corners. Exclude the lips, jaw, eyelids and brows. The fit gives rotation and translation. Depth (z) comes from the fitted scale and an assumed focal length (`-fov`, the vertical field of view, 63° by default as in MediaPipe). Treat z as approximate. The implementation follows MediaPipe's face geometry pipeline (two scale passes in a perspective frustum, then the weighted fit over MediaPipe's own 33-landmark Procrustes basis), so it can be checked against MediaPipe's facial transformation matrix.
 
-**Calibration** (`clayface calibrate`, also offered at startup)
+**Calibration** (`clayface calibrate`, or C in the live view; the status line asks for it while there is none)
 
 - **Neutral:** 1.5 s of relaxed face. Store a per-channel baseline and subtract it.
 - **Pacing:** each step waits until the performer is in the pose and presses Space, then records it (1.5 s neutral, 1 s per pose). A fixed timeline was too fast to perform. Losing the face while recording repeats that step; Backspace cancels.
@@ -179,7 +188,7 @@ This layer, in `internal/clay`, matters most for the look. It turns the smooth 3
 - `boilSeed = heldFrameIndex` goes to the renderer for surface noise.
 - `exposure = 1 + hash(heldFrameIndex) × clay.flicker` (default ±1.5%) simulates frame-to-frame exposure variance in real stop-motion.
 
-**Output structs.** `ClayFrame` is the GPU uniform layout, with 16-byte-aligned members and a total size that is a multiple of 16. The timestamp stays on the CPU side: the GPU never needs it, and 64-bit integers in a Metal uniform buffer are a portability hazard.
+**Output structs.** `ClayFrame` (`clay.Frame` in code) is what the clay layer publishes; it keeps the 16-byte-aligned layout below. The GPU no longer reads it as is: the renderer evaluates the face model with the frame's weights and uploads the resulting parts (see M4). The timestamp stays on the CPU side.
 
 ```go
 // CPU side: what the clay goroutine publishes and clay.bin records.
@@ -212,9 +221,9 @@ These points are constraints, not suggestions. They come from how the existing r
 - **Model the face on the terrain march.** Terrain is already raymarched, outside the acceleration structure. Every ray first finds its nearest analytic hit with `rt_nearest`, then marches each terrain only up to that distance (`internal/metal/msl/bvh.h`). A terrain hit carries its own `hit.kind`, with its own normal and albedo paths in `trace.h`. Shadow rays run the same loop with an early-out (`terrain_shadow_skip`) and a coarser step (`internal/metal/msl/shade.h`). The face becomes a new hit kind in the same place: a ray-box test against the face's bounds, then a sphere trace of `sdFace` clipped to the nearest hit so far. Terrain is a heightfield, so the march loop itself is new, but the plumbing, the clipping and the separate shadow path have precedents to copy.
 - **Head motion is a ray transform.** The head-space approach below ("transform each ray by the inverse head matrix") fits this directly: transform the ray into head space before the box test and the march, and the normal back afterwards. A new held frame only updates the matrix. There is no structure to rebuild.
 - **Every ray pays for the march, not just camera rays.** Bounce, shadow and AO rays also intersect the face, as they do the terrain today. The box test keeps rays that miss the head cheap; the clip to the nearest hit keeps rays that hit something in front of it cheap. The original 6 ms budget for one sample assumed a standalone raymarcher. Inside this path tracer, SDF soft shadows, the 3-depth fake SSS and the 5-tap AO each add more marches per pixel. Measure the cost per ray type in M0, and prefer the renderer's own shadow and bounce machinery over SDF-specific tricks wherever it gives the look.
-- **Tuning data must not be shader code.** Pipeline compiles in this renderer take minutes when the shader changes. The mapping table, proportions and keypose offsets therefore live in a buffer, loaded from `face.toml` and hot-reloaded, not in a `mapping.h` that gets compiled in. Only the structure of `sdFace` (which parts exist, how they combine) is shader code.
+- **Tuning data must not be shader code.** Pipeline compiles in this renderer take minutes when the shader changes. As built (M4), even the structure is data: the shader marches a list of generic parts, and `face.toml` says which parts exist, how they combine and how the channels move them. The CPU evaluates it every frame and writes the parts into the scene's argument buffer.
 - **Accumulation must fit the existing temporal passes.** The renderer already runs MetalFX and temporal reprojection (fog, for example). The "use the hold" accumulator below has to be designed with them: either it replaces their history while the face is held, or it feeds them. It can't be an independent accumulator alongside them.
-- **A cheaper first step is possible.** A face built from existing primitives (spheres, capsules, tori) and moved per held frame needs no new shader code. It loses smooth-min blending, which is the core of the clay look, but it is enough to validate motion and mapping in M5 before the SDF primitive exists. Decide in M0 whether to take this route.
+- **A cheaper first step was possible** (a face from existing primitives, without smooth-min blending). M0 decided against it, because the SDF march measured cheap.
 
 ### Techniques
 
@@ -222,7 +231,7 @@ One option for head motion: render the head in head space and transform each ray
 
 **Use the hold for quality.** The scene changes only 12 times a second, but the display runs at 60 Hz or more. Each display tick between held frames renders one more jittered sample into the accumulator: sub-pixel AA (Anti-Aliasing) and a soft-shadow light sample. A new held frame resets the accumulator. At 60 Hz that's 5 samples per held frame for free. Expose `render.samples_per_tick` for slower machines. See "Accumulation must fit the existing temporal passes" above.
 
-**Face model** (`sdFace(p, ClayFrame)`)
+**Face model** (as built in M4: parts in `assets/clayface/face.toml`; the bullets below were the starting brief)
 
 - **Base:** cranium ellipsoid, jaw (a rounded box that rotates around a hinge point driven by `jawOpen`, `jawLeft` and `jawRight`), cheek spheres (scaled by `cheekPuff` and `mouthSmile*`), nose (a capsule plus nostril bulbs, with `noseSneer*`), brow ridge (two capsules offset by `browInnerUp`, `browDown*` and `browOuterUp*`), ears.
 - **Combine** with polynomial smooth-min, `smin(a, b, k)`. `render.clay_softness` sets k (default 0.04 head units). It is the main "squished together" control.
@@ -245,7 +254,7 @@ One option for head motion: render the head in head space and transform each ray
 - **Camera:** pinhole, with no depth of field. Convey the miniature scale through lighting, surface detail and a soft backdrop (a curved cyclorama) instead.
 - **Post:** ACES (Academy Color Encoding System) tonemap, subtle grain re-seeded per held frame, light vignette.
 
-**Uniforms:** `ClayFrame` and the camera parameters are triple-buffered, with a semaphore guarding CPU (Central Processing Unit) writes. The renderer reads the latest `ClayFrame` once per Ebiten `Draw` call.
+**Uniforms:** as built, the face is the `ClayFace` block (4480 bytes: the world-to-head transform, bounds, a 16-colour palette, up to 40 parts and the weights) at the end of the renderer's `Scene` argument buffer, written every frame by `internal/metal/clay.go`. The renderer reads the latest `ClayFrame` once per Ebiten `Draw` call. A changed face joins the moving-blocker boxes, so shadow reuse and static-frame AA don't trust stale results.
 
 ## Milestones
 
@@ -263,9 +272,10 @@ Work through these in order. Each milestone ends with something runnable, and th
      All differences are inside the round-to-round noise (about ±0.15 ms), so the placeholder costs under 0.1 ms and can't be split by ray type yet. Repeat this in M5, when the face has real geometry. Decision: M5 starts on the SDF face directly, since the march costs too little to justify the primitive-based detour.
 2. **M1 — Capture and record.** Camera preview (mirrored, as an `ebiten.Image`) and microphone capture on the host clock. `--record` writes `audio.wav`, `video.mov` and `meta.json`.
    - *Accept:* in a 60 s clap test, audio and video align within 1 frame (33 ms). The permission prompts appear for a bare binary.
+   - *Result (2026-11-15):* passed. `internal/platform` captures 1280×720 BGRA and the default microphone on the host clock; each take is `sessions/<date>_<hhmm>_<name>/` (gitignored). `clayface capturetest` checks the prompts and devices without a window; `claytool synccheck <take>` finds the claps in `audio.wav` and writes contact sheets of the video frames around each one, which the performer judges. `clayface -record -record-video`, or R in the live view, records a take.
 3. **M2 — Landmarks.** Model fetch script, CPU ROI warp, detector and face mesh with tracking-ROI reuse. The debug overlay draws the 478 points on the preview.
    - *Accept:* stable lock at 30 fps, re-acquisition under 200 ms after the face leaves and returns, and the landmark check against the Python reference passes.
-   - *Result (2026-11-15):* `internal/track` reproduces detection, the rotated ROI, Face Mesh V2 and the tracking ROI. The tf2onnx conversions match their TFLite originals to a relative 1e-4 or better, and `fetch_models.sh` re-checks this on every run. `claytool landmarkcheck <take>` compares against `tools/clayface/mp_reference.py` (official MediaPipe) on the first 200 frames of the M1 clap take:
+   - *Result (2026-11-15):* passed; the performer confirmed the live lock. `internal/track` reproduces detection, the rotated ROI, Face Mesh V2 and the tracking ROI. (The landmark error below was measured before M3's two fixes, which brought it to 0.033 px.) The tf2onnx conversions match their TFLite originals to a relative 1e-4 or better, and `fetch_models.sh` re-checks this on every run. `claytool landmarkcheck <take>` compares against `tools/clayface/mp_reference.py` (official MediaPipe) on the first 200 frames of the M1 clap take:
 
      | | mean error | per-frame p95 | worst frame | faces found |
      | --- | --- | --- | --- | --- |
@@ -293,7 +303,7 @@ Work through these in order. Each milestone ends with something runnable, and th
 5. **M4 — Face geometry.** (Swapped with the claymation layer on 2026-11-15, to see the tracked face animate before stylising it.) Every face part driven by the weights through the mapping table in `face.toml`, eyes and eyelids, and head motion. The mouth is driven continuously by the weights; replacement mouths are a claymation effect and come with M5. The rendering approach for each part is decided case by case (see the Renderer section). Flat shading, grey apart from what is needed to read the face (eye whites, pupils, the mouth's inside).
    - *Accept:* every channel except `_neutral` visibly moves the intended part (checked with a `--sweep` mode that animates each channel 0 → 1 in turn). Editing `face.toml` updates the running face without a shader recompile.
    - *Design:* the shader evaluates a list of generic parts (ellipsoid, round cone, rounded box, eyelid shell, eyeball), each combined by smooth union or smooth carve, with a material. Which parts exist, how they are placed and how they combine is data in `face.toml`, together with bones (head, jaw), named points (lip corners and the like) and the channel mapping. The CPU applies the mapping each frame and uploads the transformed parts, so neither sculpting nor retuning ever recompiles the shader. This goes further than "only the structure of `sdFace` is shader code" above, because a compile costs minutes. The model is `assets/clayface/face.toml` (schema `schemas/clayface-face.schema.json`), referenced from the stage's `[clay_face] face`, and clayface reloads it when the file changes. `clayface -sweep` animates each channel live; `claytool sweep <dir>` renders every channel at 1 headless, with a contact sheet and a moved-pixel count per channel.
-   - *Result so far (2026-11-15):* the first face has 31 parts (cranium, mid-face, jaw, chin, muzzle, cheeks, nose, nostrils, brows, ears, neck, carved sockets and mouth, four lip cones, teeth, four eyelid shells, two eyes) and maps all 51 channels. `claytool sweep` finds every channel moving the face; a sweep takes 9 s, with no compile. Live checks (`clayface -sweep`, and the tracked face) are the performer's. Cost on the stage at 512×320, interleaved in one gpuprof process, specialization off (`gpuprof -ab-env RT_CLAY=0,1,noshadow`), with the camera now framing the head:
+   - *Result so far (2026-11-15):* the first face has 30 parts (cranium, mid-face, jaw, chin, muzzle, cheeks, nose, nostrils, brows, ears, carved sockets and mouth, four lip cones, teeth, four eyelid shells, two eyes) and maps all 51 channels. `claytool sweep` finds every channel moving the face; a sweep takes 9 s, with no compile. Live checks (`clayface -sweep`, and the tracked face) are the performer's. The live view mirrors the tracked face by default (`clay.Mirror`: Left and Right channels swap, yaw and roll change sign), so the head moves like the performer's mirror image; `-mirror=false` shows it as the camera sees them. `tracks.bin` always stores the unmirrored face. Cost on the stage at 512×320, interleaved in one gpuprof process, specialization off (`gpuprof -ab-env RT_CLAY=0,1,noshadow`), with the camera now framing the head:
 
      | | face off | face on | on, casting no shadows |
      | --- | --- | --- | --- |
@@ -305,24 +315,32 @@ Work through these in order. Each milestone ends with something runnable, and th
    - *Accept:* unit tests pass (see Testing). Reading a sentence aloud produces no keypose flicker faster than 2 held frames. Every keypose renders.
 7. **M6 — Clay look.** Surface detail, boil, plasticine material and lighting, chosen from the Renderer section's suggestions. No depth of field.
    - *Accept:* side-by-side review against reference stills of real plasticine.
-8. **M7 — Replay and export.** `clayface replay <session>` re-runs `tracks.bin` through the current clay layer and renderer. `clayface export <session> out.mov` renders offline at full quality and muxes in `audio.wav`.
+8. **M7 — Replay and export.** `replay <session>` re-runs `tracks.bin` through the current clay layer and renderer. `claytool export <session> out.mov` renders offline at full quality and muxes in `audio.wav`.
    - *Accept:* replay is bit-identical across two runs, and the exported .mov plays in sync in QuickTime.
 
 **CLI summary**
 
 ```
 clayface                      live view (default; needs a display)
-clayface --record [--record-video] [--name take03]
-clayface calibrate
-claytool replay  <session>    re-render a take with current settings
-claytool export  <session> out.mov [--samples 32] [--size 1920x1080]
-claytool dump    <session>    print tracks/clay as JSONL
+clayface -record [-record-video] [-name take03]
+clayface calibrate            live view, starting with the guided calibration
+clayface capturetest          record a 3 s take without a window and report it
+clayface -sweep               animate every channel in turn
+clayface -dump <dir>          render the dummy animation offline to PNGs
+claytool devices              list the cameras
+claytool synccheck <session>  the clap test
 claytool tracks  <session>    track a take's video.mov into tracks.bin
-claytool synccheck | frames | landmarkcheck <session>   checks
-flags: --config path.toml  --camera <id>  --mic <id>  --sweep  --debug  --provider cpu|coreml  --fov <deg>
+claytool dump    <session>    print tracks (later clay) as JSONL
+claytool frames | landmarkcheck <session>   the MediaPipe reference check
+claytool sweep <dir>          render every channel at 1 against the rest pose
+claytool replay  <session>    re-render a take with current settings (M7)
+claytool export  <session> out.mov [-samples 32] [-size 1920x1080] (M7)
+flags (clayface): -camera <id>  -provider cpu|coreml  -fov <deg>  -mirror=false  -no-track  -no-capture  -scene <stage.toml>
 ```
 
-`replay` renders into a window in the plan's sense; whether it lives in `clayface` or renders offline in `claytool` is decided in M7.
+Keys in the live view: R records, C calibrates (Space records each pose, Backspace cancels), P resizes the preview, Esc quits. The microphone is the system's default input. Go's `flag` package takes `-flag` or `--flag`.
+
+`replay` renders into a window in the plan's sense; whether it lives in `clayface` or renders offline in `claytool` is decided in M7. `capturetest` stays in `clayface` because it shares the live capture code; it needs no window but does import Ebiten.
 
 ## Risks, performance and testing
 
@@ -334,7 +352,7 @@ flags: --config path.toml  --camera <id>  --mic <id>  --sweep  --debug  --provid
 | ROI warp + face mesh + blendshapes | 8 ms |
 | Head pose + filters + clay layer | 1 ms |
 | Wait for next held tick (average) | 0–42 ms, by design |
-| Render one sample, including the face's share of shadow and bounce rays | 6 ms (to be confirmed by the M0 measurement) |
+| Render one sample, including the face's share of shadow and bounce rays | 12 ms measured in M4 (6.6 ms without the face), at 512×320 with bounce on |
 
 The hold wait is part of the look, not a latency bug. If the live view feels laggy, set `clay.hold_fps` at 15 for monitoring only. Replay and export re-run the take at 12 anyway. Keep audio monitoring off, because hearing your own voice early exaggerates the lag.
 
@@ -351,11 +369,14 @@ The hold wait is part of the look, not a latency bug. If the live view feels lag
 | cgo, Cocoa and Ebiten main-thread rules cause crashes | `ebiten.RunGame` owns the main thread. The AVFoundation shim runs only on its own dispatch queues. Go never holds Objective-C objects except as opaque handles. |
 | Keypose snapping looks robotic | Tune hysteresis and jitter in the F1 overlay; add poses rather than blending |
 | SDF face looks generic | Keep all proportions and the mapping table in `face.toml`, so an artist can sculpt by numbers; consider a later "SDF baked from sculpt" path (3D (three-dimensional) texture) |
-| Raymarch too slow on base M1 | Render at 0.75 scale and upscale with MetalFX; accumulation hides the rest |
+| Raymarch too slow on base M1 | Render at 0.75 scale and upscale with MetalFX; accumulation hides the rest. M4 measured +5.6 ms for the face, 2.5 ms of it shadow rays: cheaper shadow marches come first |
+| A display-less run (screen asleep, CI) cannot start an Ebiten binary | Headless work lives in `cmd/claytool`, which never imports Ebiten |
+| MediaPipe's Left/Right might mean the image's sides, not the performer's | `face.toml` assumes the performer's (ARKit's meaning); a wink in the live view checks it, and swapping the Left/Right map entries fixes it |
 
 **Testing**
 
 - **Unit (Go):** the Umeyama fit recovers a known rotation within 0.1° and a known scale within 0.1%. One Euro filter step response. Hold clock tick count over 10 s = 120 ± 1. Keypose hysteresis does not flip on an input oscillating between two poses at 15 Hz. Jitter is deterministic for the same `heldFrameIndex`. Struct layout of `ClayFrame` matches the renderer's uniform struct (generate the renderer-side definition from Go to guarantee it).
+  - Built so far: `internal/track` (warp, ROI roll, anchors, box decoding, weighted NMS, Umeyama, the pose solver on a projected synthetic face, One Euro, quaternions, calibration with key presses and channel remapping, the pipeline after a loss, and a model smoke test that skips when ONNX Runtime has not been fetched); `internal/session` (WAV, tracks.bin round trip, the clap detector); `internal/clay` (frame layout, channel names, the face model on a test face made for the purpose, the sweep, `Mirror`, `HeadFromCamera`). Layout drift between Go and the shader is caught by `static_assert`s in `msl/` and a panic in `packClay`. Hold clock, hysteresis and jitter tests come with M5. Tests never assert on the authored `face.toml`.
 - **Golden images:** `clayface export` of a committed 3 s test session at 8 samples, compared per pixel with a tolerance, for each renderer change. A stochastic path tracer at 8 samples only passes this if every random number derives from `heldFrameIndex`, the sample index and the pixel, so fix the seeds in export mode. Compare in linear radiance (dump linear frames, or invert the ACES tonemap and gamma), not in tonemapped PNGs (Portable Network Graphics): tonemapping compresses highlights and hides differences there.
 - **Replay determinism:** two replays of the same session produce byte-identical `clay.bin`.
 - **Manual review:** a fixed 30 s script (phonemes, blinks, head turns, smile/frown) recorded once and re-rendered after every look change.

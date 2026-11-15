@@ -12,6 +12,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
+	"raytracer/internal/clay"
 	"raytracer/internal/clayapp"
 	"raytracer/internal/platform"
 	"raytracer/internal/session"
@@ -289,10 +290,15 @@ func (c *capture) startTracking(prov track.Provider, fovY float64) error {
 }
 
 // hook wires the capture into the game; with a tracker, the tracked face
-// drives the head.
-func (c *capture) hook(g *clayapp.Game) {
+// drives the head, mirrored (as the performer sees themselves in a mirror)
+// unless mirror is false. tracks.bin always keeps the unmirrored face.
+func (c *capture) hook(g *clayapp.Game, mirror bool) {
 	if c.tracker != nil {
-		g.SetSource(c.tracker.Frame)
+		if mirror {
+			g.SetSource(func(t float64) clay.Frame { return clay.Mirror(c.tracker.Frame(t)) })
+		} else {
+			g.SetSource(c.tracker.Frame)
+		}
 	}
 	g.OnUpdate = c.update
 	g.Overlay = c.overlay

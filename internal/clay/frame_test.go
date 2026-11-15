@@ -2,6 +2,7 @@ package clay
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"unsafe"
 )
@@ -100,5 +101,32 @@ func TestHeadFromCameraTurnsTheSameWay(t *testing.T) {
 	}
 	if m[12] != 0 || m[13] != 0 || m[14] != 0 || m[15] != 1 {
 		t.Fatalf("translation %v, want dropped", m[12:])
+	}
+}
+
+func TestMirror(t *testing.T) {
+	f := NeutralFrame()
+	f.Weights[EyeBlinkLeft] = 1
+	f.Weights[MouthLeft] = 0.5
+	f.Weights[JawOpen] = 0.3
+	f.Head = HeadRotation(0.3, 0.2, 0.1, [3]float64{0.1, 0, 0})
+	m := Mirror(f)
+	if m.Weights[EyeBlinkRight] != 1 || m.Weights[EyeBlinkLeft] != 0 || m.Weights[MouthRight] != 0.5 || m.Weights[JawOpen] != 0.3 {
+		t.Fatalf("weights not swapped: blinkL %v blinkR %v mouthR %v jaw %v",
+			m.Weights[EyeBlinkLeft], m.Weights[EyeBlinkRight], m.Weights[MouthRight], m.Weights[JawOpen])
+	}
+	want := HeadRotation(-0.3, 0.2, -0.1, [3]float64{-0.1, 0, 0})
+	for i := range want {
+		if d := m.Head[i] - want[i]; d > 1e-6 || d < -1e-6 {
+			t.Fatalf("head %v, want yaw and roll negated: %v", m.Head, want)
+		}
+	}
+	if Mirror(m) != f {
+		t.Fatal("mirroring twice is not the identity")
+	}
+	for c := Channel(0); c < NumChannels; c++ {
+		if n := c.String(); (strings.HasSuffix(n, "Left") || strings.HasSuffix(n, "Right")) && mirrorPair[c] == c {
+			t.Errorf("%s has no twin", n)
+		}
 	}
 }
