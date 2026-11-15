@@ -569,4 +569,4 @@ static_assert(__builtin_offsetof(Scene, fog_hist) == 1536, "host writes fog_hist
 static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_frame at 1544");
 static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
-static_assert(sizeof(Scene) == 1920, "host allocates 1920 bytes");
+static_assert(sizeof(Scene) == 6032, "host allocates 6032 bytes");

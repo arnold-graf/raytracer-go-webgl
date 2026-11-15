@@ -51,9 +51,10 @@ func NewDetector(prov Provider) (*Detector, error) {
 
 // Detect returns the best face in the frame, or ok = false.
 func (d *Detector) Detect(pix []byte, w, h int) (best Detection, ok bool, err error) {
-	// Letterbox: the whole frame, padded to a square about its centre.
+	// Letterbox: the whole frame, padded to a square about its centre (w/2,
+	// not (w-1)/2: see the package comment).
 	s := float64(max(w, h))
-	lb := Rect{CX: float64(w-1) / 2, CY: float64(h-1) / 2, W: s, H: s}
+	lb := Rect{CX: float64(w) / 2, CY: float64(h) / 2, W: s, H: s}
 	Warp(pix, w, h, lb, detInput, d.n.inputs[0].GetData(), -1, 1, BorderZero)
 	if err := d.n.Run(); err != nil {
 		return Detection{}, false, err

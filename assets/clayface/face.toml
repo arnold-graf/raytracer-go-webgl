@@ -1,0 +1,899 @@
+# clayface's face model (internal/clay/face.go; schemas/clayface-face.schema.json).
+#
+# Head space: head units (the stage scales them, 0.25 m by default), y up,
+# the face looking down -Z. The performer's right is +X, their left -X.
+# Everything here is data: editing it while clayface runs updates the face
+# without a shader compile.
+#
+# Parts are combined in order: each "add" part is smooth-unioned into what
+# came before, each "carve" part smooth-subtracted. A part's softness is its
+# blend radius (default: softness below).
+#
+# Channel names are MediaPipe's; "Left" and "Right" are the performer's.
+
+softness = 0.04
+
+[materials]
+skin = [0.62, 0.60, 0.58]
+lips = [0.56, 0.45, 0.44]
+mouth = [0.16, 0.06, 0.06]
+white = [0.90, 0.90, 0.88]
+iris = [0.25, 0.36, 0.46]
+pupil = [0.03, 0.03, 0.03]
+
+# The jaw swings about a hinge in front of the ears.
+[[bone]]
+name = "jaw"
+pivot = [0, -0.06, 0.08]
+
+# --- named points: what the mapping moves -----------------------------------
+
+[[point]]
+name = "brow_r_in"
+pos = [0.06, 0.20, -0.47]
+
+[[point]]
+name = "brow_r_out"
+pos = [0.27, 0.19, -0.37]
+
+[[point]]
+name = "brow_l_in"
+pos = [-0.06, 0.20, -0.47]
+
+[[point]]
+name = "brow_l_out"
+pos = [-0.27, 0.19, -0.37]
+
+# Mouth corners: the upper ones on the head, the lower ones on the jaw, so
+# opening the jaw opens the mouth.
+[[point]]
+name = "mouth_r"
+pos = [0.13, -0.268, -0.425]
+
+[[point]]
+name = "mouth_l"
+pos = [-0.13, -0.268, -0.425]
+
+[[point]]
+name = "mouth_lo_r"
+bone = "jaw"
+pos = [0.13, -0.272, -0.425]
+
+[[point]]
+name = "mouth_lo_l"
+bone = "jaw"
+pos = [-0.13, -0.272, -0.425]
+
+[[point]]
+name = "lip_up"
+pos = [0, -0.245, -0.478]
+
+[[point]]
+name = "lip_lo"
+bone = "jaw"
+pos = [0, -0.300, -0.468]
+
+# --- skin ----------------------------------------------------------------------
+
+[[part]]
+name = "cranium"
+type = "ellipsoid"
+at = [0, 0.14, 0.04]
+size = [0.44, 0.50, 0.50]
+
+[[part]]
+name = "face_mid"
+type = "ellipsoid"
+at = [0, -0.02, -0.18]
+size = [0.38, 0.30, 0.30]
+
+[[part]]
+name = "jaw_mass"
+type = "ellipsoid"
+bone = "jaw"
+at = [0, -0.24, -0.12]
+size = [0.32, 0.24, 0.32]
+
+[[part]]
+name = "chin"
+type = "ellipsoid"
+bone = "jaw"
+at = [0, -0.42, -0.30]
+size = [0.13, 0.09, 0.11]
+
+# Down to the stage's plinth (the head origin sits 0.3 m above it at the
+# stage's scale of 0.25).
+[[part]]
+name = "neck"
+type = "cone"
+from = [0, -0.25, 0.08]
+to = [0, -1.25, 0.12]
+radius = [0.25, 0.30]
+softness = 0.08
+
+[[part]]
+name = "muzzle_up"
+type = "ellipsoid"
+at = [0, -0.20, -0.40]
+size = [0.17, 0.08, 0.065]
+
+[[part]]
+name = "muzzle_lo"
+type = "ellipsoid"
+bone = "jaw"
+at = [0, -0.32, -0.38]
+size = [0.15, 0.07, 0.07]
+
+[[part]]
+name = "cheek_r"
+type = "ellipsoid"
+at = [0.20, -0.12, -0.33]
+size = [0.13, 0.11, 0.12]
+
+[[part]]
+name = "cheek_l"
+type = "ellipsoid"
+at = [-0.20, -0.12, -0.33]
+size = [0.13, 0.11, 0.12]
+
+[[part]]
+name = "nose"
+type = "cone"
+from = [0, 0.06, -0.47]
+to = [0, -0.10, -0.60]
+radius = [0.035, 0.06]
+softness = 0.03
+
+[[part]]
+name = "nostril_r"
+type = "ellipsoid"
+at = [0.055, -0.13, -0.52]
+size = [0.045, 0.035, 0.04]
+softness = 0.03
+
+[[part]]
+name = "nostril_l"
+type = "ellipsoid"
+at = [-0.055, -0.13, -0.52]
+size = [0.045, 0.035, 0.04]
+softness = 0.03
+
+[[part]]
+name = "brow_r"
+type = "cone"
+from = "brow_r_in"
+to = "brow_r_out"
+radius = [0.027, 0.018]
+softness = 0.03
+
+[[part]]
+name = "brow_l"
+type = "cone"
+from = "brow_l_in"
+to = "brow_l_out"
+radius = [0.027, 0.018]
+softness = 0.03
+
+[[part]]
+name = "ear_r"
+type = "ellipsoid"
+at = [0.44, 0.02, 0.06]
+size = [0.05, 0.13, 0.09]
+rot = [0, -15, 0]
+
+[[part]]
+name = "ear_l"
+type = "ellipsoid"
+at = [-0.44, 0.02, 0.06]
+size = [0.05, 0.13, 0.09]
+rot = [0, 15, 0]
+
+# --- carved: eye sockets and the mouth -----------------------------------------
+
+[[part]]
+name = "socket_r"
+type = "ellipsoid"
+op = "carve"
+at = [0.15, 0.08, -0.45]
+size = [0.10, 0.075, 0.06]
+softness = 0.03
+
+[[part]]
+name = "socket_l"
+type = "ellipsoid"
+op = "carve"
+at = [-0.15, 0.08, -0.45]
+size = [0.10, 0.075, 0.06]
+softness = 0.03
+
+# A slit when closed; jawOpen opens it with the jaw.
+[[part]]
+name = "mouth"
+type = "ellipsoid"
+op = "carve"
+material = "mouth"
+at = [0, -0.28, -0.44]
+size = [0.095, 0.012, 0.11]
+softness = 0.015
+
+# --- lips ----------------------------------------------------------------------
+
+[[part]]
+name = "lip_up_r"
+type = "cone"
+material = "lips"
+from = "mouth_r"
+to = "lip_up"
+radius = [0.016, 0.026]
+softness = 0.015
+
+[[part]]
+name = "lip_up_l"
+type = "cone"
+material = "lips"
+from = "mouth_l"
+to = "lip_up"
+radius = [0.016, 0.026]
+softness = 0.015
+
+[[part]]
+name = "lip_lo_r"
+type = "cone"
+material = "lips"
+from = "mouth_lo_r"
+to = "lip_lo"
+radius = [0.016, 0.028]
+softness = 0.015
+
+[[part]]
+name = "lip_lo_l"
+type = "cone"
+material = "lips"
+from = "mouth_lo_l"
+to = "lip_lo"
+radius = [0.016, 0.028]
+softness = 0.015
+
+# --- teeth (inside; seen when the mouth opens) ---------------------------------
+
+[[part]]
+name = "teeth_up"
+type = "box"
+material = "white"
+at = [0, -0.262, -0.405]
+size = [0.07, 0.018, 0.03, 0.01]
+softness = 0
+
+[[part]]
+name = "teeth_lo"
+type = "box"
+material = "white"
+bone = "jaw"
+at = [0, -0.302, -0.40]
+size = [0.065, 0.016, 0.03, 0.01]
+softness = 0
+
+# --- eyelids: half shells around the eyes; rot.x sets where the edge sits ------
+# The upper lid's edge is rot.x degrees above the eye's front, the lower
+# lid's 180 - rot.x degrees below it.
+
+[[part]]
+name = "lid_up_r"
+type = "shell"
+at = [0.15, 0.08, -0.385]
+size = [0.083, 0.008, 0]
+rot = [40, 0, 0]
+softness = 0.012
+
+[[part]]
+name = "lid_lo_r"
+type = "shell"
+at = [0.15, 0.08, -0.385]
+size = [0.083, 0.008, 0]
+rot = [130, 0, 0]
+softness = 0.012
+
+[[part]]
+name = "lid_up_l"
+type = "shell"
+at = [-0.15, 0.08, -0.385]
+size = [0.083, 0.008, 0]
+rot = [40, 0, 0]
+softness = 0.012
+
+[[part]]
+name = "lid_lo_l"
+type = "shell"
+at = [-0.15, 0.08, -0.385]
+size = [0.083, 0.008, 0]
+rot = [130, 0, 0]
+softness = 0.012
+
+# --- eyes: rot.x looks up, rot.y towards the performer's left ------------------
+
+[[part]]
+name = "eye_r"
+type = "eye"
+material = "white"
+iris_material = "iris"
+pupil_material = "pupil"
+at = [0.15, 0.08, -0.385]
+size = [0.075]
+iris = 32
+pupil = 14
+softness = 0
+
+[[part]]
+name = "eye_l"
+type = "eye"
+material = "white"
+iris_material = "iris"
+pupil_material = "pupil"
+at = [-0.15, 0.08, -0.385]
+size = [0.075]
+iris = 32
+pupil = 14
+softness = 0
+
+# --- mapping: channel -> parameter, parameter += gain * weight -------------------
+# Positions and sizes in head units, rotations in degrees.
+
+# Brows
+[[map]]
+channel = "browDownRight"
+target = "brow_r_in.pos.y"
+gain = -0.04
+[[map]]
+channel = "browDownRight"
+target = "brow_r_in.pos.x"
+gain = -0.012
+[[map]]
+channel = "browDownRight"
+target = "brow_r_out.pos.y"
+gain = -0.02
+[[map]]
+channel = "browDownLeft"
+target = "brow_l_in.pos.y"
+gain = -0.04
+[[map]]
+channel = "browDownLeft"
+target = "brow_l_in.pos.x"
+gain = 0.012
+[[map]]
+channel = "browDownLeft"
+target = "brow_l_out.pos.y"
+gain = -0.02
+[[map]]
+channel = "browInnerUp"
+target = "brow_r_in.pos.y"
+gain = 0.05
+[[map]]
+channel = "browInnerUp"
+target = "brow_l_in.pos.y"
+gain = 0.05
+[[map]]
+channel = "browOuterUpRight"
+target = "brow_r_out.pos.y"
+gain = 0.05
+[[map]]
+channel = "browOuterUpLeft"
+target = "brow_l_out.pos.y"
+gain = 0.05
+
+# Cheeks
+[[map]]
+channel = "cheekPuff"
+target = "cheek_r.size.x"
+gain = 0.04
+[[map]]
+channel = "cheekPuff"
+target = "cheek_r.size.z"
+gain = 0.04
+[[map]]
+channel = "cheekPuff"
+target = "cheek_r.at.x"
+gain = 0.02
+[[map]]
+channel = "cheekPuff"
+target = "cheek_l.size.x"
+gain = 0.04
+[[map]]
+channel = "cheekPuff"
+target = "cheek_l.size.z"
+gain = 0.04
+[[map]]
+channel = "cheekPuff"
+target = "cheek_l.at.x"
+gain = -0.02
+[[map]]
+channel = "cheekSquintRight"
+target = "cheek_r.at.y"
+gain = 0.03
+[[map]]
+channel = "cheekSquintRight"
+target = "lid_lo_r.rot.x"
+gain = 10
+[[map]]
+channel = "cheekSquintLeft"
+target = "cheek_l.at.y"
+gain = 0.03
+[[map]]
+channel = "cheekSquintLeft"
+target = "lid_lo_l.rot.x"
+gain = 10
+
+# Eyelids
+[[map]]
+channel = "eyeBlinkRight"
+target = "lid_up_r.rot.x"
+gain = -90
+[[map]]
+channel = "eyeBlinkRight"
+target = "lid_lo_r.rot.x"
+gain = 10
+[[map]]
+channel = "eyeBlinkLeft"
+target = "lid_up_l.rot.x"
+gain = -90
+[[map]]
+channel = "eyeBlinkLeft"
+target = "lid_lo_l.rot.x"
+gain = 10
+[[map]]
+channel = "eyeSquintRight"
+target = "lid_lo_r.rot.x"
+gain = 22
+[[map]]
+channel = "eyeSquintRight"
+target = "lid_up_r.rot.x"
+gain = -10
+[[map]]
+channel = "eyeSquintLeft"
+target = "lid_lo_l.rot.x"
+gain = 22
+[[map]]
+channel = "eyeSquintLeft"
+target = "lid_up_l.rot.x"
+gain = -10
+[[map]]
+channel = "eyeWideRight"
+target = "lid_up_r.rot.x"
+gain = 22
+[[map]]
+channel = "eyeWideLeft"
+target = "lid_up_l.rot.x"
+gain = 22
+
+# Gaze
+[[map]]
+channel = "eyeLookUpRight"
+target = "eye_r.rot.x"
+gain = 25
+[[map]]
+channel = "eyeLookUpLeft"
+target = "eye_l.rot.x"
+gain = 25
+[[map]]
+channel = "eyeLookDownRight"
+target = "eye_r.rot.x"
+gain = -25
+[[map]]
+channel = "eyeLookDownLeft"
+target = "eye_l.rot.x"
+gain = -25
+[[map]]
+channel = "eyeLookOutRight"
+target = "eye_r.rot.y"
+gain = -25
+[[map]]
+channel = "eyeLookInRight"
+target = "eye_r.rot.y"
+gain = 25
+[[map]]
+channel = "eyeLookOutLeft"
+target = "eye_l.rot.y"
+gain = 25
+[[map]]
+channel = "eyeLookInLeft"
+target = "eye_l.rot.y"
+gain = -25
+
+# Jaw
+[[map]]
+channel = "jawOpen"
+target = "jaw.rot.x"
+gain = -22
+[[map]]
+channel = "jawOpen"
+target = "mouth.size.y"
+gain = 0.09
+[[map]]
+channel = "jawOpen"
+target = "mouth.at.y"
+gain = -0.07
+[[map]]
+channel = "jawOpen"
+target = "mouth.at.z"
+gain = 0.04
+[[map]]
+channel = "jawOpen"
+target = "mouth.size.x"
+gain = 0.025
+[[map]]
+channel = "jawForward"
+target = "jaw.pos.z"
+gain = -0.04
+[[map]]
+channel = "jawLeft"
+target = "jaw.pos.x"
+gain = -0.04
+[[map]]
+channel = "jawRight"
+target = "jaw.pos.x"
+gain = 0.04
+
+# Mouth corners
+[[map]]
+channel = "mouthSmileRight"
+target = "mouth_r.pos.y"
+gain = 0.065
+[[map]]
+channel = "mouthSmileRight"
+target = "mouth_r.pos.x"
+gain = 0.025
+[[map]]
+channel = "mouthSmileRight"
+target = "mouth_r.pos.z"
+gain = 0.02
+[[map]]
+channel = "mouthSmileRight"
+target = "mouth_lo_r.pos.y"
+gain = 0.065
+[[map]]
+channel = "mouthSmileRight"
+target = "mouth_lo_r.pos.x"
+gain = 0.025
+[[map]]
+channel = "mouthSmileRight"
+target = "mouth_lo_r.pos.z"
+gain = 0.02
+[[map]]
+channel = "mouthSmileRight"
+target = "cheek_r.at.y"
+gain = 0.035
+[[map]]
+channel = "mouthSmileLeft"
+target = "mouth_l.pos.y"
+gain = 0.065
+[[map]]
+channel = "mouthSmileLeft"
+target = "mouth_l.pos.x"
+gain = -0.025
+[[map]]
+channel = "mouthSmileLeft"
+target = "mouth_l.pos.z"
+gain = 0.02
+[[map]]
+channel = "mouthSmileLeft"
+target = "mouth_lo_l.pos.y"
+gain = 0.065
+[[map]]
+channel = "mouthSmileLeft"
+target = "mouth_lo_l.pos.x"
+gain = -0.025
+[[map]]
+channel = "mouthSmileLeft"
+target = "mouth_lo_l.pos.z"
+gain = 0.02
+[[map]]
+channel = "mouthSmileLeft"
+target = "cheek_l.at.y"
+gain = 0.035
+[[map]]
+channel = "mouthFrownRight"
+target = "mouth_r.pos.y"
+gain = -0.035
+[[map]]
+channel = "mouthFrownRight"
+target = "mouth_lo_r.pos.y"
+gain = -0.035
+[[map]]
+channel = "mouthFrownLeft"
+target = "mouth_l.pos.y"
+gain = -0.035
+[[map]]
+channel = "mouthFrownLeft"
+target = "mouth_lo_l.pos.y"
+gain = -0.035
+[[map]]
+channel = "mouthStretchRight"
+target = "mouth_r.pos.x"
+gain = 0.035
+[[map]]
+channel = "mouthStretchRight"
+target = "mouth_lo_r.pos.x"
+gain = 0.035
+[[map]]
+channel = "mouthStretchLeft"
+target = "mouth_l.pos.x"
+gain = -0.035
+[[map]]
+channel = "mouthStretchLeft"
+target = "mouth_lo_l.pos.x"
+gain = -0.035
+[[map]]
+channel = "mouthDimpleRight"
+target = "mouth_r.pos.z"
+gain = 0.025
+[[map]]
+channel = "mouthDimpleRight"
+target = "mouth_lo_r.pos.z"
+gain = 0.025
+[[map]]
+channel = "mouthDimpleLeft"
+target = "mouth_l.pos.z"
+gain = 0.025
+[[map]]
+channel = "mouthDimpleLeft"
+target = "mouth_lo_l.pos.z"
+gain = 0.025
+[[map]]
+channel = "mouthPressRight"
+target = "lip_up_r.radius.y"
+gain = -0.01
+[[map]]
+channel = "mouthPressRight"
+target = "lip_lo_r.radius.y"
+gain = -0.01
+[[map]]
+channel = "mouthPressRight"
+target = "mouth_lo_r.pos.y"
+gain = 0.008
+[[map]]
+channel = "mouthPressLeft"
+target = "lip_up_l.radius.y"
+gain = -0.01
+[[map]]
+channel = "mouthPressLeft"
+target = "lip_lo_l.radius.y"
+gain = -0.01
+[[map]]
+channel = "mouthPressLeft"
+target = "mouth_lo_l.pos.y"
+gain = 0.008
+
+# Mouth as a whole
+[[map]]
+channel = "mouthPucker"
+target = "mouth_r.pos.x"
+gain = -0.045
+[[map]]
+channel = "mouthPucker"
+target = "mouth_lo_r.pos.x"
+gain = -0.045
+[[map]]
+channel = "mouthPucker"
+target = "mouth_l.pos.x"
+gain = 0.045
+[[map]]
+channel = "mouthPucker"
+target = "mouth_lo_l.pos.x"
+gain = 0.045
+[[map]]
+channel = "mouthPucker"
+target = "mouth.size.x"
+gain = -0.05
+[[map]]
+channel = "mouthPucker"
+target = "lip_up.pos.z"
+gain = -0.03
+[[map]]
+channel = "mouthPucker"
+target = "lip_lo.pos.z"
+gain = -0.03
+[[map]]
+channel = "mouthPucker"
+target = "lip_up_r.radius.y"
+gain = 0.01
+[[map]]
+channel = "mouthPucker"
+target = "lip_up_l.radius.y"
+gain = 0.01
+[[map]]
+channel = "mouthPucker"
+target = "lip_lo_r.radius.y"
+gain = 0.01
+[[map]]
+channel = "mouthPucker"
+target = "lip_lo_l.radius.y"
+gain = 0.01
+[[map]]
+channel = "mouthFunnel"
+target = "lip_up.pos.y"
+gain = 0.02
+[[map]]
+channel = "mouthFunnel"
+target = "lip_lo.pos.y"
+gain = -0.02
+[[map]]
+channel = "mouthFunnel"
+target = "lip_up.pos.z"
+gain = -0.025
+[[map]]
+channel = "mouthFunnel"
+target = "lip_lo.pos.z"
+gain = -0.025
+[[map]]
+channel = "mouthFunnel"
+target = "mouth_r.pos.x"
+gain = -0.025
+[[map]]
+channel = "mouthFunnel"
+target = "mouth_l.pos.x"
+gain = 0.025
+[[map]]
+channel = "mouthFunnel"
+target = "mouth.size.y"
+gain = 0.025
+[[map]]
+channel = "mouthFunnel"
+target = "mouth.size.x"
+gain = -0.03
+[[map]]
+channel = "mouthLeft"
+target = "mouth_r.pos.x"
+gain = -0.04
+[[map]]
+channel = "mouthLeft"
+target = "mouth_l.pos.x"
+gain = -0.04
+[[map]]
+channel = "mouthLeft"
+target = "mouth_lo_r.pos.x"
+gain = -0.04
+[[map]]
+channel = "mouthLeft"
+target = "mouth_lo_l.pos.x"
+gain = -0.04
+[[map]]
+channel = "mouthLeft"
+target = "mouth.at.x"
+gain = -0.04
+[[map]]
+channel = "mouthLeft"
+target = "lip_up.pos.x"
+gain = -0.04
+[[map]]
+channel = "mouthLeft"
+target = "lip_lo.pos.x"
+gain = -0.04
+[[map]]
+channel = "mouthRight"
+target = "mouth_r.pos.x"
+gain = 0.04
+[[map]]
+channel = "mouthRight"
+target = "mouth_l.pos.x"
+gain = 0.04
+[[map]]
+channel = "mouthRight"
+target = "mouth_lo_r.pos.x"
+gain = 0.04
+[[map]]
+channel = "mouthRight"
+target = "mouth_lo_l.pos.x"
+gain = 0.04
+[[map]]
+channel = "mouthRight"
+target = "mouth.at.x"
+gain = 0.04
+[[map]]
+channel = "mouthRight"
+target = "lip_up.pos.x"
+gain = 0.04
+[[map]]
+channel = "mouthRight"
+target = "lip_lo.pos.x"
+gain = 0.04
+[[map]]
+channel = "mouthRollUpper"
+target = "lip_up.pos.z"
+gain = 0.025
+[[map]]
+channel = "mouthRollUpper"
+target = "lip_up_r.radius.y"
+gain = -0.012
+[[map]]
+channel = "mouthRollUpper"
+target = "lip_up_l.radius.y"
+gain = -0.012
+[[map]]
+channel = "mouthRollLower"
+target = "lip_lo.pos.z"
+gain = 0.025
+[[map]]
+channel = "mouthRollLower"
+target = "lip_lo_r.radius.y"
+gain = -0.012
+[[map]]
+channel = "mouthRollLower"
+target = "lip_lo_l.radius.y"
+gain = -0.012
+[[map]]
+channel = "mouthShrugUpper"
+target = "lip_up.pos.y"
+gain = 0.02
+[[map]]
+channel = "mouthShrugLower"
+target = "lip_lo.pos.y"
+gain = 0.025
+[[map]]
+channel = "mouthShrugLower"
+target = "chin.at.y"
+gain = 0.02
+[[map]]
+channel = "mouthClose"
+target = "lip_lo.pos.y"
+gain = 0.03
+[[map]]
+channel = "mouthClose"
+target = "mouth.size.y"
+gain = -0.05
+[[map]]
+channel = "mouthUpperUpRight"
+target = "lip_up.pos.y"
+gain = 0.015
+[[map]]
+channel = "mouthUpperUpRight"
+target = "nostril_r.at.y"
+gain = 0.01
+[[map]]
+channel = "mouthUpperUpLeft"
+target = "lip_up.pos.y"
+gain = 0.015
+[[map]]
+channel = "mouthUpperUpLeft"
+target = "nostril_l.at.y"
+gain = 0.01
+[[map]]
+channel = "mouthLowerDownRight"
+target = "lip_lo.pos.y"
+gain = -0.015
+[[map]]
+channel = "mouthLowerDownRight"
+target = "mouth.size.y"
+gain = 0.01
+[[map]]
+channel = "mouthLowerDownLeft"
+target = "lip_lo.pos.y"
+gain = -0.015
+[[map]]
+channel = "mouthLowerDownLeft"
+target = "mouth.size.y"
+gain = 0.01
+
+# Nose
+[[map]]
+channel = "noseSneerRight"
+target = "nostril_r.at.y"
+gain = 0.025
+[[map]]
+channel = "noseSneerRight"
+target = "nostril_r.size.x"
+gain = 0.012
+[[map]]
+channel = "noseSneerRight"
+target = "brow_r_in.pos.y"
+gain = -0.015
+[[map]]
+channel = "noseSneerLeft"
+target = "nostril_l.at.y"
+gain = 0.025
+[[map]]
+channel = "noseSneerLeft"
+target = "nostril_l.size.x"
+gain = 0.012
+[[map]]
+channel = "noseSneerLeft"
+target = "brow_l_in.pos.y"
+gain = -0.015

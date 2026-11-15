@@ -6,7 +6,7 @@
 #   gpuprof -puremetal -scene scenes/clayface/stage.toml -dump out.rgba
 
 [camera]
-pos = [0.0, 1.42, 0.62]
+pos = [0.0, 1.43, 0.42]
 yaw = 0.0
 pitch = -0.02
 
@@ -21,8 +21,7 @@ pos = [0.0, 1.45, 0.0]
 scale = 0.25
 # Head space faces -Z; turn it to face the camera at +Z.
 yaw = 180
-albedo = [0.78, 0.46, 0.34]
-softness = 0.08
+face = "../../assets/clayface/face.toml"
 
 # Key: warm, high and to camera left.
 [[light]]

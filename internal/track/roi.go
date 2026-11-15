@@ -3,8 +3,13 @@
 // camera frame on the CPU and fed to the ONNX conversions of MediaPipe's
 // models, and the landmarks are mapped back into camera pixels.
 //
-// All geometry is in camera pixels, with pixel centres at integer
-// coordinates (OpenCV's convention, which MediaPipe's CPU path uses).
+// All geometry is in camera pixels as MediaPipe has it: normalized
+// coordinates times the image size, so the frame spans [0, w] and the centre
+// is (w/2, h/2). Warp then samples those coordinates as OpenCV pixel indices
+// (pixel centres at integers), as MediaPipe's CPU path does by handing them
+// to warpPerspective. The half-pixel inconsistency is part of what the models
+// were trained on: centring the detector's letterbox at (w-1)/2 instead
+// moved landmarks by 0.4 px and mouthPucker by 0.09 against MediaPipe.
 package track
 
 import "math"

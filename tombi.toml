@@ -25,3 +25,9 @@ path = "schemas/player.schema.json"
 include = ["player.toml"]
 format.rules.table-keys-order.enabled = false
 format.rules.array-values-order.enabled = false
+
+[[schemas]]
+path = "schemas/clayface-face.schema.json"
+include = ["assets/clayface/*.toml"]
+format.rules.table-keys-order.enabled = false
+format.rules.array-values-order.enabled = false

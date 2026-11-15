@@ -16,7 +16,7 @@ import (
 )
 
 // clayBytes is sizeof(ClayFace) in msl/clay_decl.h.
-const clayBytes = 368
+const clayBytes = 4480
 
 // featClayBit is FEAT_CLAY's bit in the pure feature mask (function constant
 // 12, msl/types.h).
@@ -79,7 +79,8 @@ func clayFeature(sc *scene.Scene) uint32 {
 }
 
 // packClay writes cf as msl/clay_decl.h's ClayFace and returns the face's
-// world-space bounding box.
+// world-space bounding box. The face model is evaluated here, from the
+// frame's weights. Without a model the face is off.
 //
 // Head space reaches the world through M = T(Pos) * S(Scale) * Ry(Yaw) * Head.
 // The shader gets M's inverse (w2h) and, for normals, the inverse transpose of
@@ -144,7 +145,14 @@ func packClay(buf []byte, cf *scene.ClayFace) (lo, hi [3]float32) {
 		f32(w2h[2][row])
 		f32(0)
 	}
-	b := clay.HeadBounds
+	var ev *clay.Eval
+	if cf.Model != nil {
+		ev = cf.Model.Evaluate(&cf.Frame.Weights)
+	}
+	var b [3]float32
+	if ev != nil {
+		b = ev.Bounds
+	}
 	f32(float64(b[0]))
 	f32(float64(b[1]))
 	f32(float64(b[2]))
@@ -161,10 +169,37 @@ func packClay(buf []byte, cf *scene.ClayFace) (lo, hi [3]float32) {
 	} else {
 		f32(0)
 	}
-	u32(1)
+	on, nparts := uint32(0), 0
+	if ev != nil && len(ev.Parts) > 0 {
+		on, nparts = 1, min(len(ev.Parts), clay.MaxParts)
+	}
+	u32(on)
 	u32(cf.Frame.HeldFrameIndex)
 	u32(cf.Frame.MouthKeypose)
 	u32(cf.Frame.BoilSeed)
+	u32(uint32(nparts))
+	u32(0)
+	u32(0)
+	u32(0)
+	for i := 0; i < clay.MaxMaterials; i++ {
+		var c [3]float32
+		if ev != nil {
+			c = ev.Palette[i]
+		}
+		f32(float64(c[0]))
+		f32(float64(c[1]))
+		f32(float64(c[2]))
+		f32(0)
+	}
+	for i := 0; i < clay.MaxParts; i++ {
+		var g clay.GPUPart
+		if i < nparts {
+			g = ev.Parts[i]
+		}
+		for _, v := range g {
+			f32(float64(v))
+		}
+	}
 	for _, w := range cf.Frame.Weights {
 		f32(float64(w))
 	}

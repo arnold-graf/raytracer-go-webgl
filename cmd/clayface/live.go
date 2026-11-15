@@ -124,6 +124,12 @@ func (c *capture) startTake() error {
 	if err != nil {
 		return err
 	}
+	if c.tracker != nil {
+		if err := r.RecordTracks(c.tracker.Calibration(), track.ModelHashes()); err != nil {
+			r.Stop()
+			return err
+		}
+	}
 	c.takes++
 	c.rec.Store(r)
 	c.note("recording " + dir)
@@ -150,6 +156,9 @@ func (c *capture) stopTake() error {
 	if m.Video != nil {
 		summary += fmt.Sprintf("  video %d frames (%d dropped)", m.Video.Frames, m.Video.Dropped)
 	}
+	if m.Tracks != nil {
+		summary += fmt.Sprintf("  tracks %d (%d dropped)", m.Tracks.Records, m.Tracks.Dropped)
+	}
 	c.note(summary)
 	log.Printf("session: %s", summary)
 	return nil
@@ -157,10 +166,22 @@ func (c *capture) stopTake() error {
 
 func (c *capture) note(s string) { c.msg, c.msgAt = s, time.Now() }
 
-// update handles R (toggle recording) and P (preview size).
+// update handles R (toggle recording), P (preview size), C (calibrate), and
+// Space / Backspace during the calibration.
 func (c *capture) update() error {
 	if inpututil.IsKeyJustPressed(ebiten.KeyP) {
 		c.big = !c.big
+	}
+	if c.tracker != nil {
+		if inpututil.IsKeyJustPressed(ebiten.KeyC) {
+			c.tracker.Calibrate()
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeySpace) {
+			c.tracker.CalibrateRecord()
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) {
+			c.tracker.CalibrateCancel()
+		}
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyR) {
 		if c.rec.Load() != nil {
@@ -218,12 +239,12 @@ func (c *capture) status() []string {
 	}
 	lines := []string{fmt.Sprintf("camera %.0f fps (%s)  mic %s", c.fps.rate, c.lock, levelBar(c.mic.Level()))}
 	if c.tracker != nil {
-		lines = append(lines, c.tracker.status())
+		lines = append(lines, c.tracker.status()...)
 	}
 	if r := c.rec.Load(); r != nil {
 		lines = append(lines, "REC  "+r.Dir+"   (R stops)")
 	} else {
-		lines = append(lines, "R records a take, P resizes the preview")
+		lines = append(lines, "R records a take, C calibrates, P resizes the preview")
 	}
 	if c.msg != "" && time.Since(c.msgAt) < 6*time.Second {
 		lines = append(lines, c.msg)
@@ -250,32 +271,32 @@ func (c *capture) close() {
 	c.cam.Close()
 }
 
-// hook wires the capture into the game.
-func (c *capture) hook(g *clayapp.Game) {
-	g.OnUpdate = c.update
-	g.Overlay = c.overlay
-	g.Status = c.status
-}
-
-// runSyncCheck is `clayface synccheck <session>`.
-func runSyncCheck(dir string) error {
-	out := dir + "/synccheck"
-	claps, err := session.SyncCheck(dir, out)
+// startTracking loads the tracker, feeds its samples to the take being
+// recorded and starts it.
+func (c *capture) startTracking(prov track.Provider, fovY float64) error {
+	t, err := newTracker(c.cam, prov, fovY)
 	if err != nil {
 		return err
 	}
-	meta, _ := session.ReadMeta(dir)
-	if meta != nil && meta.VideoMinusAudioMs != nil {
-		fmt.Printf("video t=0 sits %+.1f ms after audio t=0\n", *meta.VideoMinusAudioMs)
-	}
-	fmt.Printf("%d claps. Per clap, the video frames around it; the hands should meet in the frame at about 0 ms (one frame is 33 ms).\n", len(claps))
-	for i, c := range claps {
-		fmt.Printf("\nclap %d at %.2f s  %s\n", i+1, c.AudioSec, c.Sheet)
-		for _, f := range c.Frames {
-			fmt.Printf("  %+7.1f ms  motion %5.1f  %s\n", f.OffsetMs, f.Motion, strings.Repeat("|", int(f.Motion)))
+	t.OnSample = func(s *track.Sample) {
+		if r := c.rec.Load(); r != nil {
+			r.Track(s)
 		}
 	}
+	c.tracker = t
+	t.start()
 	return nil
+}
+
+// hook wires the capture into the game; with a tracker, the tracked face
+// drives the head.
+func (c *capture) hook(g *clayapp.Game) {
+	if c.tracker != nil {
+		g.SetSource(c.tracker.Frame)
+	}
+	g.OnUpdate = c.update
+	g.Overlay = c.overlay
+	g.Status = c.status
 }
 
 // runCaptureTest is `clayface capturetest`: capture and record one take for
@@ -307,12 +328,4 @@ func runCaptureTest(camIndex int, sessions string, seconds float64) error {
 	_, lock := c.cam.Info()
 	log.Printf("capturetest: exposure lock: %s; mic level %.4f; mic buffers dropped at the shim %d", lock, c.mic.Level(), c.mic.Dropped())
 	return nil
-}
-
-func runDevices() {
-	for i, n := range platform.Cameras() {
-		fmt.Printf("camera %d: %s\n", i, n)
-	}
-	fmt.Println("microphone: the system's default input (choose it in System Settings > Sound)")
-	_ = os.Stdout.Sync()
 }

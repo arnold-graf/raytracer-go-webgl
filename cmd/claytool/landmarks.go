@@ -9,44 +9,44 @@ import (
 	"sort"
 	"time"
 
+	"raytracer/internal/clay"
 	"raytracer/internal/platform"
 	"raytracer/internal/track"
 )
 
-// landmarkTolerancePx is the plan's M2 bar: mean landmark error against
-// official MediaPipe under 1.5 px at 720p.
-const landmarkTolerancePx = 1.5
+// The plan's bars against official MediaPipe: M2's mean landmark error
+// under 1.5 px at 720p, and M3's max absolute blendshape difference.
+const (
+	landmarkTolerancePx  = 1.5
+	blendshapeMaxAbsDiff = 0.05
+)
 
 type mpReference struct {
 	Width, Height int
-	Frames        []struct {
-		Found bool
-		LM    [][3]float64 `json:"lm"`
-	}
+	Frames        []mpFrame
 }
 
-// parseProvider reads -provider.
-func parseProvider(s string) (track.Provider, error) {
-	switch s {
-	case "cpu":
-		return track.CPU, nil
-	case "coreml":
-		return track.CoreML, nil
-	}
-	return 0, fmt.Errorf("unknown provider %q (cpu or coreml)", s)
+type mpFrame struct {
+	Found       bool
+	LM          [][3]float64 `json:"lm"`
+	Blendshapes []float64    `json:"blendshapes"`
+	Names       []string     `json:"names"`
+	// Matrix is MediaPipe's facial transformation matrix, row-major.
+	Matrix []float64 `json:"matrix"`
 }
 
-// runLandmarkCheck is `clayface landmarkcheck <session>`: the Go tracker on
+// runLandmarkCheck is `claytool landmarkcheck <session>`: the Go tracker on
 // the take's video.mov against tools/clayface/mp_reference.py's output, in
 // image mode (detect every frame, the stage-by-stage check that gates M2)
 // and video mode (tracking, reported for information: the trackers' ROI
-// histories differ, and MediaPipe's video mode filters its output).
+// histories differ, and MediaPipe's video mode One-Euro-filters its
+// landmarks, where clayface filters weights and pose instead).
 func runLandmarkCheck(dir string, prov track.Provider, pngDir string) error {
 	pass := true
 	for _, mode := range []string{"image", "video"} {
 		ref, err := readReference(filepath.Join(dir, "reference", "mediapipe_"+mode+".json"))
 		if err != nil {
-			return fmt.Errorf("%w (run tmp/clayface-venv/bin/python -I tools/clayface/mp_reference.py %s)", err, dir)
+			return fmt.Errorf("%w (run claytool frames %s, then tmp/clayface-venv/bin/python -I tools/clayface/mp_reference.py %s)", err, dir, dir)
 		}
 		tr, err := track.NewTracker(prov)
 		if err != nil {
@@ -58,18 +58,30 @@ func runLandmarkCheck(dir string, prov track.Provider, pngDir string) error {
 		if err != nil {
 			return err
 		}
-		verdict := "info"
+		verdict, bsVerdict := "info", "info"
 		if mode == "image" {
-			verdict = "PASS"
+			verdict, bsVerdict = "PASS", "PASS"
 			if st.both == 0 || st.mean >= landmarkTolerancePx || st.onlyRef > 0 {
 				verdict, pass = "FAIL", false
+			}
+			if st.both == 0 || st.bsMax >= blendshapeMaxAbsDiff || st.nameErr != "" {
+				bsVerdict, pass = "FAIL", false
 			}
 		}
 		fmt.Printf("%-5s %d frames: both found %d, only MediaPipe %d, only Go %d\n", mode, st.frames, st.both, st.onlyRef, st.onlyGo)
 		fmt.Printf("      landmark error: mean %.3f px (bar %.1f), per-frame mean p95 %.3f px, worst frame %.3f px (#%d), worst point %.2f px  [%s]\n",
 			st.mean, landmarkTolerancePx, st.p95, st.worstFrame, st.worstIdx, st.worstPoint, verdict)
-		fmt.Printf("      tracker time per frame (%s): detector %.2f ms on %d frames, mesh %.2f ms\n",
-			prov, st.detMs, st.detN, st.meshMs)
+		names := "channel names match MediaPipe's categories"
+		if st.nameErr != "" {
+			names = st.nameErr
+		}
+		fmt.Printf("      blendshapes: max |diff| %.4f (bar %.2f, worst %s on frame %d), mean |diff| %.4f; %s  [%s]\n",
+			st.bsMax, blendshapeMaxAbsDiff, st.bsWorstCh, st.bsWorstIdx, st.bsMean, names, bsVerdict)
+		fmt.Printf("      blendshape model alone, on MediaPipe's landmarks: max |diff| %.5f\n", st.bsStageMax)
+		fmt.Printf("      head pose vs MediaPipe's matrix: rotation mean %.2f° max %.2f°, yaw mean %.2f°, pitch mean %.2f°, translation mean %.2f cm  [info]\n",
+			st.rotMean, st.rotMax, st.yawMean, st.pitchMean, st.transMean)
+		fmt.Printf("      tracker time per frame (%s): detector %.2f ms on %d frames, mesh %.2f ms, blendshapes %.2f ms, pose %.3f ms\n",
+			prov, st.detMs, st.detN, st.meshMs, st.bsMs, st.poseMs)
 	}
 	ok, err := reacquireCheck(filepath.Join(dir, "video.mov"), prov)
 	if err != nil {
@@ -168,8 +180,15 @@ type compareStats struct {
 	mean, p95, worstFrame         float64
 	worstIdx                      int
 	worstPoint                    float64
-	detMs, meshMs                 float64
+	detMs, meshMs, bsMs, poseMs   float64
 	detN                          int
+
+	bsMax, bsMean, bsStageMax float64
+	bsWorstCh                 string
+	bsWorstIdx                int
+	nameErr                   string
+
+	rotMean, rotMax, yawMean, pitchMean, transMean float64
 }
 
 func compareMovie(path string, ref *mpReference, tr *track.Tracker, pngDir, mode string) (compareStats, error) {
@@ -181,7 +200,14 @@ func compareMovie(path string, ref *mpReference, tr *track.Tracker, pngDir, mode
 	defer mv.Close()
 	var res track.Result
 	var perFrame []float64
-	var det, mesh time.Duration
+	var det, mesh, bsT, poseT time.Duration
+	stage, err := track.NewBlendshapes(track.CPU)
+	if err != nil {
+		return st, err
+	}
+	defer stage.Close()
+	var bsSum float64
+	var bsN int
 	for i := range ref.Frames {
 		f, ok, err := mv.Next()
 		if err != nil {
@@ -199,6 +225,8 @@ func compareMovie(path string, ref *mpReference, tr *track.Tracker, pngDir, mode
 		st.frames++
 		det += res.DetectTime
 		mesh += res.MeshTime
+		bsT += res.BlendTime
+		poseT += res.PoseTime
 		if res.Detected {
 			st.detN++
 		}
@@ -226,6 +254,54 @@ func compareMovie(path string, ref *mpReference, tr *track.Tracker, pngDir, mode
 			st.worstFrame, st.worstIdx = m, i
 		}
 		perFrame = append(perFrame, m)
+
+		// Blendshapes: the whole Go pipeline, and the model alone on
+		// MediaPipe's own landmarks.
+		if st.nameErr == "" {
+			st.nameErr = checkChannelNames(rf.Names)
+		}
+		for c, want := range rf.Blendshapes {
+			d := math.Abs(float64(res.Weights[c]) - want)
+			bsSum += d
+			bsN++
+			if d > st.bsMax {
+				st.bsMax, st.bsWorstCh, st.bsWorstIdx = d, clay.Channel(c).String(), i
+			}
+		}
+		var mpLM track.Landmarks
+		for k := range mpLM {
+			mpLM[k] = [3]float32{float32(rf.LM[k][0]), float32(rf.LM[k][1]), float32(rf.LM[k][2])}
+		}
+		var w track.Weights
+		if err := stage.Run(&mpLM, &w); err != nil {
+			return st, err
+		}
+		for c, want := range rf.Blendshapes {
+			st.bsStageMax = math.Max(st.bsStageMax, math.Abs(float64(w[c])-want))
+		}
+
+		// Head pose against MediaPipe's transformation matrix.
+		var mpPose track.Pose
+		for r := 0; r < 3; r++ {
+			for c := 0; c < 3; c++ {
+				mpPose.R[r][c] = rf.Matrix[r*4+c]
+			}
+			mpPose.T[r] = rf.Matrix[r*4+3]
+		}
+		var tr float64
+		for r := 0; r < 3; r++ {
+			for c := 0; c < 3; c++ {
+				tr += res.Pose.R[r][c] * mpPose.R[r][c]
+			}
+		}
+		ang := math.Acos(math.Max(-1, math.Min(1, (tr-1)/2))) * 180 / math.Pi
+		st.rotMean += ang
+		st.rotMax = math.Max(st.rotMax, ang)
+		gy, gp, _ := res.Pose.YawPitchRoll()
+		my, mp, _ := mpPose.YawPitchRoll()
+		st.yawMean += math.Abs(gy-my) * 180 / math.Pi
+		st.pitchMean += math.Abs(gp-mp) * 180 / math.Pi
+		st.transMean += math.Hypot(math.Hypot(res.Pose.T[0]-mpPose.T[0], res.Pose.T[1]-mpPose.T[1]), res.Pose.T[2]-mpPose.T[2])
 		if pngDir != "" && i == 0 {
 			if err := writeLandmarkPNG(filepath.Join(pngDir, "landmarks-"+mode+"-000.png"), f, &res.Landmarks, rf.LM); err != nil {
 				return st, err
@@ -241,6 +317,18 @@ func compareMovie(path string, ref *mpReference, tr *track.Tracker, pngDir, mode
 		sort.Float64s(perFrame)
 		st.p95 = perFrame[min(len(perFrame)-1, int(0.95*float64(len(perFrame))))]
 	}
+	if bsN > 0 {
+		st.bsMean = bsSum / float64(bsN)
+	}
+	if st.both > 0 {
+		n := float64(st.both)
+		st.rotMean /= n
+		st.yawMean /= n
+		st.pitchMean /= n
+		st.transMean /= n
+		st.bsMs = float64(bsT.Microseconds()) / 1000 / n
+		st.poseMs = float64(poseT.Microseconds()) / 1000 / n
+	}
 	if st.frames > 0 {
 		st.meshMs = float64(mesh.Microseconds()) / 1000 / float64(st.frames)
 	}
@@ -248,6 +336,20 @@ func compareMovie(path string, ref *mpReference, tr *track.Tracker, pngDir, mode
 		st.detMs = float64(det.Microseconds()) / 1000 / float64(st.detN)
 	}
 	return st, nil
+}
+
+// checkChannelNames compares MediaPipe's blendshape category names with
+// clay's channel enum, index by index.
+func checkChannelNames(names []string) string {
+	if len(names) != int(clay.NumChannels) {
+		return fmt.Sprintf("MediaPipe has %d categories, clay %d channels", len(names), clay.NumChannels)
+	}
+	for i, n := range names {
+		if clay.Channel(i).String() != n {
+			return fmt.Sprintf("channel %d is %q in clay, %q in MediaPipe", i, clay.Channel(i).String(), n)
+		}
+	}
+	return ""
 }
 
 // writeLandmarkPNG draws Go's landmarks (green) and MediaPipe's (magenta)
@@ -280,4 +382,56 @@ func writeLandmarkPNG(path string, f platform.Frame, got *track.Landmarks, want 
 		dot(float64(p[0]), float64(p[1]), 0, 255, 0)
 	}
 	return writePNG(path, rgba, f.W, f.H)
+}
+
+// runFrames is `claytool frames <session> [n]`: the first n frames of
+// video.mov as decoded here (AVFoundation), written as raw 8-bit RGB to
+// reference/frames.rgb (dimensions in frames.json), for mp_reference.py. Decoders disagree by a few
+// levels on the same H.264 (OpenCV's YUV conversion is not AVFoundation's),
+// which moves landmarks and blendshapes; the reference must see the pixels
+// the Go pipeline sees.
+func runFrames(dir string, n int) error {
+	mv, err := platform.OpenMovie(filepath.Join(dir, "video.mov"))
+	if err != nil {
+		return err
+	}
+	defer mv.Close()
+	if err := os.MkdirAll(filepath.Join(dir, "reference"), 0o755); err != nil {
+		return err
+	}
+	out, err := os.Create(filepath.Join(dir, "reference", "frames.rgb"))
+	if err != nil {
+		return err
+	}
+	var rgb []byte
+	var w, h, count int
+	for count < n {
+		f, ok, err := mv.Next()
+		if err != nil {
+			out.Close()
+			return err
+		}
+		if !ok {
+			break
+		}
+		w, h = f.W, f.H
+		rgb = rgb[:0]
+		for i := 0; i < len(f.Pix); i += 4 {
+			rgb = append(rgb, f.Pix[i+2], f.Pix[i+1], f.Pix[i])
+		}
+		if _, err := out.Write(rgb); err != nil {
+			out.Close()
+			return err
+		}
+		count++
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	dims, _ := json.Marshal(map[string]int{"width": w, "height": h, "frames": count})
+	if err := os.WriteFile(filepath.Join(dir, "reference", "frames.json"), dims, 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("%d frames, %dx%d RGB -> %s\n", count, w, h, filepath.Join(dir, "reference", "frames.rgb"))
+	return nil
 }

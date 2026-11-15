@@ -59,7 +59,8 @@ Go owns the logic: tracking glue, the claymation layer, recording and configurat
 **Repo layout**
 
 ```
-cmd/clayface/          main.go: flags, wiring, ebiten.RunGame
+cmd/clayface/          main.go: flags, wiring, ebiten.RunGame (needs a display)
+cmd/claytool/          headless commands on recorded takes: synccheck, tracks, dump, landmarkcheck (later replay, export)
 internal/platform/     cgo shim: capture.m, audio.m, export.m + Go wrappers
 internal/track/        roiwarp (CPU), detector, facemesh, blendshapes, headpose, calibration
 internal/clay/         hold-on-twos, keypose snapping, jitter, head-pose stepping
@@ -97,12 +98,12 @@ Every sample is stamped with the host clock (`CMClockGetHostTimeClock`, converte
 | File | Content | Written by |
 | --- | --- | --- |
 | `audio.wav` | 48 kHz mono 32-bit float, plus first-sample host time in `meta.json` | audio writer |
-| `tracks.bin` | Per tracker frame: timestamp, 52 raw weights, 52 calibrated weights, head pose 4×4, face-presence score | tracker |
+| `tracks.bin` | Per tracker frame: timestamp, face-presence score and a found flag, 52 raw weights, 52 calibrated and filtered weights, the fitted head pose 4×4 (metric camera space, unfiltered), and the filtered head pose relative to the calibrated neutral. 560 bytes per record, version 1 | tracker |
 | `clay.bin` | Per held frame: timestamp, held-frame index, keypose ID, final weights, stepped head pose, boil seed | claymation layer |
 | `video.mov` | Raw webcam frames (optional, `--record-video`) | `AVAssetWriter` |
 | `meta.json` | Version, config snapshot, calibration, clock offsets, model hashes | session |
 
-Use little-endian, fixed-size records with a versioned header for both `.bin` files. Also provide a `clayface dump` subcommand that prints them as JSONL (JSON Lines) for debugging.
+Use little-endian, fixed-size records with a versioned header for both `.bin` files. Also provide a `claytool dump` subcommand that prints them as JSONL (JSON Lines) for debugging. `claytool tracks <take>` writes `tracks.bin` offline from a take's `video.mov`.
 
 Because `tracks.bin` stores raw tracking, you can re-run a recorded take through a changed claymation layer or renderer without performing again. This is the main reason to record tracks and clay output separately.
 
@@ -126,12 +127,13 @@ Tracking reproduces MediaPipe Face Landmarker's three-model pipeline in Go, plus
 3. **Face mesh V2** produces 478 × (x, y, z) in crop pixels, plus a presence logit. If the presence score is below 0.5, drop back to detection. Otherwise map the landmarks back through the inverse ROI transform.
 4. **Tracking ROI**: derive the next frame's ROI from these landmarks, as MediaPipe does. The detector then runs only on loss, which roughly halves inference time.
 5. **Blendshapes**: take the 146-landmark subset (x, y in image pixels), shape it into 1×146×2, and get 52 weights in \[0, 1\], in MediaPipe's channel order (see Channel set).
-6. **Head pose**: a similarity fit (Umeyama: rotation, translation and uniform scale, through an SVD) of about 40 stable landmarks to the canonical model. Use the forehead, nose bridge, cheekbones and outer eye corners. Exclude the lips, jaw, eyelids and brows. The fit gives rotation and translation. Depth (z) comes from the fitted scale and an assumed focal length (`camera.fov_deg` in config, 60° by default). Treat z as approximate.
+6. **Head pose**: a similarity fit (Umeyama: rotation, translation and uniform scale, through an SVD) of about 40 stable landmarks to the canonical model. Use the forehead, nose bridge, cheekbones and outer eye corners. Exclude the lips, jaw, eyelids and brows. The fit gives rotation and translation. Depth (z) comes from the fitted scale and an assumed focal length (`-fov`, the vertical field of view, 63° by default as in MediaPipe). Treat z as approximate. The implementation follows MediaPipe's face geometry pipeline (two scale passes in a perspective frustum, then the weighted fit over MediaPipe's own 33-landmark Procrustes basis), so it can be checked against MediaPipe's facial transformation matrix.
 
 **Calibration** (`clayface calibrate`, also offered at startup)
 
-- **Neutral:** 2 s of relaxed face. Store a per-channel baseline and subtract it.
-- **Range:** 6 s of guided extremes (smile, jaw open, brows up, frown, pucker, blink). Store a per-channel gain so each user reaches about 1.0. These poses exercise only some of the channels: `eyeLook*`, `mouthRoll*`, `mouthShrug*`, `mouthPress*`, `mouthDimple*` and others never reach an extreme. Store a gain only for channels whose range-pass peak clears a threshold (for example 0.3 above the neutral baseline), and keep gain 1.0 for the rest. Otherwise a channel that barely moved gets a huge gain and amplifies noise. Add guided poses later if particular channels need calibrating.
+- **Neutral:** 1.5 s of relaxed face. Store a per-channel baseline and subtract it.
+- **Pacing:** each step waits until the performer is in the pose and presses Space, then records it (1.5 s neutral, 1 s per pose). A fixed timeline was too fast to perform. Losing the face while recording repeats that step; Backspace cancels.
+- **Range:** guided extremes (smile, jaw open, brows up, frown, pucker, blink). Store a per-channel gain so each user reaches about 1.0. These poses exercise only some of the channels: `eyeLook*`, `mouthRoll*`, `mouthShrug*`, `mouthPress*`, `mouthDimple*` and others never reach an extreme. Store a gain only for channels whose range-pass peak clears a threshold (for example 0.3 above the neutral baseline), and keep gain 1.0 for the rest. Otherwise a channel that barely moved gets a huge gain and amplifies noise. Add guided poses later if particular channels need calibrating.
 - Save the result in `~/.config/clayface/calibration.json` and in each session's `meta.json`.
 
 **Smoothing at this stage:** apply a One Euro filter per weight channel (min cutoff 1.0 Hz, beta 0.02 as a starting point) and on the head pose (rotation smoothed as a quaternion). Keep the filtering light, because section 6 does the heavy stylisation.
@@ -263,7 +265,7 @@ Work through these in order. Each milestone ends with something runnable, and th
    - *Accept:* in a 60 s clap test, audio and video align within 1 frame (33 ms). The permission prompts appear for a bare binary.
 3. **M2 — Landmarks.** Model fetch script, CPU ROI warp, detector and face mesh with tracking-ROI reuse. The debug overlay draws the 478 points on the preview.
    - *Accept:* stable lock at 30 fps, re-acquisition under 200 ms after the face leaves and returns, and the landmark check against the Python reference passes.
-   - *Result (2026-11-15):* `internal/track` reproduces detection, the rotated ROI, Face Mesh V2 and the tracking ROI. The tf2onnx conversions match their TFLite originals to a relative 1e-4 or better, and `fetch_models.sh` re-checks this on every run. `clayface landmarkcheck <take>` compares against `tools/clayface/mp_reference.py` (official MediaPipe) on the first 200 frames of the M1 clap take:
+   - *Result (2026-11-15):* `internal/track` reproduces detection, the rotated ROI, Face Mesh V2 and the tracking ROI. The tf2onnx conversions match their TFLite originals to a relative 1e-4 or better, and `fetch_models.sh` re-checks this on every run. `claytool landmarkcheck <take>` compares against `tools/clayface/mp_reference.py` (official MediaPipe) on the first 200 frames of the M1 clap take:
 
      | | mean error | per-frame p95 | worst frame | faces found |
      | --- | --- | --- | --- | --- |
@@ -273,10 +275,34 @@ Work through these in order. Each milestone ends with something runnable, and th
      Video mode differs more during fast motion: the two trackers carry different ROI histories, and MediaPipe filters its video-mode output. On the CPU, the mesh including the warp takes 3.6–4.9 ms per frame and the detector 1.1–1.4 ms, which runs only while searching. Re-acquisition, simulated by greying out 15 frames: the face is lost on the first grey frame and found again on the first real one, 4.4 ms after it returns. The live view draws the 478 points on the preview (P enlarges it) and shows the tracker rate and timings. The live 30 fps lock is checked by hand.
 4. **M3 — Blendshapes, head pose and calibration.** 52 weights, Umeyama head pose, One Euro filtering, the `calibrate` subcommand and `tracks.bin` recording from the MediaPipe source.
    - *Accept:* the blendshape reference check passes (max difference 0.05). Head yaw and pitch read within ±3° when compared against a phone level app at ±30°.
-5. **M4 — Claymation layer.** Hold on twos, keypose snapping with hysteresis, quantised brows and eyes, jitter, head stepping, boil seed and flicker. `clay.bin` recording and the F1 graphs.
-   - *Accept:* unit tests pass (see Testing). Reading a sentence aloud produces no keypose flicker faster than 2 held frames.
-6. **M5 — Face geometry.** Every face part driven by the weights through the mapping table in `face.toml`, every mouth insert, eyes and eyelids, and head motion. The rendering approach for each part is decided case by case (see the Renderer section). Flat grey shading.
-   - *Accept:* every channel except `_neutral` visibly moves the intended part (checked with a `--sweep` mode that animates each channel 0 → 1 in turn). Every keypose renders. Editing `face.toml` updates the running face without a shader recompile.
+   - *Result (2026-11-15):* the blendshape model runs on the 146-landmark subset in image pixels. The head pose uses the canonical face and Procrustes basis decoded from the task bundle (`face_geometry.json`). The calibration steps through the poses on Space presses (C in the live view, or `clayface calibrate`) saved to `~/.config/clayface/calibration.json` and into each take's `meta.json` together with the model hashes. One Euro filters run on the calibrated weights and on the head pose (quaternion). The live view drives the placeholder head with the tracked weights and head rotation, unheld until M4.
+
+     `claytool landmarkcheck` against official MediaPipe on the first 200 frames of the clap take, image mode:
+
+     | | result | bar |
+     | --- | --- | --- |
+     | landmarks, mean | 0.033 px (worst frame 0.10 px) | 1.5 px |
+     | blendshapes, max abs difference | 0.008 (mouthPucker), mean 0.0003 | 0.05 |
+     | blendshape model alone, on MediaPipe's landmarks | 0.00001 | |
+     | head pose against MediaPipe's matrix | 0.06° mean, 0.18° max; 0.05 cm | |
+     | channel names against MediaPipe's categories | all 52 match by index | |
+
+     Two fixes got there. The reference now reads the frames as AVFoundation decodes them (`claytool frames`), because OpenCV's YUV conversion differs by a few levels. The detector's letterbox is centred at w/2, not (w−1)/2: MediaPipe keeps coordinates continuous and samples them as pixel indices. Before both fixes, landmarks were 0.52 px off and mouthPucker 0.15. Video mode differs more (0.8 px, mouthPucker up to 0.36 in fast motion) because MediaPipe One-Euro-filters its landmarks in video mode, where clayface filters weights instead; it is reported, not gated. CPU time per frame: mesh 5–10 ms, blendshapes 1.3–2.3 ms, pose 0.05–0.1 ms (the higher figures were measured with the display asleep). Still open: the ±3° yaw and pitch check against a phone level, which needs the performer.
+
+     The headless commands moved to `cmd/claytool`, because Ebiten's package initialization needs a display: `clayface` cannot start at all while the screen sleeps.
+5. **M4 — Face geometry.** (Swapped with the claymation layer on 2026-11-15, to see the tracked face animate before stylising it.) Every face part driven by the weights through the mapping table in `face.toml`, eyes and eyelids, and head motion. The mouth is driven continuously by the weights; replacement mouths are a claymation effect and come with M5. The rendering approach for each part is decided case by case (see the Renderer section). Flat shading, grey apart from what is needed to read the face (eye whites, pupils, the mouth's inside).
+   - *Accept:* every channel except `_neutral` visibly moves the intended part (checked with a `--sweep` mode that animates each channel 0 → 1 in turn). Editing `face.toml` updates the running face without a shader recompile.
+   - *Design:* the shader evaluates a list of generic parts (ellipsoid, round cone, rounded box, eyelid shell, eyeball), each combined by smooth union or smooth carve, with a material. Which parts exist, how they are placed and how they combine is data in `face.toml`, together with bones (head, jaw), named points (lip corners and the like) and the channel mapping. The CPU applies the mapping each frame and uploads the transformed parts, so neither sculpting nor retuning ever recompiles the shader. This goes further than "only the structure of `sdFace` is shader code" above, because a compile costs minutes. The model is `assets/clayface/face.toml` (schema `schemas/clayface-face.schema.json`), referenced from the stage's `[clay_face] face`, and clayface reloads it when the file changes. `clayface -sweep` animates each channel live; `claytool sweep <dir>` renders every channel at 1 headless, with a contact sheet and a moved-pixel count per channel.
+   - *Result so far (2026-11-15):* the first face has 31 parts (cranium, mid-face, jaw, chin, muzzle, cheeks, nose, nostrils, brows, ears, neck, carved sockets and mouth, four lip cones, teeth, four eyelid shells, two eyes) and maps all 51 channels. `claytool sweep` finds every channel moving the face; a sweep takes 9 s, with no compile. Live checks (`clayface -sweep`, and the tracked face) are the performer's. Cost on the stage at 512×320, interleaved in one gpuprof process, specialization off (`gpuprof -ab-env RT_CLAY=0,1,noshadow`), with the camera now framing the head:
+
+     | | face off | face on | on, casting no shadows |
+     | --- | --- | --- | --- |
+     | bounce on | 6.55 ms | 12.14 ms | 9.62 ms |
+     | bounce off | 4.20 ms | 7.87 ms | 6.24 ms |
+
+     The face costs about 5.6 ms with bounce on, 2.5 ms of it in its shadow rays. That is affordable at 512×320, but it is the first place to look if the live view needs the time: shadow rays could take a coarser step or skip parts that cannot shadow (the eyes, teeth and the mouth's carve).
+6. **M5 — Claymation layer.** Hold on twos, keypose snapping with hysteresis, replacement mouths (every keypose renders), quantised brows and eyes, jitter, head stepping, boil seed and flicker. `clay.bin` recording and the F1 graphs.
+   - *Accept:* unit tests pass (see Testing). Reading a sentence aloud produces no keypose flicker faster than 2 held frames. Every keypose renders.
 7. **M6 — Clay look.** Surface detail, boil, plasticine material and lighting, chosen from the Renderer section's suggestions. No depth of field.
    - *Accept:* side-by-side review against reference stills of real plasticine.
 8. **M7 — Replay and export.** `clayface replay <session>` re-runs `tracks.bin` through the current clay layer and renderer. `clayface export <session> out.mov` renders offline at full quality and muxes in `audio.wav`.
@@ -285,14 +311,18 @@ Work through these in order. Each milestone ends with something runnable, and th
 **CLI summary**
 
 ```
-clayface                      live view (default)
+clayface                      live view (default; needs a display)
 clayface --record [--record-video] [--name take03]
 clayface calibrate
-clayface replay  <session>    re-render a take with current settings
-clayface export  <session> out.mov [--samples 32] [--size 1920x1080]
-clayface dump    <session>    print tracks/clay as JSONL
-flags: --config path.toml  --camera <id>  --mic <id>  --sweep  --debug
+claytool replay  <session>    re-render a take with current settings
+claytool export  <session> out.mov [--samples 32] [--size 1920x1080]
+claytool dump    <session>    print tracks/clay as JSONL
+claytool tracks  <session>    track a take's video.mov into tracks.bin
+claytool synccheck | frames | landmarkcheck <session>   checks
+flags: --config path.toml  --camera <id>  --mic <id>  --sweep  --debug  --provider cpu|coreml  --fov <deg>
 ```
+
+`replay` renders into a window in the plan's sense; whether it lives in `clayface` or renders offline in `claytool` is decided in M7.
 
 ## Risks, performance and testing
 

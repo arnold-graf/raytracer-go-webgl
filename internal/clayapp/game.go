@@ -44,6 +44,9 @@ func New(ren *clayrender.Renderer, source FrameSource) *Game {
 	}
 }
 
+// SetSource replaces the frame source; call it before RunGame.
+func (g *Game) SetSource(s FrameSource) { g.source = s }
+
 // Update implements ebiten.Game.
 func (g *Game) Update() error {
 	if g.err != nil {
@@ -81,6 +84,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	msg := fmt.Sprintf("%.0f fps  GPU %.1f ms  held %d  jawOpen %.2f  cheekPuff %.2f",
 		ebiten.ActualFPS(), g.ren.GPUms(), g.last.HeldFrameIndex,
 		g.last.Weights[clay.JawOpen], g.last.Weights[clay.CheekPuff])
+	if e := g.ren.FaceStatus(); e != "" {
+		msg += "\nFACE NOT RELOADED: " + e
+	}
 	if g.Status != nil {
 		for _, s := range g.Status() {
 			msg += "\n" + s
@@ -89,8 +95,12 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	ebitenutil.DebugPrintAt(screen, msg, 6, 4)
 }
 
-// Layout implements ebiten.Game: the screen is the window, so the overlay
-// text stays sharp while the frame is scaled up to it.
+// textScale is how much larger than the debug font's native size the
+// overlay text appears: the screen is the window at 1/textScale of its
+// size, scaled up as a whole.
+const textScale = 1.5
+
+// Layout implements ebiten.Game.
 func (g *Game) Layout(outsideW, outsideH int) (int, int) {
-	return outsideW, outsideH
+	return max(1, int(float64(outsideW)/textScale)), max(1, int(float64(outsideH)/textScale))
 }

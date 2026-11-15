@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"raytracer/internal/platform"
+	"raytracer/internal/track"
 )
 
 // Version is meta.json's format version.
@@ -33,7 +34,21 @@ type Meta struct {
 	Video       *VideoMeta `json:"video,omitempty"`
 	// VideoMinusAudioMs is the first video frame's host time minus the first
 	// audio sample's: where video.mov's t = 0 sits on audio.wav's timeline.
-	VideoMinusAudioMs *float64 `json:"video_minus_audio_ms,omitempty"`
+	VideoMinusAudioMs *float64    `json:"video_minus_audio_ms,omitempty"`
+	Tracks            *TracksMeta `json:"tracks,omitempty"`
+}
+
+// TracksMeta describes tracks.bin, the calibration the calibrated weights
+// used, and the models that tracked them.
+type TracksMeta struct {
+	File        string             `json:"file"`
+	Version     int                `json:"version"`
+	Records     int64              `json:"records"`
+	FirstHostNs int64              `json:"first_host_ns"`
+	Dropped     int64              `json:"dropped_records"`
+	Calibration *track.Calibration `json:"calibration"`
+	// Models maps each model file to its SHA-256 (assets/models/face/SHA256SUMS).
+	Models map[string]string `json:"models,omitempty"`
 }
 
 // AudioMeta describes audio.wav.
@@ -95,6 +110,10 @@ type Recorder struct {
 	audio chan platform.MicBuffer
 	done  chan error
 
+	tracks     chan track.Sample
+	tracksDone chan error
+	droppedTrk int64
+
 	mu         sync.Mutex
 	droppedRec int64
 	stopped    bool
@@ -135,6 +154,49 @@ func Start(dir string, cam *platform.Camera, mic *platform.Mic, config map[strin
 		}
 	}
 	return r, nil
+}
+
+// RecordTracks adds tracks.bin to the take. Call it right after Start, before
+// the first Track.
+func (r *Recorder) RecordTracks(cal *track.Calibration, models map[string]string) error {
+	w, err := CreateTracks(filepath.Join(r.Dir, "tracks.bin"))
+	if err != nil {
+		return err
+	}
+	r.meta.Tracks = &TracksMeta{File: "tracks.bin", Version: TracksVersion, Calibration: cal, Models: models}
+	r.tracks = make(chan track.Sample, 256) // ~8 s at 30 fps
+	r.tracksDone = make(chan error, 1)
+	go func() {
+		var err error
+		for s := range r.tracks {
+			if err == nil {
+				if w.Records() == 0 {
+					r.meta.Tracks.FirstHostNs = s.TimeNs
+				}
+				err = w.Write(&s)
+			}
+		}
+		if cerr := w.Close(); err == nil {
+			err = cerr
+		}
+		r.meta.Tracks.Records = w.Records()
+		r.tracksDone <- err
+	}()
+	return nil
+}
+
+// Track hands one tracked frame to the recorder. It never blocks.
+func (r *Recorder) Track(s *track.Sample) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.stopped || r.tracks == nil {
+		return
+	}
+	select {
+	case r.tracks <- *s:
+	default:
+		r.droppedTrk++
+	}
 }
 
 // Audio hands one microphone buffer to the recorder. It never blocks.
@@ -197,7 +259,14 @@ func (r *Recorder) stopAudio() error {
 	if r.meta.Audio != nil {
 		close(r.audio)
 	}
-	return <-r.done
+	err := <-r.done
+	if r.tracks != nil {
+		close(r.tracks)
+		if terr := <-r.tracksDone; err == nil {
+			err = terr
+		}
+	}
+	return err
 }
 
 // Stop finishes every file and writes meta.json.
@@ -215,6 +284,11 @@ func (r *Recorder) Stop() (Meta, error) {
 	}
 	if err := r.stopAudio(); err != nil {
 		errs = append(errs, "audio: "+err.Error())
+	}
+	if tm := r.meta.Tracks; tm != nil {
+		r.mu.Lock()
+		tm.Dropped = r.droppedTrk
+		r.mu.Unlock()
 	}
 	if am := r.meta.Audio; am != nil {
 		am.DroppedShim = r.mic.Dropped()

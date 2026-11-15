@@ -1,0 +1,264 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "$id": "https://github.com/arnoldgraf/ray-tracer/schemas/clayface-face.schema.json",
+  "title": "clayface face model",
+  "description": "The SDF face clayface draws: bones, named points, parts and the channel mapping. Loaded by internal/clay.LoadFace; referenced from a scene's [clay_face] face. Head space: head units, y up, the face looking down -Z, the performer's right +X.",
+  "$comment": "Source of truth: internal/clay/face.go (faceFile and compileFace). Update when face.toml fields change.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "softness": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Default smooth blend radius of every part, in head units."
+    },
+    "materials": {
+      "type": "object",
+      "description": "Material name -> linear RGB. \"skin\" is the face's base colour. At most 16.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      }
+    },
+    "bone": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string",
+            "description": "A bone defined above this one (default head)."
+          },
+          "pivot": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "What the bone rotates about, in its parent's space."
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Translation, head units."
+          },
+          "rot": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Rotation in degrees about x, then y, then z."
+          }
+        }
+      }
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "pos"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "bone": {
+            "type": "string",
+            "description": "Default head."
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    "part": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "ellipsoid",
+              "cone",
+              "box",
+              "shell",
+              "eye"
+            ],
+            "description": "ellipsoid: size = radii. cone: round cone from -> to, radius = [at from, at to]. box: size = half extents + rounding. shell: half sphere shell, size = [radius, half thickness, cut height]. eye: sphere, size = [radius], painted iris and pupil around its -Z."
+          },
+          "op": {
+            "enum": [
+              "add",
+              "carve"
+            ],
+            "description": "Smooth union (default) or smooth subtraction."
+          },
+          "bone": {
+            "type": "string"
+          },
+          "material": {
+            "type": "string"
+          },
+          "iris_material": {
+            "type": "string"
+          },
+          "pupil_material": {
+            "type": "string"
+          },
+          "at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "A named [[point]]."
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Coordinates in the part's bone."
+              }
+            ]
+          },
+          "from": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "A named [[point]]."
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Coordinates in the part's bone."
+              }
+            ]
+          },
+          "to": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "A named [[point]]."
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Coordinates in the part's bone."
+              }
+            ]
+          },
+          "rot": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Orientation in degrees about x, then y, then z."
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "radius": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "softness": {
+            "type": "number",
+            "minimum": 0
+          },
+          "iris": {
+            "type": "number",
+            "description": "Eye: iris angular radius, degrees."
+          },
+          "pupil": {
+            "type": "number",
+            "description": "Eye: pupil angular radius, degrees."
+          }
+        }
+      }
+    },
+    "map": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "target",
+          "gain"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "A MediaPipe blendshape name, e.g. jawOpen."
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+\\.(pos|rot|at|from|to|size|radius)\\.[xyzw]$|^[A-Za-z0-9_]+\\.(softness|iris|pupil)$",
+            "description": "name.field.component: a bone's pos/rot, a point's pos, or a part's at/from/to (inline only), rot, size, radius, softness, iris, pupil."
+          },
+          "gain": {
+            "type": "number",
+            "description": "Added to the target per unit of weight: head units, or degrees for rotations and eye angles."
+          }
+        }
+      }
+    }
+  }
+}

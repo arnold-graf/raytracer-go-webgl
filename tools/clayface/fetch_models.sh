@@ -52,5 +52,6 @@ for m in face_detector face_landmarks_detector face_blendshapes; do
     --output "$out/$m.onnx" --opset 17 2>&1 | grep -E "ERROR|Successfully" || true
 done
 "$venv/bin/python" -I tools/clayface/check_conversion.py "$work/task" "$out"
-(cd "$out" && shasum -a 256 *.onnx > SHA256SUMS)
+"$venv/bin/python" -I tools/clayface/face_geometry.py "$work/task/geometry_pipeline_metadata_landmarks.binarypb" "$out/face_geometry.json"
+(cd "$out" && shasum -a 256 *.onnx face_geometry.json > SHA256SUMS)
 print "done: $out"

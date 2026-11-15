@@ -37,12 +37,6 @@ func NeutralFrame() Frame {
 	return Frame{Exposure: 1, Head: Identity}
 }
 
-// HeadBounds is the half extent, in head units, of the head-space box the face
-// fits in, centred on the head origin. The renderer marches only inside it.
-// M0's placeholder (msl/clay.h clay_sdf) reaches about 0.65 forward and 0.9
-// down with the jaw fully open; the margin covers the smooth-min blend.
-var HeadBounds = [3]float32{0.7, 1.0, 0.7}
-
 // HeadRotation returns a column-major rigid transform: yaw about +Y, then
 // pitch about +X, then roll about +Z (radians), followed by the translation t
 // in head units.
@@ -64,4 +58,22 @@ func HeadRotation(yaw, pitch, roll float64, t [3]float64) [16]float32 {
 	}
 	m[12], m[13], m[14], m[15] = float32(t[0]), float32(t[1]), float32(t[2]), 1
 	return m
+}
+
+// HeadFromCamera turns a tracked head rotation, in the webcam's frame (x
+// right in the unmirrored image, y up, the face looking along +Z at rest),
+// into Frame.Head, whose head space faces -Z. It conjugates the rotation by
+// a half turn about Y and drops the translation: the performer turning to
+// their left turns the head to its own left. Head translation is the clay
+// layer's business (M4).
+func HeadFromCamera(m [16]float32) [16]float32 {
+	// diag(-1, 1, -1) * R * diag(-1, 1, -1).
+	d := [3]float32{-1, 1, -1}
+	out := Identity
+	for c := 0; c < 3; c++ {
+		for r := 0; r < 3; r++ {
+			out[c*4+r] = d[r] * d[c] * m[c*4+r]
+		}
+	}
+	return out
 }

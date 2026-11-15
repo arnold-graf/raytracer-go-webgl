@@ -5,15 +5,20 @@
 //
 // M0: the head is a placeholder animated by a dummy ClayFrame. M1: live
 // camera and microphone capture on the host clock, recorded per take. M2:
-// MediaPipe's face detector and mesh in Go, 478 landmarks on the preview.
+// MediaPipe's face detector and mesh in Go, 478 landmarks on the preview. M3:
+// blendshapes, head pose, calibration and tracks.bin; the tracked face drives
+// the placeholder head.
 //
 //	clayface                               live view: head, camera preview, mic level
 //	clayface -record [-record-video]       ... and record a take straight away (R toggles)
-//	clayface devices                       list the cameras
+//	clayface calibrate                     live view, starting with the guided calibration (C repeats it)
 //	clayface capturetest                   record a 3 s take without a window and report it
-//	clayface synccheck <session>           the clap test: audio/video alignment of a take
-//	clayface landmarkcheck <session>       Go landmarks against official MediaPipe on a take
+//	clayface -sweep                        animate every channel in turn (checks face.toml's mapping)
 //	clayface -dump tmp/x                   render 3 s of the head offline to PNGs, no window
+//
+// It needs a display even for -dump and capturetest (Ebiten initializes at
+// startup). The headless commands on recorded takes (synccheck, tracks, dump,
+// landmarkcheck, ...) are in cmd/claytool.
 package main
 
 import (
@@ -31,6 +36,7 @@ import (
 	"raytracer/internal/clay"
 	"raytracer/internal/clayapp"
 	"raytracer/internal/clayrender"
+	"raytracer/internal/track"
 )
 
 const (
@@ -45,7 +51,7 @@ func main() {
 	dumpSeconds := flag.Float64("dump-seconds", 3, "with -dump: seconds of animation to render")
 	dumpFPS := flag.Float64("dump-fps", 60, "with -dump: display ticks per second (MetalFX accumulates across them)")
 	dumpEvery := flag.Int("dump-every", 6, "with -dump: write the last tick of every n-th held frame")
-	camIndex := flag.Int("camera", 0, "camera index (see `clayface devices`)")
+	camIndex := flag.Int("camera", 0, "camera index (see `claytool devices`)")
 	noCapture := flag.Bool("no-capture", false, "do not open the camera and microphone (M0's view only)")
 	record := flag.Bool("record", false, "start recording a take at launch (R toggles it at any time)")
 	recordVideo := flag.Bool("record-video", false, "also record the raw webcam video (video.mov) with each take")
@@ -53,41 +59,22 @@ func main() {
 	sessions := flag.String("sessions", "sessions", "directory takes are written into")
 	provider := flag.String("provider", "cpu", "inference execution provider: cpu or coreml")
 	noTrack := flag.Bool("no-track", false, "capture without face tracking")
-	checkPNG := flag.String("png", "", "with landmarkcheck: write overlay PNGs of the first frame into this directory")
+	fovY := flag.Float64("fov", track.DefaultFovYDeg, "camera's vertical field of view in degrees, for the head pose's depth")
+	sweep := flag.Bool("sweep", false, "animate every channel 0 -> 1 in turn instead of the tracked face")
 	flag.Parse()
+	calibrateAtStart := false
 
 	switch flag.Arg(0) {
-	case "devices":
-		runDevices()
-		return
 	case "capturetest":
 		if err := runCaptureTest(*camIndex, *sessions, *dumpSeconds); err != nil {
 			log.Fatal(err)
 		}
 		return
-	case "synccheck":
-		if flag.NArg() != 2 {
-			log.Fatal("usage: clayface synccheck <session dir>")
-		}
-		if err := runSyncCheck(flag.Arg(1)); err != nil {
-			log.Fatal(err)
-		}
-		return
-	case "landmarkcheck":
-		if flag.NArg() != 2 {
-			log.Fatal("usage: clayface landmarkcheck <session dir>")
-		}
-		prov, err := parseProvider(*provider)
-		if err != nil {
-			log.Fatal(err)
-		}
-		if err := runLandmarkCheck(flag.Arg(1), prov, *checkPNG); err != nil {
-			log.Fatal(err)
-		}
-		return
+	case "calibrate":
+		calibrateAtStart = true
 	case "":
 	default:
-		log.Fatalf("unknown command %q", flag.Arg(0))
+		log.Fatalf("unknown command %q (headless commands are in claytool)", flag.Arg(0))
 	}
 
 	if *dump != "" {
@@ -114,19 +101,41 @@ func main() {
 		}
 		defer capt.close()
 		if !*noTrack {
-			prov, err := parseProvider(*provider)
+			prov, err := track.ParseProvider(*provider)
 			if err != nil {
 				log.Fatal(err)
 			}
-			if capt.tracker, err = startTracker(capt.cam, prov); err != nil {
+			if err := capt.startTracking(prov, *fovY); err != nil {
 				log.Fatal(err)
 			}
+			if calibrateAtStart {
+				capt.tracker.Calibrate()
+			}
+		} else if calibrateAtStart {
+			log.Fatal("calibrate needs tracking (drop -no-track)")
 		}
 		capt.hook(game)
 		if *record {
 			if err := capt.startTake(); err != nil {
 				log.Fatal(err)
 			}
+		}
+	}
+
+	if *sweep {
+		var cur clay.Channel
+		game.SetSource(func(t float64) clay.Frame {
+			f, c := clay.Sweep(t)
+			cur = c
+			return f
+		})
+		prev := game.Status
+		game.Status = func() []string {
+			lines := []string{fmt.Sprintf("SWEEP %d/%d: %s", int(cur), int(clay.NumChannels)-1, cur)}
+			if prev != nil {
+				lines = append(lines, prev()...)
+			}
+			return lines
 		}
 	}
 

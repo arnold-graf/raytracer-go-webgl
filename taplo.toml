@@ -13,3 +13,10 @@ include = ["player.toml"]
 [rule.schema]
 path = "schemas/player.schema.json"
 enabled = true
+
+[[rule]]
+include = ["assets/clayface/*.toml"]
+
+[rule.schema]
+path = "schemas/clayface-face.schema.json"
+enabled = true

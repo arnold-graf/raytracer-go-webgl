@@ -1,6 +1,6 @@
-// clay.h -- the claymation face: its SDF, the march and the normal. Member
-// functions of struct Tracer, included inside its body by tracer.metal. Data
-// and constants in clay_decl.h.
+// clay.h -- the claymation face: its SDF, the march, the normal and the
+// albedo. Member functions of struct Tracer, included inside its body by
+// tracer.metal. Data and constants in clay_decl.h.
 //
 // Everything is gated on FEAT_CLAY at the call sites (bvh.h, shade.h,
 // trace.h), so a scene without a face specializes all of it away.
@@ -24,18 +24,105 @@ float clay_smin(float a, float b, float k) {
     return min(a, b) - h * h * k * 0.25f;
 }
 
-// The face's signed distance in head units, at head-space point p.
-//
-// M0 placeholder: a cranium and a jaw sphere, blended by smooth-min. jawOpen
-// drops the jaw, cheekPuff swells it. M5 replaces this with the face.
+// Round cone along +x from 0 (radius r1) to (l, 0, 0) (radius r2); Inigo
+// Quilez's exact distance.
+float clay_round_cone(float3 p, float l, float r1, float r2) {
+    const auto l2 = l * l;
+    const auto rr = r1 - r2;
+    const auto a2 = l2 - rr * rr;
+    const auto il2 = 1.0f / l2;
+    const auto y = p.x * l;
+    const auto z = y - l2;
+    const auto xv = float3(0.0f, p.y, p.z) * l2;
+    const auto x2 = dot(xv, xv);
+    const auto y2 = y * y * l2;
+    const auto z2 = z * z * l2;
+    const auto k = sign(rr) * rr * rr * x2;
+    if (sign(z) * a2 * z2 > k) {
+        return sqrt(x2 + z2) * il2 - r2;
+    }
+    if (sign(y) * a2 * y2 < k) {
+        return sqrt(x2 + y2) * il2 - r1;
+    }
+    return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+
+// One part's distance at head-space point p; q gets the part-space point.
+float clay_part(constant ClayPart& pt, float3 p, thread float3& q) {
+    q = float3(dot(pt.m0.xyz, p) + pt.m0.w, dot(pt.m1.xyz, p) + pt.m1.w, dot(pt.m2.xyz, p) + pt.m2.w);
+    const auto s = pt.size;
+    switch (uint(pt.info.x) & 7u) {
+    case CLAY_PART_ELLIPSOID: {
+        // Quilez's bound-preserving approximation.
+        const auto k0 = length(q / s.xyz);
+        const auto k1 = max(length(q / (s.xyz * s.xyz)), 1e-9f);
+        return k0 * (k0 - 1.0f) / k1;
+    }
+    case CLAY_PART_CONE:
+        return clay_round_cone(q, s.x, s.y, s.z);
+    case CLAY_PART_BOX: {
+        const auto b = abs(q) - s.xyz + s.w;
+        return length(max(b, 0.0f)) + min(max(b.x, max(b.y, b.z)), 0.0f) - s.w;
+    }
+    case CLAY_PART_SHELL:
+        return max(abs(length(q) - s.x) - s.y, s.z - q.y);
+    default: // CLAY_PART_EYE
+        return length(q) - s.x;
+    }
+}
+
+// The face's signed distance in head units, at head-space point p: the parts
+// in order, each smooth-unioned or smooth-carved into what came before. A
+// part whose bounding sphere is too far to change the result is skipped
+// (a union needs the part within d + k, a carve within k - d).
 float clay_sdf(float3 p) {
-    const auto k = S.clay.albedo.w;
-    const auto jaw = S.clay.w[CLAY_CH_JAW_OPEN];
-    const auto puff = S.clay.w[CLAY_CH_CHEEK_PUFF];
-    const auto cranium = length(p - float3(0.0f, 0.15f, 0.0f)) - 0.5f;
-    const auto jaw_c = float3(0.0f, -0.3f - 0.2f * jaw, -0.12f);
-    const auto jaw_d = length(p - jaw_c) - 0.32f * (1.0f + 0.25f * puff);
-    return clay_smin(cranium, jaw_d, k);
+    auto d = 1e9f;
+    const auto n = min(S.clay.nparts, CLAY_PARTS_MAX);
+    for (auto i = 0u; i < n; i = i + 1u) {
+        constant auto& pt = S.clay.parts[i];
+        const auto k = pt.info.y;
+        const auto carve = uint(pt.info.x) >= 8u;
+        const auto db = length(p - pt.bsphere.xyz) - pt.bsphere.w;
+        if (carve ? db >= k - d : db >= d + k) {
+            continue;
+        }
+        float3 q;
+        const auto dp = clay_part(pt, p, q);
+        d = carve ? -clay_smin(-d, dp, k) : clay_smin(d, dp, k);
+    }
+    return d;
+}
+
+// The colour at head-space point p on the surface: the part that dominates
+// there. An eye paints its iris and pupil around its gaze (-z).
+float3 clay_albedo(float3 p) {
+    auto d = 1e9f;
+    auto col = S.clay.palette[0].xyz;
+    const auto n = min(S.clay.nparts, CLAY_PARTS_MAX);
+    for (auto i = 0u; i < n; i = i + 1u) {
+        constant auto& pt = S.clay.parts[i];
+        const auto k = pt.info.y;
+        const auto carve = uint(pt.info.x) >= 8u;
+        float3 q;
+        const auto dp = clay_part(pt, p, q);
+        const auto wins = carve ? -dp > d : dp < d;
+        d = carve ? -clay_smin(-d, dp, k) : clay_smin(d, dp, k);
+        if (!wins) {
+            continue;
+        }
+        const auto m = uint(pt.info.w);
+        auto idx = m & 15u;
+        if ((uint(pt.info.x) & 7u) == CLAY_PART_EYE) {
+            const auto c = -normalize(q).z;
+            if (c > pt.size.z) {
+                idx = (m >> 8u) & 15u;
+            } else if (c > pt.size.y) {
+                idx = (m >> 4u) & 15u;
+            }
+        }
+        col = S.clay.palette[idx].xyz;
+    }
+    return col;
 }
 
 // hit_clay sphere-traces the face along a world ray, inside the face's

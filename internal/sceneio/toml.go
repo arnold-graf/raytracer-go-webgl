@@ -816,6 +816,8 @@ type clayFaceDTO struct {
 	Specular  *float64 `toml:"specular"`
 	Shininess float64  `toml:"shininess"`
 	Softness  *float64 `toml:"softness"`
+	// Face is the face model (face.toml), relative to this scene file.
+	Face string `toml:"face"`
 }
 
 func (d clayFaceDTO) build() (*scene.ClayFace, error) {
@@ -828,6 +830,7 @@ func (d clayFaceDTO) build() (*scene.ClayFace, error) {
 		Shininess: 24,
 		Softness:  0.08,
 		Frame:     clay.NeutralFrame(),
+		FacePath:  d.Face,
 	}
 	if d.Scale != nil {
 		if *d.Scale <= 0 {
@@ -1082,9 +1085,38 @@ func load(path string, params map[string]any, seen map[string]bool, deps *[]stri
 		base.ApplyInstanceTerrainFollow()
 		base.FinalizeInstancing()
 		appendVPLRegion(base, dto.VPL, path)
+		if err := loadClayFaceModel(base, dto.ClayFace, path, deps); err != nil {
+			return nil, err
+		}
 		return base, nil
 	}
-	return dto.buildWithIncludes(path, resolved, reactive, seen, deps, followPlacements)
+	s, err := dto.buildWithIncludes(path, resolved, reactive, seen, deps, followPlacements)
+	if err != nil {
+		return nil, err
+	}
+	if err := loadClayFaceModel(s, dto.ClayFace, path, deps); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// loadClayFaceModel loads the face model of a [clay_face] table declared in
+// the scene file at path (d nil: none here), resolving it against that file.
+func loadClayFaceModel(s *scene.Scene, d *clayFaceDTO, path string, deps *[]string) error {
+	if d == nil || d.Face == "" || s.ClayFace == nil {
+		return nil
+	}
+	p := d.Face
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(filepath.Dir(path), p)
+	}
+	recordDep(deps, p)
+	m, err := clay.LoadFace(p)
+	if err != nil {
+		return fmt.Errorf("clay_face: %w", err)
+	}
+	s.ClayFace.FacePath, s.ClayFace.Model = p, m
+	return nil
 }
 
 // decodeSceneFile reads the file at path, expands parameterized object syntax

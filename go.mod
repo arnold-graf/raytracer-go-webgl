@@ -21,10 +21,11 @@ require (
 	github.com/jezek/xgb v1.1.1 // indirect
 	github.com/jfreymuth/oggvorbis v1.0.5 // indirect
 	github.com/jfreymuth/vorbis v1.0.2 // indirect
-	github.com/yalue/onnxruntime_go v1.38.0 // indirect
+	github.com/yalue/onnxruntime_go v1.38.0
 	golang.org/x/sync v0.21.0 // indirect
 	golang.org/x/sys v0.36.0 // indirect
 	golang.org/x/text v0.38.0 // indirect
+	gonum.org/v1/gonum v0.17.0
 )
 
 replace github.com/bbitechnologies/jolt-go => ./third_party/jolt-go

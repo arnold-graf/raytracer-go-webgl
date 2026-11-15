@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	ort "github.com/yalue/onnxruntime_go"
@@ -85,6 +86,17 @@ const (
 	// CoreML hands supported subgraphs to Core ML (GPU / Neural Engine).
 	CoreML
 )
+
+// ParseProvider reads a -provider flag value.
+func ParseProvider(s string) (Provider, error) {
+	switch s {
+	case "cpu":
+		return CPU, nil
+	case "coreml":
+		return CoreML, nil
+	}
+	return 0, fmt.Errorf("unknown provider %q (cpu or coreml)", s)
+}
 
 func (p Provider) String() string {
 	if p == CoreML {
@@ -174,4 +186,25 @@ func (n *net) Destroy() {
 		t.Destroy()
 	}
 	n.inputs, n.outputs = nil, nil
+}
+
+// ModelHashes reads ModelDir's SHA256SUMS (file name -> SHA-256), for a
+// take's meta.json.
+func ModelHashes() map[string]string {
+	p, err := ModelPath("SHA256SUMS")
+	if err != nil {
+		return nil
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, line := range strings.Split(string(b), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 2 {
+			out[f[1]] = f[0]
+		}
+	}
+	return out
 }

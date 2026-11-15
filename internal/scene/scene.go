@@ -222,6 +222,11 @@ type ClayFace struct {
 	// Softness is the smooth-min blend radius in head units: how squished
 	// together the parts look.
 	Softness float64
+	// FacePath is the face model's file (face.toml), resolved against the
+	// scene file; Model is it loaded. The renderer evaluates Model with
+	// Frame's weights every frame; nil draws no face.
+	FacePath string
+	Model    *clay.Face
 	// Frame is the current held pose.
 	Frame clay.Frame
 }

@@ -87,3 +87,18 @@ func TestDummyHolds(t *testing.T) {
 		t.Fatalf("held index %d -> %d, want +1", a.HeldFrameIndex, c.HeldFrameIndex)
 	}
 }
+
+func TestHeadFromCameraTurnsTheSameWay(t *testing.T) {
+	// The performer turns to their left: in the camera frame, their face's
+	// forward (+Z) swings towards +X. The clay head, facing -Z in head space
+	// and turned towards the camera on stage, must turn to its own left too:
+	// its forward (-Z) swings towards -X in head space.
+	m := HeadFromCamera(HeadRotation(0.3, 0, 0, [3]float64{5, 6, 7}))
+	fx, fz := -m[8], -m[10] // head-space image of -Z: minus the third column
+	if fx >= 0 || fz >= 0 {
+		t.Fatalf("forward went to (%v, %v), want -X and still -Z", fx, fz)
+	}
+	if m[12] != 0 || m[13] != 0 || m[14] != 0 || m[15] != 1 {
+		t.Fatalf("translation %v, want dropped", m[12:])
+	}
+}

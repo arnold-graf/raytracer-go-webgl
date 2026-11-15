@@ -1882,6 +1882,10 @@
           "type": "number",
           "minimum": 0,
           "description": "Smooth-min blend radius in head units (default 0.08): how squished together the parts look. 0 is a hard union."
+        },
+        "face": {
+          "type": "string",
+          "description": "The face model (bones, points, parts and the channel mapping), relative to this scene file; see schemas/clayface-face.schema.json. Without it no face is drawn."
         }
       },
       "additionalProperties": false
