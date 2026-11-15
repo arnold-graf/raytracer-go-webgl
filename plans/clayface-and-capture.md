@@ -145,7 +145,11 @@ Tracking reproduces MediaPipe Face Landmarker's three-model pipeline in Go, plus
 - **Range:** guided extremes (smile, jaw open, brows up, frown, pucker, blink). Store a per-channel gain so each user reaches about 1.0. These poses exercise only some of the channels: `eyeLook*`, `mouthRoll*`, `mouthShrug*`, `mouthPress*`, `mouthDimple*` and others never reach an extreme. Store a gain only for channels whose range-pass peak clears a threshold (for example 0.3 above the neutral baseline), and keep gain 1.0 for the rest. Otherwise a channel that barely moved gets a huge gain and amplifies noise. Add guided poses later if particular channels need calibrating.
 - Save the result in `~/.config/clayface/calibration.json` and in each session's `meta.json`.
 
-**Smoothing at this stage:** apply a One Euro filter per weight channel (min cutoff 1.0 Hz, beta 0.02 as a starting point) and on the head pose (rotation smoothed as a quaternion). Keep the filtering light, because section 6 does the heavy stylisation.
+**Smoothing at this stage:** apply a One Euro filter per weight channel and on the head pose (rotation smoothed as a quaternion). Keep the filtering light, because section 6 does the heavy stylisation.
+
+- The plan's first values (min cutoff 1.0 Hz, beta 0.02) were a starting point for signals in pixels. On 0–1 weights the speed term barely acts, so they behave like a 1 Hz low-pass: in fast speech the head's mouth lagged and hardly opened. They passed 16–23% of a 4–6 Hz jaw movement, and on a recorded take they halved jawOpen's peaks with a 66 ms delay.
+- As built (`track.DefaultEuro`, 2026-11-15), there are four groups. Mouth, jaw, cheekPuff and blinks use min cutoff 4 Hz, beta 2 and derivative cutoff 4 Hz. Brows, gaze, squints and sneers use 2 Hz, beta 1 and 2 Hz. Head rotation uses 1.5 Hz with beta 1; translation (cm) uses 1.5 Hz with beta 0.05.
+- These pass 78–95% of a 2–6 Hz jaw movement and a full 150 ms blink, still damp tracker jitter, and add no measurable delay on the recorded take. Unit tests hold all three properties.
 
 **Validation:** a Python reference script runs official MediaPipe on 200 recorded frames. The Go pipeline must match within a max absolute blendshape difference of 0.05, and a mean landmark error under 1.5 px (pixels) at 720p.
 

@@ -151,7 +151,7 @@ func TestQuaternionRoundTrip(t *testing.T) {
 }
 
 func TestOneEuroStepResponse(t *testing.T) {
-	f := NewOneEuro(EuroMinCutoff, EuroBeta)
+	f := NewOneEuro(1.0, 0.02) // the plan's original settings: slow on purpose here
 	const dt = 1.0 / 30
 	if v := f.Filter(0, 0); v != 0 {
 		t.Fatalf("first sample %v, want it passed through", v)
@@ -177,10 +177,86 @@ func TestOneEuroStepResponse(t *testing.T) {
 		t.Fatalf("after 3 s at 1: %v", prev)
 	}
 	// Faster movement must lag less: beta raises the cutoff with speed.
-	slow, fast := NewOneEuro(EuroMinCutoff, 0), NewOneEuro(EuroMinCutoff, 1)
+	slow, fast := NewOneEuro(1.0, 0), NewOneEuro(1.0, 1)
 	slow.Filter(0, 0)
 	fast.Filter(0, 0)
 	if a, b := slow.Filter(10, dt), fast.Filter(10, dt); b <= a {
 		t.Fatalf("beta 1 gave %v, beta 0 %v: speed did not raise the cutoff", b, a)
+	}
+}
+
+// smoothChannel runs one channel's samples (30 fps) through a Smoother.
+func smoothChannel(e EuroSettings, ch clay.Channel, in []float64) []float64 {
+	s := NewSmoother(e)
+	out := make([]float64, len(in))
+	for i, v := range in {
+		var w Weights
+		w[ch] = float32(v)
+		p := Pose{R: rotYPR(0, 0, 0), Scale: 1}
+		s.Filter(&w, &p, float64(i)/30)
+		out[i] = float64(w[ch])
+	}
+	return out
+}
+
+func peakToPeak(v []float64) float64 {
+	lo, hi := v[0], v[0]
+	for _, x := range v {
+		lo, hi = math.Min(lo, x), math.Max(hi, x)
+	}
+	return hi - lo
+}
+
+// Speaking moves the jaw 4-6 times a second; the filter must pass that.
+func TestSmootherFollowsSpeech(t *testing.T) {
+	in := make([]float64, 90)
+	for i := range in {
+		in[i] = 0.4 + 0.4*math.Sin(2*math.Pi*5*float64(i)/30)
+	}
+	want := peakToPeak(in[60:])
+	got := peakToPeak(smoothChannel(DefaultEuro(), clay.JawOpen, in)[60:])
+	if got < 0.75*want {
+		t.Errorf("5 Hz jaw: %.2f of %.2f peak to peak (%.0f%%), want at least 75%%", got, want, 100*got/want)
+	}
+	old := EuroSettings{Fast: EuroParams{1, 0.02, 1}, Slow: EuroParams{1, 0.02, 1}, Rotation: EuroParams{1, 0.02, 1}, Translation: EuroParams{1, 0.02, 1}}
+	if o := peakToPeak(smoothChannel(old, clay.JawOpen, in)[60:]); o > 0.4*want {
+		t.Errorf("the old settings passed %.0f%%; this test no longer shows the difference", 100*o/want)
+	}
+}
+
+// A blink lasts about 150 ms; it must still close the eye.
+func TestSmootherKeepsBlinks(t *testing.T) {
+	in := make([]float64, 30)
+	for i := 10; i < 15; i++ { // 5 frames at 30 fps
+		in[i] = 1
+	}
+	if got := peakToPeak(smoothChannel(DefaultEuro(), clay.EyeBlinkLeft, in)); got < 0.8 {
+		t.Errorf("150 ms blink peaks at %.2f, want at least 0.8", got)
+	}
+}
+
+// Tracker jitter on a held expression is still damped.
+func TestSmootherDampsJitter(t *testing.T) {
+	rng := rand.New(rand.NewSource(3))
+	in := make([]float64, 300)
+	for i := range in {
+		in[i] = 0.3 + 0.03*(2*rng.Float64()-1)
+	}
+	std := func(v []float64) float64 {
+		var m, s float64
+		for _, x := range v {
+			m += x
+		}
+		m /= float64(len(v))
+		for _, x := range v {
+			s += (x - m) * (x - m)
+		}
+		return math.Sqrt(s / float64(len(v)))
+	}
+	for _, ch := range []clay.Channel{clay.JawOpen, clay.BrowInnerUp} {
+		out := smoothChannel(DefaultEuro(), ch, in)
+		if r := std(out[30:]) / std(in[30:]); r > 0.8 {
+			t.Errorf("%s: jitter kept at %.0f%%, want under 80%%", ch, 100*r)
+		}
 	}
 }

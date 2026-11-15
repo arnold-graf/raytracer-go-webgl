@@ -22,12 +22,12 @@ type Pipeline struct {
 	lost   bool
 }
 
-// NewPipeline uses cal (nil: identity) and the plan's One Euro settings.
+// NewPipeline uses cal (nil: identity) and DefaultEuro.
 func NewPipeline(cal *Calibration) *Pipeline {
 	if cal == nil {
 		cal = IdentityCalibration()
 	}
-	return &Pipeline{Cal: cal, smooth: NewSmoother(EuroMinCutoff, EuroBeta), lost: true}
+	return &Pipeline{Cal: cal, smooth: NewSmoother(DefaultEuro()), lost: true}
 }
 
 // Step converts one result taken at host time timeNs. While the face is lost

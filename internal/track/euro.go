@@ -1,6 +1,11 @@
 package track
 
-import "math"
+import (
+	"math"
+	"strings"
+
+	"raytracer/internal/clay"
+)
 
 // OneEuro is the One Euro filter (Casiez et al. 2012): a low-pass whose
 // cutoff rises with the signal's speed, so slow movement is smoothed and
@@ -55,24 +60,65 @@ type Smoother struct {
 	have bool
 }
 
-// Default One Euro settings from the plan: light, because the clay layer
-// does the heavy stylisation.
-const (
-	EuroMinCutoff = 1.0
-	EuroBeta      = 0.02
-)
+// EuroParams configures one One Euro filter. Beta is in the signal's own
+// units: the cutoff rises by Beta Hz per unit per second of speed, so a
+// signal in [0, 1] needs a beta about a hundred times larger than one in
+// pixels.
+type EuroParams struct {
+	MinCutoff, Beta, DCutoff float64
+}
 
-// NewSmoother uses the same settings for every channel.
-func NewSmoother(minCutoff, beta float64) *Smoother {
+func (e EuroParams) filter() OneEuro {
+	return OneEuro{MinCutoff: e.MinCutoff, Beta: e.Beta, DCutoff: e.DCutoff}
+}
+
+// EuroSettings are the smoother's parameters per kind of signal.
+type EuroSettings struct {
+	// Fast: mouth, jaw, cheekPuff and blinks. Speech moves the jaw 4-6
+	// times a second and a blink lasts about 150 ms, so these are filtered
+	// lightly; the claymation layer's 12 Hz hold quantises them anyway.
+	Fast EuroParams
+	// Other weights: brows, gaze, squints, cheek squints, sneers. A little
+	// more smoothing, since jitter there shows more than a short delay.
+	Slow EuroParams
+	// Head rotation (quaternion components) and translation (cm).
+	Rotation, Translation EuroParams
+}
+
+// DefaultEuro are the live settings. The plan's original 1 Hz cutoff with
+// beta 0.02 (a starting point for signals in pixels) passed only about 20%
+// of a 5 Hz jaw movement and halved jawOpen's peaks on a recorded take.
+func DefaultEuro() EuroSettings {
+	return EuroSettings{
+		Fast:        EuroParams{MinCutoff: 4, Beta: 2, DCutoff: 4},
+		Slow:        EuroParams{MinCutoff: 2, Beta: 1, DCutoff: 2},
+		Rotation:    EuroParams{MinCutoff: 1.5, Beta: 1, DCutoff: 1.5},
+		Translation: EuroParams{MinCutoff: 1.5, Beta: 0.05, DCutoff: 1.5},
+	}
+}
+
+// FastChannel reports whether c gets EuroSettings.Fast.
+func FastChannel(c clay.Channel) bool {
+	n := c.String()
+	return strings.HasPrefix(n, "mouth") || strings.HasPrefix(n, "jaw") ||
+		strings.HasPrefix(n, "eyeBlink") || c == clay.CheekPuff
+}
+
+// NewSmoother makes the filters for every channel and the head pose.
+func NewSmoother(e EuroSettings) *Smoother {
 	s := &Smoother{}
 	for i := range s.w {
-		s.w[i] = NewOneEuro(minCutoff, beta)
+		if FastChannel(clay.Channel(i)) {
+			s.w[i] = e.Fast.filter()
+		} else {
+			s.w[i] = e.Slow.filter()
+		}
 	}
 	for i := range s.t {
-		s.t[i] = NewOneEuro(minCutoff, beta)
+		s.t[i] = e.Translation.filter()
 	}
 	for i := range s.q {
-		s.q[i] = NewOneEuro(minCutoff, beta)
+		s.q[i] = e.Rotation.filter()
 	}
 	return s
 }
