@@ -1,0 +1,71 @@
+# Right door leaf for villa-wardrobe.toml. The geometry stays in the wardrobe's
+# local coordinates (the door manager rotates it about hinge_right), so the
+# leaf, its raised panels and its knob line up with the carcass when closed.
+# The parent passes its resolved [props] down to this file.
+#
+# leaf_index 1 selects the right leaf; the left file uses 0.
+
+[props]
+width = 1.8
+height = 2.4
+depth = 0.65
+doors = 2
+mirror = false
+drawers = false
+wood_albedo = [0.30, 0.17, 0.09]
+panel_albedo = [0.48, 0.30, 0.16]
+brass = [0.82, 0.58, 0.26]
+mirror_albedo = [0.90, 0.90, 0.92]
+leaf_index = 1
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+plinth_h = 0.14
+cornice_h = 0.1
+frieze_h = 0.14
+body_top = 'height - cornice_h - frieze_h'
+drawer_h = 'drawers ? 0.2 : 0'
+door_top = 'body_top - drawer_h - 0.04'
+door_bot = 'plinth_h + 0.05'
+door_h = 'door_top - door_bot'
+pil = 0.08
+leaf = '(width - pil * (doors + 1)) / doors'
+fz = '-hd'
+upper_h = 'door_h * 0.58'
+lower_h = 'door_h - upper_h - 0.14'
+lx = '-hw + pil + leaf_index * (leaf + pil)'
+
+[[box]] # door leaf
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['lx + 0.01', 'door_bot', 'fz - 0.025']
+size = ['leaf - 0.02', 'door_h', 0.025]
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # upper panel (or mirror)
+albedo = 'mirror ? mirror_albedo : panel_albedo'
+material = 'mirror ? "mirror" : "diffuse"'
+pos = ['lx + 0.08', 'door_bot + lower_h + 0.21', 'fz - 0.045']
+size = ['leaf - 0.16', 'upper_h - 0.07', 0.02]
+texture = 'mirror ? "none" : "wood"'
+specular = 0.4
+shininess = 80
+
+[[box]] # lower panel
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['lx + 0.08', 'door_bot + 0.07', 'fz - 0.045']
+size = ['leaf - 0.16', 'lower_h', 0.02]
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[sphere]] # knob
+albedo = 'brass'
+material = "metal"
+center = ['lx + (leaf_index - floor(leaf_index / 2) * 2 == 0 ? leaf - 0.06 : 0.06)', 'door_bot + lower_h + 0.14', 'fz - 0.05']
+radius = 0.03
+rough = 0.15

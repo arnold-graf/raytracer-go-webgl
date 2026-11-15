@@ -15,8 +15,11 @@ func OpenAll(sc *scene.Scene) error {
 		return err
 	}
 	far := vec.New(0, -1e6, 0)
-	for _, ds := range sc.DoorSpecs {
-		m.Toggle(sc, ds.ID, far)
+	// Agents, not DoorSpecs: one object included several times carries the same
+	// id, and toggling by id would open the first include repeatedly and leave
+	// the rest shut.
+	for i := range m.agents {
+		m.agentToggle(&m.agents[i], far)
 	}
 	for i := 0; i < 600; i++ {
 		m.Update(sc, far, far.Y, far.Y, 1.0/60.0)

@@ -1,7 +1,9 @@
 # Historicist (Gruenderzeit) case piece: a walnut wardrobe by default, or —
 # made low with drawers on — a sideboard. Moulded plinth, fluted pilasters
-# between panelled doors, a frieze and an overhanging cornice, and a
-# pediment crest on top. The doors are fixed (decoration only).
+# between panelled doors, a shelved interior, a frieze and an overhanging
+# cornice, and a pediment crest on top. The two-leaf wardrobe's doors swing
+# together; other door counts (the sideboard's three) keep their leaves as
+# decoration.
 #
 # Origin (0,0,0) is the centre of the footprint on the floor. The back
 # stands at +Z (against the wall); the doors face -Z.
@@ -20,6 +22,7 @@
 #   doors                  door leaves across the front          (2)
 #   mirror                 mirrored upper door panels            (false)
 #   drawers                a row of drawers above the doors      (false)
+#   shelves                shelves inside, visible when open      (3)
 #   crest                  pediment crest on the cornice         (true)
 #   wood_albedo            carcass, cornice, pilasters (walnut)
 #   panel_albedo           raised panels (lighter burl)
@@ -35,6 +38,7 @@ depth = 0.65
 doors = 2
 mirror = false
 drawers = false
+shelves = 3
 crest = true
 wood_albedo = [0.30, 0.17, 0.09]
 panel_albedo = [0.48, 0.30, 0.16]
@@ -56,10 +60,26 @@ door_h = 'door_top - door_bot'
 pil = 0.08
 # a pilaster at each end and between every pair of doors
 leaf = '(width - pil * (doors + 1)) / doors'
+# left edges of the two leaves that make up the double door
+lx0 = '-hw + pil'
+lx1 = '-hw + pil + leaf + pil'
 # front face of the carcass
 fz = '-hd'
 upper_h = 'door_h * 0.58'
 lower_h = 'door_h - upper_h - 0.14'
+# interior shell; the doors open onto this cavity
+side_th = 0.03
+back_th = 0.02
+top_th = 0.03
+bottom_th = 0.03
+front_th = 0.03
+shelf_th = 0.025
+shelf_setback = 0.02
+inner_w = 'width - 2 * side_th'
+inner_d = 'depth - back_th - shelf_setback'
+inner_y0 = 'plinth_h + bottom_th'
+inner_y1 = 'body_top - top_th'
+shelf_step = '(inner_y1 - inner_y0) / (shelves + 1)'
 crest_w = 'width * 0.62'
 crest_rise = 'crest_w * 0.16'
 slope_len = 'crest_w / 2 / 0.988 + 0.05'
@@ -72,15 +92,83 @@ anchor = [0.5, 0, 0.5]
 size = ['width + 0.06', 'plinth_h', 'depth + 0.04']
 texture = "wood"
 
-[[box]] # carcass
+# The carcass is a shell rather than a solid block: the doors open onto the
+# shelves below. The outside faces stay on the old carcass bounds, so the
+# closed piece is unchanged.
+
+[[box]] # left side
 albedo = 'wood_albedo'
 material = "diffuse"
-pos = [0, 'plinth_h', 0]
-anchor = [0.5, 0, 0.5]
-size = ['width', 'body_top - plinth_h', 'depth']
+pos = ['-hw', 'plinth_h', '-hd']
+size = ['side_th', 'body_top - plinth_h', 'depth']
 texture = "wood"
 specular = 0.3
 shininess = 60
+
+[[box]] # right side
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['hw - side_th', 'plinth_h', '-hd']
+size = ['side_th', 'body_top - plinth_h', 'depth']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # top
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['-hw', 'body_top - top_th', '-hd + front_th']
+size = ['width', 'top_th', 'depth - front_th']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # bottom
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['-hw', 'plinth_h', '-hd + front_th']
+size = ['width', 'bottom_th', 'depth - front_th']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # back
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['-hw + side_th', 'inner_y0', 'hd - back_th']
+size = ['inner_w', 'inner_y1 - inner_y0', 'back_th']
+texture = "wood"
+specular = 0.4
+shininess = 80
+
+[[box]] # front rail above the doors (also behind the drawers)
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['-hw + side_th', 'door_top', '-hd']
+size = ['inner_w', 'body_top - door_top', 'front_th']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+[[box]] # front rail below the doors
+albedo = 'wood_albedo'
+material = "diffuse"
+pos = ['-hw + side_th', 'plinth_h', '-hd']
+size = ['inner_w', 'door_bot - plinth_h', 'front_th']
+texture = "wood"
+specular = 0.3
+shininess = 60
+
+# for i in range(shelves)
+[[box]] # shelf
+albedo = 'panel_albedo'
+material = "diffuse"
+pos = ['-hw + side_th', 'inner_y0 + shelf_step * (i + 1)', '-hd + shelf_setback']
+size = ['inner_w', 'shelf_th', 'inner_d']
+texture = "wood"
+specular = 0.4
+shininess = 80
+# endfor
 
 [[box]] # frieze
 albedo = 'wood_albedo'
@@ -99,6 +187,27 @@ size = ['width + 0.14', 'cornice_h', 'depth + 0.1']
 texture = 'crest ? "wood" : "marble"'
 specular = 0.4
 shininess = 70
+
+# ---- swinging doors ----
+# The two-leaf wardrobe's leaves are one double door: E opens both outward
+# together. Other door counts (the sideboard's three) stay static, which is
+# why the panel loop below skips them.
+# if doors == 2
+[[door]]
+id = "wardrobe_doors"
+kind = "double"
+hinge_left = ['lx0 + 0.01', 0.0, 'fz']
+hinge_right = ['lx1 + leaf - 0.01', 0.0, 'fz']
+axis = "y"
+open_angle = 90
+swing = "one_way"
+open_sign = -1.0
+speed = 1.8
+panel_left_file = "villa-wardrobe-door-left.toml"
+panel_right_file = "villa-wardrobe-door-right.toml"
+use_range = 2.0
+hint = "WARDROBE"
+# endif
 
 # ---- pilasters, doors ----
 
@@ -120,6 +229,7 @@ texture = "wood"
 
 # for i in range(doors)
 # let lx = -hw + pil + i * (leaf + pil)
+# if doors != 2
 [[box]] # door leaf
 albedo = 'wood_albedo'
 material = "diffuse"
@@ -153,6 +263,7 @@ material = "metal"
 center = ['lx + (i - floor(i / 2) * 2 == 0 ? leaf - 0.06 : 0.06)', 'door_bot + lower_h + 0.14', 'fz - 0.05']
 radius = 0.03
 rough = 0.15
+# endif
 
 # if drawers
 [[box]] # drawer front
