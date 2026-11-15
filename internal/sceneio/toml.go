@@ -18,6 +18,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"raytracer/internal/clay"
 	"raytracer/internal/scene"
 	"raytracer/internal/sceneparam"
 	"raytracer/internal/texture"
@@ -804,6 +805,54 @@ func (d fogDTO) build() (*scene.Fog, error) {
 	return f, nil
 }
 
+// clayFaceDTO is the [clay_face] table: clayface's SDF head (scene.ClayFace;
+// msl/clay.h). Its pose comes from clayface at run time; the table only places
+// and colours it.
+type clayFaceDTO struct {
+	Pos       vec3     `toml:"pos"`
+	Scale     *float64 `toml:"scale"`
+	Yaw       float64  `toml:"yaw"` // degrees
+	Albedo    vec3     `toml:"albedo"`
+	Specular  *float64 `toml:"specular"`
+	Shininess float64  `toml:"shininess"`
+	Softness  *float64 `toml:"softness"`
+}
+
+func (d clayFaceDTO) build() (*scene.ClayFace, error) {
+	c := &scene.ClayFace{
+		Pos:       d.Pos.toV(),
+		Scale:     0.25,
+		Yaw:       d.Yaw * math.Pi / 180,
+		Albedo:    vec.New(0.75, 0.45, 0.35),
+		Specular:  0.25,
+		Shininess: 24,
+		Softness:  0.08,
+		Frame:     clay.NeutralFrame(),
+	}
+	if d.Scale != nil {
+		if *d.Scale <= 0 {
+			return nil, fmt.Errorf("scale must be > 0")
+		}
+		c.Scale = *d.Scale
+	}
+	if d.Albedo != (vec3{}) {
+		c.Albedo = d.Albedo.toV()
+	}
+	if d.Specular != nil {
+		c.Specular = *d.Specular
+	}
+	if d.Shininess > 0 {
+		c.Shininess = d.Shininess
+	}
+	if d.Softness != nil {
+		if *d.Softness < 0 {
+			return nil, fmt.Errorf("softness must be >= 0")
+		}
+		c.Softness = *d.Softness
+	}
+	return c, nil
+}
+
 // sunDTO configures the visible celestial body (sun/moon disc). Its position is
 // taken from the environment's sun_dir, so only its appearance lives here.
 type sunDTO struct {
@@ -889,6 +938,7 @@ type sceneDTO struct {
 	Player          *playerSceneDTO      `toml:"player"`
 	Environment     *environmentDTO      `toml:"environment"`
 	Fog             *fogDTO              `toml:"fog"`
+	ClayFace        *clayFaceDTO         `toml:"clay_face"`
 	Include         []includeDTO         `toml:"include"`
 	Sphere          []sphereDTO          `toml:"sphere"`
 	Plane           []planeDTO           `toml:"plane"`
@@ -1107,6 +1157,13 @@ func (dto sceneDTO) applyOverrides(s *scene.Scene) error {
 			return fmt.Errorf("fog: %w", err)
 		}
 		s.Fog = fog
+	}
+	if dto.ClayFace != nil {
+		cf, err := dto.ClayFace.build()
+		if err != nil {
+			return fmt.Errorf("clay_face: %w", err)
+		}
+		s.ClayFace = cf
 	}
 	if dto.Light != nil {
 		s.Lights = s.Lights[:0]
@@ -1333,6 +1390,13 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			return nil, fmt.Errorf("fog: %w", err)
 		}
 		s.Fog = fog
+	}
+	if dto.ClayFace != nil {
+		cf, err := dto.ClayFace.build()
+		if err != nil {
+			return nil, fmt.Errorf("clay_face: %w", err)
+		}
+		s.ClayFace = cf
 	}
 	seenPoint := map[string]bool{}
 	for i, d := range dto.Point {

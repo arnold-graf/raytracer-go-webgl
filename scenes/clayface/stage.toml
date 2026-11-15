@@ -1,0 +1,65 @@
+# clayface's stage: the claymation head in front of a backdrop, under a warm
+# key, a cool fill and a rim light. clayface poses the head every held frame;
+# loaded anywhere else, it shows the neutral pose.
+#
+#   go run ./cmd/clayface                       live view
+#   gpuprof -puremetal -scene scenes/clayface/stage.toml -dump out.rgba
+
+[camera]
+pos = [0.0, 1.42, 0.62]
+yaw = 0.0
+pitch = -0.02
+
+[environment]
+sky = "clear"
+ambient_sky = [0.07, 0.075, 0.09]
+ambient_ground = [0.03, 0.028, 0.025]
+sun_dir = [0.0, 0.0, 0.0]
+
+[clay_face]
+pos = [0.0, 1.45, 0.0]
+scale = 0.25
+# Head space faces -Z; turn it to face the camera at +Z.
+yaw = 180
+albedo = [0.78, 0.46, 0.34]
+softness = 0.08
+
+# Key: warm, high and to camera left.
+[[light]]
+pos = [-0.9, 2.3, 1.1]
+color = [1.0, 0.86, 0.70]
+brightness = 0.8
+range = 0
+
+# Fill: cool, low and to camera right.
+[[light]]
+pos = [1.1, 1.4, 0.9]
+color = [0.70, 0.80, 1.0]
+brightness = 0.25
+range = 0
+
+# Rim: behind the head and above, separating it from the backdrop.
+[[light]]
+pos = [0.4, 2.2, -0.6]
+color = [1.0, 0.95, 0.90]
+brightness = 0.5
+range = 0
+
+[[plane]] # floor
+normal = [0.0, 1.0, 0.0]
+d = 0.0
+material = "diffuse"
+albedo = [0.42, 0.40, 0.38]
+
+[[box]] # backdrop
+pos = [-2.0, 0.0, -1.2]
+size = [4.0, 3.2, 0.05]
+material = "diffuse"
+albedo = [0.36, 0.42, 0.46]
+
+[[cylinder]] # plinth the head sits above
+center = [0.0, 0.575, 0.0]
+width = 0.24
+height = 1.15
+material = "diffuse"
+albedo = [0.30, 0.26, 0.22]

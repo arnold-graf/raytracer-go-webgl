@@ -175,6 +175,9 @@ type Renderer struct {
 	// scene rebuild reset it -- see fogFrame.
 	fogKey uint64
 
+	// The clay face (pure only; clay.go, msl/clay.h).
+	clay clayState
+
 	// Shader workload counters (SetProfiling): profiling arms the next frames,
 	// profInflight says the frame in flight was armed, prof holds the last
 	// collected frame's counts.
@@ -333,6 +336,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 
 	if r.pure {
 		r.syncFeatures(fv.Scene, f.Features)
+		r.clayFrame(fv.Scene)
 	}
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
 	enabled := enabledChain(r.chain, f)
@@ -1010,7 +1014,7 @@ func (r *Renderer) aaStaticFrame(cam *camera.Camera, v *render.View, f *webgpu.F
 	}
 	same := r.aaHave && reflect.DeepEqual(k, r.aaPrev)
 	r.aaPrev, r.aaHave = k, true
-	if !same || f.StaticChanged || f.TransformsChanged || len(f.Writes) > 0 {
+	if !same || f.StaticChanged || f.TransformsChanged || len(f.Writes) > 0 || r.clay.changed {
 		return false
 	}
 	for b := range f.Bindings {

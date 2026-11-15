@@ -3,6 +3,7 @@
 package scene
 
 import (
+	"raytracer/internal/clay"
 	"raytracer/internal/vec"
 )
 
@@ -49,6 +50,8 @@ type Scene struct {
 	Env            Environment
 	// Fog is the volumetric medium along camera rays (nil: no fog).
 	Fog *Fog
+	// ClayFace is clayface's SDF head (nil: none). Pure Metal only.
+	ClayFace *ClayFace
 
 	doorGhost DoorGhostBox
 
@@ -198,6 +201,29 @@ type Fog struct {
 	Albedo          vec.V
 	Anisotropy      float64
 	AttenuateLights bool
+}
+
+// ClayFace is the claymation head clayface draws (scene [clay_face];
+// msl/clay.h): an SDF marched in its own head space, placed in the world by
+// Pos, Scale and Yaw and posed by Frame, which the owner rewrites every held
+// frame. The renderer reads Frame every frame and needs no Touch.
+type ClayFace struct {
+	// Pos is the world position of the head origin.
+	Pos vec.V
+	// Scale is world units per head unit.
+	Scale float64
+	// Yaw turns the head about +Y (radians), under Frame's own head pose. 0
+	// faces the head's front (-Z in head space) towards -Z.
+	Yaw float64
+	// Albedo, Specular and Shininess are M0's plain clay material.
+	Albedo    vec.V
+	Specular  float64
+	Shininess float64
+	// Softness is the smooth-min blend radius in head units: how squished
+	// together the parts look.
+	Softness float64
+	// Frame is the current held pose.
+	Frame clay.Frame
 }
 
 func surf(mat int, r, g, b, rough, ior float64) Surface {

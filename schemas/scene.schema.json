@@ -27,6 +27,10 @@
       "$ref": "#/definitions/fog",
       "description": "TOML table [fog]. Homogeneous participating medium along camera rays: single scattering with a Henyey-Greenstein phase function, rendered at quarter resolution."
     },
+    "clay_face": {
+      "$ref": "#/definitions/clay_face",
+      "description": "TOML table [clay_face]. clayface's claymation SDF head, marched in its own head space (pure Metal only). The table places and colours it; clayface poses it at run time."
+    },
     "physics": {
       "$ref": "#/definitions/physics",
       "description": "TOML [physics]. Jolt simulation metadata for object library files (mass in kilograms)."
@@ -1837,6 +1841,47 @@
         "attenuate_lights": {
           "type": "boolean",
           "description": "Attenuate direct light and bounce rays by the medium too (default true). False keeps the authored lighting and applies only the camera-path fog."
+        }
+      },
+      "additionalProperties": false
+    },
+    "clay_face": {
+      "type": "object",
+      "description": "clayface's claymation head: an SDF in head space (1 head unit is about half the head's height), placed in the world and posed every held frame by clayface. Without clayface it renders the neutral pose.",
+      "properties": {
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "World position of the head origin (the middle of the head)."
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMinimum": true,
+          "description": "World units per head unit (default 0.25)."
+        },
+        "yaw": {
+          "type": "number",
+          "description": "Turn about +Y in degrees. 0 faces the head towards -Z."
+        },
+        "albedo": {
+          "$ref": "#/definitions/rgb",
+          "description": "Clay colour (default a terracotta [0.75, 0.45, 0.35])."
+        },
+        "specular": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Specular strength (default 0.25)."
+        },
+        "shininess": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMinimum": true,
+          "description": "Specular exponent (default 24)."
+        },
+        "softness": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Smooth-min blend radius in head units (default 0.08): how squished together the parts look. 0 is a hard union."
         }
       },
       "additionalProperties": false

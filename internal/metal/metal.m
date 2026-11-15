@@ -24,9 +24,11 @@
 // two AA passes.
 #define MAX_KERNELS 32
 #define MAX_PASSES MAX_KERNELS
-// FEAT_* function constants in msl/types.h: terrain, water, campfire, then the
-// eight primitive kinds.
-#define PURE_FEAT_COUNT 11
+// FEAT_* function constants in msl/types.h: terrain, water, campfire, the
+// eight primitive kinds, then the clay face.
+#define PURE_FEAT_COUNT 12
+// Scene.clay (msl/clay_decl.h ClayFace).
+#define CLAY_BYTES 368
 
 // naga numbers a kernel's arguments in signature order, so the same buffer sits
 // at a different index in main_ than in aa_resolve; each kernel carries its own
@@ -205,6 +207,10 @@ struct MTLBackend {
     int fi_valid;        // fi_read holds the frame the last commit produces
     float fi_dt;
     double gpu_ms;       // the last completed frame's GPU time
+    // The clay face (mtl_clay): Scene.clay as the host was last told it,
+    // copied into the scene buffer every frame. All zero (clay.on = 0) until
+    // a scene with [clay_face] sets it.
+    uint8_t clay[CLAY_BYTES];
 
     // Per-pass GPU timing (mtl_pass_timing). While on, every kernel (or
     // overlapping pair) gets an encoder of its own with a timestamp at its
@@ -1296,8 +1302,9 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // Per pixel: float4 sf_geo, float2 sf_pen and sf_r, ShadowFracPair sf_frac and
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
+#define SCENE_CLAY 1552
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 1552
+#define SCENE_BYTES 1920
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1481,6 +1488,7 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             uint64_t a = b->buffers[i] ? [b->buffers[i] gpuAddress] : 0;
             memcpy(sc + 8 * i, &a, 8);
         }
+        memcpy(sc + SCENE_CLAY, b->clay, CLAY_BYTES);
         if (b->geom_tlas) {
             MTLResourceID g = [b->geom_tlas gpuResourceID];
             memcpy(sc + SCENE_GEOM_ACCEL, &g, 8);
@@ -2160,6 +2168,14 @@ void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g,
     b->fog_g = g;
     b->fog_attenuate = attenuate ? 1 : 0;
     if (reset) b->fog_reset = 1;
+}
+
+void mtl_clay(MTLBackend *b, const void *data, int n) {
+    if (!data || n != CLAY_BYTES) {
+        memset(b->clay, 0, CLAY_BYTES);
+        return;
+    }
+    memcpy(b->clay, data, CLAY_BYTES);
 }
 
 int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy) {

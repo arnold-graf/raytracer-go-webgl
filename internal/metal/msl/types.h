@@ -1035,6 +1035,12 @@ constant bool FEAT_PRIM_RING = !is_function_constant_defined(FEAT_PRIM_RING_FC) 
 constant bool FEAT_PRIM_LENS_FC [[function_constant(11)]];
 constant bool FEAT_PRIM_LENS = !is_function_constant_defined(FEAT_PRIM_LENS_FC) || FEAT_PRIM_LENS_FC;
 
+// The claymation face (msl/clay.h): on only for a scene with [clay_face], so
+// every other scene compiles the march out. Gated at the call sites, per the
+// note above.
+constant bool FEAT_CLAY_FC [[function_constant(12)]];
+constant bool FEAT_CLAY = !is_function_constant_defined(FEAT_CLAY_FC) || FEAT_CLAY_FC;
+
 // Point-light attenuation: att = 1 / (LIGHT_ATTEN_BASE + LIGHT_ATTEN_QUADRATIC × d²)
 constant float LIGHT_ATTEN_BASE = 0.5;        // Floor — stops singularity at d = 0
 

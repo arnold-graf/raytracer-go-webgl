@@ -80,6 +80,33 @@ attenuate_lights = false
 	}
 }
 
+func TestClayFaceDecodes(t *testing.T) {
+	got, err := Decode([]byte("[clay_face]\npos = [1, 2, 3]\nscale = 0.5\nyaw = 90\nsoftness = 0\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := got.ClayFace
+	if c == nil {
+		t.Fatal("no clay face")
+	}
+	if c.Pos != vec.New(1, 2, 3) || c.Scale != 0.5 || math.Abs(c.Yaw-math.Pi/2) > 1e-12 || c.Softness != 0 {
+		t.Fatalf("clay face = %+v", c)
+	}
+	if c.Frame.Exposure != 1 || c.Frame.Head[0] != 1 || c.Frame.Head[15] != 1 {
+		t.Fatalf("clay face frame is not the neutral pose: %+v", c.Frame)
+	}
+	plain, err := Decode([]byte("[fog]\ndensity = 0.01\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.ClayFace != nil {
+		t.Fatalf("no [clay_face] table, want no face, got %+v", plain.ClayFace)
+	}
+	if _, err := Decode([]byte("[clay_face]\nscale = 0\n")); err == nil {
+		t.Fatal("scale 0 accepted")
+	}
+}
+
 // The defaults a bare [fog] table gets: white albedo, attenuating lights (the
 // truncations are only exact with it), and no medium at all without the table.
 func TestFogDefaults(t *testing.T) {

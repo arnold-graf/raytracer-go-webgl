@@ -478,6 +478,26 @@ float2 shadow_blocker_t(float3 origin, float3 dir, float max_t) {
             }
         }
     }
+    // The clay face is opaque, as terrain is.
+    if (FEAT_CLAY && S.clay.spec.w == 0.0f) {
+        const auto t = hit_clay(origin, dir, limit);
+        if (t > RAY_EPSILON && t < limit) {
+            if (!SHADOW_NEAREST_BLOCKER && !SHADOW_WIDEST_BLOCKER) {
+                prof_inc(PROF_SHADOW_BLOCK, 1u);
+                return float2(t, 0.0);
+            }
+            if (SHADOW_WIDEST_BLOCKER && !SHADOW_WIDEST_EXACT) {
+                prof_inc(PROF_SHADOW_BLOCK, 1u);
+                return float2(t, 0.0);
+            }
+            trans = 0.0;
+            if (SHADOW_WIDEST_BLOCKER) {
+                best = max(best, t);
+            } else if (best < 0.0 || t < best) {
+                best = t;
+            }
+        }
+    }
     if (best >= 0.0) {
         prof_inc(PROF_SHADOW_BLOCK, 1u);
     }

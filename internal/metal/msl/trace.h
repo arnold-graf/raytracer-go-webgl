@@ -159,6 +159,16 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
         if (shininess <= 0.0) {
             shininess = 32.0;
         }
+    } else if (FEAT_CLAY && hit.kind == HIT_KIND_CLAY) {
+        // M0: plain diffuse clay. The plasticine material is M6.
+        mat = MAT_DIFFUSE;
+        n = clay_normal(hp);
+        alb = S.clay.albedo.xyz;
+        spec_strength = S.clay.spec.x;
+        shininess = S.clay.spec.y;
+        if (shininess <= 0.0) {
+            shininess = 32.0;
+        }
     } else {
         const auto wp = S.waters[hit.idx];
         mat = wp.info.x;

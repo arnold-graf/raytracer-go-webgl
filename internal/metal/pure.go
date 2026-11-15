@@ -192,10 +192,10 @@ func NewPure(w, h int) (*Renderer, error) {
 // the packer reports frame to frame, a scene triggers at most a few rebuilds.
 // RAYTRACER_NO_SHADER_SPECIALIZE keeps everything in, as it does there.
 func (r *Renderer) syncFeatures(sc *scene.Scene, f shaders.Features) {
+	mask := pureFeatureMask(f) | clayFeature(sc)
 	if os.Getenv("RAYTRACER_NO_SHADER_SPECIALIZE") != "" {
-		f = shaders.AllFeatures()
+		mask = pureFeatureMask(shaders.AllFeatures()) | featClayBit
 	}
-	mask := pureFeatureMask(f)
 	if sc != r.featScene {
 		r.featScene, r.featMask = sc, mask
 	} else {

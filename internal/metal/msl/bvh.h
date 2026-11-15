@@ -89,6 +89,16 @@ Hit nearest_hit_max(float3 ro, float3 rd, float t_max) {
             h.kind = 2u;
         }
     }
+
+    if (FEAT_CLAY) {
+        const auto t = hit_clay(ro, rd, h.t);
+        if (t < h.t) {
+            h.t = t;
+            h.idx = 0u;
+            h.kind = HIT_KIND_CLAY;
+            h.inst_idx = HIT_NO_INSTANCE;
+        }
+    }
     return h;
 }
 

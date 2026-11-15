@@ -134,6 +134,8 @@ constant uint FOG_PICK_PROBES = 3u;
 // hands over (it merges the rest).
 constant uint SV_DYN_MAX = 16u;
 
+#include "clay_decl.h"
+
 struct Scene {
 #include "scene_bindings.h"
 
@@ -417,6 +419,10 @@ struct Scene {
     // entirely rather than summed unshadowed, which is what leaked light
     // through walls.
     uint fog_light_n;                                          // offset 1548
+    // --- claymation face (msl/clay.h, clayface; 2026-11-15) -------------------
+    // The SDF face and its ClayFrame, written whole by the host every frame
+    // (mtl_clay). clay.on is 0 for every scene without [clay_face].
+    ClayFace clay;                                             // offset 1552
 };
 // Instance masks on the geometry structure: the dynamic bodies' instance is
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -562,4 +568,5 @@ static_assert(__builtin_offsetof(Scene, fog_on) == 1520, "host writes fog_on at 
 static_assert(__builtin_offsetof(Scene, fog_hist) == 1536, "host writes fog_hist at 1536");
 static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_frame at 1544");
 static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
-static_assert(sizeof(Scene) == 1552, "host allocates 1552 bytes");
+static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
+static_assert(sizeof(Scene) == 1920, "host allocates 1920 bytes");

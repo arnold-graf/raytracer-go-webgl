@@ -45,6 +45,7 @@ struct Tracer {
 #include "texture.h"
 #include "terrain.h"
 #include "terrain_zone.h"
+#include "clay.h"
 #include "sky.h"
 #include "flame.h"
 #include "light_sample.h"
