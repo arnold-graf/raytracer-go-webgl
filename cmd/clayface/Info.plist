@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>dev.raytracer.clayface</string>
+	<key>CFBundleName</key>
+	<string>clayface</string>
+	<key>NSCameraUsageDescription</key>
+	<string>clayface tracks your face from the webcam to animate the clay head, and can record the raw video of a take.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>clayface records your voice with each take and uses its level to help the clay mouth.</string>
+</dict>
+</plist>

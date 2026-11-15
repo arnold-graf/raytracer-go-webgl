@@ -18,3 +18,9 @@ tmp/
 
 # Baked GI probe volumes. Build artifacts, and hundreds of megabytes each.
 *.gi
+
+# clayface takes: recorded audio and video, personal and large.
+sessions/
+
+# ONNX Runtime for clayface, unpacked by tools/clayface/fetch_models.sh.
+third_party/onnxruntime-*/

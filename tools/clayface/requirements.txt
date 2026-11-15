@@ -1,0 +1,9 @@
+# Python tools for clayface: TFLite -> ONNX conversion (fetch_models.sh) and
+# the MediaPipe reference runs (mp_reference.py). Not needed at runtime.
+tf2onnx==1.17.0
+tensorflow==2.21.0
+onnx==1.23.2
+onnxruntime==1.32.0
+mediapipe==1.2.3
+numpy==2.4.6
+opencv-python==5.0.0.93
