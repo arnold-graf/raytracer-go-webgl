@@ -3,6 +3,9 @@
 **Status:** shipped. Four-view mean on `scenes/office-sunset/index.toml` went from
 **13.88 ms (72 fps) to 10.57 ms (94.6 fps)**, and adaptive AA now also covers
 shadow edges.
+**Measured on** the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed. The pure-Metal port kept the constants and
+gating described here (`SHADOW_SKIP_LEVELS`, `LIGHT_CULL_EPS`, the AA
+classify), so the reasoning carries over; the timings do not.
 **Audience:** anyone tuning the tracer's hot path, or wondering why one of these
 constants is set where it is.
 **Constraint:** perceptual parity. Byte parity was not required, but every step

@@ -6,10 +6,12 @@ is but not what this one does. No shader knowledge is assumed; terms are
 explained where they first appear. The last section maps each stage to the
 code for those who want to go further.
 
-**Scope:** the pure-Metal backend as the game runs it by default (2026-10-06):
-512×320 pixels, soft shadows, shadow reuse, the traced diffuse bounce
-denoised by MetalFX, light sampling at bounce hits, and adaptive
-anti-aliasing. Older backends and opt-in experiments are left out.
+**Scope:** the pure-Metal backend as the game runs it by default (updated
+2026-11-16): 512×320 pixels, soft shadows, shadow reuse, the traced diffuse
+bounce denoised by MetalFX, light sampling at bounce hits, and MetalFX
+temporal anti-aliasing. Two things a scene can opt into, fog and the clay
+face, get a paragraph each. The WGSL renderer (due to be removed) and opt-in
+experiments are left out.
 
 ---
 
@@ -40,7 +42,7 @@ flowchart LR
     D --> E[Bounce light<br/>quarter resolution]
     E --> F[Denoise<br/>MetalFX]
     F --> G[Soften shadows]
-    G --> H[Anti-alias edges]
+    G --> H[Anti-alias<br/>MetalFX, over frames]
     H --> I[Tone map<br/>and display]
 ```
 
@@ -69,14 +71,20 @@ a tree of nested boxes. The root box contains the whole scene, its children
 split it into regions, and so on down to boxes that hold a handful of shapes.
 A ray tests the big boxes first and only descends into the ones it actually
 passes through, so it touches a few dozen boxes instead of thousands of
-shapes. Apple GPUs walk this tree in dedicated hardware; our code only
-supplies the exact test for each kind of shape ("does this ray hit this
-cylinder, and where?").
+shapes. Apple's ray-tracing API walks this tree for us (in dedicated
+hardware on M3 and later; on the M2 we measure on, on the GPU's ordinary
+cores); our code only supplies the exact test for each kind of shape ("does
+this ray hit this cylinder, and where?").
 
 Repeated objects, such as the pavilion's cubicle clusters, are stored once and
 placed many times (**instancing**): the tree holds one copy of a cluster's
 geometry and a list of where its copies stand. The planes, terrain and water,
 which have no edges for a box to bound, are tested separately.
+
+So is the **clay face**, when a scene has one: a head described not by shapes
+but by a *distance function*, a formula that says how far any point is from
+the surface. The ray creeps along by that distance until it touches
+(**sphere tracing**), and the result competes with the tree's nearest hit.
 
 There are two kinds of question a ray can ask the tree:
 
@@ -213,16 +221,33 @@ edges, and multiplied by the surface's own colour. The surface colour was
 taken out before denoising so the denoiser only has to smooth light, not
 texture.
 
-## 6. Edges: adaptive anti-aliasing
+## 6. Edges: anti-aliasing over time
 
 A single ray per pixel makes jagged edges: a pixel is either the railing or
-the floor behind it, never a mix. Rather than tracing several rays for every
-pixel, a classification pass looks for pixels that sit on an edge (a jump in
-brightness, or a different object from the neighbours) and only those get
-extra rays at offsets within the pixel. The results are averaged into a
-smooth edge. Flat areas, which are most of the image, pay nothing.
+the floor behind it, never a mix. Rather than tracing several rays per pixel
+in one frame, the renderer spreads them over many frames. Each frame the
+camera ray passes through a slightly different point inside its pixel,
+following a fixed 32-frame pattern, so over time every pixel samples its
+whole area. MetalFX's **temporal anti-aliasing** then blends each frame with
+the frames before it, using depth and motion (including that of moving
+objects) to line them up, and the edge comes out as a smooth mix.
+
+The bounce's sample points follow the same offset, so the indirect light does
+not flicker with it. Dither and quantisation (section 7) run only after
+MetalFX, which would otherwise average the dither away as noise.
+
+Key 7 switches to the older **adaptive anti-aliasing**: a classification
+pass finds pixels on an edge (a jump in brightness, or a different object
+from the neighbours) and only those trace an extra ray within the frame.
+It needs no history from earlier frames, so motion cannot smear it.
 
 ## 7. The final pixel
+
+**Fog, if the scene asks for it.** A scene with a `[fog]` table fills the air
+with a thin medium. A separate pass, at quarter resolution, walks each camera
+ray through it, adding light the fog scatters towards the eye (with shadows,
+so lamps cast visible beams) and dimming what lies behind. The result is laid
+over the pixel before anything below. No shipped scene uses it yet.
 
 Everything so far is **linear light**: physical quantities that can be far
 brighter than a screen can show (a sunlit pane, a bare bulb). Two steps turn
@@ -246,7 +271,8 @@ anything that moved), so the GPU never waits for it. That is **pipelining**.
 ## A frame in numbers
 
 The court-tree view of office-sunset, 512×320, on the game's default settings
-(2026-10-06):
+as they were on 2026-10-06 (adaptive AA then, not MetalFX AA; not re-measured
+since):
 
 | | per frame |
 |---|---|
@@ -277,10 +303,14 @@ unless noted):
 | Soft-shadow filter | `trace.h`: `shadow_pack`, `shadow_radius_*`, `shadow_soften_*`; [soft-shadows.md](soft-shadows.md) |
 | Bounce gather and resolve | `trace.h`: `bounce_quarter`, `bounce_gather`, `bounce_resolve`; [metal-pure.md](metal-pure.md) |
 | Light sampling at bounce hits | `light_sample.h`, `light_sample_decl.h` |
-| Adaptive anti-aliasing | `trace.h`: `aa_classify`, `aa_resolve`, `supersample_edge` |
-| Tone mapping and output | `math.h`: `tonemap`; `trace.h`: `write_pixel` |
+| Clay face (sphere tracing) | `clay.h`, `clay_decl.h`; host side `internal/metal/clay.go`, `internal/clay` |
+| MetalFX anti-aliasing | jitter in `trace.h`: `trace_main`, `fi_gbuffer`; `trace.h`: `taa_post`; the scaler in `metal.m`; [metal-pure.md](metal-pure.md#metalfx-aa-2026-101314) |
+| Adaptive anti-aliasing (key 7) | `trace.h`: `aa_classify`, `aa_resolve`, `supersample_edge` |
+| Fog | `trace.h`: `fog_march`; host side `internal/metal/fog.go`; [metal-pure.md](metal-pure.md#volumetric-fog-2026-10-19-temporal-fix-2026-11-05) |
+| Tone mapping and output | `math.h`: `tonemap`; `trace.h`: `write_pixel`, `taa_post` |
 
-Related reading: [ray-tracing.md](ray-tracing.md) (the original, portable
-renderer's walkthrough), [bvh-traversal.md](bvh-traversal.md),
-[light-culling.md](light-culling.md), [restir-gi.md](restir-gi.md) (an opt-in
-alternative for the bounce).
+Related reading: [metal-pure.md](metal-pure.md) (what runs today, and how it
+got there), [restir-gi.md](restir-gi.md) (an opt-in alternative for the
+bounce), [soft-shadows.md](soft-shadows.md). [ray-tracing.md](ray-tracing.md),
+[bvh-traversal.md](bvh-traversal.md) and [light-culling.md](light-culling.md)
+describe the WGSL renderer that came before.

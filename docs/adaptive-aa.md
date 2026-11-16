@@ -1,6 +1,10 @@
 # Adaptive anti-aliasing
 
-**Status:** shipped.  
+**Status:** shipped; in pure Metal too. Since 2026-10-26 it is no longer the
+app's default AA there: MetalFX AA is ([metal-pure.md](metal-pure.md#metalfx-aa-2026-101314)),
+and key 7 or `RAYTRACER_AA=own` selects this one. File paths below are the
+WGSL renderer's, which is due to be removed; in pure Metal the same kernels,
+`aa_classify` and `aa_resolve`, are in `internal/metal/msl/trace.h`.  
 **Audience:** developers who want to understand what the AA pass does and how it
 hooks into the ray tracer — without assuming game-engine or GPU background.
 

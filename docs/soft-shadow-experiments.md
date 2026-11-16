@@ -1,6 +1,8 @@
 # Soft Shadow Experiments
 
 **Status:** reverted (2026-09-02). Not in the renderer.  
+The files named below (`internal/webgpu/soft_shadows.go` and its test) are gone
+with the revert. What shipped instead is [soft-shadows.md](soft-shadows.md).  
 **Audience:** anyone revisiting area-light shadows without repeating dead ends.
 
 ---

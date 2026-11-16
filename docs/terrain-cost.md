@@ -3,6 +3,7 @@
 **Status:** measured. The starting hypothesis — that terrain is expensive in this
 scene — is not supported; the pond's reflection is. A reduced-resolution water
 reflection was built and measured, then removed; see below.
+**Measured on** the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed.
 **Camera:** the scene default, `pos = [0, 2, 14]`, yaw 0, pitch 0.04. `gpuprof
 -mountains` resolves to the same camera here (byte-identical counters), so this
 covers both.

@@ -5,6 +5,11 @@
 like for like. The harness lives in [tools/metal-rt/harness/](../tools/metal-rt/harness/README.md).
 **Audience:** whoever wires this into the game.
 
+> **Superseded.** This is the naga-translated Metal backend (`-backend metal`),
+> wired into the game on 2026-09-22. The hand-written pure-Metal backend
+> replaced it as the default on 2026-10-03 ([metal-pure.md](metal-pure.md)),
+> and it is due to be removed with the WebGPU backend whose WGSL it runs.
+
 ---
 
 ## The result

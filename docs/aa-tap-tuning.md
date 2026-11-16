@@ -5,6 +5,8 @@ rounds, inside the per-view spread) and measurably closer to ground truth: RMS
 error against a 31-tap reference falls **16.3%** on office-sunset's four views
 and **27%** on outdoors-night-villa, with errors beyond 8 display levels down
 31% and 30%.
+**Since 2026-10-26** this is the alternative AA (key 7, `RAYTRACER_AA=own`);
+the app starts on MetalFX AA.
 **Audience:** anyone who thinks AA is too expensive, or is about to reorder the
 pass chain to fix it.
 

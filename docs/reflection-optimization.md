@@ -2,6 +2,7 @@
 
 **Status:** **B1 shipped** in `trace.wgsl` (2026-07-06). B2/B3 tried and reverted (no measurable wall-clock win).  
 **Audience:** anyone deciding what to build next  
+**Applies to** the WGSL renderer (now `internal/webgpu/shaders/modules/trace.wesl`), which is due to be removed. B1's culls survive in pure Metal (`SHADOW_SKIP_LEVELS`, `LIGHT_CULL_EPS`).  
 **Constraint:** perceptual parity preferred; strict byte-parity no longer required for bounce-path shadow culls (see [B1 — shipped](#b1--shipped-accepted)).
 
 > ⚠️ **`SHADOW_SKIP_EPS` no longer exists.** The B1 shadow-skip cull described below was replaced in 2026-09 by `SHADOW_SKIP_LEVELS`, which gates on the 8-bit display step a light makes rather than on linear radiance. The reasoning for the change, and why the fixed linear threshold was both too strict in highlights and too loose against dark interiors, is in [megakernel-optimization.md](megakernel-optimization.md). B1's brightness cull (`LIGHT_CULL_EPS`) is unchanged.

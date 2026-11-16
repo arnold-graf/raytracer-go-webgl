@@ -99,6 +99,21 @@ A scene file is a single TOML document. These top-level keys are recognized
 | `[[light_flickering]]` | array | Animated flickering light cluster |
 | `[[sound]]` | array | Spatial ambient emitters |
 | `[vpl]` | table | Bounce-light budget for this file's volume (see [docs/vpl.md](docs/vpl.md)) |
+| `[fog]` | table | Volumetric fog (see [Fog](#fog-fog)) |
+| `[clay_face]` | table | clayface's SDF head (see [Clay face](#clay-face-clay_face)) |
+| `[[npc]]` | array | NPC spawns (see [NPCs](#npcs-npc)) |
+| `[[ring]]` | array | Vertical annulus (washer) in the XZ plane |
+| `[[lens]]` | array | Biconvex optical lens along +Y |
+| `[[point]]` | array | Named locations (player spawn, NPC targets) |
+| `[[door]]` | array | Swinging door panels, E to open |
+| `[[document]]` | array | Readable paper with rasterized text, E to read |
+| `[[screen]]` | array | Interactable display with rasterized UI text |
+| `[player]` | table | Per-scene player controller overrides (`[player.movement]`) |
+| `[physics]` | table | Jolt metadata for object library files (mass in kg) |
+| `[props]`, `[const]`, `[state]` | table | Parameters, derived values and reactive state (see [Parameterized objects](#parameterized-objects)) |
+
+`schemas/scene.schema.json` is the complete, authoritative list of keys and
+fields.
 
 `[[name]]` is TOML's "array of tables": repeat the block to add more of that
 kind.
@@ -443,10 +458,40 @@ color = [0.85, 0.90, 1.05]  # disc radiance (values > 1 read as bright/HDR)
 size  = 4.0                 # angular diameter in degrees
 glow  = 1.0                 # halo strength (omit or 0 -> 1.0; 0-ish for a bare disc)
 ```
-The sky/ambient model is evaluated in the WebGPU shader. The disc is composited
+The sky/ambient model is evaluated in the shader. The disc is composited
 on top of the selected sky variant; the variants also have their own built-in
 sun/moon glow, so for one coherent body align `sun_dir` with the variant's light
 or pick a `sky` whose glow you don't mind doubling.
+
+### Fog: `[fog]`
+
+Pure Metal only; nothing ships with it yet (`scenes/test/fog-shafts.toml` shows
+it). A homogeneous medium along camera rays, lit by the strongest lights along
+each ray, with their shadows. Details and costs: [docs/metal-pure.md](docs/metal-pure.md#volumetric-fog-2026-10-19-temporal-fix-2026-11-05).
+
+```toml
+[fog]
+density = 0.0035              # extinction per metre; 0 or omitted = no fog
+albedo  = [0.92, 0.95, 1.0]   # the medium's colour; default white
+anisotropy = 0.45             # Henyey-Greenstein g, -0.95..0.95; positive = beams toward the light
+attenuate_lights = true       # default; false fogs only the camera path
+```
+
+### Clay face: `[clay_face]`
+
+Pure Metal only. A sphere-traced SDF head, posed live by `cmd/clayface`
+(elsewhere it shows the neutral pose). See `scenes/clayface/stage.toml` and
+`plans/clayface-and-capture.md`; the face model's format is
+`schemas/clayface-face.schema.json`.
+
+```toml
+[clay_face]
+pos = [0.0, 1.45, 0.0]   # head origin (middle of the head)
+scale = 0.25             # world units per head unit (default 0.25)
+yaw = 180                # degrees; 0 faces -Z
+face = "../../assets/clayface/face.toml"   # relative to this file; without it nothing is drawn
+# albedo = [0.75, 0.45, 0.35]  specular = 0.25  shininess = 24  softness = 0.08
+```
 
 ---
 

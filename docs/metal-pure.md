@@ -5,13 +5,21 @@ identical image, pipelined in the game. **The game's default backend since
 2026-10-03** (`-backend puremetal`; without a ray-tracing capable Mac, and with
 no `-backend` given, it falls back to `auto`). `-puremetal` in `gpuprof`.
 
+**The WGSL backends are due to be removed** (2026-11-16): WebGPU, and the naga
+Metal backend that runs the same WGSL. This backend is then the only renderer,
+and its comparisons below against "naga" or "WGSL" are history.
+
 MetalFX on the whole frame **failed its gate** (below) and has been removed.
 MetalFX on the diffuse bounce alone, gathered at quarter resolution, is this
 backend's bounce denoiser (`RAYTRACER_METALFX=3`, the default; `=0` is SVGF).
-**Only this backend has it.** The naga Metal and WebGPU backends ignore
+MetalFX temporal AA, as a separate pass, is the app's AA since 2026-10-26
+([MetalFX AA](#metalfx-aa-2026-101314)).
+**Only this backend has them.** The naga Metal and WebGPU backends ignore
 `RAYTRACER_METALFX` and always run the full-resolution SVGF bounce, and so does
-the game under `-backend auto`, `metal` or `webgpu`. The same goes for frame interpolation and
-ReSTIR GI.
+the game under `-backend auto`, `metal` or `webgpu`. The same goes for frame
+interpolation, ReSTIR GI, volumetric fog and the clay face (hit kind 3, an
+SDF head sphere-traced beside the acceleration structure, compiled in only
+for scenes with a `[clay_face]` table; `msl/clay.h`).
 
 **Removed experiments.** Everything below still describes what was tried and
 measured, but the code is gone. `git show <commit>:<path>` brings back any file.
@@ -29,30 +37,42 @@ The rest went on 2026-10-02 and last existed in commit `b09388ca`:
 | MetalFX on the whole frame (denoiser + TAA, trace_main's `FX_MODE` variant) | `RAYTRACER_METALFX=1`, `-metalfx`, `RT_FX_BYPASS`, `RT_FX_EXPOSURE` | Failed its gate: 3× worse fidelity than SVGF, and a second trace_main compile at every startup and specialization | [MetalFX denoising](#metalfx-denoising-built-measured-failed-its-gate) |
 | MetalFX temporal AA alone | `RAYTRACER_AA_TEMPORAL`, `-taa` | Needed the same `FX_MODE` compile; never adopted | [Spatial and temporal AA](#spatial-and-temporal-aa-separately) |
 | MetalFX on the full-resolution bounce | `RAYTRACER_METALFX=2`, `-metalfx-bounce` | Superseded by the quarter-resolution mode | [Bounce only](#bounce-only-the-scope-was-not-the-problem) |
-| World-space irradiance cache | `RT_FXQ_CACHE`, `RT_FXQ_DETAIL`, `RT_FXQ_SEED`, `RT_FXQ_LIFE`, `RT_FXQ_STATS`, `RT_FXQ_DUMP` | Looked worse in the app; opt-in since 2026-10-01 | [World-space cache](#a-world-space-irradiance-cache-after-solari-bevy-0-17) |
+| World-space irradiance cache | `RT_FXQ_CACHE`, `RT_FXQ_DETAIL`, `RT_FXQ_SEED`, `RT_FXQ_LIFE`, `RT_FXQ_STATS`, `RT_FXQ_DUMP` | Looked worse in the app; opt-in from 2026-10-01 until its removal | [World-space cache](#a-world-space-irradiance-cache-after-solari-bevy-017) |
 | SVGF temporal gradients, guard band, quarter gather | `RT_SVGF_GRAD`, `RT_SVGF_GUARD`, `RT_SVGF_QUARTER`, `RT_SVGF_Q_LEN` | SVGF still sparkled, ghosted and ran slower than MetalFX in the app | [SVGF takes over…](#svgf-takes-over-the-quarter-paths-strengths-2026-10-02-removed) |
 
 What stays in pure Metal: plain SVGF (`RAYTRACER_METALFX=0`, at parity with
-WGSL), the quarter-resolution MetalFX bounce with `fxq_grad` and `fxq_stab`,
-ReSTIR GI on that bounce (opt-in, `RT_GI`; [restir-gi.md](restir-gi.md)), and
-frame interpolation.
+WGSL), the quarter-resolution MetalFX bounce with `fxq_pairs`, `fxq_grad` and
+`fxq_stab`, ReSTIR GI on that bounce (opt-in, `RT_GI`;
+[restir-gi.md](restir-gi.md)), MetalFX AA, volumetric fog, and frame
+interpolation.
 
-## The quarter-resolution bounce today (2026-10-03, light sampling 2026-10-06)
+## The frame today (updated 2026-11-16)
 
 The sections below are a lab notebook in date order, and several describe
-designs that were later removed. This is what runs now, per frame, with the
-bounce on (key 8; the game starts with it on since 2026-10-03):
+designs that were later removed. This is what runs now, per frame, in the
+app's startup state: bounce on at 1 ray (key 8; on at startup since
+2026-10-03), MetalFX AA (key 7; since 2026-10-26). Pass order is `chainPure`
+in `pure.go`. To time or dump this state with gpuprof, pass `-puremetal
+-bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa`.
 
 | Pass | What it does | Settings (defaults) |
 |---|---|---|
-| `trace_main` | Full resolution: primary hit, direct light, reflections, the `ShadowAux` record. No gather in this mode. | |
+| `trace_main` | Full resolution: primary hit, direct light, reflections, the `ShadowAux` record. No gather in this mode. Primary rays are jittered for MetalFX AA. | |
+| `sv_edges` | Marks shadow edges in this frame's reusable shadow answers. | `RT_SHADOW_REUSE=0` turns reuse off |
+| `refl_fill`, `refl_blur_h/v` | Fills in the reflections non-lead pixels skipped, then blurs rough reflections in screen space, one tap per pixel below 16 px. | |
+| `fxq_pairs` | Replays every quarter texel's sample from last frame where a dynamic body moved; the ratio drives the denoiser's reactive mask and rescales `fxq_stab`. | `RT_FXQ_PAIR=0` turns it off |
 | `fxq_grad` | Replays one kept sample per 4×4 tile from last frame; the difference is pure lighting change. | `RT_FXQ_GRAD=0` turns it off |
 | `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. Each bounce hit traces one shadow ray, for a light picked by its contribution (`light_sample.h`, since 2026-10-06). | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1), light sampling: key L / `RAYTRACER_BOUNCE_LS` (1), `RT_BOUNCE_LS=0` forces off |
 | `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
 | MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
 | `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
-| `bounce_resolve` | Upsamples 2×, only from samples on the same surface (`fx_quarter_upsample`), remodulates albedo, adds to the frame. | |
-| `fi_gbuffer`, frame interpolator | Interpolated frames, on automatically when the GPU takes more than 16.7 ms per frame. | key 3 |
+| `fog_march` | Only for a scene with `[fog]`: in-scatter and transmittance at quarter resolution, composited by `write_pixel`. | `RT_FOG`, see [Volumetric fog](#volumetric-fog-2026-10-19-temporal-fix-2026-11-05) |
+| `shadow_pack` | Packs the soft-shadow filter's neighbour reads. | |
+| `bounce_resolve` | Upsamples 2×, only from samples on the same surface (`fx_quarter_upsample`), remodulates albedo, adds to the frame. Bounce hits shade with albedo at most 1. | `RT_BOUNCE_ALB_CAP=0` lifts the cap |
+| `shadow_radius_h/v`, `shadow_soften_h/v` | Contact-hardening soft shadows, one tap per pixel below 30 px. | `RAYTRACER_SOFT_SHADOWS=0` gives hard shadows |
+| `fi_gbuffer` | Depth and motion (jitter-free, including object motion) for MetalFX AA and frame interpolation. | |
+| MetalFX AA, `taa_post` | Temporal scaler to 2×, then `taa_post` box-filters back down and does grain, tonemap, dither and quantization. | key 7; `RAYTRACER_AA=own` or `off` starts on adaptive AA (`aa_classify`, `aa_resolve`) or none |
+| Frame interpolator | Interpolated frames, on automatically when the GPU takes more than 16.7 ms per frame. | key 3 |
 
 **Audience:** whoever edits shaders next, and whoever decides when to flip the
 default.

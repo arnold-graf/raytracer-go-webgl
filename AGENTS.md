@@ -36,7 +36,12 @@ Preview auto-centers the subject and writes twelve orbit screenshots
 
 ### WebGPU
 
-Don’t use reserved words for variable or function names. reserved :
+The WebGPU (WGSL) renderer is due to be removed; the game renders with pure
+Metal (`internal/metal/msl`), and new rendering work goes there only. Until it
+is gone, `cmd/preview` and `cmd/pathtrace` still render through WebGPU, so a
+preview shows the WGSL renderer's image, not the game's.
+
+While editing WGSL, don’t use reserved words for variable or function names. reserved :
 NULL, Self , abstract, active, alignas, alignof, as, asm, asm_fragment, async, attribute, auto, await, become, cast, catch, class, co_await, co_return, co_yield, coherent, column_major, common, compile, compile_fragment, concept, const_cast, consteval, constexpr, constinit, crate, debugger, decltype, delete, demote, demote_to_helper, do, dynamic_cast, enum, explicit, export, extends, extern, external, fallthrough, filter, final, finally, friend, from, fxgroup, get, goto, groupshared, highp, impl, implements, import, inline, instanceof, interface, layout, lowp, macro, macro_rules, match, mediump, meta, mod, module, move, mut, mutable, namespace, new, nil, noexcept, noinline, nointerpolation, non_coherent, noncoherent, noperspective, null, nullptr, of, operator, package, packoffset, partition, pass, patch, pixelfragment, precise, precision, premerge, priv, protected, pub, public, readonly, ref, regardless, register, reinterpret_cast, require, resource, restrict, self, set, shared, sizeof, smooth, snorm, static, static_assert, static_cast, std, subroutine, super, target, template, this, thread_local, throw, trait, try, type, typedef, typeid, typename, typeof, union, unless, unorm, unsafe, unsized, use, using, varying, virtual, volatile, wgsl, where, with, writeonly, yield
 
 ### Scratch files and scripts
@@ -135,6 +140,15 @@ a ragdoll with motors; see `docs/npc-animation.md`. When editing a rig YAML:
   `data/rigs/*.yaml` or the GLB.
 - After changing `third_party/jolt-go/jolt/wrapper/*`, rebuild with
   `third_party/jolt-go/scripts/build-wrapper-darwin.sh`.
+
+## Clayface
+
+`cmd/clayface` (live face capture driving the SDF head) is an Ebiten app and
+needs a display even for `-dump` and `capturetest`. Headless work on recorded
+takes goes in `cmd/claytool`. The plan and its milestone status are in
+`plans/clayface-and-capture.md`. When the `[clay_face]` table or the face
+model format changes, update `schemas/scene.schema.json` and
+`schemas/clayface-face.schema.json`.
 
 ## When Terminal Tool Calls fail
 

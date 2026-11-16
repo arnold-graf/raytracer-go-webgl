@@ -23,13 +23,15 @@ go run .                                    # built-in default scene
 go run . -scene scenes/indoor-outdoor.toml  # load a scene file
 ```
 
-The default renderer is Metal: hand-written Metal shaders (`internal/metal/msl`) tracing Apple's ray-tracing acceleration structures, so it needs a Mac with Apple Silicon. The original WebGPU renderer is still there for other machines and for comparison; pick a renderer with `-backend` (`puremetal`, the default, falls back to `auto` when Metal is unavailable; also `webgpu` and `metal`). Player movement uses [Jolt](https://github.com/jrouwe/JoltPhysics) for collision.
+The renderer is Metal: hand-written Metal shaders (`internal/metal/msl`) tracing Apple's ray-tracing acceleration structures, so it needs a Mac with Apple Silicon. `-backend puremetal` is the default. The original WGSL renderer (`-backend webgpu`, and `metal`, which runs the same WGSL translated to Metal) is still in the tree but **will be removed soon**: new rendering work goes into `internal/metal/msl` only, and several features (MetalFX AA and bounce denoising, frame interpolation, volumetric fog, the clay face) exist only there. Player movement uses [Jolt](https://github.com/jrouwe/JoltPhysics) for collision.
 
 Headless previews (orbit screenshots):
 
 ```bash
 go run ./cmd/preview -scene scenes/preview/island.toml -o tmp/island
 ```
+
+`cmd/preview` and `cmd/pathtrace` still render through the WebGPU renderer, so they move or go with it.
 
 ## Scene authoring in TOML
 
@@ -60,6 +62,10 @@ Each pixel shoots a ray from the camera. On a hit, the shader picks a material p
 
 The ray tree is walked with a fixed stack (not recursion), capped at a few bounces. Sky is procedural. Ambient occlusion is pre-baked into a 3D volume on the CPU and sampled in the shader, so AO does not add per-pixel ray cost at runtime.
 
+A scene can add **volumetric fog** with a `[fog]` table: a homogeneous medium marched at quarter resolution along camera rays, lit by the lights that matter most along each ray, with their shadows. It is opt-in and no shipped scene uses it yet; `scenes/test/fog-shafts.toml` shows it (`docs/metal-pure.md`, "Volumetric fog").
+
+**Clay face.** A `[clay_face]` table adds a sphere-traced SDF head, marched like the terrain outside the acceleration structure and compiled out of scenes that don't use it. `cmd/clayface` drives it live from a webcam (MediaPipe face tracking in Go) and records takes; `cmd/claytool` holds the headless tools for recorded takes. See `plans/clayface-and-capture.md`.
+
 Audio uses a separate CPU probe that traces rays through the same scene geometry for room reverb and occlusion.
 
 ## Optimizations worth knowing about
@@ -74,9 +80,11 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 
 **Shadow visibility reuse.** A pixel's primary-hit shadow rays are carried to the next frame and reused wherever nothing they depend on moved; every tile re-traces every 8 frames regardless, which bounds how long a missed change can stay wrong. `RT_SHADOW_REUSE=0` turns it off.
 
-**Shadows traced hard, softened in screen space.** Every shadow ray is a single exact test; penumbrae come from blurring by distance-from-occluder afterwards, not from more rays (`docs/soft-shadows.md`).
+**Shadows traced hard, softened in screen space.** Every shadow ray is a single exact test; penumbrae come from blurring by distance-from-occluder afterwards, not from more rays (`docs/soft-shadows.md`). Narrow blurs gather one tap per pixel of their width (below 30 px for penumbrae, 16 px for blurred reflections), which costs less than the fixed comb they used before.
 
-**Adaptive anti-aliasing.** A classify pass finds the pixels on geometry and shading edges, and an indirect dispatch traces one extra ray for those pixels only (`docs/adaptive-aa.md`).
+**Temporal anti-aliasing with MetalFX.** Primary rays are jittered through a 32-frame Halton pattern and MetalFX's temporal scaler resolves them, with our own pass doing tonemap, dither and quantization afterwards so MetalFX never sees the dither. The app's default since 2026-10-26; key 7 cycles MetalFX AA → adaptive AA → off (`docs/metal-pure.md`, "MetalFX AA").
+
+**Adaptive anti-aliasing**, the alternative on key 7: a classify pass finds the pixels on geometry and shading edges, and an indirect dispatch traces one extra ray for those pixels only (`docs/adaptive-aa.md`).
 
 **A quarter-resolution, denoised bounce.** The diffuse bounce is gathered at one sample per 2x2 block, each bounce hit tracing one shadow ray toward a light picked by its contribution, then denoised by MetalFX and upsampled only from samples on the same surface (`docs/metal-pure.md`, `docs/diffuse-bounce.md`).
 
@@ -101,13 +109,16 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 ## Docs and tools
 
 - `SCENES.README.md` — scene and object TOML reference
-- `docs/ray-tracing.md` — renderer walkthrough
-- `docs/shader-specialization.md` — specialization and profiling notes
-- `docs/reflection-optimization.md` — shadow culling and bounce-path costs
+- `docs/lifecycle-of-a-ray.md` — how a frame comes to be, start to finish, for readers new to graphics
+- `docs/metal-pure.md` — the Metal renderer: what runs today, and the lab notebook of how it got there
+- `docs/profiling.md` — how to measure: per-pass times, frame traces, heatmaps, A/B runs
+- `docs/ray-tracing.md` — the audio engine's ray probes (its renderer half describes the WGSL renderer)
 - `docs/lifecycle-of-an-npc.md` — how an NPC moves, start to finish, and what the full system will add
 - `docs/npc-animation.md` — NPC clips, skeletons and Jolt ragdolls with motors (engineering reference)
+- The other files in `docs/` record single investigations, many of them on the WGSL renderer; each says at the top what it covers and whether it still applies.
 - `cmd/preview` — headless orbit renders
-- `cmd/gpuprof` — GPU timing (match app defaults: 512×320, depth 4, AA on); `-passes`, `-trace` and `-heat` for per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
+- `cmd/gpuprof` — GPU timing. It does not start with the app's settings: pass `-puremetal -bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa` (512×320 is its default size). `-passes`, `-trace` and `-heat` give per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
+- `cmd/clayface`, `cmd/claytool` — the live clay face and the tools for its recorded takes
 
 ## License
 

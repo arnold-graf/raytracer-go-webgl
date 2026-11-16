@@ -1,6 +1,8 @@
 # Scene-Specialized Shaders (and what the glass skyway actually costs)
 
 **Status:** **Shipped** 2026-08-15 — `internal/webgpu/shaders/specialize.go`. Skyway views ~12% faster, frames bit-identical.
+**Applies to** the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed. Pure Metal specializes with Metal function
+constants instead; see [metal-pure.md](metal-pure.md#function-constants).
 **Audience:** anyone profiling the WebGPU renderer, or deciding what to optimize next
 **Constraint:** strict byte-parity. Every change here is verified frame-for-frame against the unspecialized shader; anything that moved a pixel was reverted.
 

@@ -6,12 +6,14 @@ used, and adds that back as indirect light. Path depth 2 and no further: the
 second hit does not bounce again. The game starts with it on (since 2026-10-03, at 1 ray per hit); key 8 toggles it.
 
 **Current state (2026-10-03).** The bounce exists on every backend, with two
-reconstructions:
+reconstructions. The WGSL backends are due to be removed (2026-11-16); after
+that the full-resolution filter this document describes lives on only as pure
+Metal's `RAYTRACER_METALFX=0`.
 
 | Backend | Gather | Denoiser |
 |---|---|---|
 | WebGPU, naga Metal (`-backend auto` / `metal` / `webgpu`) | in `trace_main`, full resolution, half rate | the temporal + à-trous filter this document describes (called "SVGF" elsewhere) |
-| pure Metal (`-backend puremetal`, the game's default since 2026-10-03), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-quarter-resolution-bounce-today-2026-10-03-light-sampling-2026-10-06) |
+| pure Metal (`-backend puremetal`, the game's default since 2026-10-03), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-frame-today-updated-2026-11-16) |
 | pure Metal, `RAYTRACER_METALFX=0` | as WebGPU | as WebGPU (parity) |
 
 The pure-Metal path also has the fixes this document lists as open problems:

@@ -1,6 +1,8 @@
 # Virtual point lights
 
-**Status:** two ways in, and they are independent.
+**Status:** two ways in, and they are independent. VPLs are built on the CPU
+(`internal/vpl`) and uploaded as ordinary point lights, so they work on every
+backend, pure Metal included.
 
 - **Authored, always on.** A scene file or object file with a `[vpl]` table gets
   those lights every launch, flag or no flag. An authored budget is scene data,

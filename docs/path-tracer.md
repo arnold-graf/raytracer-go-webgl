@@ -2,6 +2,8 @@
 
 **Status:** built and working, as a separate binary. Not wired into the game and
 not intended to ship as-is.
+`cmd/pathtrace` renders through the WebGPU renderer and goes with it unless it is
+ported. `cmd/ptlive`, mentioned below, was removed on 2026-09-18.
 **Audience:** anyone asking what a trick-free light transport model costs and
 looks like on this hardware, at this resolution, on these scenes.
 **Constraint:** no existing file changes. Not the megakernel, not any

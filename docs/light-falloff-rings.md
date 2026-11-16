@@ -6,7 +6,8 @@ different causes, different radii, and different fixes. Both were reported as
 "round hard rings of light", in the villa and the server room alike, and neither
 depends on scene geometry.
 
-Both are fixed. The general lesson is the same for both: **a threshold that is
+Both are fixed, in the WGSL renderer where this was found and in the
+pure-Metal port that carried its light path over. The general lesson is the same for both: **a threshold that is
 invisible on an isolated pixel is not invisible on a coherent surface.** Both of these were sized
 against a per-pixel error budget, and both are drawn along a smooth iso-distance
 curve, where the eye's own edge detection picks them out far below the level at

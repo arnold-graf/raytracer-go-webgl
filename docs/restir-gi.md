@@ -9,8 +9,8 @@ measured, and it is the recommended spatial mode ([below](#confidence-gated-spat
 
 ## Why
 
-The default bounce gathers 2 cosine-sampled rays per quarter-resolution
-texel and hands the average to MetalFX. Small bright sources (the villa's
+The default bounce gathers 1 cosine-sampled ray per quarter-resolution
+texel (2 when this was written, until 2026-10-03) and hands the average to MetalFX. Small bright sources (the villa's
 emissive window panel, sunlit patches seen through a doorway) are found by
 one texel in many, and MetalFX's outlier rejection throws those samples away.
 The light from small features goes missing, and what survives flickers.

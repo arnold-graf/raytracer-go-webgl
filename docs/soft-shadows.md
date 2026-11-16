@@ -3,6 +3,10 @@
 **Status:** **on by default.** `RAYTRACER_SOFT_SHADOWS=0` (or
 `RAYTRACER_NO_SOFT_SHADOWS=1`) turns them off, which is what to reach for when
 A/B-ing against hard shadows.
+**Backends:** built on the WGSL renderer (due to be removed) and ported to pure
+Metal (`shadow_pack`, `shadow_radius_*`, `shadow_soften_*` in
+`internal/metal/msl/trace.h`), where narrow gathers take one tap per pixel
+since 2026-10-29. Costs and file names below are the WGSL renderer's.
 **Cost, measured at the default:** **+11.5%** on office-sunset (9.98 -> 11.12 ms,
 four views interleaved, best of three) and **+6.4%** on outdoors-night-villa
 (20.4 -> 21.7 ms).

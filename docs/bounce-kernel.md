@@ -1,7 +1,9 @@
 # Splitting Reflection Transport Out of the Megakernel
 
 **Status:** closed. Both halves built, measured and reverted — glossy first,
-then glass. Neither pays, and the two results together explain why no lobe can.
+then glass. The switches named below (`RAYTRACER_BOUNCE_SPLIT`,
+`RAYTRACER_GLASS_SPLIT`, `RAYTRACER_BOUNCE_NOPASS`) went with them. Measured
+on the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed. Neither pays, and the two results together explain why no lobe can.
 **Audience:** whoever picks up the remaining reflection cost on office-sunset.
 **Constraint:** perceptual parity. Reflections must contain the same objects as
 the primary view, including instanced trees. Skipping geometry in a bounce is

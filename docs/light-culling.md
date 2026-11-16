@@ -1,6 +1,8 @@
 # Occlusion culling for the light grid (measured, doesn't pay here)
 
 `internal/webgpu/lightvis.go`. **Off by default**; `RAYTRACER_LIGHT_CULL=1`.
+**WGSL renderer only**, and goes with it when that is removed; pure Metal never
+had it.
 
 The idea: `lightgrid.go` clusters lights by reach, which is a statement about
 distance and nothing else. A lamp behind a wall is "in range" of a cell, so

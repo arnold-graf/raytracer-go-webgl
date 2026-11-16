@@ -4,6 +4,8 @@
 screen space after it has been traced. A scene that sets neither renders
 **byte-identical** to before and pays nothing — the passes are not even
 dispatched.
+**Backends:** WGSL and pure Metal (`refl_blur_h/v` in
+`internal/metal/msl/trace.h`). Costs below are the WGSL renderer's.
 **Cost:** +1.0% on a scene that uses it (office-sunset with the effect forced on,
 four views, interleaved). No extra rays.
 

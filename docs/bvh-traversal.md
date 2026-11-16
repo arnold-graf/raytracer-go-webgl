@@ -3,6 +3,8 @@
 **Status:** shipped. Office-sunset four-view mean **10.97 -> 9.88 ms (-10.0%)**,
 outdoors-night-villa **23.1 -> 21.2 ms (-8.2%)**, and byte-identical output on
 every view of both, with soft shadows on and off.
+**Applies to** the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed. Pure Metal traverses with Apple's intersector
+and has no `bvh.wesl`.
 **Audience:** anyone touching `bvh.wesl`, or tempted by a stackless traversal.
 **Constraint:** byte parity. Every arm below was checked with
 `tmp/perf/compare.py`; the shipped one moves zero pixels.

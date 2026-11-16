@@ -1,6 +1,12 @@
 # Going Metal-primary: what it buys, and in what order
 
-**Status:** plan. Nothing here is built.
+**Status:** carried out. The pure-Metal backend, MetalFX on the bounce, frame
+interpolation and MetalFX AA were all built (2026-09-29 to 2026-10-26), and
+pure Metal is the default renderer; WebGPU is due to be removed. What was
+built, and where the projections below were wrong, is in
+[metal-pure.md](metal-pure.md). This plan is kept as written.
+
+**Status when written:** plan. Nothing here is built.
 
 **Audience:** me, next week, deciding what to start.
 

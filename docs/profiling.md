@@ -5,6 +5,13 @@ Xcode. Time at the app's resolution (512x320) unless the question is about
 something else, and interleave A/B runs (`gpuprof -ab-env`): the machine's
 speed drifts with temperature.
 
+**Match the app first.** gpuprof does not start in the app's state. For what
+the game renders at startup, pass `-puremetal -bounce 1 -bounce-tile 2
+-bounce-glass -metalfx-bounce-quarter -mfxaa` (512x320 is gpuprof's default
+size). Without `-puremetal` it renders on the WGSL renderer, which is due to be
+removed. The `-passes` example below predates MetalFX AA as the default and
+shows adaptive AA's `aa_resolve`.
+
 | Question | Instrument |
 |---|---|
 | Is change A faster than B? | `gpuprof -ab-env NAME=a,b` (interleaved, one process) |

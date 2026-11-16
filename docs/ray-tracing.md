@@ -1,8 +1,14 @@
 Here’s a simplified walkthrough of both systems, framed for someone who knows software but not game engines.
 
+> **The renderer half (Part 1) describes the WGSL renderer** (`-backend webgpu`
+> and the naga `metal` backend), which is due to be removed. For the renderer the
+> game runs, pure Metal, read [lifecycle-of-a-ray.md](lifecycle-of-a-ray.md);
+> [metal-pure.md](metal-pure.md) has the details. Part 2, audio, is
+> renderer-independent and current.
+
 ---
 
-## Part 1: The renderer (GPU ray tracer: WebGPU or Metal)
+## Part 1: The renderer (the WGSL renderer)
 
 ### Big picture
 
@@ -46,7 +52,7 @@ From pixel `(x, y)`, compute a direction in world space from the camera basis (f
 
 **2. Trace with a work stack (`ray_color`)**
 
-Instead of recursion, the shader uses a stack of up to **16 ray segments**. Each segment carries:
+Instead of recursion, the shader uses a stack of up to **6 ray segments** (`MAX_SEGS`). Each segment carries:
 
 - ray origin + direction
 - **throughput weight** `tw` (how much this path contributes)
@@ -88,7 +94,7 @@ So a typical wall pixel is: ambient + campfire/light contribution − shadows �
 
 HDR color → simple tonemap → 8-bit with **ordered Bayer dithering** to reduce banding.
 
-**6. Adaptive AA (optional, on by default in the app)**
+**6. Adaptive AA (on by default on this renderer; pure Metal starts on MetalFX AA)**
 
 After the center ray, a cheap pass scans neighbors for jagged silhouettes and
 shadow edges. Pixels that need help get **one extra camera ray** through the same
@@ -125,7 +131,7 @@ On scene load, the CPU **`Probe.BakeAO()`** fills a 3D grid over the scene bound
 - stored as a **6-face ambient cube** per cell (Valve-style)
 - GPU trilinearly samples it and blends faces by surface normal
 
-So AO is **ray-traced once at load time**, then **looked up** during shading. Toggle `[3]` in-game.
+So AO is **ray-traced once at load time**, then **looked up** during shading. There is no in-game key for it.
 
 ---
 
