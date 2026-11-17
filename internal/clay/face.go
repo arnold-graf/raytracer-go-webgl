@@ -47,6 +47,9 @@ type GPUPart [24]float32
 type Eval struct {
 	Parts   []GPUPart
 	Palette [MaxMaterials][3]float32
+	// Surface per material: reflection, specular, shininess, roughness. A
+	// negative specular or shininess means "the stage's default".
+	Surface [MaxMaterials][4]float32
 	// Bounds are the half extents of a head-space box around the origin
 	// that holds every added part, with room for the smooth blend.
 	Bounds [3]float32
@@ -61,6 +64,7 @@ type Face struct {
 
 	softness float64
 	palette  [MaxMaterials][3]float32
+	surface  [MaxMaterials][4]float32
 	base     []float64 // every parameter slot, at rest
 	bones    []bone
 	points   []point
@@ -120,12 +124,12 @@ type mapping struct {
 
 // faceFile is face.toml as written.
 type faceFile struct {
-	Softness  float64               `toml:"softness"`
-	Materials map[string][3]float64 `toml:"materials"`
-	Bone      []boneFile            `toml:"bone"`
-	Point     []pointFile           `toml:"point"`
-	Part      []partFile            `toml:"part"`
-	Map       []mapFile             `toml:"map"`
+	Softness  float64        `toml:"softness"`
+	Materials map[string]any `toml:"materials"`
+	Bone      []boneFile     `toml:"bone"`
+	Point     []pointFile    `toml:"point"`
+	Part      []partFile     `toml:"part"`
+	Map       []mapFile      `toml:"map"`
 }
 
 type boneFile struct {
@@ -188,11 +192,16 @@ func ParseFace(src string) (*Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	if und := md.Undecoded(); len(und) > 0 {
-		keys := make([]string, len(und))
-		for i, k := range und {
-			keys[i] = k.String()
+	// Keys inside a material table are decoded into any and count as
+	// undecoded here; parseMaterial checks those itself.
+	var keys []string
+	for _, k := range md.Undecoded() {
+		if len(k) > 2 && k[0] == "materials" {
+			continue
 		}
+		keys = append(keys, k.String())
+	}
+	if len(keys) > 0 {
 		return nil, fmt.Errorf("unknown keys: %s", strings.Join(keys, ", "))
 	}
 	return compileFace(&ff)
@@ -216,8 +225,12 @@ func compileFace(ff *faceFile) (*Face, error) {
 		return nil, fmt.Errorf("%d materials, at most %d", len(names), MaxMaterials)
 	}
 	for i, n := range names {
-		c := ff.Materials[n]
-		f.palette[i] = [3]float32{float32(c[0]), float32(c[1]), float32(c[2])}
+		m, err := parseMaterial(ff.Materials[n])
+		if err != nil {
+			return nil, fmt.Errorf("material %s: %w", n, err)
+		}
+		f.palette[i] = [3]float32{float32(m.color[0]), float32(m.color[1]), float32(m.color[2])}
+		f.surface[i] = [4]float32{float32(m.reflect), float32(m.specular), float32(m.shininess), float32(m.rough)}
 		matIdx[n] = i
 	}
 	material := func(owner, name string, def int) (int, error) {
@@ -437,7 +450,79 @@ func compileFace(ff *faceFile) (*Face, error) {
 	f.pointP = make([][3]float64, len(f.points))
 	f.out.Parts = make([]GPUPart, len(f.parts))
 	f.out.Palette = f.palette
+	f.out.Surface = f.surface
 	return f, nil
+}
+
+type material struct {
+	color                               [3]float64
+	reflect, specular, shininess, rough float64
+}
+
+// parseMaterial reads a material: [r, g, b], or a table with color and
+// optional reflect, specular, shininess and rough.
+func parseMaterial(v any) (material, error) {
+	m := material{specular: -1, shininess: -1}
+	num := func(x any) (float64, bool) {
+		switch n := x.(type) {
+		case float64:
+			return n, true
+		case int64:
+			return float64(n), true
+		}
+		return 0, false
+	}
+	rgb := func(x any) error {
+		a, ok := x.([]any)
+		if !ok || len(a) != 3 {
+			return fmt.Errorf("color must be [r, g, b]")
+		}
+		for i := range a {
+			c, ok := num(a[i])
+			if !ok {
+				return fmt.Errorf("color must be numbers")
+			}
+			m.color[i] = c
+		}
+		return nil
+	}
+	switch x := v.(type) {
+	case []any:
+		return m, rgb(x)
+	case map[string]any:
+		if _, ok := x["color"]; !ok {
+			return m, fmt.Errorf("a material table needs color")
+		}
+		for k, val := range x {
+			if k == "color" {
+				if err := rgb(val); err != nil {
+					return m, err
+				}
+				continue
+			}
+			n, ok := num(val)
+			if !ok {
+				return m, fmt.Errorf("%s must be a number", k)
+			}
+			switch k {
+			case "reflect":
+				if n < 0 || n > 1 {
+					return m, fmt.Errorf("reflect must be in [0, 1]")
+				}
+				m.reflect = n
+			case "specular":
+				m.specular = n
+			case "shininess":
+				m.shininess = n
+			case "rough":
+				m.rough = n
+			default:
+				return m, fmt.Errorf("unknown key %q (color, reflect, specular, shininess, rough)", k)
+			}
+		}
+		return m, nil
+	}
+	return m, fmt.Errorf("must be [r, g, b] or a table")
 }
 
 // target resolves "name.field[.component]" to a parameter slot.

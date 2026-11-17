@@ -160,12 +160,17 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             shininess = 32.0;
         }
     } else if (FEAT_CLAY && hit.kind == HIT_KIND_CLAY) {
-        // Flat diffuse per part (M4). The plasticine material is M6.
+        // Diffuse per part, with each material's own reflection and
+        // highlight (M4; the eyes are glossy). The plasticine material is M6.
         mat = MAT_DIFFUSE;
         n = clay_normal(hp);
-        alb = clay_albedo(clay_to_head_point(hp));
-        spec_strength = S.clay.spec.x;
-        shininess = S.clay.spec.y;
+        const auto cm = clay_material(clay_to_head_point(hp));
+        alb = S.clay.palette[cm].xyz;
+        const auto ms = S.clay.surface[cm];
+        surf.x = ms.w;
+        surf.z = ms.x;
+        spec_strength = ms.y;
+        shininess = ms.z;
         if (shininess <= 0.0) {
             shininess = 32.0;
         }

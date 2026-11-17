@@ -93,11 +93,12 @@ float clay_sdf(float3 p) {
     return d;
 }
 
-// The colour at head-space point p on the surface: the part that dominates
-// there. An eye paints its iris and pupil around its gaze (-z).
-float3 clay_albedo(float3 p) {
+// The material (palette and surface index) at head-space point p on the
+// surface: the part that dominates there. An eye paints its iris and pupil
+// around its gaze (-z).
+uint clay_material(float3 p) {
     auto d = 1e9f;
-    auto col = S.clay.palette[0].xyz;
+    auto mat = 0u;
     const auto n = min(S.clay.nparts, CLAY_PARTS_MAX);
     for (auto i = 0u; i < n; i = i + 1u) {
         constant auto& pt = S.clay.parts[i];
@@ -120,9 +121,9 @@ float3 clay_albedo(float3 p) {
                 idx = (m >> 4u) & 15u;
             }
         }
-        col = S.clay.palette[idx].xyz;
+        mat = idx;
     }
-    return col;
+    return mat;
 }
 
 // hit_clay sphere-traces the face along a world ray, inside the face's

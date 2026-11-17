@@ -28,7 +28,7 @@
 // eight primitive kinds, then the clay face.
 #define PURE_FEAT_COUNT 12
 // Scene.clay (msl/clay_decl.h ClayFace).
-#define CLAY_BYTES 4480
+#define CLAY_BYTES 4736
 
 // naga numbers a kernel's arguments in signature order, so the same buffer sits
 // at a different index in main_ than in aa_resolve; each kernel carries its own
@@ -1304,7 +1304,7 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_CLAY 1552
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 6032
+#define SCENE_BYTES 6288
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that

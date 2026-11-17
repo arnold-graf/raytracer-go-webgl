@@ -210,3 +210,29 @@ func TestSweepCoversEveryChannel(t *testing.T) {
 		}
 	}
 }
+
+func TestFaceMaterialTables(t *testing.T) {
+	src := strings.Replace(testFace, "white = [1, 1, 1]", "white = { color = [1, 1, 1], reflect = 0.25, specular = 0.9, shininess = 300 }", 1)
+	f, err := ParseFace(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var w [NumChannels]float32
+	ev := f.Evaluate(&w)
+	// Palette order: skin 0, dark 1, white 2.
+	if ev.Palette[2] != [3]float32{1, 1, 1} || ev.Surface[2] != [4]float32{0.25, 0.9, 300, 0} {
+		t.Errorf("white: colour %v surface %v", ev.Palette[2], ev.Surface[2])
+	}
+	if ev.Surface[0] != [4]float32{0, -1, -1, 0} {
+		t.Errorf("skin (plain colour) surface %v, want no reflection and the stage's specular", ev.Surface[0])
+	}
+	for _, bad := range []string{
+		"white = { reflect = 0.2 }",
+		"white = { color = [1, 1, 1], reflect = 2 }",
+		"white = { color = [1, 1, 1], glow = 1 }",
+	} {
+		if _, err := ParseFace(strings.Replace(testFace, "white = [1, 1, 1]", bad, 1)); err == nil {
+			t.Errorf("%s: no error", bad)
+		}
+	}
+}

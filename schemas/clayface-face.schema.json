@@ -14,14 +14,56 @@
     },
     "materials": {
       "type": "object",
-      "description": "Material name -> linear RGB. \"skin\" is the face's base colour. At most 16.",
+      "description": "Material name -> linear RGB, or a table with color and optional surface settings. \"skin\" is the face's base colour. At most 16.",
       "additionalProperties": {
-        "type": "array",
-        "items": {
-          "type": "number"
-        },
-        "minItems": 3,
-        "maxItems": 3
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "color"
+            ],
+            "properties": {
+              "color": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "reflect": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Share of a mirror reflection on top of the diffuse colour (0 default)."
+              },
+              "specular": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Highlight strength (default: the stage's [clay_face] specular)."
+              },
+              "shininess": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Highlight sharpness (default: the stage's [clay_face] shininess)."
+              },
+              "rough": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Roughness of the reflection (0: sharp)."
+              }
+            }
+          }
+        ]
       }
     },
     "bone": {

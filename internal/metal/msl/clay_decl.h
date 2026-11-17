@@ -1,6 +1,6 @@
-// clay_decl.h -- the claymation face's data (clayface, plans/Claymation Face
-// Capture — Implementation Plan.md). Namespace scope: Scene embeds ClayFace,
-// so it has to be declared before struct Scene.
+// clay_decl.h -- the claymation face's data (clayface,
+// plans/clayface-and-capture.md). Namespace scope: Scene embeds ClayFace, so
+// it has to be declared before struct Scene.
 //
 // The face is an SDF marched in its own head space, a hit kind of its own
 // (HIT_KIND_CLAY) beside terrain and water: like them it lives outside the
@@ -43,7 +43,7 @@ constant uint CLAY_PARTS_MAX = 40u;
 constant uint CLAY_PALETTE = 16u;
 
 // What the host writes at Scene.clay (internal/metal/clay.go packs it; the
-// layout is asserted there and in scene.h). 4480 bytes.
+// layout is asserted there and in scene.h). 4736 bytes.
 struct ClayFace {
     // World -> head space, an affine map with rows (xyz, translation). It
     // includes the 1 / scale of the placement, so a world ray maps to a
@@ -78,6 +78,10 @@ struct ClayFace {
     uint pad2;
     // Material colours (rgb).
     float4 palette[16];
+    // Material surfaces, same index: x reflection (0..1, a mirror lobe on
+    // the diffuse base), y specular strength, z shininess, w roughness of
+    // the reflection.
+    float4 surface[16];
     ClayPart parts[40];
     // ClayFrame.Weights, in internal/clay's channel order (MediaPipe's).
     // The geometry does not read them (the host applied them to the parts);
@@ -85,7 +89,7 @@ struct ClayFace {
     float w[52];
 };
 static_assert(sizeof(ClayPart) == 96, "host packs 96-byte ClayParts");
-static_assert(sizeof(ClayFace) == 4480, "host packs 4480 bytes of ClayFace");
+static_assert(sizeof(ClayFace) == 4736, "host packs 4736 bytes of ClayFace");
 
 // The sphere trace. Step scale stays under 1 because smooth-min, the
 // ellipsoids' approximate distance (and later surface displacement) break

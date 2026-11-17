@@ -11,15 +11,17 @@
 #
 # Channel names are MediaPipe's; "Left" and "Right" are the performer's.
 
-softness = 0.04
+softness = 0.07
 
 [materials]
 skin = [0.62, 0.60, 0.58]
 lips = [0.56, 0.45, 0.44]
 mouth = [0.16, 0.06, 0.06]
-white = [0.90, 0.90, 0.88]
-iris = [0.25, 0.36, 0.46]
-pupil = [0.03, 0.03, 0.03]
+# The eyes are glossy beads: a sharp reflection of the stage on top of the
+# colour, and a tight highlight from each light. (Teeth share "white".)
+white = { color = [0.90, 0.90, 0.88], reflect = 0.5, specular = 1.5, shininess = 90 }
+iris = { color = [0.25, 0.36, 0.46], reflect = 0.35, specular = 1.5, shininess = 90 }
+pupil = { color = [0.03, 0.03, 0.03], reflect = 0.4, specular = 1.5, shininess = 90 }
 
 # The jaw swings about a hinge in front of the ears.
 [[bone]]
@@ -154,7 +156,7 @@ type = "cone"
 from = "brow_r_in"
 to = "brow_r_out"
 radius = [0.027, 0.018]
-softness = 0.03
+softness = 0.08
 
 [[part]]
 name = "brow_l"
@@ -162,7 +164,7 @@ type = "cone"
 from = "brow_l_in"
 to = "brow_l_out"
 radius = [0.027, 0.018]
-softness = 0.03
+softness = 0.08
 
 [[part]]
 name = "ear_r"

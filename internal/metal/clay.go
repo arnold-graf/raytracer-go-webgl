@@ -16,7 +16,7 @@ import (
 )
 
 // clayBytes is sizeof(ClayFace) in msl/clay_decl.h.
-const clayBytes = 4480
+const clayBytes = 4736
 
 // featClayBit is FEAT_CLAY's bit in the pure feature mask (function constant
 // 12, msl/types.h).
@@ -190,6 +190,24 @@ func packClay(buf []byte, cf *scene.ClayFace) (lo, hi [3]float32) {
 		f32(float64(c[1]))
 		f32(float64(c[2]))
 		f32(0)
+	}
+	for i := 0; i < clay.MaxMaterials; i++ {
+		// reflect, specular, shininess, rough; unset specular and shininess
+		// fall back to the stage's [clay_face] values.
+		s := [4]float32{0, float32(cf.Specular), float32(cf.Shininess), 0}
+		if ev != nil {
+			e := ev.Surface[i]
+			s[0], s[3] = e[0], e[3]
+			if e[1] >= 0 {
+				s[1] = e[1]
+			}
+			if e[2] >= 0 {
+				s[2] = e[2]
+			}
+		}
+		for _, v := range s {
+			f32(float64(v))
+		}
 	}
 	for i := 0; i < clay.MaxParts; i++ {
 		var g clay.GPUPart
