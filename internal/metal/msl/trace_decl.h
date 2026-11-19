@@ -264,6 +264,15 @@ constant float TAA_POST_DITHER = 1.0;
 // taa_same_surface: relative distance within which the centre and jittered
 // rays' hits on one primitive are one surface (a curved one included).
 constant float TAA_SAME_T = 0.03;
+// taa_hysteresis holds a pixel only while its motion is under this many
+// pixels a frame. The hold is per screen pixel: on a slow pan over a dark
+// gradient the value creeps by less than the band each frame, and held
+// pixels pinned the dither's bands to the screen like smears.
+constant float TAA_HYST_MOTION_PX = 0.05;
+// lobe_from_centre: the least blur radius, in pixels, at which a primary
+// glossy lobe is traced from the pixel centre. Under a pixel the blur no
+// longer hides the lost sub-pixel variation and a curved mirror goes jagged.
+constant float TAA_LOBE_CENTRE_MIN_PX = 1.0;
 
 constant float FXQ_PAIR_CLAMP = 2.0;
 // The paired measurement: its Gaussian window's radius in quarter texels

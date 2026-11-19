@@ -236,3 +236,37 @@ func TestFaceMaterialTables(t *testing.T) {
 		}
 	}
 }
+
+func TestFaceYarn(t *testing.T) {
+	src := strings.Replace(testFace, "size = [0.1, 0.2, 0.3]\n", "size = [0.1, 0.2, 0.3]\nyarn = { depth = 0.012, strands = 70, twist = 5, axis = \"x\" }\n", 1)
+	f, err := ParseFace(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var w [NumChannels]float32
+	ev := f.Evaluate(&w)
+	g := ev.Parts[0]
+	// 70 + 256*5 + 4096*1 (x) + 16384*24 (0.012 / 0.0005)
+	if want := float32(70 + 256*5 + 4096 + 16384*24); g[18] != want {
+		t.Errorf("yarn code %v, want %v", g[18], want)
+	}
+	if float32(int32(g[18])) != g[18] {
+		t.Errorf("yarn code %v is not an exact integer", g[18])
+	}
+	if math.Abs(float64(g[23])-(0.3+0.012)) > 1e-6 {
+		t.Errorf("bounding radius %v, want the shape's 0.3 plus the yarn's 0.012", g[23])
+	}
+	if ev.Parts[1][18] != 0 {
+		t.Errorf("a part without yarn has code %v", ev.Parts[1][18])
+	}
+	for _, bad := range []string{
+		`yarn = { depth = 0.012, strands = 0 }`,
+		`yarn = { depth = 0.012, strands = 70, twist = 16 }`,
+		`yarn = { depth = 0, strands = 70 }`,
+		`yarn = { depth = 0.012, strands = 70, axis = "w" }`,
+	} {
+		if _, err := ParseFace(strings.Replace(testFace, "size = [0.1, 0.2, 0.3]\n", "size = [0.1, 0.2, 0.3]\n"+bad+"\n", 1)); err == nil {
+			t.Errorf("%s: no error", bad)
+		}
+	}
+}

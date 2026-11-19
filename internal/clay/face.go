@@ -103,6 +103,10 @@ type part struct {
 	at, from, to   ref
 	slot           int // rot x,y,z; size x,y,z,w; radius 1,2; softness; iris, pupil (degrees)
 	mat, iris, pup int
+	// yarn is the packed yarn code (msl/clay_decl.h ClayPart.info.z), 0 for
+	// a smooth part; yarnDepth its relief in head units.
+	yarn      uint32
+	yarnDepth float64
 }
 
 // Offsets of a part's fields within its slots.
@@ -163,6 +167,7 @@ type partFile struct {
 	Softness      *float64   `toml:"softness"`
 	Iris          float64    `toml:"iris"`
 	Pupil         float64    `toml:"pupil"`
+	Yarn          *yarnFile  `toml:"yarn"`
 }
 
 type mapFile struct {
@@ -384,6 +389,11 @@ func compileFace(ff *faceFile) (*Face, error) {
 		}
 		if p.pup, err = material(owner, pf.PupilMaterial, p.mat); err != nil {
 			return nil, err
+		}
+		if pf.Yarn != nil {
+			if p.yarn, p.yarnDepth, err = pf.Yarn.pack(); err != nil {
+				return nil, fmt.Errorf("%s: yarn: %w", owner, err)
+			}
 		}
 		if p.typ == PartCone {
 			if p.from, err = refOf(owner, "from", pf.From, true); err != nil {
@@ -643,6 +653,11 @@ func (f *Face) Evaluate(w *[NumChannels]float32) *Eval {
 			frame = translate(at).mul(f.boneM[pt.bone].rotation()).mul(eulerDeg(v3(s[pRot:])))
 			copy(size[:], s[pSize:pSize+4])
 			for c := 0; c < 4; c++ {
+				// A shell's size.z is where its cut plane sits along local
+				// y, and may be negative (more than half the sphere kept).
+				if pt.typ == PartShell && c == 2 {
+					continue
+				}
 				size[c] = math.Max(size[c], 0)
 			}
 			centre = at
@@ -673,8 +688,9 @@ func (f *Face) Evaluate(w *[NumChannels]float32) *Eval {
 		}
 		g[16] = float32(pt.typ + 8*pt.op)
 		g[17] = float32(k)
-		g[18] = 0
+		g[18] = float32(pt.yarn)
 		g[19] = float32(pt.mat + 16*pt.iris + 256*pt.pup)
+		radius += pt.yarnDepth
 		g[20], g[21], g[22], g[23] = float32(centre[0]), float32(centre[1]), float32(centre[2]), float32(radius)
 		if pt.op == OpAdd {
 			for c := 0; c < 3; c++ {
@@ -781,4 +797,44 @@ func vnorm(a [3]float64) [3]float64 {
 }
 func vcross(a, b [3]float64) [3]float64 {
 	return [3]float64{a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]}
+}
+
+// yarnFile is a part's yarn: a strand relief on its surface (msl/clay.h
+// clay_yarn), laid around one of the part's axes.
+type yarnFile struct {
+	// Depth is how far the strands stand out, in head units.
+	Depth float64 `toml:"depth"`
+	// Strands around the axis (1-255).
+	Strands int `toml:"strands"`
+	// Twist: ply turns along a strand from the pole to the equator (0-15).
+	Twist int `toml:"twist"`
+	// Axis the strands run away from: "x", "y" (default) or "z", in the
+	// part's own frame.
+	Axis string `toml:"axis"`
+}
+
+// yarnDepthUnit is msl/clay_decl.h's CLAY_YARN_DEPTH_UNIT.
+const yarnDepthUnit = 0.0005
+
+// pack encodes the yarn as msl/clay_decl.h's info.z: strands + 256 * twist
+// + 4096 * axis + 16384 * depth steps, an integer below 2^24 so a float
+// holds it exactly.
+func (y *yarnFile) pack() (uint32, float64, error) {
+	if y.Strands < 1 || y.Strands > 255 {
+		return 0, 0, fmt.Errorf("strands %d (1-255)", y.Strands)
+	}
+	if y.Twist < 0 || y.Twist > 15 {
+		return 0, 0, fmt.Errorf("twist %d (0-15)", y.Twist)
+	}
+	steps := math.Round(y.Depth / yarnDepthUnit)
+	if steps < 1 || steps > 1023 {
+		return 0, 0, fmt.Errorf("depth %g (%g to %g head units)", y.Depth, yarnDepthUnit, 1023*yarnDepthUnit)
+	}
+	axis := map[string]uint32{"": 0, "y": 0, "x": 1, "z": 2}
+	a, ok := axis[y.Axis]
+	if !ok {
+		return 0, 0, fmt.Errorf("axis %q (x, y or z)", y.Axis)
+	}
+	code := uint32(y.Strands) + 256*uint32(y.Twist) + 4096*a + 16384*uint32(steps)
+	return code, steps * yarnDepthUnit, nil
 }

@@ -54,7 +54,7 @@ albedo = [0.42, 0.40, 0.38]
 pos = [-2.0, 0.0, -1.2]
 size = [4.0, 3.2, 0.05]
 material = "diffuse"
-albedo = [0.1, 0.1, 0.1]
+albedo = [0.5, 0.5, 0.5]
 
 [[cylinder]] # plinth the head sits above
 center = [0.0, 0.575, 0.0]

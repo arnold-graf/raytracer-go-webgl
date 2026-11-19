@@ -1635,8 +1635,10 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             // centre where no edge crosses the pixel -- steadier on flat
             // surfaces, but a curved mirror's reflection then has no sub-pixel
             // variation and converges jagged. 0 lets it change the seed too.
+            // Bit 4 (on by default: 5) traces a blurred glossy lobe from the
+            // pixel centre (lobe_from_centre); RT_TAA_STABLE=1 is the old way.
             const char *st = getenv("RT_TAA_STABLE");
-            uint32_t stable = st ? (uint32_t)atoi(st) : 1u;
+            uint32_t stable = st ? (uint32_t)atoi(st) : 5u;
             memcpy(sc + SCENE_TAA_ON + 4, &stable, 4);
             MTLResourceID ti = b->taa_hin ? [b->taa_hin gpuResourceID] : (MTLResourceID){0};
             MTLResourceID tr = b->taa_hout ? [b->taa_hout gpuResourceID] : (MTLResourceID){0};

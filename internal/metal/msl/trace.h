@@ -671,14 +671,28 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
 
             const auto w_trans = twm_alb * (1.0 - reflectance);
 
+            // The transmitted lobe's entry: the jittered hit, or under MetalFX
+            // AA where the pixel centre's ray meets the pane (refr_from_centre).
+            // Entered along the jittered ray, a frosted pane's blurred view
+            // through it was resampled at a new place every phase.
+            const auto t_centre = blur.y > 0.0 && refr_from_centre(depth, blur.y);
+            auto t_hp = hp;
+            auto t_rd = rd;
+            if (t_centre) {
+                t_hp = lobe_seed(ro, hp, n, depth);
+                t_rd = lobe_dir0;
+            }
+            const auto t_cosi = max(0.0, -dot(t_rd, n));
+            const auto t_k = 1.0 - eta * eta * (1.0 - t_cosi * t_cosi);
+
             if (thin) {
                 // Single-sheet glass: enter + exit refraction in one hop (ior
                 // controls bend strength). Skips a separate back-face trace hit
                 // and its Fresnel lobes, so it stays cheaper than thick glass.
-                if (!tir && w_refl < 0.98 && w_trans > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
-                    const auto cost = sqrt(k);
-                    const auto rd_in = normalize(rd * eta + n * (eta * cosi - cost));
-                    const auto enter_hp = hp - n * surf_eps;
+                if (!tir && t_k >= 0.0 && w_refl < 0.98 && w_trans > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
+                    const auto cost = sqrt(t_k);
+                    const auto rd_in = normalize(t_rd * eta + n * (eta * t_cosi - cost));
+                    const auto enter_hp = t_hp - n * surf_eps;
                     const auto t_span = thin_glass_exit_t(S.prims[hit.idx], enter_hp, rd_in, 0.0);
                     const auto exit_hp = enter_hp + rd_in * t_span;
                     const auto exit_n = -n;
@@ -693,7 +707,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         if (depth == 0u && blur.y > 0.0 && refr_chan_on()) {
                             refr_blur = blur.y;
                             lobe_n = n;
-                            lobe_d = hit.t;
+                            lobe_d = lobe_record_depth(ro, rd, hp, n, hit.t, depth, blur.y, t_centre);
                             if (lobe_skip(gloss_mode, blur.y)) {
                                 refr_t = -2.0;
                                 t_skip = true;
@@ -713,15 +727,15 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             } else {
                 // Thick glass: refract at this interface; the back face is a
                 // separate hit with its own Fresnel/refraction lobes.
-                if (!tir && w_refl < 0.98 && w_trans > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
-                    const auto cost = sqrt(k);
-                    auto rr = jitter_dir(normalize(rd * eta + n * (eta * cosi - cost)), lobe_seed(ro, hp, n, depth), rough * 0.35);
+                if (!tir && t_k >= 0.0 && w_refl < 0.98 && w_trans > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
+                    const auto cost = sqrt(t_k);
+                    auto rr = jitter_dir(normalize(t_rd * eta + n * (eta * t_cosi - cost)), lobe_seed(ro, hp, n, depth), rough * 0.35);
                     auto ttag = inherit;
                     auto t_skip = false;
                     if (depth == 0u && blur.y > 0.0 && refr_chan_on()) {
                         refr_blur = blur.y;
                         lobe_n = n;
-                        lobe_d = hit.t;
+                        lobe_d = lobe_record_depth(ro, rd, hp, n, hit.t, depth, blur.y, t_centre);
                         if (lobe_skip(gloss_mode, blur.y)) {
                             refr_t = -2.0;
                             t_skip = true;
@@ -733,7 +747,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         if ((seg_tag & RAYSEG_THRU) != 0u && (ttag & RAYSEG_LOBE) == 0u) {
                             ttag = ttag | RAYSEG_THRU;
                         }
-                        stack[sp] = RaySeg{hp - n * surf_eps, rr, tw * alb * (1.0 - reflectance), depth + 1u, ttag};
+                        stack[sp] = RaySeg{t_hp - n * surf_eps, rr, tw * alb * (1.0 - reflectance), depth + 1u, ttag};
                         sp = sp + 1u;
                     }
                 }
@@ -747,13 +761,17 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 refl_min = 0.2;
             }
             if (w_refl > refl_min && twm * w_refl > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
-                auto rd_refl = jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough);
+                auto lo = ep;
+                auto ld = rd;
+                float3 lnrm = n;
+                lobe_ray(hit, ro, rd, hp, n, ep, depth, blur.x, float3(0.0), lo, ld, lnrm);
+                auto rd_refl = jitter_dir(reflect(ld, lnrm), lobe_seed(ro, hp, n, depth), rough);
                 auto rtag = inherit;
                 auto r_skip = false;
                 if (depth == 0u && blur.x > 0.0 && refl_chan_on()) {
                     refl_blur = blur.x;
-                    lobe_n = n;
-                    lobe_d = hit.t;
+                    lobe_n = lnrm;
+                    lobe_d = lobe_record_depth(ro, rd, hp, n, hit.t, depth, blur.x, lobe_from_centre(depth, blur.x));
                     if (lobe_skip(gloss_mode, blur.x)) {
                         refl_t = -2.0;
                         r_skip = true;
@@ -762,7 +780,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                     }
                 }
                 if (!r_skip) {
-                    stack[sp] = RaySeg{ep, rd_refl, tw * w_refl, depth + 1u, rtag};
+                    stack[sp] = RaySeg{lo, rd_refl, tw * w_refl, depth + 1u, rtag};
                     sp = sp + 1u;
                 }
 
@@ -933,15 +951,22 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             // The filter wants a *mirror* ray: the blur is applied afterwards,
             // from the roughness and the reflected distance, so perturbing the
             // ray here would only sample that blur once and call it noise.
-            auto grd = jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough);
+            auto go = ep;
+            auto gd = rd;
+            float3 gn = n;
+            lobe_ray(hit, ro, rd, hp, n, ep, depth, blur.x, float3(0.0), go, gd, gn);
+            auto grd = jitter_dir(reflect(gd, gn), lobe_seed(ro, hp, n, depth), rough);
             auto gtag = inherit;
             // The ray keeps its jitter: `rough` is world-space roughness and
             // stays exactly what it was. reflect_blur only decides whether this
             // lobe is held out and widened afterwards.
             if (depth == 0u && blur.x > 0.0 && refl_chan_on()) {
                 refl_blur = blur.x;
-                lobe_n = n;
-                lobe_d = hit.t;
+                // The blur's neighbour test (lobe_compatible) reads these: the
+                // normal and depth the lobe was traced with, so a centre-traced
+                // lobe's do not change with the phase either.
+                lobe_n = gn;
+                lobe_d = lobe_record_depth(ro, rd, hp, n, hit.t, depth, blur.x, lobe_from_centre(depth, blur.x));
                 if (lobe_skip(gloss_mode, blur.x)) {
                     // -2 marks the lobe as owed rather than absent, which is
                     // what refl_fill looks for; -1 stays "no lobe at all".
@@ -951,7 +976,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 gtag = RAYSEG_REFL;
             }
             prof_inc(PROF_DIFFUSE_REFL, 1u);
-            stack[sp] = RaySeg{ep, grd, tw * refl, depth + 1u, gtag};
+            stack[sp] = RaySeg{go, grd, tw * refl, depth + 1u, gtag};
             sp = sp + 1u;
             continue;
         }
@@ -1147,8 +1172,13 @@ void gbuf_show(uint3 gid) {
 // taa_post's dithered colour (0..255), held at last frame's while it stays
 // within taa_hyst quantization steps of it (Scene.taa_hold). Per pixel and by
 // value alone, so a real change -- a moving object, a lamp -- passes at once.
-float3 taa_hysteresis(uint idx, float3 rgb) {
+// A moving pixel (motion >= TAA_HYST_MOTION_PX) passes and refreshes the hold.
+float3 taa_hysteresis(uint idx, float3 rgb, float motion_px) {
     if (S.taa_hold == nullptr || S.taa_hyst <= 0.0f || params.color_quant == 3u) {
+        return rgb;
+    }
+    if (motion_px >= TAA_HYST_MOTION_PX) {
+        S.taa_hold[idx] = float4(rgb, 1.0f);
         return rgb;
     }
     auto step = 1.0f;
@@ -1182,7 +1212,8 @@ void taa_post(uint3 gid) {
     // pixel's motion, so a still frame is left as MetalFX resolved it: what
     // MetalFX loses in motion is history-resampling blur, which sets in at any
     // speed (docs/metal-pure.md, MetalFX AA).
-    const auto sharp = S.taa_sharp * saturate(length(S.taa_mv.read(gid.xy).xy) / TAA_SHARP_MOTION_PX);
+    const auto motion_px = length(S.taa_mv.read(gid.xy).xy);
+    const auto sharp = S.taa_sharp * saturate(motion_px / TAA_SHARP_MOTION_PX);
     if (sharp > 0.0) {
         const auto g = int2(gid.xy);
         const auto tn = tonemap(taa_res_at(g + int2(0, -1)));
@@ -1206,7 +1237,7 @@ void taa_post(uint3 gid) {
     } else if (params.color_quant != 3u) {
         rgb = clamp(rgb + float3(bayer_offset(gid.xy, params.color_quant)), float3(0.0), float3(255.0));
     }
-    rgb = taa_hysteresis(idx, rgb);
+    rgb = taa_hysteresis(idx, rgb, motion_px);
     rgb = quantize_rgb(rgb, params.color_quant);
     const auto r = to_u32(floor(rgb.x));
     const auto g = to_u32(floor(rgb.y));
@@ -1311,6 +1342,83 @@ float3 lobe_seed(float3 ro, float3 hp, float3 n, uint depth) {
         return hp;
     }
     return ro + lobe_dir0 * (dot(hp - ro, n) / den);
+}
+
+// Whether this primary glossy lobe is traced from the pixel centre
+// (Scene.taa_stable bit 4): held out for refl_blur, and wide enough that the
+// blur hides the sub-pixel variation it gives up. Traced from the jittered
+// hit, the mirror ray sampled the reflected scene -- a light grid, finer than
+// a pixel -- at a new place every phase, and the blur of a few such samples
+// still swung frame to frame.
+bool lobe_from_centre(uint depth, float blur) {
+    if (depth != 0u || (S.taa_stable & 4u) == 0u || all(lobe_dir0 == float3(0.0)) || !refl_chan_on()) {
+        return false;
+    }
+    // The radius refl_radius_px gives a lobe whose image is as far behind the
+    // surface as the surface is from the camera.
+    const auto focal_px = 0.5 * float(params.width) / max(params.aspect * params.fov_scale, 1e-6);
+    return 0.5 * REFL_SPREAD * blur * focal_px >= TAA_LOBE_CENTRE_MIN_PX;
+}
+
+// The same for the transmitted lobe (refr_blur, a glass `transmit_blur`): the
+// refracted ray enters where the pixel centre's ray meets the pane.
+bool refr_from_centre(uint depth, float blur) {
+    if (depth != 0u || (S.taa_stable & 4u) == 0u || all(lobe_dir0 == float3(0.0)) || !refr_chan_on()) {
+        return false;
+    }
+    const auto focal_px = 0.5 * float(params.width) / max(params.aspect * params.fov_scale, 1e-6);
+    return 0.5 * REFR_SPREAD * blur * focal_px >= TAA_LOBE_CENTRE_MIN_PX;
+}
+
+// A normal-mapped primary hit's shading normal at the pixel centre's point on
+// its tangent plane, or zero: not normal-mapped, or MetalFX AA's centre is not
+// in use (Scene.taa_stable bit 4). A normal map (parquet, tiles, cobbles;
+// terrain zones' bump) bends the normal below a pixel, so the jittered hit's
+// changed with the phase wherever a groove crossed the pixel.
+float3 centre_normal(Hit hit, float3 ro, float3 hp, float3 n) {
+    if ((S.taa_stable & 4u) == 0u || all(lobe_dir0 == float3(0.0))) {
+        return float3(0.0);
+    }
+    if (hit.kind == 0u) {
+        if ((S.prims[hit.idx].info.w & PRIM_FLAG_TEXTURE_NORMAL_MAP) == 0u) {
+            return float3(0.0);
+        }
+    } else if (hit.kind != 1u) {
+        return float3(0.0);
+    }
+    return surface_at(hit, ro, lobe_dir0, lobe_seed(ro, hp, n, 0u)).n;
+}
+
+// The distance lobe_compatible's plane test takes the lobe's surface to be
+// along the pixel centre's ray: the hit's, or for a centre-traced lobe where
+// that ray meets the hit's tangent plane.
+float lobe_record_depth(float3 ro, float3 rd, float3 hp, float3 n, float t, uint depth, float blur, bool centre) {
+    if (centre) {
+        return distance(lobe_seed(ro, hp, n, depth), ro);
+    }
+    return t;
+}
+
+// The origin, incoming direction and normal a primary glossy lobe reflects
+// with: the jittered hit's, or the pixel centre's on the hit's tangent plane,
+// with its normal there (cn when the caller has it, else centre_normal):
+// reflected off the jittered hit's bumped normal, whether a phase landed in a
+// plank's groove decided whether the mirror ray found a ceiling light.
+void lobe_ray(Hit hit, float3 ro, float3 rd, float3 hp, float3 n, float3 ep, uint depth, float blur, float3 cn,
+              thread float3& o, thread float3& d, thread float3& ln) {
+    o = ep;
+    d = rd;
+    ln = n;
+    if (blur > 0.0 && lobe_from_centre(depth, blur)) {
+        o = ep + (lobe_seed(ro, hp, n, depth) - hp);
+        d = lobe_dir0;
+        if (all(cn == float3(0.0))) {
+            cn = centre_normal(hit, ro, hp, n);
+        }
+        if (any(cn != float3(0.0))) {
+            ln = cn;
+        }
+    }
 }
 
 // The ray trace_main shaded pixel p along, and its hit distance (< 0: none),
@@ -2194,7 +2302,7 @@ void trace_main(uint3 gid) {
         // centre's, there is no edge, and shading the centre leaves the colour
         // independent of the phase: one ray a frame swung a glossy reflection
         // across a light, and MetalFX kept each phase as new content.
-        if (S.taa_stable >= 2u && any(jit != float2(0.0))) {
+        if ((S.taa_stable & 3u) >= 2u && any(jit != float2(0.0))) {
             ray_mask = (S.trail_ab & 1u) != 0u ? RT_MASK_STATIC : 0xffu;
             const auto hj = nearest_hit(ro, dir0);
             const auto hc = nearest_hit(ro, lobe_dir0);

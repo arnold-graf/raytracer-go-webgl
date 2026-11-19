@@ -281,6 +281,8 @@ struct Scene {
     // What MetalFX AA's jitter may change (RT_TAA_STABLE): 0 everything;
     // 1 not the glossy lobes' seed (lobe_seed); 2 nor the shading of a pixel
     // whose centre and jittered rays meet the same surface (trace_main).
+    // The low two bits are that level; bit 4 also traces a blurred primary
+    // glossy lobe from the pixel centre (lobe_from_centre).
     uint taa_stable;                                           // offset 1228
     // write_pixel stores the linear colour into taa_in, and taa_post reads
     // MetalFX's linear result from taa_res.

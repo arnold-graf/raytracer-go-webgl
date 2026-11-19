@@ -1724,6 +1724,117 @@ Before the hit reuse, centre shading cost +2 to +3 ms.
 where the edge itself crosses the pixel. That is coverage, and one jittered
 sample a frame cannot make it stable.
 
+### Blurry reflections and the hysteresis's smears (2026-11-17)
+
+Two reports, both with MetalFX AA and 15-bit dither:
+
+- **Blurry reflections flickered most**, and the hysteresis only damped it.
+- **In dark scenes the dither's bands stayed fixed on the screen** while the
+  camera panned, like smears, until brighter content covered them.
+  `RT_TAA_HYST=0` removed them.
+
+**Smears: cause.** `taa_hold` is kept per screen pixel and gated by value
+alone. On a slow pan over a shallow dark gradient each pixel's value creeps
+by less than 0.3 of a step per frame, so the held level stays put on screen.
+The lag in pixels is the threshold over the gradient's slope: tens of pixels
+on a dark wall. Bright content is steep and crosses the gate at once.
+
+**Smears: fix.** The hold applies only below `TAA_HYST_MOTION_PX` (0.05 px a
+frame) of motion; a moving pixel passes and refreshes it. Still frames are
+unchanged, which is where the speckle the hysteresis exists for showed.
+Slow yaw pan (0.03°/frame), share of pixels the hysteresis changes against
+`RT_TAA_HYST=0`:
+
+| scene | before | after |
+|---|---|---|
+| clayface stage | 29.8% | 0.00% |
+| outdoors-night-villa | 18.4% | 1.8%, scattered, no bands (probably the animated water and fire varying between runs; not confirmed) |
+
+**Reflections: cause.** With the reflection filter on, a blurry lobe is one
+mirror ray per pixel that `refl_blur_h/v` widens afterwards. The ray started
+at the *jittered* hit and reflected the jittered direction; pinning
+`lobe_seed` fixed only its roughness offset. The reflected light grid is
+finer than a pixel, so every phase sampled it somewhere new, and a blur of a
+few such samples still swung frame to frame.
+
+**Reflections: fix.** `lobe_from_centre` (`Scene.taa_stable` bit 4, default
+on: `RT_TAA_STABLE=5`; `1` is the old behaviour). A primary lobe held out for
+the blur, with a radius estimate of at least `TAA_LOBE_CENTRE_MIN_PX` (1 px),
+reflects the pixel centre's ray from where it meets the hit's tangent plane.
+Sharper lobes keep the jittered ray, so a polished ball still antialiases:
+the failure that keeps full centre shading off. Still frames, 24 each,
+`flicker.py`:
+
+| pose | old, hyst 0.3 | **new, hyst 0.3** | old, no hyst | new, no hyst | full centre shading (2 / 6), no hyst |
+|---|---|---|---|---|---|
+| refl | 0.15% (1601) | **0.12% (1230)** | 0.44% (2331) | 0.35% (1533) | 0.31% (1543) |
+| glass | 0.03% (254) | 0.03% (259) | 0.14% (584) | 0.14% (588) | |
+| blinds | 0.14% (940) | 0.14% (948) | 0.33% (2791) | 0.33% (2779) | |
+
+Glass and blinds have no blurred primary lobe, so they don't move. On the
+reflection pose the per-pixel flicker map shows the floor's reflection of
+the ceiling lights, the brightest flicker before, gone entirely. What is left
+there is the thin distant geometry above, the same with full centre shading
+(`tmp/2026-11-17-refl-flicker/flickmap.png`).
+
+**Normal-mapped floors.** The first version did nothing on the villa's
+parquet (outdoors-night-villa, 42.8, 10.0, -13.6, yaw 235, pitch -74.48;
+`reflect_blur` 0.3): the lobe still reflected off the jittered hit's normal,
+and `prim_texture_bump_normal` bends that below a pixel, at the plank
+grooves. `lobe_ray` now re-evaluates `surface_at` at the centre point for
+the normal too. Cost +0.3 ms at that pose (20.55 → 20.82, five interleaved
+rounds, inside the noise). Flicker at that pose:
+
+| | old | **new** | full centre shading |
+|---|---|---|---|
+| hyst 0.3 | 0.72% (9688) | **0.21% (3058)** | |
+| no hyst | 0.96% (11878) | 0.37% (4971) | 0.15% (2691) |
+
+The converged image moves by 0.24 codes on average (full centre shading:
+0.32). The lobe's centre normal is evaluated only on normal-mapped prims and
+terrain (`centre_normal`); the blur's record (`lobe_n`, `lobe_d`) holds the
+normal and centre depth the lobe was traced with.
+
+**Still open: glow dropouts.** What is left is a few soft glows below the
+pendant lamps (`floormap2.png`, `zoom.png`). They don't shimmer; they drop
+out whole for a frame. The worst pixel reads 57 in most frames and 32 in about
+one in four, mostly at phases with both jitter components positive. Full
+centre shading (`RT_TAA_STABLE=2`) holds it at 57. Ruled out, each by
+measurement (no-hysteresis score stays 0.36–0.42% against 0.15%):
+
+- the highlight drawn with the centre's normal (the parquet sets no
+  `specular`, so it has none);
+- the lobe's blur record from the centre (`lobe_n`, `lobe_d`);
+- diffuse lighting with the centre's normal;
+- the centre's albedo;
+- `-bounce 0`;
+- `RT_SHADOW_REUSE=0` and `RT_SHADOW_REUSE_SECONDARY=0`.
+
+Also tried: what level 2 changes beyond shading. A centre-traced lobe's pixel
+was marked centre-shaded in `motion_ws.w` (at the tangent-plane distance), so
+`fi_gbuffer` handed MetalFX the centre's depth and motion. Much worse: 0.37%
+→ 1.17% with no hysteresis. A pixel shaded at the jittered hit must keep the
+jittered hit's depth.
+
+**Frosted glass (`transmit_blur`).** Same cause on the transmitted lobe. The
+office's glass-block wall (`objects/glass-block-wall.toml`, `two_pane`, so the
+thin-glass path) refracted the jittered ray, and the thin path seeded its
+roughness from `exit_hp`, the jittered exit point (`lobe_seed` never covered
+it). `refr_from_centre` is `lobe_from_centre` for the transmitted lobe: the
+refracted ray enters where the pixel centre's ray meets the pane, on both the
+thin and thick paths. Pose (38.5, 201.8, 65.9, yaw -169.8, pitch 1.03):
+
+| | old | **new** | full centre shading |
+|---|---|---|---|
+| hyst 0.3 | 0.35% (2702) | **0.05% (494)** | 0.02% (317) |
+| no hyst | 0.55% (3186) | 0.19% (868) | 0.13% (565) |
+
+No cost (30.04 → 29.90 ms, five interleaved rounds). The converged image moves
+by 1.07 codes on average, nearly all of it on a one-pixel line along the block
+edges (`glassdiff.png`). There, the centre's point on the pane's plane falls
+past the block's edge, so the view through starts just outside it. The other
+poses (refl, glass, blinds, villa floor) are unchanged.
+
 ## Volumetric fog (2026-10-19, temporal fix 2026-11-05)
 
 A homogeneous participating medium along camera rays, authored per scene:

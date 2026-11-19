@@ -32,14 +32,18 @@ struct ClayPart {
     float4 m1;
     float4 m2;
     float4 size;
-    // x: type + 8 * op. y: smooth blend radius (head units). w: palette
-    // indices, base + 16 * iris + 256 * pupil.
+    // x: type + 8 * op. y: smooth blend radius (head units). z: yarn, 0 for
+    // a smooth surface, else strands + 256 * twist + 4096 * axis + 16384 *
+    // depth in CLAY_YARN_DEPTH_UNIT steps (an exact integer in a float). w:
+    // palette indices, base + 16 * iris + 256 * pupil.
     float4 info;
     // Head-space bounding sphere: centre, radius.
     float4 bsphere;
 };
 
 constant uint CLAY_PARTS_MAX = 40u;
+// Yarn depth is packed in steps of this many head units.
+constant float CLAY_YARN_DEPTH_UNIT = 0.0005f;
 constant uint CLAY_PALETTE = 16u;
 
 // What the host writes at Scene.clay (internal/metal/clay.go packs it; the

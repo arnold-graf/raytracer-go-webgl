@@ -11,17 +11,22 @@
 #
 # Channel names are MediaPipe's; "Left" and "Right" are the performer's.
 
-softness = 0.07
+softness = 0.06
 
 [materials]
-skin = [0.62, 0.60, 0.58]
-lips = [0.56, 0.45, 0.44]
+skin = { color = [0.6, 0.5, 0.5], specular = 0.05, shininess = 10 }
+lips = [0.5, 0.3, 0.3]
 mouth = [0.16, 0.06, 0.06]
 # The eyes are glossy beads: a sharp reflection of the stage on top of the
 # colour, and a tight highlight from each light. (Teeth share "white".)
 white = { color = [0.90, 0.90, 0.88], reflect = 0.5, specular = 1.5, shininess = 90 }
-iris = { color = [0.25, 0.36, 0.46], reflect = 0.35, specular = 1.5, shininess = 90 }
+iris = { color = [0.15, 0.26, 0.36], reflect = 0.35, specular = 1.5, shininess = 90 }
 pupil = { color = [0.03, 0.03, 0.03], reflect = 0.4, specular = 1.5, shininess = 90 }
+
+# Yarn: matte, with a faint broad sheen.
+# hair = { color = [0.50, 0.07, 0.02], specular = 0.0, shininess = 0 }
+# # Yarn: matte, without sheen.
+hair = { color = [0.4, 0.4, 0.4], specular = 0, shininess = 0}
 
 # The jaw swings about a hinge in front of the ears.
 [[bone]]
@@ -74,6 +79,41 @@ pos = [0, -0.245, -0.478]
 name = "lip_lo"
 bone = "jaw"
 pos = [0, -0.300, -0.468]
+
+# --- hair: a cap of yarn and a swept fringe ------------------------------------
+# First in the list, so the forehead carve below cuts only the hair, never
+# the face. The cap is a thick shell over the cranium, kept above a plane
+# tilted low at the nape; the carve gives the face an arched hairline. Both
+# carry a yarn relief: the cap's strands run from the crown down to the
+# hairline, the fringe's along its length.
+
+[[part]]
+name = "hair_cap"
+type = "shell"
+material = "hair"
+at = [0, 0.14, 0.04]
+size = [0.475, 0.045, -0.156]
+rot = [21.8, 0, 0]
+softness = 0.5
+yarn = { depth = 0.05, strands = 20, twist = 10 }
+
+[[part]]
+name = "hairline"
+type = "ellipsoid"
+op = "carve"
+at = [0, 0.10, -0.46]
+size = [0.31, 0.27, 0.30]
+softness = 0.1
+
+[[part]]
+name = "fringe"
+type = "ellipsoid"
+material = "hair"
+at = [0.05, 0.4, -0.37]
+size = [0.35, 0.1, 0.2]
+rot = [-35, 0, -14]
+softness = 0.1
+yarn = { depth = 0.04, strands = 10, twist = 4, axis = "x" }
 
 # --- skin ----------------------------------------------------------------------
 
