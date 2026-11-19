@@ -1,0 +1,270 @@
+# Kitchen of the 1985 apartment: the steel cabinet run, fridge and range along
+# the airshaft wall, the dinette by the left window, the wall phone, the
+# flickering fluorescent ring, nicotine-yellow paint, worn linoleum, dishes
+# in the sink and a cardboard-patched window pane.
+#
+# Part of apartment.toml, in its coordinates: origin at the centre of the main
+# room's floor, front door at +Z, street windows at -Z. The shell (walls,
+# windows, radiators, doors) is in apartment.toml, which passes the room
+# geometry below as props; the defaults match it, so this file also loads on
+# its own (e.g. in preview.toml).
+
+[props]
+kitchen_paint = [0.84, 0.80, 0.62]     # nicotine yellow semi-gloss
+fluorescent = true                     # kitchen ring light (flickers)
+ceiling = true                         # false for a top-down cutaway
+# room geometry, from apartment.toml
+h = 2.9
+t = 0.3          # exterior wall
+p = 0.15         # partition
+x0 = -5.0
+x1 = 5.0
+xr = 8.6         # far wall of bedroom and bath
+z0 = -4.0
+z1 = 3.5
+xk = -2.0        # kitchen / living boundary for finishes
+sill = 0.75
+win_h = 1.75
+win_w = 0.95
+w1 = -3.1        # dinette window
+w2a = -0.08      # fire escape pair
+w2b = 1.08
+w3 = 3.6         # window with the air conditioner
+w4 = 6.9         # bedroom window
+door_x = -0.4    # front door
+bed_door_z = -1.9
+bath_door_z = 2.2
+door_w = 0.86
+kwin_z = 1.05    # kitchen window over the sink
+kwin_y = 1.42
+skin = 0.01
+
+[[box]] # kitchen paint, street wall
+material = "diffuse"
+albedo = 'kitchen_paint'
+texture = "cement"
+reflect = 0.06
+pos = ['x0', 0, 'z0']
+size = ['xk - x0', 'h', 'skin']
+[[box.hole]]
+pos = ['w1 - win_w / 2', 'sill', 'z0 - 0.05']
+size = ['win_w', 'win_h', 0.1]
+
+[[box]] # kitchen paint, back wall
+material = "diffuse"
+albedo = 'kitchen_paint'
+texture = "cement"
+reflect = 0.06
+pos = ['x0', 0, 'z1 - skin']
+size = ['xk - x0', 'h', 'skin']
+
+[[box]] # kitchen paint, airshaft wall
+material = "diffuse"
+albedo = 'kitchen_paint'
+texture = "cement"
+reflect = 0.06
+pos = ['x0', 0, 'z0']
+size = ['skin', 'h', 'z1 - z0']
+[[box.hole]]
+pos = ['x0 - 0.05', 'kwin_y', 'kwin_z - 0.4']
+size = [0.1, 1.0, 0.8]
+
+[[box]] # kitchen linoleum, worn grey-green
+material = "diffuse"
+albedo = [0.50, 0.52, 0.45]
+texture = "tiles(0.3, 0.3)"
+texture_normal_bump = 0.005
+texture_normal_map = true
+reflect = 0.08
+rough = 0.05
+specular = 1
+shininess = 40
+pos = ['x0', 0, -0.9]
+size = ['xk - x0 + 0.2', 0.004, 'z1 + 0.9']
+
+[[box]] # path worn through the linoleum in front of the sink
+material = "diffuse"
+albedo = [0.36, 0.32, 0.26]
+pos = ['x0 + 0.7', 0.0045, 0.4]
+size = [0.5, 0.001, 1.2]
+
+# Cracks in the plaster over the dinette window.
+# for c in range(3)
+[[box]] # crack
+material = "diffuse"
+albedo = [0.18, 0.15, 0.12]
+center = ['w1 + 0.55 + c * 0.16', '2.62 - c * 0.12', 'z0 + skin + 0.002']
+size = [0.22, 0.008, 0.002]
+rotate_z = 'c == 1 ? -60 : -25'
+# endfor
+
+# Parquet blocks gone by the dinette window, the subfloor showing.
+# for b in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.20, 0.15, 0.10]
+pos = ['-1.75 + b * 0.09', 0.0015, '-3.6 + (b == 1 ? 0.1 : 0)']
+size = [0.08, 0.003, 0.3]
+# endfor
+
+# The linoleum has come unstuck at its edge and curls up.
+[[box]]
+material = "diffuse"
+albedo = [0.50, 0.52, 0.45]
+texture = "tiles(0.3, 0.3)"
+pos = ['xk + 0.12', 0.004, 0.3]
+size = [0.1, 0.004, 0.9]
+rotate_z = 14
+transform_origin = ['xk + 0.12', 0.004, 0.3]
+
+# Dishes waiting in the sink.
+# for k in range(4)
+[[cylinder]] # plate
+material = "diffuse"
+albedo = [0.90, 0.88, 0.80]
+reflect = 0.15
+pos = ['x0 + 0.33 + k * 0.006', '0.95 + k * 0.016', '1.24 - k * 0.008']
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.012
+# endfor
+
+[[cylinder]] # saucepan on top of the plates, soaking
+material = "metal"
+albedo = [0.55, 0.52, 0.50]
+rough = 0.35
+pos = ['x0 + 0.32', 1.02, 1.12]
+anchor = [0.5, 0, 0.5]
+width = 0.19
+height = 0.1
+
+[[box]] # its handle over the edge of the sink
+material = "diffuse"
+albedo = [0.08, 0.07, 0.06]
+center = ['x0 + 0.48', 1.09, 1.0]
+size = [0.2, 0.025, 0.035]
+rotate_y = 40
+
+# The dinette window's lower pane broke; cardboard and tape since.
+[[box]] # cardboard over the pane, room side
+material = "diffuse"
+albedo = [0.55, 0.43, 0.28]
+texture = "paper"
+pos = ['w1 - 0.38', 'sill + 0.12', 'z0 - t / 2 + 0.06']
+size = [0.5, 0.55, 0.006]
+rotate_z = 3
+
+# for g in range(3)
+[[box]] # masking tape
+material = "diffuse"
+albedo = [0.80, 0.74, 0.55]
+center = ['g == 2 ? w1 - 0.13 : w1 - 0.38 + g * 0.5', 'sill + 0.4', 'z0 - t / 2 + 0.067']
+size = ['g == 2 ? 0.5 : 0.05', 'g == 2 ? 0.05 : 0.6', 0.003]
+rotate_z = 'g == 2 ? 3 : 0'
+# endfor
+
+# ==================================================================== KITCHEN ====
+
+[[include]]
+file = "objects/fridge.toml"
+at = ['x0 + 0.4', 0, 3.0]
+transform_origin = [0, 0, 0]
+rotate_y = -90
+
+[[include]] # counter run along the airshaft wall, sink under the window
+file = "objects/kitchen-run.toml"
+at = ['x0 + skin', 0, 2.55]
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { length = 3.0, sink_at = 1.5, gap_at = 2.2, upper_skip_at = 1.5, upper_skip_w = 1.0 }
+
+[[include]]
+file = "objects/gas-range.toml"
+at = ['x0 + 0.34', 0, -0.04]
+transform_origin = [0, 0, 0]
+rotate_y = -90
+
+[[include]] # dinette by the left window
+file = "objects/dinette.toml"
+at = [-3.0, 0, -2.3]
+transform_origin = [0, 0, 0]
+rotate_y = 4
+props = { chairs = 3 }
+
+[[box]] # 1985 calendar from the parish, by the fridge
+material = "diffuse"
+albedo = [0.92, 0.90, 0.84]
+texture = "paper"
+pos = [-3.4, 1.35, 'z1 - skin - 0.003']
+size = [0.3, 0.42, 0.003]
+
+[[box]] # its picture, a faded harbour
+material = "diffuse"
+albedo = [0.35, 0.50, 0.62]
+pos = [-3.37, 1.55, 'z1 - skin - 0.005']
+size = [0.24, 0.18, 0.002]
+
+[[box]] # red date grid header
+material = "diffuse"
+albedo = [0.70, 0.12, 0.10]
+pos = [-3.37, 1.5, 'z1 - skin - 0.005']
+size = [0.24, 0.03, 0.002]
+
+# ---- wall phone by the door -------------------------------------------------------
+[[box]] # base
+material = "diffuse"
+albedo = [0.80, 0.74, 0.58]
+reflect = 0.15
+specular = 1.5
+shininess = 60
+pos = [-1.45, 1.3, 'z1 - skin - 0.08']
+size = [0.13, 0.22, 0.08]
+
+[[cylinder]] # dial
+material = "diffuse"
+albedo = [0.92, 0.90, 0.84]
+center = [-1.385, 1.37, 'z1 - skin - 0.085']
+width = 0.09
+height = 0.01
+rotate_x = 90
+
+[[box]] # handset in the cradle
+material = "diffuse"
+albedo = [0.80, 0.74, 0.58]
+reflect = 0.15
+pos = [-1.47, 1.26, 'z1 - skin - 0.12']
+size = [0.06, 0.3, 0.05]
+
+# for k in range(10)
+[[torus]] # coiled cord sagging toward the counter
+material = "diffuse"
+albedo = [0.80, 0.74, 0.58]
+center = ['-1.44 - k * 0.012', '1.22 - k * 0.05 + (k - 5) * (k - 5) * 0.004 - 0.1', 'z1 - skin - 0.1']
+major = 0.012
+minor = 0.003
+# endfor
+
+# ---- kitchen ceiling: a circline fluorescent fixture on its last legs ------------
+[[cylinder]] # fixture pan
+material = "diffuse"
+albedo = [0.80, 0.78, 0.70]
+pos = [-3.4, 'h - 0.06', 1.2]
+anchor = [0.5, 0, 0.5]
+width = 0.5
+height = 0.06
+
+# if fluorescent
+[[torus]] # the tube
+material = "emit"
+albedo = [2.6, 2.9, 2.7]
+center = [-3.4, 'h - 0.09', 1.2]
+major = 0.17
+minor = 0.018
+
+[[light]]
+pos = [-3.4, 'h - 0.3', 1.2]
+color = [0.4, 0.4, 0.2]
+brightness = 0.22
+range = 6.0
+radius = 0.2
+# endif

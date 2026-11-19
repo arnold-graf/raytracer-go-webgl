@@ -1,0 +1,217 @@
+# Wood-cabinet console television (c. 1972): a long walnut-veneer cabinet on
+# splayed tapered legs, the picture tube on the left behind a rounded bezel,
+# a cloth speaker grille on the right, a column of chunky knobs, and a set of
+# rabbit-ear antennas on top. When on, the tube glows blue-grey and throws
+# a cold flicker into the room.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z; the screen faces -Z.
+#
+#   [[include]]
+#   file = "objects/console-tv.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { on = true }
+#
+# Props (all optional):
+#   width, depth, height   cabinet, height to the top          (1.2, 0.5, 0.96)
+#   leg_h                  floor to the cabinet's underside    (0.34)
+#   wood                   veneer (walnut)
+#   cloth                  speaker grille cloth
+#   on                     tube lit, with a flickering light   (true)
+#   glow                   tube emission
+#   brightness, range      the tube's light                    (0.05, 4.5)
+
+[props]
+width = 1.2
+depth = 0.5
+height = 0.96
+leg_h = 0.34
+wood = [0.36, 0.20, 0.10]
+cloth = [0.42, 0.34, 0.22]
+on = true
+glow = [0.55, 0.75, 1.0]
+brightness = 0.05
+range = 4.5
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+body_h = 'height - leg_h'
+tube_w = 'width * 0.5'
+tube_x = '-hw + 0.06 + tube_w / 2'
+tube_y = 'leg_h + body_h / 2'
+tube_h = 'body_h - 0.14'
+front = '-hd'
+
+# ---- legs ----------------------------------------------------------------------
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[cylinder]] # splayed tapered leg
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['sx * (hw - 0.1)', 0, 'sz * (hd - 0.08)']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.025
+width_top = 0.045
+height = 'leg_h + 0.01'
+rotate_z = 'sx * -8'
+# endfor
+
+# ---- cabinet ---------------------------------------------------------------------
+[[box]] # cabinet
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.12
+specular = 1
+shininess = 50
+pos = [0, 'leg_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'body_h', 'depth']
+
+[[box]] # top, a little overhanging
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.18
+specular = 1
+shininess = 50
+pos = [0, 'height - 0.025', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.03', 0.025, 'depth + 0.03']
+
+[[box]] # water ring on the top, from forty years of coffee cups
+material = "diffuse"
+albedo = [0.22, 0.12, 0.06]
+pos = [0.32, 'height + 0.0005', 0.05]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 0.001, 0.1]
+rotate_y = 45
+
+# ---- picture tube ----------------------------------------------------------------
+[[box]] # bezel, dark brown plastic
+material = "diffuse"
+albedo = [0.10, 0.07, 0.05]
+reflect = 0.1
+center = ['tube_x', 'tube_y', 'front - 0.01']
+size = ['tube_w', 'tube_h', 0.02]
+
+# if on
+[[box]] # glowing tube
+material = "emit"
+albedo = 'glow'
+center = ['tube_x', 'tube_y + 0.005', 'front - 0.022']
+size = ['tube_w - 0.08', 'tube_h - 0.08', 0.004]
+
+[[box]] # brighter scan band across the picture
+material = "emit"
+albedo = 'vec3_scale(glow, 1.6)'
+center = ['tube_x', 'tube_y + 0.06', 'front - 0.025']
+size = ['tube_w - 0.08', 0.05, 0.002]
+
+[[light_flickering]] # cold flicker of the picture into the room
+center = ['tube_x', 'tube_y', 'front - 0.35']
+color = 'glow'
+brightness = 'brightness'
+range = 'range'
+flicker = 0.2
+jitter = 0.0
+speed = 2.5
+lights = 1
+# endif
+
+# if !on
+[[box]] # dead grey tube
+material = "diffuse"
+albedo = [0.08, 0.09, 0.09]
+reflect = 0.35
+specular = 2
+shininess = 90
+center = ['tube_x', 'tube_y + 0.005', 'front - 0.022']
+size = ['tube_w - 0.08', 'tube_h - 0.08', 0.004]
+# endif
+
+# ---- speaker grille and knobs --------------------------------------------------
+[[box]] # speaker cloth
+material = "diffuse"
+albedo = 'cloth'
+texture = "paper"
+pos = ['hw - 0.06 - width * 0.24', 'leg_h + 0.07', 'front - 0.008']
+anchor = [0, 0, 0]
+size = ['width * 0.24', 'body_h - 0.14', 0.008]
+
+# for i in range(4)
+[[box]] # wooden slat over the cloth
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['hw - 0.06 - width * 0.24', 'leg_h + 0.12 + i * (body_h - 0.24) / 3', 'front - 0.016']
+size = ['width * 0.24', 0.018, 0.01]
+# endfor
+
+# for k in range(3)
+[[cylinder]] # channel and volume knobs
+material = "diffuse"
+albedo = [0.12, 0.10, 0.08]
+reflect = 0.25
+specular = 2
+shininess = 70
+center = ['tube_x + tube_w / 2 + 0.07', 'height - 0.12 - k * 0.13', 'front - 0.025']
+width = 'k == 0 ? 0.075 : 0.05'
+height = 0.04
+rotate_x = 90
+
+[[box]] # knob rib
+material = "diffuse"
+albedo = [0.75, 0.70, 0.55]
+center = ['tube_x + tube_w / 2 + 0.07', 'height - 0.12 - k * 0.13', 'front - 0.046']
+size = [0.006, 'k == 0 ? 0.06 : 0.04', 0.004]
+rotate_z = 'k * 55 + 20'
+# endfor
+
+[[box]] # brass nameplate
+material = "metal"
+albedo = [0.82, 0.62, 0.30]
+rough = 0.2
+center = [0, 'leg_h + 0.035', 'front - 0.004']
+size = [0.14, 0.022, 0.004]
+
+# ---- rabbit ears ---------------------------------------------------------------
+[[sphere]] # antenna base
+material = "diffuse"
+albedo = [0.08, 0.08, 0.08]
+reflect = 0.2
+center = [0.25, 'height', 0.05]
+radius = 0.07
+
+# for a in range(2)
+# let s = a * 2 - 1
+[[cylinder]] # antenna rod
+material = "metal"
+albedo = [0.80, 0.80, 0.82]
+rough = 0.1
+pos = [0.25, 'height + 0.04', 0.05]
+anchor = [0.5, 0, 0.5]
+width = 0.008
+height = 0.55
+rotate_z = 's * 28'
+transform_origin = [0.25, 'height + 0.04', 0.05]
+
+[[sphere]] # rod tip
+material = "metal"
+albedo = [0.80, 0.80, 0.82]
+rough = 0.1
+center = ['0.25 - s * 0.55 * sin(28)', 'height + 0.04 + 0.55 * cos(28)', 0.05]
+radius = 0.01
+# endfor
+
+[[box]] # tinfoil flag on one rod: the picture was never good
+material = "metal"
+albedo = [0.85, 0.85, 0.88]
+rough = 0.35
+center = ['0.25 + 0.4 * sin(28)', 'height + 0.04 + 0.4 * cos(28)', 0.05]
+size = [0.05, 0.04, 0.012]
+rotate_z = 20

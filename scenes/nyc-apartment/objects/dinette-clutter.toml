@@ -1,0 +1,100 @@
+# Kitchen table clutter: a chrome napkin holder, salt and pepper shakers, a
+# coffee cup on a saucer, a folded newspaper and a few envelopes.
+#
+# Origin (0,0,0) is the centre of the area on the table top.
+
+[[box]] # folded newspaper
+material = "diffuse"
+albedo = [0.82, 0.80, 0.74]
+texture = "paper"
+center = [-0.22, 0.008, 0.02]
+size = [0.3, 0.016, 0.38]
+rotate_y = 14
+
+[[box]] # its headline block
+material = "diffuse"
+albedo = [0.12, 0.12, 0.12]
+center = [-0.24, 0.0165, -0.09]
+size = [0.24, 0.001, 0.05]
+rotate_y = 14
+
+# for e in range(3)
+[[box]] # envelope
+material = "diffuse"
+albedo = [0.94, 0.92, 0.84]
+texture = "paper"
+center = ['0.05 + e * 0.02', '0.002 + e * 0.002', '-0.12 + e * 0.015']
+size = [0.22, 0.002, 0.11]
+rotate_y = 'e * 9 - 12'
+# endfor
+
+[[box]] # chrome napkin holder base
+material = "metal"
+albedo = [0.82, 0.82, 0.85]
+rough = 0.12
+center = [0.22, 0.008, 0.12]
+size = [0.14, 0.016, 0.06]
+
+# for s in range(2)
+[[box]] # napkin holder side
+material = "metal"
+albedo = [0.82, 0.82, 0.85]
+rough = 0.12
+center = [0.22, 0.06, '0.12 + (s * 2 - 1) * 0.025']
+size = [0.14, 0.1, 0.004]
+# endfor
+
+[[box]] # napkins
+material = "diffuse"
+albedo = [0.96, 0.96, 0.94]
+center = [0.22, 0.06, 0.12]
+size = [0.12, 0.09, 0.04]
+
+# for s in range(2)
+[[cylinder]] # shaker
+material = "glass"
+albedo = [0.9, 0.9, 0.9]
+transmit = 0.6
+rough = 0.02
+pos = ['0.33 + s * 0.05', 0, 0.06]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.07
+
+[[cylinder]] # shaker cap
+material = "metal"
+albedo = [0.82, 0.82, 0.85]
+rough = 0.15
+pos = ['0.33 + s * 0.05', 0.07, 0.06]
+anchor = [0.5, 0, 0.5]
+width = 0.037
+height = 0.02
+# endfor
+
+[[cylinder]] # saucer
+material = "diffuse"
+albedo = [0.92, 0.90, 0.84]
+reflect = 0.2
+pos = [0.05, 0, 0.14]
+anchor = [0.5, 0, 0.5]
+width = 0.14
+height = 0.01
+
+[[cylinder]] # cup
+material = "diffuse"
+albedo = [0.92, 0.90, 0.84]
+reflect = 0.2
+pos = [0.05, 0.01, 0.14]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.06
+width_top = 0.08
+height = 0.065
+
+[[cylinder]] # cold coffee
+material = "diffuse"
+albedo = [0.12, 0.06, 0.03]
+reflect = 0.4
+pos = [0.05, 0.068, 0.14]
+anchor = [0.5, 0, 0.5]
+width = 0.072
+height = 0.003

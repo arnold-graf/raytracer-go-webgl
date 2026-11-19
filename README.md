@@ -104,6 +104,7 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 | `scenes/indoor-outdoor.toml` | Interior + exterior |
 | `scenes/manhattan_city_block.toml` | Glass towers, stress test |
 | `scenes/npc-test.toml` | Patrolling ragdoll NPC, stairs, a chair to throw at it |
+| `scenes/nyc-apartment/` | An old man's walk-up apartment in New York, a night in 1985 (`index.toml`; a file per room, props in `objects/`) |
 | `scenes/office-sunset/` | Submodule — private repo [metamorphosis-3d](https://github.com/arnold-graf/metamorphosis-3d). Clone with `git submodule update --init`. |
 
 ## Docs and tools

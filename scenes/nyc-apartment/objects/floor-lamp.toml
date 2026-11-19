@@ -1,0 +1,130 @@
+# Brass pole floor lamp with a pleated drum shade gone the colour of weak tea,
+# and a little tray table clamped half way up the pole holding an ashtray.
+# The shade glows at its open ends; the bulb's point light (light = true)
+# hangs just below the shade, since the shade is a solid cylinder.
+#
+# Origin (0,0,0) is the centre of the base on the floor.
+#
+#   [[include]]
+#   file = "objects/floor-lamp.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { light = true }
+#
+# Props (all optional):
+#   height             top of the shade                      (1.55)
+#   shade_albedo       shade colour
+#   brass              base and pole
+#   glow               emission at the shade's open ends
+#   tray               a tray table on the pole               (true)
+#   light              a point light in the shade             (true)
+#   brightness, range                                         (0.16, 5)
+
+[props]
+height = 1.55
+shade_albedo = [0.78, 0.62, 0.36]
+brass = [0.70, 0.52, 0.26]
+glow = [3.0, 2.2, 1.2]
+tray = true
+light = true
+brightness = 0.16
+range = 5.0
+
+[const]
+shade_h = 0.3
+shade_y = 'height - shade_h'
+
+[[cylinder]] # weighted base
+material = "metal"
+albedo = 'brass'
+rough = 0.3
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.3
+width_top = 0.22
+height = 0.04
+
+[[cylinder]] # pole
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+pos = [0, 0.04, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.025
+height = 'shade_y + 0.12'
+
+[[cylinder]] # shade, wider at the bottom
+material = "diffuse"
+albedo = 'shade_albedo'
+texture = "paper"
+pos = [0, 'shade_y', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.46
+width_top = 0.34
+height = 'shade_h'
+
+[[cylinder]] # glow at the open bottom of the shade
+material = "emit"
+albedo = 'glow'
+pos = [0, 'shade_y - 0.002', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.42
+height = 0.004
+
+[[cylinder]] # glow at the open top
+material = "emit"
+albedo = 'vec3_scale(glow, 0.7)'
+pos = [0, 'height', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.31
+height = 0.004
+
+[[sphere]] # finial
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+center = [0, 'height + 0.03', 0]
+radius = 0.022
+
+# if tray
+[[cylinder]] # tray clamp
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+pos = [0, 0.58, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.045
+height = 0.05
+
+[[cylinder]] # tray
+material = "diffuse"
+albedo = [0.20, 0.12, 0.06]
+texture = "wood"
+reflect = 0.15
+pos = [0.13, 0.62, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.34
+height = 0.02
+
+[[torus]] # tray gallery rim
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+center = [0.13, 0.645, 0]
+major = 0.165
+minor = 0.008
+
+[[include]] # ashtray on the tray
+file = "../../objects/ashtray.toml"
+at = [0.08, 0.64, -0.06]
+transform_origin = [0, 0, 0]
+# endif
+
+# if light
+[[light]]
+pos = [0, 'shade_y - 0.06', 0]   # under the shade: inside the solid shade it would be occluded
+color = [1.0, 0.78, 0.48]
+brightness = 'brightness'
+range = 'range'
+radius = 0.08
+# endif

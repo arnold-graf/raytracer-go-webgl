@@ -1,0 +1,108 @@
+# Chrome-and-formica dinette set: a rectangular table with a speckled laminate
+# top and a ribbed chrome edge band on four chrome tube legs, and vinyl
+# chairs with chrome tube frames, one of them with a split seat.
+#
+# Origin (0,0,0) is the centre of the table on the floor; the long side runs
+# along X.
+#
+#   [[include]]
+#   file = "objects/dinette.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { chairs = 3 }
+#
+# Props (all optional):
+#   width, depth     table top                                 (1.1, 0.76)
+#   height           table top surface                         (0.76)
+#   chairs           1..4: -Z long side, +Z long side, -X, +X  (3)
+#   top_albedo       laminate (faded aqua)
+#   vinyl            chair seats and backs (mustard)
+#   chrome
+
+[props]
+width = 1.1
+depth = 0.76
+height = 0.76
+chairs = 3
+top_albedo = [0.62, 0.78, 0.74]
+vinyl = [0.72, 0.52, 0.14]
+chrome = [0.82, 0.82, 0.85]
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+top_t = 0.03
+seat_h = 0.46
+
+# ---- table ---------------------------------------------------------------------
+[[box]] # laminate top
+material = "diffuse"
+albedo = 'top_albedo'
+texture = "marble_2"
+reflect = 0.1
+specular = 1.5
+shininess = 50
+pos = [0, 'height - top_t', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'top_t', 'depth']
+
+[[box]] # chrome edge band
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+pos = [0, 'height - top_t - 0.005', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.012', 'top_t + 0.004', 'depth + 0.012']
+
+[[box]] # apron under the top
+material = "metal"
+albedo = 'chrome'
+rough = 0.2
+pos = [0, 'height - top_t - 0.07', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.1', 0.065, 'depth - 0.1']
+
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[cylinder]] # tube leg
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+pos = ['sx * (hw - 0.08)', 0.02, 'sz * (hd - 0.08)']
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 'height - top_t - 0.02'
+
+[[cylinder]] # rubber foot
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = ['sx * (hw - 0.08)', 0, 'sz * (hd - 0.08)']
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.02
+# endfor
+
+# ---- chairs ----------------------------------------------------------------------
+# Each chair: a vinyl seat pad on four chrome legs and a padded back on two
+# uprights. c picks the side; the chair faces the table.
+# for c in range(chairs)
+# let cx = c == 2 ? -hw - 0.25 : (c == 3 ? hw + 0.25 : (c == 0 ? -0.2 : 0.25))
+# let cz = c == 0 ? -hd - 0.3 : (c == 1 ? hd + 0.3 : 0.05)
+# let yaw = c == 0 ? 180 : (c == 1 ? 0 : (c == 2 ? 90 : -90))
+# let jitter = c * 7 - 6
+[[include]]
+file = "dinette-chair.toml"
+at = ['cx', 0, 'cz']
+transform_origin = [0, 0, 0]
+rotate_y = 'yaw + jitter'
+[include.props]
+vinyl = 'vinyl'
+chrome = 'chrome'
+split = 'c == 1'
+# endfor
+
+[[include]] # napkin holder, salt and pepper, and the day's mail
+file = "dinette-clutter.toml"
+at = [0.15, 'height', 0.05]
+transform_origin = [0, 0, 0]

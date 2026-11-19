@@ -1,0 +1,143 @@
+# Prewar apartment door: a flat painted casing on both faces of the wall and
+# a swinging four-panel leaf (door-panel.toml). Set entry = true for the
+# front door: a peephole, a deadbolt, a chain and a police-lock bar, and a
+# strip of hallway light under the leaf.
+#
+# Origin (0,0,0) is the bottom centre of the opening, in the wall's centre
+# plane. The wall runs along X; turn the include rotate_y = 90 for a wall
+# that runs along Z. The leaf hangs on the -X jamb.
+#
+#   [[include]]
+#   file = "objects/door.toml"
+#   at = [5, 0, -1.8]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 90
+#   props = { id = "bedroom_door", wall = 0.15 }
+#
+# Props (all optional):
+#   id               door name                               ("nyc_door")
+#   width, height    opening                                 (0.86, 2.1)
+#   wall             wall thickness                          (0.15)
+#   trim             casing paint
+#   leaf             leaf paint
+#   entry            front door hardware, no swinging        (false)
+#   hint             E-key prompt                            ("Door")
+#   open_sign        which way the leaf swings, +1 / -1      (1)
+
+[props]
+id = "nyc_door"
+width = 0.86
+height = 2.1
+wall = 0.15
+trim = [0.80, 0.76, 0.64]
+leaf = [0.62, 0.52, 0.40]
+entry = false
+hint = "Door"
+open_sign = 1
+
+[const]
+hw = 'width / 2'
+face = 'wall / 2'
+casing = 0.09
+proj = 0.02
+leaf_t = 0.045
+
+# for i in range(2)
+# let s = i * 2 - 1
+[[box]] # left casing
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.06
+pos = ['-hw - casing', 0, 's * (face + proj / 2)']
+anchor = [0, 0, 0.5]
+size = ['casing', 'height + casing', 'proj']
+
+[[box]] # right casing
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.06
+pos = ['hw', 0, 's * (face + proj / 2)']
+anchor = [0, 0, 0.5]
+size = ['casing', 'height + casing', 'proj']
+
+[[box]] # head casing
+material = "diffuse"
+albedo = 'trim'
+reflect = 0.06
+pos = [0, 'height', 's * (face + proj / 2)']
+anchor = [0.5, 0, 0.5]
+size = ['width + 2 * casing', 'casing', 'proj']
+# endfor
+
+[[box]] # jamb lining
+material = "diffuse"
+albedo = 'trim'
+pos = ['-hw', 0, 0]
+anchor = [0, 0, 0.5]
+size = [0.015, 'height', 'wall']
+
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['hw - 0.015', 0, 0]
+anchor = [0, 0, 0.5]
+size = [0.015, 'height', 'wall']
+
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = [0, 'height - 0.015', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.015, 'wall']
+
+[[box]] # worn threshold
+material = "diffuse"
+albedo = [0.42, 0.30, 0.18]
+texture = "wood"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.012, 'wall + 0.04']
+
+# if entry
+# ---- fixed front door: the leaf is static, the hardware is on the room side
+[[include]]
+file = "door-panel.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+offset_x = '-hw + 0.005'
+offset_z = '-leaf_t / 2'
+width = 'width - 0.01'
+height = 'height - 0.02'
+albedo = 'leaf'
+entry = true
+
+[[box]] # hallway light leaking under the door
+material = "emit"
+albedo = [1.6, 1.4, 0.9]
+pos = [0, 0.0, '-face']
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.06', 0.008, 0.02]
+# endif
+
+# if !entry
+[[door]]
+id = 'id'
+kind = "single"
+hinge = ['-hw + 0.005', 0, 0]
+axis = "y"
+open_angle = 95
+swing = "one_way"
+open_sign = 'open_sign'
+speed = 1.4
+panel_file = "door-panel.toml"
+use_range = 2.2
+hint = 'hint'
+[door.panel_file_props]
+offset_x = '-hw + 0.005'
+offset_z = '-leaf_t / 2'
+width = 'width - 0.01'
+height = 'height - 0.02'
+albedo = 'leaf'
+entry = false
+# endif

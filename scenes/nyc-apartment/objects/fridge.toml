@@ -1,0 +1,206 @@
+# Round-shouldered 1950s refrigerator, still running in 1985: yellowed white
+# enamel, a rounded top, a full-height door with a chrome lever latch, a
+# chrome badge and a dark kick grille, standing a little proud on its feet.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z (against the wall); the door faces -Z.
+#
+#   [[include]]
+#   file = "objects/fridge.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { enamel = [0.86, 0.84, 0.74] }
+#
+# Props (all optional):
+#   width, depth, height   body                                (0.76, 0.72, 1.62)
+#   enamel                 body (yellowed white)
+#   chrome                 latch, badge, hinges
+#   grille                 kick grille (near black)
+#   magnets                a few fridge magnets and a note      (true)
+
+[props]
+width = 0.76
+depth = 0.72
+height = 1.62
+enamel = [0.84, 0.81, 0.70]
+chrome = [0.80, 0.80, 0.82]
+grille = [0.06, 0.06, 0.06]
+magnets = true
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+r = 0.13               # radius of the rounded top edges
+foot = 0.05
+body_h = 'height - foot - r'
+door_t = 0.04
+front = '-hd - door_t'
+
+# ---- feet and kick grille ----------------------------------------------------
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[cylinder]] # foot
+material = "diffuse"
+albedo = 'grille'
+pos = ['sx * (hw - 0.06)', 0, 'sz * (hd - 0.06)']
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 'foot'
+# endfor
+
+# ---- body: a box with rounded front and back top edges ----------------------
+[[box]] # body
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.12
+specular = 1.5
+shininess = 60
+pos = [0, 'foot', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'body_h', 'depth']
+
+[[box]] # top, between the two rounded edges
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.12
+specular = 1.5
+shininess = 60
+pos = [0, 'foot + body_h', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'r', 'depth - 2 * r']
+
+# for e in range(2)
+# let ez = e == 0 ? -1 : 1
+[[cylinder]] # rounded top edge, along X
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.12
+specular = 1.5
+shininess = 60
+center = [0, 'foot + body_h', 'ez * (hd - r)']
+width = 'r * 2'
+height = 'width'
+rotate_z = 90
+# endfor
+
+# ---- door ----------------------------------------------------------------------
+[[box]] # door slab, slightly proud of the body
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.14
+specular = 1.5
+shininess = 70
+pos = [0, 'foot + 0.12', 'front']
+anchor = [0.5, 0, 0]
+size = ['width - 0.03', 'body_h - 0.14', 'door_t']
+
+[[box]] # gasket line round the door
+material = "diffuse"
+albedo = [0.25, 0.24, 0.22]
+pos = [0, 'foot + 0.11', '-hd - 0.005']
+anchor = [0.5, 0, 0]
+size = ['width - 0.01', 'body_h - 0.12', 0.006]
+
+[[box]] # freezer seam across the door
+material = "diffuse"
+albedo = [0.42, 0.40, 0.35]
+pos = [0, 'foot + body_h - 0.42', 'front - 0.003']
+anchor = [0.5, 0, 0]
+size = ['width - 0.05', 0.012, 0.006]
+
+[[box]] # kick grille
+material = "diffuse"
+albedo = 'grille'
+pos = [0, 'foot + 0.015', '-hd - 0.004']
+anchor = [0.5, 0, 0]
+size = ['width - 0.12', 0.08, 0.006]
+
+# for i in range(5)
+[[box]] # grille slat
+material = "diffuse"
+albedo = 'chrome'
+reflect = 0.3
+pos = [0, 'foot + 0.025 + i * 0.015', '-hd - 0.008']
+anchor = [0.5, 0, 0]
+size = ['width - 0.16', 0.004, 0.004]
+# endfor
+
+# ---- latch, hinges, badge --------------------------------------------------
+[[box]] # lever latch housing on the door edge
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+pos = ['hw - 0.07', 'foot + body_h * 0.62', 'front - 0.03']
+anchor = [0.5, 0.5, 0]
+size = [0.06, 0.2, 0.03]
+
+[[box]] # lever
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+pos = ['hw - 0.1', 'foot + body_h * 0.62 - 0.06', 'front - 0.07']
+anchor = [0.5, 0.5, 0]
+size = [0.03, 0.03, 0.05]
+
+[[box]] # lever handle, hanging down
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+pos = ['hw - 0.1', 'foot + body_h * 0.62 - 0.17', 'front - 0.075']
+anchor = [0.5, 0, 0]
+size = [0.035, 0.14, 0.025]
+
+# for h in range(2)
+[[box]] # hinge
+material = "metal"
+albedo = 'chrome'
+rough = 0.2
+pos = ['-hw + 0.025', 'h == 0 ? foot + 0.16 : foot + body_h - 0.1', 'front - 0.012']
+anchor = [0.5, 0.5, 0]
+size = [0.03, 0.08, 0.025]
+# endfor
+
+[[box]] # chrome badge
+material = "metal"
+albedo = 'chrome'
+rough = 0.1
+pos = [0, 'foot + body_h - 0.24', 'front - 0.006']
+anchor = [0.5, 0.5, 0]
+size = [0.26, 0.05, 0.008]
+
+# ---- magnets and a note held under one -----------------------------------
+# if magnets
+[[box]] # shopping list, a little crooked
+material = "diffuse"
+albedo = [0.95, 0.92, 0.70]
+texture = "paper"
+pos = [-0.08, 'foot + body_h * 0.5', 'front - 0.003']
+anchor = [0.5, 0.5, 0]
+size = [0.15, 0.2, 0.002]
+rotate_z = -6
+
+[[cylinder]] # red magnet on the note
+material = "diffuse"
+albedo = [0.75, 0.10, 0.08]
+center = [-0.09, 'foot + body_h * 0.5 + 0.08', 'front - 0.01']
+width = 0.035
+height = 0.012
+rotate_x = 90
+
+[[box]] # faded postcard
+material = "diffuse"
+albedo = [0.40, 0.55, 0.70]
+pos = [0.12, 'foot + body_h * 0.72', 'front - 0.003']
+anchor = [0.5, 0.5, 0]
+size = [0.15, 0.1, 0.002]
+rotate_z = 4
+
+[[cylinder]] # yellow magnet
+material = "diffuse"
+albedo = [0.85, 0.70, 0.12]
+center = [0.12, 'foot + body_h * 0.72 + 0.04', 'front - 0.01']
+width = 0.03
+height = 0.012
+rotate_x = 90
+# endif

@@ -1,0 +1,79 @@
+# Chrome tube dinette chair with a padded vinyl seat and back; part of
+# dinette.toml, usable alone.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The sitter
+# faces -Z; the back is at +Z.
+#
+# Props (all optional):
+#   vinyl     seat and back (mustard)
+#   chrome
+#   split     a split in the seat with stuffing showing        (false)
+
+[props]
+vinyl = [0.72, 0.52, 0.14]
+chrome = [0.82, 0.82, 0.85]
+split = false
+
+[const]
+w = 0.42
+d = 0.42
+seat_h = 0.46
+back_top = 0.86
+
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[cylinder]] # leg
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+rotate_x = '10 * sz * -1'
+pos = ['sx * (w / 2 - 0.03)', 0, 'sz * (d / 2 - 0.03)']
+anchor = [0.5, 0, 0.5]
+width = 0.022
+height = 'seat_h - 0.05'
+# endfor
+
+[[box]] # seat pan
+material = "metal"
+albedo = 'chrome'
+rough = 0.2
+pos = [0, 'seat_h - 0.07', 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 0.02, 'd']
+
+[[box]] # seat pad
+material = "diffuse"
+albedo = 'vinyl'
+reflect = 0.2
+rough = 0.06
+specular = 1.5
+shininess = 50
+pos = [0, 'seat_h - 0.05', 0]
+anchor = [0.5, 0, 0.5]
+size = ['w + 0.02', 0.05, 'd + 0.02']
+
+# for s in range(2)
+[[cylinder]] # back upright
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+pos = ['(s * 2 - 1) * (w / 2 - 0.03)', 'seat_h - 0.05', 'd / 2 - 0.02']
+anchor = [0.5, 0, 0.5]
+width = 0.022
+height = 'back_top - seat_h + 0.02'
+rotate_x = 6
+transform_origin = [0, 'seat_h - 0.05', 'd / 2 - 0.02']
+# endfor
+
+[[box]] # padded back
+material = "diffuse"
+albedo = 'vinyl'
+reflect = 0.2
+rough = 0.06
+specular = 1.5
+shininess = 50
+center = [0, 'back_top - 0.1', 'd / 2 - 0.01']
+size = ['w', 0.2, 0.05]
+rotate_x = 6
+transform_origin = [0, 'seat_h - 0.05', 'd / 2 - 0.02']

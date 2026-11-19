@@ -1,0 +1,132 @@
+# Bathroom of the 1985 apartment: subway tile wainscot under green paint, a hex
+# tile floor, a clawfoot tub, a high-tank toilet, a washstand and a bare
+# bulb on a pull chain.
+#
+# Part of apartment.toml, in its coordinates: origin at the centre of the main
+# room's floor, front door at +Z, street windows at -Z. The shell (walls,
+# windows, radiators, doors) is in apartment.toml, which passes the room
+# geometry below as props; the defaults match it, so this file also loads on
+# its own (e.g. in preview.toml).
+
+[props]
+
+# room geometry, from apartment.toml
+h = 2.9
+t = 0.3          # exterior wall
+p = 0.15         # partition
+x0 = -5.0
+x1 = 5.0
+xr = 8.6         # far wall of bedroom and bath
+z0 = -4.0
+z1 = 3.5
+xk = -2.0        # kitchen / living boundary for finishes
+sill = 0.75
+win_h = 1.75
+win_w = 0.95
+w1 = -3.1        # dinette window
+w2a = -0.08      # fire escape pair
+w2b = 1.08
+w3 = 3.6         # window with the air conditioner
+w4 = 6.9         # bedroom window
+door_x = -0.4    # front door
+bed_door_z = -1.9
+bath_door_z = 2.2
+door_w = 0.86
+kwin_z = 1.05    # kitchen window over the sink
+kwin_y = 1.42
+skin = 0.01
+
+# ---- bathroom: white subway tile to 1.3 m, green paint above -------------------
+# for side in range(4)
+# let bx = side == 0 ? x1 + p : (side == 1 ? xr - skin : x1 + p)
+# let bz = side == 2 ? 0.45 : (side == 3 ? z1 - skin : 0.45)
+# let bw = side < 2 ? skin : xr - x1 - p
+# let bd = side < 2 ? z1 - 0.45 : skin
+[[box]] # tile wainscot
+material = "diffuse"
+albedo = [0.86, 0.86, 0.82]
+texture = "tiles(0.15, 0.075)"
+texture_normal_bump = 0.01
+texture_normal_map = true
+reflect = 0.12
+specular = 2
+shininess = 70
+pos = ['bx', 0, 'bz']
+size = ['bw', 1.3, 'bd']
+[[box.hole]]
+pos = ['x1 + p - 0.05', 0, 'bath_door_z - door_w / 2']
+size = [0.1, 2.1, 'door_w']
+
+[[box]] # paint above
+material = "diffuse"
+albedo = [0.60, 0.70, 0.58]
+texture = "cement"
+# reflect = 0.05
+pos = ['bx', 1.3, 'bz']
+size = ['bw', 'h - 1.3', 'bd']
+[[box.hole]]
+pos = ['x1 + p - 0.05', 1.3, 'bath_door_z - door_w / 2']
+size = [0.1, 0.8, 'door_w']
+
+[[box]] # tile cap
+material = "diffuse"
+albedo = [0.20, 0.22, 0.20]
+reflect = 0.15
+pos = ['side == 1 ? bx - 0.015 : bx', 1.3, 'side == 3 ? bz - 0.015 : bz']
+size = ['side < 2 ? 0.025 : bw', 0.04, 'side < 2 ? bd : 0.025']
+[[box.hole]]
+pos = ['x1 + p - 0.05', 1.2, 'bath_door_z - door_w / 2']
+size = [0.1, 0.3, 'door_w']
+# endfor
+
+[[box]] # bathroom hex tile
+material = "diffuse"
+albedo = [0.90, 0.90, 0.86]
+texture = "tiles(0.08, 0.08)"
+texture_normal_bump = 0.01
+texture_normal_map = true
+reflect = 0.1
+pos = ['x1 + p', 0, 0.45]
+size = ['xr - x1 - p', 0.004, 'z1 - 0.45']
+
+# ==================================================================== BATHROOM ====
+
+[[include]]
+file = "../objects/clawfoot-tub.toml"
+at = [7.6, 0, 2.95]
+transform_origin = [0, 0, 0]
+props = { length = 1.6, outer_albedo = [0.75, 0.73, 0.66], water = false }
+
+[[include]]
+file = "../objects/high-tank-toilet.toml"
+at = [8.18, 0, 1.3]
+transform_origin = [0, 0, 0]
+rotate_y = 90
+
+[[include]]
+file = "../objects/washstand.toml"
+at = [6.2, 0, 0.74]
+transform_origin = [0, 0, 0]
+rotate_y = 180
+props = { width = 0.8, towel_rail = false }
+
+[[sphere]] # bare bulb
+material = "emit"
+albedo = [3.5, 2.8, 1.8]
+center = [6.9, 'h - 0.25', 2.0]
+radius = 0.04
+
+[[cylinder]] # pull chain socket
+material = "diffuse"
+albedo = [0.85, 0.82, 0.74]
+pos = [6.9, 'h - 0.21', 2.0]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.21
+
+[[light]]
+pos = [6.9, 'h - 0.35', 2.0]
+color = [1.0, 0.82, 0.58]
+brightness = 0.12
+range = 4.5
+radius = 0.05

@@ -1616,7 +1616,7 @@
           "description": "Cluster centre."
         },
         "color": {
-          "$ref": "#/definitions/rgb",
+          "$ref": "#/definitions/rgb_or_expr",
           "description": "Emissive tint. Defaults to warm orange if omitted."
         },
         "brightness": {

@@ -1,0 +1,100 @@
+# Bedroom of the 1985 apartment: rose wallpaper, the bed against the far wall
+# with a reading lamp on the nightstand, and a wardrobe by the door.
+#
+# Part of apartment.toml, in its coordinates: origin at the centre of the main
+# room's floor, front door at +Z, street windows at -Z. The shell (walls,
+# windows, radiators, doors) is in apartment.toml, which passes the room
+# geometry below as props; the defaults match it, so this file also loads on
+# its own (e.g. in preview.toml).
+
+[props]
+paper_bedroom = [0.80, 0.70, 0.64]     # over wallpaper_rose
+# room geometry, from apartment.toml
+h = 2.9
+t = 0.3          # exterior wall
+p = 0.15         # partition
+x0 = -5.0
+x1 = 5.0
+xr = 8.6         # far wall of bedroom and bath
+z0 = -4.0
+z1 = 3.5
+xk = -2.0        # kitchen / living boundary for finishes
+sill = 0.75
+win_h = 1.75
+win_w = 0.95
+w1 = -3.1        # dinette window
+w2a = -0.08      # fire escape pair
+w2b = 1.08
+w3 = 3.6         # window with the air conditioner
+w4 = 6.9         # bedroom window
+door_x = -0.4    # front door
+bed_door_z = -1.9
+bath_door_z = 2.2
+door_w = 0.86
+kwin_z = 1.05    # kitchen window over the sink
+kwin_y = 1.42
+skin = 0.01
+
+# ---- bedroom: rose wallpaper on all four walls -----------------------------------
+[[box]] # street wall
+material = "diffuse"
+albedo = 'paper_bedroom'
+texture = "wallpaper_rose"
+pos = ['x1 + p', 0, 'z0']
+size = ['xr - x1 - p', 'h', 'skin']
+[[box.hole]]
+pos = ['w4 - win_w / 2', 'sill', 'z0 - 0.05']
+size = ['win_w', 'win_h', 0.1]
+
+[[box]] # far wall
+material = "diffuse"
+albedo = 'paper_bedroom'
+texture = "wallpaper_rose"
+pos = ['xr - skin', 0, 'z0']
+size = ['skin', 'h', 4.3]
+
+[[box]] # partition wall to the bathroom
+material = "diffuse"
+albedo = 'paper_bedroom'
+texture = "wallpaper_rose"
+pos = ['x1 + p', 0, '0.3 - skin']
+size = ['xr - x1 - p', 'h', 'skin']
+
+[[box]] # living room side
+material = "diffuse"
+albedo = 'paper_bedroom'
+texture = "wallpaper_rose"
+pos = ['x1 + p', 0, 'z0']
+size = ['skin', 'h', 4.3]
+[[box.hole]]
+pos = ['x1 + p - 0.05', 0, 'bed_door_z - door_w / 2']
+size = [0.1, 2.1, 'door_w']
+
+# ===================================================================== BEDROOM ====
+
+[[include]] # headboard against the far wall
+file = "../objects/villa-bed.toml"
+at = [7.58, 0, -1.6]
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { width = 1.4, length = 2.0, head_h = 1.3, cover_albedo = [0.42, 0.34, 0.24], nightstands = true, wood_albedo = [0.26, 0.15, 0.08] }
+
+[[include]] # reading lamp on the nightstand by the bathroom wall
+file = "../objects/bankers-lamp.toml"
+at = [8.25, 0.72, -0.57]
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { light = true, brightness = 0.1, range = 4 }
+
+[[include]] # wardrobe on the living room wall, past the door
+file = "../objects/villa-wardrobe.toml"
+at = [5.5, 0, -0.55]
+transform_origin = [0, 0, 0]
+rotate_y = -90
+props = { width = 1.5, height = 2.2, depth = 0.6 }
+
+[[include]] # radiator in the bedroom
+file = "objects/radiator.toml"
+at = ['w4', 0, 'z0 + 0.2']
+transform_origin = [0, 0, 0]
+props = { sections = 9 }

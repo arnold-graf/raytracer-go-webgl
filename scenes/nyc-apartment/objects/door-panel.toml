@@ -1,0 +1,136 @@
+# Leaf for door.toml: a four-panel door painted many times over, a brass
+# knob and rose on both faces, and for the front door a peephole, a deadbolt,
+# a chain lock and a police-lock bar braced against the floor, all on the +Z
+# (room) face.
+#
+# Object-local coords: the leaf spans x = offset_x .. offset_x + width,
+# z = offset_z .. offset_z + depth, from the floor up.
+
+[props]
+offset_x = 0
+offset_z = 0
+width = 0.85
+height = 2.08
+depth = 0.045
+albedo = [0.62, 0.52, 0.40]
+entry = false
+
+[const]
+x0 = 'offset_x'
+z0 = 'offset_z'
+zb = 'offset_z + depth'
+stile = 0.12
+pw = '(width - 3 * stile) / 2'
+knob_x = 'offset_x + width - 0.07'
+brass = [0.70, 0.52, 0.26]
+
+[[box]] # slab
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.08
+specular = 1
+shininess = 40
+pos = ['x0', 0, 'z0']
+size = ['width', 'height', 'depth']
+
+# Raised panels on both faces: two tall above the lock rail, two short below.
+# for f in range(2)
+# let pz = f == 0 ? z0 - 0.008 : zb
+# for c in range(2)
+[[box]] # tall upper panel
+material = "diffuse"
+albedo = 'vec3_scale(albedo, 0.88)'
+reflect = 0.08
+pos = ['x0 + stile + c * (pw + stile)', 'height * 0.47', 'pz']
+size = ['pw', 'height * 0.53 - stile', 0.008]
+
+[[box]] # short lower panel
+material = "diffuse"
+albedo = 'vec3_scale(albedo, 0.88)'
+reflect = 0.08
+pos = ['x0 + stile + c * (pw + stile)', 'stile + 0.08', 'pz']
+size = ['pw', 'height * 0.47 - stile * 2 - 0.08', 0.008]
+# endfor
+
+[[cylinder]] # knob rose
+material = "metal"
+albedo = 'brass'
+rough = 0.3
+center = ['knob_x', 0.95, 'f == 0 ? z0 - 0.006 : zb + 0.006']
+width = 0.06
+height = 0.012
+rotate_x = 90
+
+[[sphere]] # knob
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+center = ['knob_x', 0.95, 'f == 0 ? z0 - 0.05 : zb + 0.05']
+radius = 0.03
+# endfor
+
+# if entry
+[[cylinder]] # peephole
+material = "metal"
+albedo = 'brass'
+rough = 0.3
+center = ['offset_x + width / 2', 1.55, 'zb + 0.006']
+width = 0.03
+height = 0.012
+rotate_x = 90
+
+[[box]] # deadbolt
+material = "metal"
+albedo = 'brass'
+rough = 0.3
+center = ['knob_x', 1.2, 'zb + 0.015']
+size = [0.07, 0.1, 0.03]
+
+[[box]] # second, newer lock: chrome
+material = "metal"
+albedo = [0.8, 0.8, 0.82]
+rough = 0.2
+center = ['knob_x', 1.38, 'zb + 0.015']
+size = [0.06, 0.08, 0.03]
+
+[[box]] # chain track on the leaf
+material = "metal"
+albedo = 'brass'
+rough = 0.3
+center = ['knob_x - 0.12', 1.48, 'zb + 0.008']
+size = [0.12, 0.025, 0.016]
+
+# for k in range(6)
+[[torus]] # hanging chain link
+material = "metal"
+albedo = 'brass'
+rough = 0.3
+center = ['knob_x - 0.06 + k * 0.022', '1.47 - sin(k * 30) * 0.04', 'zb + 0.016']
+major = 0.012
+minor = 0.003
+rotate_x = 90
+# endfor
+
+[[box]] # police lock bar, braced from the leaf to a plate in the floor
+material = "metal"
+albedo = [0.25, 0.25, 0.26]
+rough = 0.3
+center = ['offset_x + width / 2', 0.52, 'zb + 0.28']
+size = [0.03, 1.18, 0.03]
+rotate_x = -28
+transform_origin = ['offset_x + width / 2', 0.52, 'zb + 0.28']
+
+[[box]] # floor plate for the bar
+material = "metal"
+albedo = [0.25, 0.25, 0.26]
+rough = 0.3
+center = ['offset_x + width / 2', 0.005, 'zb + 0.56']
+size = [0.1, 0.01, 0.1]
+
+[[box]] # lock housing the bar rests in
+material = "metal"
+albedo = [0.25, 0.25, 0.26]
+rough = 0.3
+center = ['offset_x + width / 2', 1.04, 'zb + 0.02']
+size = [0.12, 0.12, 0.04]
+# endif

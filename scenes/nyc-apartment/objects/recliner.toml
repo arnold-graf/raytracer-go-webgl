@@ -1,0 +1,186 @@
+# Overstuffed vinyl recliner, the owner's chair: a heavy skirted base, thick
+# padded arms, a pillow-tufted back leaning back a few degrees, a seat worn
+# into a hollow, a split in one arm patched with silver tape, and a crocheted
+# antimacassar over the headrest.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The sitter
+# faces -Z; the back is at +Z.
+#
+#   [[include]]
+#   file = "objects/recliner.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 30
+#
+# Props (all optional):
+#   width, depth      footprint                            (0.92, 0.95)
+#   seat_h            top of the seat cushion              (0.47)
+#   back_h            top of the back                      (1.06)
+#   recline           back lean in degrees                 (12)
+#   albedo            vinyl (tobacco brown)
+#   tape              duct tape patch on the right arm     (true)
+#   doily             antimacassar on the headrest         (true)
+
+[props]
+width = 0.92
+depth = 0.95
+seat_h = 0.47
+back_h = 1.06
+recline = 12
+albedo = [0.30, 0.17, 0.08]
+tape = true
+doily = true
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+arm_w = 0.19
+arm_h = 0.64
+base_h = 0.26
+back_t = 0.24
+back_z = 'hd - back_t / 2'
+inner_w = 'width - 2 * arm_w'
+
+[[box]] # skirted base
+material = "diffuse"
+albedo = 'vec3_scale(albedo, 0.8)'
+reflect = 0.08
+pos = [0, 0.02, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.02', 'base_h', 'depth - 0.04']
+
+[[box]] # skirt shadow gap at the floor
+material = "diffuse"
+albedo = [0.04, 0.03, 0.02]
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.1', 0.02, 'depth - 0.12']
+
+[[box]] # seat cushion, sagging in the middle
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.18
+rough = 0.08
+specular = 1.5
+shininess = 40
+pos = [0, 'base_h', '-0.06']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 'seat_h - base_h - 0.02', 'depth - back_t - 0.02']
+
+[[box]] # worn hollow, a shade paler
+material = "diffuse"
+albedo = 'vec3_scale(albedo, 1.35)'
+reflect = 0.05
+pos = [0, 'seat_h - 0.019', '-0.04']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w * 0.6', 0.002, 'depth * 0.4']
+
+[[box]] # folded footrest under the front of the seat
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.15
+pos = [0, 'base_h - 0.12', '-hd - 0.02']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w', 0.18, 0.08]
+
+# ---- arms: a box with a rolled top ----------------------------------------
+# for a in range(2)
+# let s = a * 2 - 1
+[[box]] # arm
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.18
+rough = 0.08
+specular = 1.5
+shininess = 40
+pos = ['s * (hw - arm_w / 2)', 0.02, -0.02]
+anchor = [0.5, 0, 0.5]
+size = ['arm_w', 'arm_h - 0.09', 'depth - 0.04']
+
+[[cylinder]] # rolled arm top, along Z
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.18
+rough = 0.08
+specular = 1.5
+shininess = 40
+center = ['s * (hw - arm_w / 2)', 'arm_h - 0.09', -0.04]
+width = 'arm_w + 0.03'
+height = 'depth - 0.04'
+rotate_x = 90
+# endfor
+
+# ---- back, leaning back about its foot ------------------------------------------
+[[box]] # back
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.18
+rough = 0.08
+specular = 1.5
+shininess = 40
+pos = [0, 'base_h', 'back_z']
+anchor = [0.5, 0, 0.5]
+size = ['inner_w + 0.04', 'back_h - base_h', 'back_t']
+rotate_x = 'recline'
+transform_origin = [0, 'base_h', 'back_z']
+
+# for p in range(3)
+[[box]] # tufted pillow roll across the back
+material = "diffuse"
+albedo = 'vec3_scale(albedo, 1.1)'
+reflect = 0.2
+rough = 0.08
+specular = 1.5
+shininess = 40
+center = [0, 'seat_h + 0.06 + p * 0.19', 'back_z - back_t / 2 - 0.035']
+size = ['inner_w - 0.04', 0.16, 0.08]
+rotate_x = 'recline'
+transform_origin = [0, 'base_h', 'back_z']
+# endfor
+
+# if doily
+[[box]] # crocheted antimacassar over the top of the back
+material = "diffuse"
+albedo = [0.90, 0.87, 0.78]
+texture = "paper"
+center = [0, 'back_h - 0.12', 'back_z - back_t / 2 - 0.006']
+size = [0.42, 0.26, 0.008]
+rotate_x = 'recline'
+transform_origin = [0, 'base_h', 'back_z']
+
+[[box]] # its top flap over the crest
+material = "diffuse"
+albedo = [0.90, 0.87, 0.78]
+texture = "paper"
+center = [0, 'back_h + 0.003', 'back_z']
+size = [0.42, 0.008, 'back_t']
+rotate_x = 'recline'
+transform_origin = [0, 'base_h', 'back_z']
+# endif
+
+# if tape
+[[box]] # silver tape over a split in the right arm
+material = "metal"
+albedo = [0.62, 0.62, 0.62]
+rough = 0.45
+center = ['hw - arm_w / 2', 'arm_h + 0.003', -0.18]
+size = ['arm_w + 0.035', 0.012, 0.07]
+rotate_y = 8
+
+[[box]] # second strip, crossing it
+material = "metal"
+albedo = [0.62, 0.62, 0.62]
+rough = 0.45
+center = ['hw - arm_w / 2', 'arm_h + 0.006', -0.15]
+size = ['arm_w + 0.035', 0.012, 0.065]
+rotate_y = -12
+# endif
+
+# ---- side lever ---------------------------------------------------------------------
+[[box]] # recline lever on the right
+material = "diffuse"
+albedo = [0.18, 0.10, 0.05]
+texture = "wood"
+center = ['hw + 0.02', 'base_h + 0.08', '-hd + 0.18']
+size = [0.03, 0.18, 0.04]
+rotate_x = -15

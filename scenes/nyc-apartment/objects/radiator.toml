@@ -1,0 +1,162 @@
+# Cast-iron column radiator from the building's steam system, painted over
+# many times in silver: a row of fat sections with rounded tops on a pair of
+# feet, a knob valve and an elbow down into the floor, and a clanking riser
+# pipe climbing to the ceiling.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z (against the wall); the radiator runs along X.
+#
+#   [[include]]
+#   file = "objects/radiator.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { sections = 12, riser = 2.9 }
+#
+# Props (all optional):
+#   sections      number of columns                       (10)
+#   height        overall height                          (0.66)
+#   depth         front to back                           (0.2)
+#   pitch         section spacing                         (0.064)
+#   albedo        paint (dull silver)
+#   riser         riser pipe height, 0 for none           (0)
+#   riser_side    -1 left, 1 right                        (1)
+
+[props]
+sections = 10
+height = 0.66
+depth = 0.2
+pitch = 0.064
+albedo = [0.62, 0.62, 0.60]
+riser = 0
+riser_side = 1
+
+[const]
+foot = 0.06
+sec_w = 'pitch * 0.72'
+length = 'sections * pitch'
+x0 = '-length / 2 + pitch / 2'
+col_h = 'height - foot - sec_w / 2'
+
+# for i in range(sections)
+[[box]] # section column
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.12
+specular = 1.2
+shininess = 30
+pos = ['x0 + i * pitch', 'foot', 0]
+anchor = [0.5, 0, 0.5]
+size = ['sec_w', 'col_h', 'depth']
+
+[[cylinder]] # rounded section top, along Z
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.12
+specular = 1.2
+shininess = 30
+center = ['x0 + i * pitch', 'foot + col_h', 0]
+width = 'sec_w'
+height = 'depth'
+rotate_x = 90
+# endfor
+
+# for m in range(2)
+[[box]] # header / footer manifold joining the sections
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.12
+pos = [0, 'm == 0 ? foot + 0.04 : foot + col_h - 0.07', 0]
+anchor = [0.5, 0, 0.5]
+size = ['length - 0.01', 0.05, 'depth * 0.45']
+# endfor
+
+# for f in range(2)
+[[box]] # foot
+material = "diffuse"
+albedo = 'albedo'
+pos = ['(f * 2 - 1) * (length / 2 - pitch)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['pitch * 0.9', 'foot', 'depth + 0.04']
+# endfor
+
+# ---- valve and pipe ---------------------------------------------------------------
+[[cylinder]] # supply stub out of the end section
+material = "diffuse"
+albedo = 'albedo'
+center = ['-length / 2 - 0.05', 'foot + 0.065', 0]
+width = 0.045
+height = 0.1
+rotate_z = 90
+
+[[cylinder]] # valve body
+material = "metal"
+albedo = [0.55, 0.45, 0.30]
+rough = 0.35
+pos = ['-length / 2 - 0.1', 'foot + 0.03', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.08
+
+[[cylinder]] # valve stem
+material = "metal"
+albedo = [0.55, 0.45, 0.30]
+rough = 0.35
+pos = ['-length / 2 - 0.1', 'foot + 0.11', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.015
+height = 0.06
+
+[[cylinder]] # valve handwheel, black
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = ['-length / 2 - 0.1', 'foot + 0.165', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.018
+
+[[cylinder]] # pipe down into the floor
+material = "diffuse"
+albedo = 'albedo'
+pos = ['-length / 2 - 0.1', -0.01, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.045
+height = 'foot + 0.04'
+
+[[cylinder]] # escutcheon on the floor
+material = "metal"
+albedo = [0.55, 0.45, 0.30]
+rough = 0.4
+pos = ['-length / 2 - 0.1', 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.09
+height = 0.008
+
+[[cylinder]] # air vent on the far end, the thing that hisses
+material = "metal"
+albedo = [0.75, 0.72, 0.65]
+rough = 0.2
+pos = ['length / 2 + 0.03', 'foot + col_h - 0.08', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.07
+
+# if riser > 0
+[[cylinder]] # riser pipe to the ceiling, in the corner behind
+material = "diffuse"
+albedo = 'albedo'
+reflect = 0.1
+pos = ['riser_side * (length / 2 + 0.16)', 0, 'depth / 2 + 0.02']
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 'riser'
+
+# for c in range(2)
+[[cylinder]] # pipe collar
+material = "diffuse"
+albedo = 'albedo'
+pos = ['riser_side * (length / 2 + 0.16)', 'c == 0 ? 0 : riser - 0.02', 'depth / 2 + 0.02']
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 0.02
+# endfor
+# endif

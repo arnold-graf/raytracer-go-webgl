@@ -1,0 +1,526 @@
+# Living room of the 1985 apartment: wallpaper, baseboards and picture rail,
+# the console TV, his recliner and floor lamp, the sofa and coffee table,
+# bookshelf and newspapers, pictures on the walls, and most of the decay: the
+# ceiling stain over a bucket, peeling paper, cracks, nicotine on the ceiling,
+# fallen plaster showing the lath, rain streaks and a worn path in the floor.
+#
+# Part of apartment.toml, in its coordinates: origin at the centre of the main
+# room's floor, front door at +Z, street windows at -Z. The shell (walls,
+# windows, radiators, doors) is in apartment.toml, which passes the room
+# geometry below as props; the defaults match it, so this file also loads on
+# its own (e.g. in preview.toml).
+
+[props]
+paper_living = [0.78, 0.76, 0.58]      # tint over wallpaper_green: tired sage
+trim = [0.80, 0.76, 0.64]
+base_wood = [0.22, 0.13, 0.07]
+ceiling = true                         # false for a top-down cutaway
+# room geometry, from apartment.toml
+h = 2.9
+t = 0.3          # exterior wall
+p = 0.15         # partition
+x0 = -5.0
+x1 = 5.0
+xr = 8.6         # far wall of bedroom and bath
+z0 = -4.0
+z1 = 3.5
+xk = -2.0        # kitchen / living boundary for finishes
+sill = 0.75
+win_h = 1.75
+win_w = 0.95
+w1 = -3.1        # dinette window
+w2a = -0.08      # fire escape pair
+w2b = 1.08
+w3 = 3.6         # window with the air conditioner
+w4 = 6.9         # bedroom window
+door_x = -0.4    # front door
+bed_door_z = -1.9
+bath_door_z = 2.2
+door_w = 0.86
+kwin_z = 1.05    # kitchen window over the sink
+kwin_y = 1.42
+skin = 0.01
+
+[[box]] # living room wallpaper, street wall
+material = "diffuse"
+albedo = 'paper_living'
+texture = "wallpaper_green"
+pos = ['xk', 0, 'z0']
+size = ['x1 - xk', 'h', 'skin']
+[[box.hole]]
+pos = ['w2a - win_w / 2', 'sill', 'z0 - 0.05']
+size = ['win_w', 'win_h', 0.1]
+[[box.hole]]
+pos = ['w2b - win_w / 2', 'sill', 'z0 - 0.05']
+size = ['win_w', 'win_h', 0.1]
+[[box.hole]]
+pos = ['w3 - win_w / 2', 'sill', 'z0 - 0.05']
+size = ['win_w', 'win_h', 0.1]
+
+[[box]] # living room wallpaper, back wall
+material = "diffuse"
+albedo = 'paper_living'
+texture = "wallpaper_green"
+pos = ['xk', 0, 'z1 - skin']
+size = ['x1 - xk', 'h', 'skin']
+[[box.hole]]
+pos = ['door_x - door_w / 2', 0, 'z1 - 0.05']
+size = ['door_w', 2.1, 0.1]
+
+[[box]] # living room wallpaper, partition
+material = "diffuse"
+albedo = 'paper_living'
+texture = "wallpaper_green"
+pos = ['x1 - skin', 0, 'z0']
+size = ['skin', 'h', 'z1 - z0']
+[[box.hole]]
+pos = ['x1 - 0.05', 0, 'bed_door_z - door_w / 2']
+size = [0.1, 2.1, 'door_w']
+[[box.hole]]
+pos = ['x1 - 0.05', 0, 'bath_door_z - door_w / 2']
+size = [0.1, 2.1, 'door_w']
+
+# ---- baseboards (tall, dark varnish) and a picture rail -------------------------
+[[box]] # street wall
+material = "diffuse"
+albedo = 'base_wood'
+texture = "wood"
+reflect = 0.08
+pos = ['xk', 0, 'z0 + skin']
+size = ['x1 - xk', 0.18, 0.02]
+
+[[box]] # back wall, right of the door
+material = "diffuse"
+albedo = 'base_wood'
+texture = "wood"
+reflect = 0.08
+pos = ['door_x + door_w / 2 + 0.09', 0, 'z1 - skin - 0.02']
+size = ['x1 - door_x - door_w / 2 - 0.09', 0.18, 0.02]
+
+[[box]] # partition, between the doors
+material = "diffuse"
+albedo = 'base_wood'
+texture = "wood"
+reflect = 0.08
+pos = ['x1 - skin - 0.02', 0, 'bed_door_z + door_w / 2 + 0.09']
+size = [0.02, 0.18, 'bath_door_z - bed_door_z - door_w - 0.18']
+
+[[box]] # partition, window end
+material = "diffuse"
+albedo = 'base_wood'
+texture = "wood"
+reflect = 0.08
+pos = ['x1 - skin - 0.02', 0, 'z0']
+size = [0.02, 0.18, 'bed_door_z - door_w / 2 - 0.09 - z0']
+
+# for side in range(3)
+[[box]] # picture rail round the living room
+material = "diffuse"
+albedo = 'base_wood'
+texture = "wood"
+pos = ['side == 2 ? x1 - skin - 0.02 : xk', 2.42, 'side == 0 ? z0 + skin : (side == 1 ? z1 - skin - 0.02 : z0)']
+size = ['side == 2 ? 0.02 : x1 - xk', 0.04, 'side == 2 ? z1 - z0 : 0.02']
+# endfor
+
+# ============================================================= DILAPIDATION ====
+
+# Water has come through the ceiling by the air-conditioner window for years.
+# if ceiling
+[[cylinder]] # stain, outer ring
+material = "diffuse"
+albedo = [0.56, 0.46, 0.30]
+pos = [3.9, 'h - 0.003', -2.9]
+anchor = [0.5, 0, 0.5]
+width = 1.5
+height = 0.002
+
+[[cylinder]] # stain, darker inner ring
+material = "diffuse"
+albedo = [0.42, 0.32, 0.18]
+pos = [4.0, 'h - 0.005', -2.95]
+anchor = [0.5, 0, 0.5]
+width = 0.8
+height = 0.002
+
+[[cylinder]] # bubbled plaster at the centre
+material = "diffuse"
+albedo = [0.60, 0.54, 0.42]
+pos = [4.05, 'h - 0.03', -3.0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.18
+width_top = 0.32
+height = 0.025
+# endif
+
+[[cylinder]] # galvanised bucket catching the drip
+material = "metal"
+albedo = [0.55, 0.56, 0.56]
+rough = 0.35
+pos = [4.05, 0, -3.0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.26
+width_top = 0.32
+height = 0.3
+
+[[cylinder]] # dirty water in it
+material = "diffuse"
+albedo = [0.16, 0.14, 0.10]
+reflect = 0.5
+pos = [4.05, 0.17, -3.0]
+anchor = [0.5, 0, 0.5]
+width = 0.29
+height = 0.004
+
+[[torus]] # bucket rim
+material = "metal"
+albedo = [0.55, 0.56, 0.56]
+rough = 0.35
+center = [4.05, 0.3, -3.0]
+major = 0.16
+minor = 0.008
+
+# Wallpaper peeling off at the seams on the street wall and the back wall.
+# for k in range(3)
+# let px = k == 0 ? -1.45 : (k == 1 ? 4.45 : 4.55)
+# let pz = k == 2 ? z1 - skin - 0.004 : z0 + skin + 0.002
+[[box]] # bare plaster where a strip has come away
+material = "diffuse"
+albedo = [0.70, 0.64, 0.52]
+texture = "cement"
+pos = ['px', 'k == 1 ? 1.6 : 1.9', 'pz']
+size = [0.24, 'k == 1 ? 0.8 : 0.5', 0.002]
+
+[[box]] # the curling strip, hanging away from the wall
+material = "diffuse"
+albedo = 'vec3_scale(paper_living, 0.92)'
+texture = "wallpaper_green"
+pos = ['px', 'k == 1 ? 1.6 : 1.9', 'pz']
+size = [0.24, 0.42, 0.004]
+rotate_x = 'k == 2 ? 24 : -24'
+transform_origin = ['px', 'k == 1 ? 2.02 : 2.32', 'pz']
+# endfor
+
+# Cracks in the plaster above the front door.
+# for c in range(4)
+[[box]] # crack
+material = "diffuse"
+albedo = [0.18, 0.15, 0.12]
+center = ['door_x + 0.5 + c * 0.22', '2.3 + c * 0.11 - (c == 2 ? 0.08 : 0)', 'z1 - skin - 0.002']
+size = [0.26, 0.008, 0.002]
+rotate_z = 'c == 1 ? 48 : (c == 3 ? 30 : 12)'
+# endfor
+
+# ---- more decay ---------------------------------------------------------------
+
+# Ceiling yellowed brown over his chair by thirty years of cigarettes.
+# if ceiling
+[[cylinder]] # nicotine cloud
+material = "diffuse"
+albedo = [0.58, 0.50, 0.34]
+pos = [3.7, 'h - 0.004', -0.4]
+anchor = [0.5, 0, 0.5]
+width = 2.6
+height = 0.002
+
+[[cylinder]] # darker heart of it
+material = "diffuse"
+albedo = [0.50, 0.42, 0.27]
+pos = [3.9, 'h - 0.006', -0.5]
+anchor = [0.5, 0, 0.5]
+width = 1.3
+height = 0.002
+
+# Plaster has come down in the back right corner, showing the lath.
+[[box]] # dark void above the lath
+material = "diffuse"
+albedo = [0.05, 0.04, 0.03]
+pos = [4.25, 'h - 0.004', 2.75]
+size = [0.7, 0.003, 0.6]
+
+# for l in range(5)
+[[box]] # wood lath strip
+material = "diffuse"
+albedo = [0.42, 0.32, 0.20]
+texture = "wood"
+pos = [4.25, 'h - 0.03', '2.78 + l * 0.115']
+size = [0.7, 0.025, 0.07]
+# endfor
+
+# for e in range(2)
+[[box]] # broken plaster edge round the hole
+material = "diffuse"
+albedo = [0.86, 0.83, 0.76]
+texture = "cement"
+pos = ['e == 0 ? 4.18 : 4.9', 'h - 0.035', 2.7]
+size = [0.08, 0.035, 0.7]
+rotate_z = 'e == 0 ? 6 : -9'
+# endfor
+# endif
+
+# for d in range(6)
+[[box]] # fallen plaster on the floor below, nobody swept it up
+material = "diffuse"
+albedo = [0.84, 0.81, 0.74]
+texture = "cement"
+center = ['4.68 + hash01(d, 1) * 0.25', 0.012, '2.85 + hash01(d, 2) * 0.5']
+size = ['0.05 + hash01(d, 3) * 0.12', 0.024, '0.04 + hash01(d, 4) * 0.09']
+rotate_y = 'hash01(d, 5) * 180'
+# endfor
+
+# Rain has run down the wallpaper right of the air conditioner for years.
+# for r in range(4)
+[[box]] # brown streak
+material = "diffuse"
+albedo = [0.34, 0.28, 0.14]
+pos = ['4.18 + r * 0.06 + hash01(r, 7) * 0.03', '2.9 - 0.5 - r * 0.22', 'z0 + skin + 0.001']
+size = ['0.018 + hash01(r, 8) * 0.02', '0.5 + r * 0.22', 0.002]
+# endfor
+
+[[box]] # tide line where the wallpaper bubbled
+material = "diffuse"
+albedo = [0.40, 0.34, 0.18]
+pos = [4.12, 2.62, 'z0 + skin + 0.001']
+size = [0.36, 0.02, 0.002]
+rotate_z = -4
+
+# Soot ghost up the wall behind the steam riser.
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.24, 0.16]
+pos = ['x1 - 0.2', 0.2, 'z0 + skin + 0.001']
+size = [0.16, 2.6, 0.002]
+
+# A square of fresh plaster on the back wall: someone fixed a hole, nobody painted.
+[[box]]
+material = "diffuse"
+albedo = [0.86, 0.84, 0.79]
+texture = "cement"
+pos = [2.55, 0.95, 'z1 - skin - 0.003']
+size = [0.5, 0.42, 0.003]
+
+# A path worn grey through the varnish, from the door round the end of the
+# sofa to the chair (the second leg mostly under the rug).
+# for g in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.50, 0.44, 0.36]
+texture = "parquet_floor"
+center = ['g == 0 ? 0.2 : 2.15', 0.0015, 'g == 0 ? 1.65 : 0.05']
+size = [0.55, 0.003, 'g == 0 ? 3.0 : 2.8']
+rotate_y = 'g == 0 ? -24 : -80'
+# endfor
+
+# Stains on the rug: spilled coffee and something older.
+# for g in range(3)
+[[cylinder]]
+material = "diffuse"
+albedo = [0.16, 0.08, 0.05]
+pos = ['g == 0 ? 3.3 : (g == 1 ? 1.5 : 2.7)', 0.021, 'g == 0 ? -0.2 : (g == 1 ? -1.6 : -1.75)']
+anchor = [0.5, 0, 0.5]
+width = 'g == 0 ? 0.35 : 0.2'
+height = 0.002
+# endfor
+
+[[cylinder]] # steam riser in the corner, painted over with the walls
+material = "diffuse"
+albedo = 'vec3_scale(paper_living, 0.85)'
+reflect = 0.1
+pos = ['x1 - 0.08', 0, 'z0 + 0.1']
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 'h'
+
+# ================================================================ LIVING ROOM ====
+
+[[include]] # rug, faded to brown
+file = "../objects/rug.toml"
+at = [2.3, 0, -0.9]
+transform_origin = [0, 0, 0]
+props = { width = 3.2, depth = 2.3, field = [0.36, 0.14, 0.10], border = [0.16, 0.14, 0.18], guard = [0.58, 0.46, 0.28], medallion = [0.20, 0.17, 0.20], accent = [0.70, 0.66, 0.54] }
+
+[[include]] # sofa with its back to the door
+file = "../objects/comfy-couch.toml"
+at = [2.3, 0, 1.1]
+transform_origin = [0, 0, 0]
+props = { width = 2.3, seat_count = 3, texture = "wallpaper_rose", albedo = [0.70, 0.60, 0.48], cushion_reflect = 0.05, frame_albedo = [0.22, 0.13, 0.07] }
+
+[[box]] # crocheted afghan over the sofa back
+material = "diffuse"
+albedo = [0.70, 0.45, 0.16]
+texture = "tiles(0.12, 0.12)"
+pos = [1.3, 0.55, 1.42]
+size = [1.0, 0.5, 0.05]
+rotate_x = -8
+
+[[box]] # its top fold over the back
+material = "diffuse"
+albedo = [0.70, 0.45, 0.16]
+texture = "tiles(0.12, 0.12)"
+pos = [1.3, 0.97, 1.42]
+size = [1.0, 0.04, 0.24]
+
+[[include]]
+file = "objects/console-tv.toml"
+at = [2.35, 0, 'z0 + 0.42']
+transform_origin = [0, 0, 0]
+rotate_y = 180
+props = { glow = [0.30, 0.42, 0.62], brightness = 0.14, range = 5 }
+
+[[include]] # his chair, turned toward the TV
+file = "objects/recliner.toml"
+at = [3.95, 0, -0.55]
+transform_origin = [0, 0, 0]
+rotate_y = 30
+
+[[include]]
+file = "objects/floor-lamp.toml"
+at = [4.6, 0, 0.25]
+transform_origin = [0, 0, 0]
+props = { brightness = 0.45, range = 7 }
+
+# ---- coffee table ------------------------------------------------------------------
+[[box]] # top
+material = "diffuse"
+albedo = [0.34, 0.20, 0.10]
+texture = "wood"
+reflect = 0.15
+specular = 1
+shininess = 40
+pos = [2.3, 0.38, -0.35]
+anchor = [0.5, 0, 0.5]
+size = [1.15, 0.04, 0.55]
+
+# for corner in range(4)
+# let sx = corner < 2 ? -1 : 1
+# let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[cylinder]] # tapered leg
+material = "diffuse"
+albedo = [0.30, 0.18, 0.09]
+texture = "wood"
+pos = ['2.3 + sx * 0.5', 0, '-0.35 + sz * 0.21']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.03
+width_top = 0.045
+height = 0.38
+# endfor
+
+[[box]] # TV Guide
+material = "diffuse"
+albedo = [0.85, 0.80, 0.70]
+texture = "paper"
+center = [2.0, 0.425, -0.42]
+size = [0.14, 0.008, 0.19]
+rotate_y = 12
+
+[[box]] # its red masthead
+material = "diffuse"
+albedo = [0.75, 0.10, 0.08]
+center = [2.0, 0.43, -0.49]
+size = [0.13, 0.002, 0.04]
+rotate_y = 12
+
+[[include]] # overflowing ashtray
+file = "../objects/ashtray.toml"
+at = [2.55, 0.42, -0.5]
+transform_origin = [0, 0, 0]
+
+[[cylinder]] # beer can
+material = "metal"
+albedo = [0.75, 0.62, 0.20]
+rough = 0.25
+pos = [2.75, 0.42, -0.25]
+anchor = [0.5, 0, 0.5]
+width = 0.066
+height = 0.122
+
+[[cylinder]] # pill bottle
+material = "glass"
+albedo = [0.85, 0.50, 0.15]
+transmit = 0.6
+pos = [1.82, 0.42, -0.2]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.08
+
+[[cylinder]] # its white cap
+material = "diffuse"
+albedo = [0.95, 0.95, 0.94]
+pos = [1.82, 0.5, -0.2]
+anchor = [0.5, 0, 0.5]
+width = 0.045
+height = 0.02
+
+# ---- bookshelf and newspapers ---------------------------------------------------
+[[include]] # against the back wall, right of the newspapers
+file = "../objects/bookshelf.toml"
+at = [3.8, 0, 'z1 - 0.22']
+transform_origin = [0, 0, 0]
+props = { width = 1.7, shelf_height = 1.6, shelves = 3, albedo = [0.40, 0.26, 0.14], metal_albedo = [0.26, 0.16, 0.08], metal_reflect = 0.05 }
+
+# One row of books per compartment. bookshelf.toml spaces `shelves` boards
+# evenly between the deck (top 0.152) and the cap: here a 0.354 m pitch,
+# 0.32 m clear, so a board top is at 0.184 + s * 0.354.
+# for s in range(4)
+[[include]]
+file = "../objects/book-cluster.toml"
+at = ['3.8 + (s - 1.5) * 0.12', 's == 0 ? 0.152 : 0.184 + s * 0.354', 'z1 - 0.22']
+transform_origin = [0, 0, 0]
+[include.props]
+width = 's == 1 ? 1.2 : 0.9'
+seed = 's * 7 + 3'
+min_r = 's == 2 ? 0.55 : 0.18'
+min_g = 's == 2 ? 0.45 : 0.14'
+min_b = 's == 2 ? 0.08 : 0.10'
+color_span = 's == 2 ? 0.2 : 0.4'
+# endfor
+
+# Newspapers stacked against the back wall, years of them.
+# for s in range(3)
+# for k in range(7 - s * 2)
+[[box]]
+material = "diffuse"
+albedo = 'k - floor(k / 3) * 3 == 0 ? vec3_scale(trim, 0.95) : vec3_scale(trim, 1.05)'
+texture = "paper"
+pos = ['1.2 + s * 0.48', 'k * 0.075', 'z1 - 0.35']
+anchor = [0.5, 0, 0.5]
+size = [0.4, 0.07, 0.3]
+rotate_y = 'hash01(s, k) * 14 - 7'
+# endfor
+# endfor
+
+[[box]] # twine round the tallest stack
+material = "diffuse"
+albedo = [0.55, 0.45, 0.30]
+pos = [1.2, 0, 'z1 - 0.35']
+anchor = [0.5, 0, 0.5]
+size = [0.012, 0.53, 0.31]
+
+# ---- pictures on the wall -----------------------------------------------------------
+# for f in range(3)
+# let fx = f == 0 ? 0.9 : (f == 1 ? 2.3 : 3.5)
+# let fy = f == 1 ? 1.65 : 1.5
+# let fw = f == 1 ? 0.6 : 0.34
+# let fh = f == 1 ? 0.45 : 0.44
+[[box]] # frame
+material = "diffuse"
+albedo = 'f == 1 ? vec3_scale(trim, 1.1) : vec3_scale(base_wood, 1.3)'
+reflect = 0.1
+center = ['fx', 'fy', 'z1 - skin - 0.015']
+size = ['fw', 'fh', 0.025]
+rotate_z = 'f == 2 ? 7 : 0'
+
+[[box]] # picture: wedding photograph, a print of the harbour, a saint
+material = "diffuse"
+albedo = 'f == 0 ? vec3_scale(trim, 0.85) : (f == 1 ? vec3_scale(paper_living, 0.6) : vec3_scale(trim, 0.6))'
+reflect = 0.2
+center = ['fx', 'fy', 'z1 - skin - 0.03']
+size = ['fw - 0.08', 'fh - 0.08', 0.003]
+rotate_z = 'f == 2 ? 7 : 0'
+# endfor
+
+[[box]] # pale rectangle where a picture used to hang
+material = "diffuse"
+albedo = 'vec3_scale(paper_living, 1.15)'
+texture = "wallpaper_green"
+center = [2.2, 2.0, 'z0 + skin + 0.001']   # over the TV, between the windows
+size = [0.4, 0.5, 0.002]

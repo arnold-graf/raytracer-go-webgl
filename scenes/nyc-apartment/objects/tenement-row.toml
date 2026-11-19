@@ -1,0 +1,263 @@
+# Front of a six-storey brick walk-up across the street, at night: a grid of
+# windows with stone lintels and sills, a scattering of them lit (warm
+# lamplight, the odd blue TV, a drawn shade), a pressed-metal cornice, a
+# shopfront at street level with a neon sign, fire escapes on the front and a
+# wooden water tank on the roof.
+#
+# Origin (0,0,0) is the bottom centre of the facade at street grade. The
+# facade faces +Z; the building extends toward -Z.
+#
+#   [[include]]
+#   file = "objects/tenement-row.toml"
+#   at = [0, -14.6, -22]
+#   transform_origin = [0, 0, 0]
+#   props = { seed = 3 }
+#
+# Props (all optional):
+#   width              facade width                               (18)
+#   storeys            floors above the shop                       (5)
+#   storey_h                                                       (2.9)
+#   shop_h             shopfront storey                            (3.8)
+#   bays               windows per floor                           (8)
+#   lit                share of windows lit                        (0.35)
+#   seed               which windows are lit
+#   brick              brick tint
+#   sign               neon sign colour
+#   sign_light         the sign's flickering light                 (true)
+#   escapes            fire escapes on bays 2-3 and 5-6           (true)
+#   tank               roof water tank                             (true)
+
+[props]
+width = 18.0
+storeys = 5
+storey_h = 2.9
+shop_h = 3.8
+bays = 8
+lit = 0.35
+seed = 1
+brick = [0.48, 0.26, 0.18]
+sign = [3.2, 0.35, 0.25]
+sign_light = true
+escapes = true
+tank = true
+
+[const]
+hw = 'width / 2'
+depth = 12.0
+top = 'shop_h + storeys * storey_h'
+bay_w = 'width / bays'
+win_w = 0.95
+win_h = 1.65
+sill_y = 0.8
+c_tv = [0.25, 0.40, 0.75]
+c_lamp = [1.25, 0.85, 0.42]
+c_dark = [0.02, 0.025, 0.03]
+c_shade_lit = [0.55, 0.38, 0.18]
+c_shade_dark = [0.10, 0.09, 0.07]
+c_shop = [0.20, 0.17, 0.10]
+c_black = [0.0, 0.0, 0.0]
+
+# ---- mass ----------------------------------------------------------------------------
+[[box]] # brick mass
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = [0, 'shop_h', '-depth']
+anchor = [0.5, 0, 0]
+size = ['width', 'storeys * storey_h', 'depth']
+
+[[box]] # shop storey, dark
+material = "diffuse"
+albedo = [0.20, 0.16, 0.13]
+texture = "stone"
+pos = [0, 0, '-depth']
+anchor = [0.5, 0, 0]
+size = ['width', 'shop_h', 'depth - 0.25']
+
+[[box]] # roof
+material = "diffuse"
+albedo = [0.12, 0.11, 0.10]
+pos = [0, 'top', '-depth']
+anchor = [0.5, 0, 0]
+size = ['width', 0.4, 'depth']
+
+# ---- cornice and sign band ----------------------------------------------------------------
+[[box]] # pressed-metal cornice
+material = "diffuse"
+albedo = [0.28, 0.27, 0.25]
+pos = [0, 'top - 0.15', -0.2]
+anchor = [0.5, 0, 0]
+size = ['width + 0.3', 0.65, 0.65]
+
+# for c in range(10)
+[[box]] # cornice bracket
+material = "diffuse"
+albedo = [0.24, 0.23, 0.21]
+pos = ['-hw + 0.3 + c * (width - 0.6) / 9', 'top - 0.55', 0]
+anchor = [0.5, 0, 0]
+size = [0.18, 0.42, 0.4]
+# endfor
+
+[[box]] # sign band above the shops
+material = "diffuse"
+albedo = [0.10, 0.10, 0.10]
+pos = [0, 'shop_h - 0.8', 0]
+anchor = [0.5, 0, 0]
+size = ['width', 0.75, 0.15]
+
+# ---- shopfronts -----------------------------------------------------------------------------
+# for s in range(3)
+# let sx = -hw + width * (s + 0.5) / 3
+[[box]] # shop window, dimly lit from the back
+material = "emit"
+albedo = 's == 1 ? c_black : c_shop'
+pos = ['sx', 0.5, -0.24]
+anchor = [0.5, 0, 0]
+size = ['width / 3 - 1.4', 2.3, 0.02]
+
+[[box]] # roll-down grille (closed on the middle shop)
+material = "metal"
+albedo = [0.35, 0.35, 0.36]
+rough = 0.5
+pos = ['sx', 0.4, -0.05]
+anchor = [0.5, 0, 0]
+size = ['width / 3 - 1.2', 's == 1 ? 2.6 : 0.6', 0.05]
+# endfor
+
+# Neon "sign": three glowing bars and a ring over the middle shop.
+# for n in range(3)
+[[box]]
+material = "emit"
+albedo = 'sign'
+center = ['-1.2 + n * 1.2', 'shop_h - 0.42', 0.18]
+size = [0.9, 0.08, 0.04]
+# endfor
+
+[[torus]]
+material = "emit"
+albedo = [0.5, 1.6, 3.0]
+center = [2.3, 'shop_h - 0.42', 0.18]
+major = 0.25
+minor = 0.03
+rotate_x = 90
+
+# if sign_light
+[[light_flickering]] # neon, reflected up the street
+center = [0, 'shop_h - 0.2', 1.2]
+color = 'sign'
+brightness = 0.6
+range = 22
+flicker = 0.4
+jitter = 0.0
+speed = 0.35
+lights = 1
+# endif
+
+# ---- windows ---------------------------------------------------------------------------------
+# Panes sit on the face of the brick mass (no openings), so they read from
+# across the street without an interior behind them.
+# for f in range(storeys)
+# let fy = shop_h + f * storey_h + sill_y
+# for b in range(bays)
+# let bx = -hw + (b + 0.5) * bay_w
+# let h = hash01(seed + f * 0.37, b * 1.71)
+# let on = h < lit
+# let tv = h < lit * 0.25
+# let shade = hash01(seed + 5.1, f * 3.3 + b) * 0.9
+[[box]] # window: lit pane, or dark glass
+material = 'on ? "emit" : "diffuse"'
+albedo = 'tv ? c_tv : (on ? c_lamp : c_dark)'
+reflect = 'on ? 0 : 0.35'
+pos = ['bx', 'fy', 0]
+anchor = [0.5, 0, 0]
+size = ['win_w', 'win_h', 0.02]
+
+[[box]] # drawn shade over the top of the window
+material = "diffuse"
+albedo = 'on ? c_shade_lit : c_shade_dark'
+pos = ['bx', 'fy + win_h - shade * win_h * 0.7', 0.02]
+anchor = [0.5, 0, 0]
+size = ['win_w', 'shade * win_h * 0.7', 0.01]
+
+[[box]] # meeting rail
+material = "diffuse"
+albedo = [0.75, 0.72, 0.62]
+pos = ['bx', 'fy + win_h / 2', 0.03]
+anchor = [0.5, 0, 0]
+size = ['win_w', 0.05, 0.02]
+
+[[box]] # stone lintel
+material = "diffuse"
+albedo = [0.62, 0.58, 0.50]
+texture = "stone"
+pos = ['bx', 'fy + win_h', 0]
+anchor = [0.5, 0, 0]
+size = ['win_w + 0.25', 0.2, 0.08]
+
+[[box]] # stone sill
+material = "diffuse"
+albedo = [0.62, 0.58, 0.50]
+texture = "stone"
+pos = ['bx', 'fy - 0.08', 0]
+anchor = [0.5, 0, 0]
+size = ['win_w + 0.15', 0.08, 0.12]
+# endfor
+# endfor
+
+# ---- fire escapes ----------------------------------------------------------------------------
+# if escapes
+# for e in range(2)
+# for f in range(storeys)
+[[include]]
+file = "fire-escape.toml"
+at = ['e == 0 ? -hw + 2.5 * bay_w : -hw + 5.5 * bay_w', 'shop_h + f * storey_h + 0.05', 0]
+transform_origin = [0, 0, 0]
+rotate_y = 180
+[include.props]
+width = 'bay_w * 2 - 0.3'
+stair = 'f < storeys - 1'
+# endfor
+# endfor
+# endif
+
+# ---- water tank on the roof ------------------------------------------------------------------
+# if tank
+# for l in range(4)
+# let lx = l < 2 ? -0.9 : 0.9
+# let lz = l - floor(l / 2) * 2 == 0 ? -0.9 : 0.9
+[[box]] # tank leg
+material = "diffuse"
+albedo = [0.10, 0.09, 0.08]
+pos = ['3.5 + lx', 'top + 0.4', '-4 + lz']
+anchor = [0.5, 0, 0.5]
+size = [0.15, 2.2, 0.15]
+# endfor
+
+[[cylinder]] # tank barrel, weathered cedar
+material = "diffuse"
+albedo = [0.30, 0.24, 0.18]
+texture = "wood"
+pos = [3.5, 'top + 2.6', -4]
+anchor = [0.5, 0, 0.5]
+width = 2.6
+height = 2.8
+
+# for h in range(3)
+[[cylinder]] # steel hoop
+material = "metal"
+albedo = [0.12, 0.10, 0.09]
+rough = 0.6
+pos = [3.5, 'top + 2.9 + h * 0.85', -4]
+anchor = [0.5, 0, 0.5]
+width = 2.66
+height = 0.06
+# endfor
+
+[[cone]] # conical roof of the tank
+material = "diffuse"
+albedo = [0.14, 0.12, 0.10]
+pos = [3.5, 'top + 5.4', -4]
+anchor = [0.5, 0, 0.5]
+width = 2.8
+height = 1.0
+# endif

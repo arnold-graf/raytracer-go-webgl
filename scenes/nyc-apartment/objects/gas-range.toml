@@ -1,0 +1,275 @@
+# Freestanding 1950s gas range: white enamel with chrome trim, four burners
+# under black cast-iron grates, a row of bakelite knobs, an oven door with a
+# chrome bar handle, a backguard with a clock panel, and a dented aluminium
+# kettle on the back left burner.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor. The back stands
+# at +Z (against the wall); the front faces -Z.
+#
+#   [[include]]
+#   file = "objects/gas-range.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#
+# Props (all optional):
+#   width, depth, height   body, height to the cooktop        (0.76, 0.64, 0.91)
+#   enamel                 body (greyed white)
+#   chrome                 trim, handle
+#   iron                   grates and burners
+#   knob                   knobs (black bakelite)
+#   kettle                 a kettle on the back left burner    (true)
+#   pilot                  a faint blue pilot glow under one burner (true)
+
+[props]
+width = 0.76
+depth = 0.64
+height = 0.91
+enamel = [0.82, 0.80, 0.74]
+chrome = [0.80, 0.80, 0.82]
+iron = [0.05, 0.05, 0.05]
+knob = [0.04, 0.04, 0.04]
+kettle = true
+pilot = true
+
+[const]
+hw = 'width / 2'
+hd = 'depth / 2'
+plinth = 0.08
+top_t = 0.03
+guard_h = 0.32
+guard_d = 0.08
+burner_x = 'width * 0.24'
+burner_z0 = '-hd + 0.18'
+burner_z1 = 'hd - guard_d - 0.17'
+
+# ---- body ----------------------------------------------------------------------
+[[box]] # recessed plinth
+material = "diffuse"
+albedo = [0.10, 0.10, 0.10]
+pos = [0, 0, 0.03]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.04', 'plinth', 'depth - 0.06']
+
+[[box]] # body
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.1
+specular = 1.5
+shininess = 60
+pos = [0, 'plinth', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'height - plinth - top_t', 'depth']
+
+[[box]] # cooktop
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.15
+specular = 1.5
+shininess = 60
+pos = [0, 'height - top_t', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.01', 'top_t', 'depth + 0.01']
+
+[[box]] # chrome edge band round the cooktop front
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+pos = [0, 'height - top_t', '-hd - 0.01']
+anchor = [0.5, 0, 0]
+size = ['width + 0.012', 'top_t', 0.008]
+
+# ---- control panel and knobs ------------------------------------------------
+[[box]] # control strip under the cooktop
+material = "diffuse"
+albedo = [0.70, 0.68, 0.62]
+pos = [0, 'height - top_t - 0.1', '-hd - 0.006']
+anchor = [0.5, 0, 0]
+size = ['width - 0.04', 0.09, 0.006]
+
+# for k in range(4)
+[[cylinder]] # knob
+material = "diffuse"
+albedo = 'knob'
+reflect = 0.2
+specular = 2
+shininess = 80
+center = ['-width * 0.33 + k * width * 0.22', 'height - top_t - 0.055', '-hd - 0.03']
+width = 0.045
+height = 0.04
+rotate_x = 90
+
+[[box]] # knob pointer
+material = "diffuse"
+albedo = [0.9, 0.9, 0.9]
+center = ['-width * 0.33 + k * width * 0.22', 'height - top_t - 0.043', '-hd - 0.051']
+size = [0.004, 0.016, 0.003]
+rotate_z = 'k * 37 - 50'
+# endfor
+
+# ---- oven door ---------------------------------------------------------------------
+[[box]] # oven door
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.14
+specular = 1.5
+shininess = 70
+pos = [0, 'plinth + 0.06', '-hd - 0.025']
+anchor = [0.5, 0, 0]
+size = ['width - 0.06', 'height - plinth - 0.24', 0.025]
+
+[[box]] # oven window, smoked and greasy
+material = "diffuse"
+albedo = [0.06, 0.05, 0.04]
+reflect = 0.25
+specular = 2
+shininess = 90
+pos = [0, 'plinth + 0.24', '-hd - 0.028']
+anchor = [0.5, 0, 0]
+size = ['width * 0.5', 'height * 0.2', 0.004]
+
+[[box]] # oven bar handle
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+pos = [0, 'height - 0.24', '-hd - 0.075']
+anchor = [0.5, 0, 0]
+size = ['width - 0.18', 0.025, 0.025]
+
+# for s in range(2)
+[[box]] # handle standoff
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+pos = ['(s * 2 - 1) * (width / 2 - 0.12)', 'height - 0.235', '-hd - 0.06']
+anchor = [0.5, 0, 0]
+size = [0.018, 0.015, 0.04]
+# endfor
+
+# ---- burners and grates ------------------------------------------------------
+# for b in range(4)
+# let bx = b < 2 ? -burner_x : burner_x
+# let bz = b - floor(b / 2) * 2 == 0 ? burner_z0 : burner_z1
+[[cylinder]] # burner cap
+material = "diffuse"
+albedo = 'iron'
+pos = ['bx', 'height', 'bz']
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 0.018
+
+[[torus]] # drip ring, stained
+material = "diffuse"
+albedo = [0.30, 0.27, 0.22]
+center = ['bx', 'height + 0.004', 'bz']
+major = 0.09
+minor = 0.008
+
+[[box]] # grate bar along X
+material = "diffuse"
+albedo = 'iron'
+center = ['bx', 'height + 0.03', 'bz']
+size = [0.26, 0.018, 0.018]
+
+[[box]] # grate bar along Z
+material = "diffuse"
+albedo = 'iron'
+center = ['bx', 'height + 0.03', 'bz']
+size = [0.018, 0.018, 0.26]
+# endfor
+
+# if pilot
+[[cylinder]] # pilot glow under the front right burner
+material = "emit"
+albedo = [0.15, 0.35, 1.6]
+pos = ['burner_x', 'height + 0.018', 'burner_z0']
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.006
+# endif
+
+# ---- backguard with a clock -------------------------------------------------
+[[box]] # backguard
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.1
+pos = [0, 'height', 'hd - guard_d']
+anchor = [0.5, 0, 0]
+size = ['width', 'guard_h', 'guard_d']
+
+[[box]] # chrome cap on the backguard
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+pos = [0, 'height + guard_h', 'hd - guard_d - 0.005']
+anchor = [0.5, 0, 0]
+size = ['width + 0.01', 0.015, 'guard_d + 0.01']
+
+[[box]] # clock panel
+material = "diffuse"
+albedo = [0.70, 0.68, 0.62]
+pos = [0, 'height + 0.06', 'hd - guard_d - 0.004']
+anchor = [0.5, 0, 0]
+size = ['width * 0.5', 'guard_h - 0.12', 0.004]
+
+[[cylinder]] # clock face
+material = "diffuse"
+albedo = [0.92, 0.90, 0.80]
+center = [0, 'height + guard_h / 2', 'hd - guard_d - 0.01']
+width = 0.12
+height = 0.012
+rotate_x = 90
+
+[[box]] # clock hand, stopped at twenty to four
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = [0, 'height + guard_h / 2', 'hd - guard_d - 0.017']
+anchor = [0.5, 0, 0.5]
+size = [0.005, 0.045, 0.002]
+rotate_z = 120
+
+# ---- kettle ----------------------------------------------------------------------
+# if kettle
+[[cylinder]] # kettle body
+material = "metal"
+albedo = [0.62, 0.60, 0.58]
+rough = 0.3
+pos = ['-burner_x', 'height + 0.04', 'burner_z1']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.2
+width_top = 0.13
+height = 0.14
+
+[[cylinder]] # lid
+material = "metal"
+albedo = [0.62, 0.60, 0.58]
+rough = 0.3
+pos = ['-burner_x', 'height + 0.18', 'burner_z1']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.1
+width_top = 0.04
+height = 0.025
+
+[[sphere]] # lid knob
+material = "diffuse"
+albedo = 'knob'
+center = ['-burner_x', 'height + 0.215', 'burner_z1']
+radius = 0.015
+
+[[cylinder]] # spout
+material = "metal"
+albedo = [0.62, 0.60, 0.58]
+rough = 0.3
+center = ['-burner_x + 0.11', 'height + 0.13', 'burner_z1']
+width_bottom = 0.04
+width_top = 0.02
+height = 0.12
+rotate_z = -50
+
+[[torus]] # handle loop over the top
+material = "diffuse"
+albedo = 'knob'
+center = ['-burner_x', 'height + 0.21', 'burner_z1']
+major = 0.055
+minor = 0.008
+rotate_x = 90
+# endif

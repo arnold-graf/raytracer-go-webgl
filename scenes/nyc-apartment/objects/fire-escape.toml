@@ -1,0 +1,175 @@
+# One storey of a cast-iron fire escape on a tenement front: a slatted
+# landing on brackets, a railing of square balusters, and a steep stair from
+# this landing up to the one above. Black paint, rust where it has flaked.
+# Stack one per storey.
+#
+# Origin (0,0,0) is the facade's outer face at the centre of the landing, at
+# the landing's walking surface. The facade runs along X; the landing sticks
+# out toward -Z.
+#
+#   # for f in range(4)
+#   [[include]]
+#   file = "objects/fire-escape.toml"
+#   at = [0.5, '-0.05 - f * 2.9', -4.3]
+#   transform_origin = [0, 0, 0]
+#   # endfor
+#
+# Props (all optional):
+#   width       landing length along the facade             (2.8)
+#   depth       landing depth                                (0.95)
+#   storey      height to the next landing                   (2.9)
+#   stair       a stair up to the next landing                (true)
+#   albedo      paint (black)
+#   rust        rust patches
+
+[props]
+width = 2.8
+depth = 0.95
+storey = 2.9
+stair = true
+albedo = [0.05, 0.05, 0.05]
+rust = [0.30, 0.13, 0.05]
+
+[const]
+hw = 'width / 2'
+rail_h = 0.95
+slats = 'floor(depth / 0.07)'
+post_n = 'floor(width / 0.14)'
+stair_w = 0.55
+stair_x = 'hw - stair_w / 2 - 0.05'
+stair_run = 'width - 1.0'
+rise_ang = 'atan(storey / stair_run)'
+flight = 'hypot(storey, stair_run)'
+
+# ---- landing --------------------------------------------------------------------
+# for i in range(slats)
+[[box]] # slat along the facade
+material = "metal"
+albedo = 'albedo'
+rough = 0.6
+pos = [0, -0.03, '-0.04 - i * 0.07']
+anchor = [0.5, 0, 1]
+size = ['width', 0.03, 0.04]
+# endfor
+
+[[box]] # outer edge channel
+material = "metal"
+albedo = 'albedo'
+rough = 0.6
+pos = [0, -0.1, '-depth']
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.1, 0.03]
+
+# for b in range(3)
+[[box]] # bracket under the landing, a diagonal strut back to the wall
+material = "metal"
+albedo = 'albedo'
+rough = 0.6
+center = ['-hw + 0.2 + b * (width - 0.4) / 2', -0.4, '-depth / 2']
+size = [0.04, 0.04, 1.1]
+rotate_x = 40
+# endfor
+
+# ---- railing --------------------------------------------------------------------
+[[box]] # top rail, front
+material = "metal"
+albedo = 'albedo'
+rough = 0.5
+pos = [0, 'rail_h', '-depth']
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.04, 0.04]
+
+# for e in range(2)
+[[box]] # top rail, end
+material = "metal"
+albedo = 'albedo'
+rough = 0.5
+pos = ['(e * 2 - 1) * hw', 'rail_h', '-depth']
+anchor = [0.5, 0, 0]
+size = [0.04, 0.04, 'depth']
+
+# for k in range(6)
+[[box]] # end baluster
+material = "metal"
+albedo = 'albedo'
+rough = 0.5
+pos = ['(e * 2 - 1) * hw', 0, '-depth + 0.08 + k * (depth - 0.12) / 5']
+anchor = [0.5, 0, 0.5]
+size = [0.018, 'rail_h', 0.018]
+# endfor
+# endfor
+
+[[box]] # bottom rail, front
+material = "metal"
+albedo = 'albedo'
+rough = 0.5
+pos = [0, 0.08, '-depth']
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.03, 0.03]
+
+# for k in range(post_n + 1)
+[[box]] # front baluster
+material = "metal"
+albedo = 'k - floor(k / 7) * 7 == 3 ? rust : albedo'
+rough = 0.5
+pos = ['-hw + k * width / post_n', 0, '-depth']
+anchor = [0.5, 0, 0.5]
+size = [0.018, 'rail_h', 0.018]
+# endfor
+
+# ---- stair to the landing above -----------------------------------------------
+# A flight along X, against the outer railing: it starts low at -X and
+# arrives at the landing above at +X.
+# if stair
+# for s in range(2)
+[[box]] # stringer
+material = "metal"
+albedo = 'albedo'
+rough = 0.6
+center = [0.15, 'storey / 2', '-depth + 0.06 + s * (stair_w - 0.04)']
+size = ['flight', 0.18, 0.025]
+rotate_z = 'rise_ang'
+# endfor
+
+# for t in range(14)
+[[box]] # tread
+material = "metal"
+albedo = 'albedo'
+rough = 0.6
+pos = ['0.15 - stair_run / 2 + (t + 0.5) * stair_run / 14', '(t + 0.5) * storey / 14 - 0.02', '-depth + 0.06']
+anchor = [0.5, 0, 0]
+size = [0.14, 0.025, 'stair_w - 0.04']
+# endfor
+
+[[box]] # stair handrail
+material = "metal"
+albedo = 'albedo'
+rough = 0.5
+center = [0.15, 'storey / 2 + 0.8', '-depth + 0.05']
+size = ['flight', 0.035, 0.035]
+rotate_z = 'rise_ang'
+# endif
+
+# ---- a few rust patches on the landing -------------------------------------
+# for r in range(3)
+[[box]] # rust patch
+material = "diffuse"
+albedo = 'rust'
+pos = ['-hw + 0.4 + r * 0.8', 0.001, '-0.2 - r * 0.2']
+anchor = [0.5, 0, 0.5]
+size = [0.25, 0.002, 0.18]
+rotate_y = 'r * 23'
+# endfor
+
+[[box]] # a dead geranium in a clay pot
+material = "diffuse"
+albedo = [0.55, 0.28, 0.16]
+pos = [-0.9, 0, -0.3]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 0.18, 0.2]
+
+[[sphere]]
+material = "diffuse"
+albedo = [0.22, 0.18, 0.08]
+center = [-0.9, 0.24, -0.3]
+radius = 0.1

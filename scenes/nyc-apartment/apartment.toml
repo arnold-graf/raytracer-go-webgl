@@ -1,0 +1,358 @@
+# A rent-controlled prewar apartment on the Lower East Side, 1985, where an
+# old man has lived alone for thirty years. One big room: the kitchen to the
+# left as you come in, a dinette by the left window, and the living room to
+# the right around a console TV and his recliner. Three windows on the
+# street, the middle pair onto the fire escape; a bedroom and a bathroom off
+# the right wall. Faded wallpaper peeling at the seams, a water stain on the
+# ceiling over a bucket, missing tiles, a wall cabinet hanging off a hinge,
+# a kitchen fluorescent ring that won't stop flickering.
+#
+# Origin (0,0,0) is the living room floor, centre of the main room. The front
+# door is in the back wall (+Z) and you look toward the windows (-Z).
+#
+#   main room   x = -5 .. 5      z = -4 .. 3.5    kitchen x < -2
+#   bedroom     x = 5.15 .. 8.6  z = -4 .. 0.3
+#   bathroom    x = 5.15 .. 8.6  z = 0.45 .. 3.5
+#   ceiling 2.9; exterior walls 0.3, partitions 0.15
+#
+# This file is the shell: structure, ceiling, crown moulding, windows,
+# radiators and doors. The rooms are kitchen.toml, living-room.toml,
+# bedroom.toml and bathroom.toml beside it; the street, the building across
+# it and the airshaft are in the map (index.toml).
+#
+#   [[include]]
+#   file = "apartment.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#
+# Props: plaster and trim colours, ceiling (false for a top-down cutaway;
+# passed on to the rooms).
+
+[props]
+plaster = [0.74, 0.70, 0.60]
+trim = [0.80, 0.76, 0.64]
+ceiling = true                         # false for a top-down cutaway
+
+[const]
+h = 2.9
+t = 0.3          # exterior wall
+p = 0.15         # partition
+x0 = -5.0
+x1 = 5.0
+xr = 8.6         # far wall of bedroom and bath
+z0 = -4.0
+z1 = 3.5
+xk = -2.0        # kitchen / living boundary for finishes
+sill = 0.75
+win_h = 1.75
+win_w = 0.95
+w1 = -3.1        # dinette window
+w2a = -0.08      # fire escape pair
+w2b = 1.08
+w3 = 3.6         # window with the air conditioner
+w4 = 6.9         # bedroom window
+door_x = -0.4    # front door
+bed_door_z = -1.9
+bath_door_z = 2.2
+door_w = 0.86
+kwin_z = 1.05    # kitchen window over the sink
+kwin_y = 1.42
+skin = 0.01
+
+# ================================================================ STRUCTURE ====
+
+[[box]] # floor slab, worn parquet
+material = "diffuse"
+albedo = [0.62, 0.48, 0.34]
+texture = "parquet_floor"
+texture_normal_bump = 0.01
+texture_normal_map = true
+reflect = 0.01
+specular = 0.6
+shininess = 30
+pos = ['x0 - t', -0.3, 'z0 - t']
+size = ['xr - x0 + 2 * t', 0.3, 'z1 - z0 + 2 * t']
+
+# if ceiling
+[[box]] # ceiling slab
+material = "diffuse"
+albedo = [0.80, 0.77, 0.70]
+texture = "cement"
+texture_scale = 0.5
+pos = ['x0 - t', 'h', 'z0 - t']
+size = ['xr - x0 + 2 * t', 0.3, 'z1 - z0 + 2 * t']
+
+# endif
+
+[[box]] # street wall: brick outside, papered and painted inside
+material = "diffuse"
+albedo = [0.50, 0.30, 0.22]
+texture = "brick"
+pos = ['x0 - t', 0, 'z0 - t']
+size = ['xr - x0 + 2 * t', 'h', 't']
+[[box.hole]]
+pos = ['w1 - win_w / 2', 'sill', 'z0 - t - 0.1']
+size = ['win_w', 'win_h', 'skin + t + 0.2']
+[[box.hole]]
+pos = ['w2a - win_w / 2', 'sill', 'z0 - t - 0.1']
+size = ['win_w', 'win_h', 'skin + t + 0.2']
+[[box.hole]]
+pos = ['w2b - win_w / 2', 'sill', 'z0 - t - 0.1']
+size = ['win_w', 'win_h', 'skin + t + 0.2']
+[[box.hole]]
+pos = ['w3 - win_w / 2', 'sill', 'z0 - t - 0.1']
+size = ['win_w', 'win_h', 'skin + t + 0.2']
+[[box.hole]]
+pos = ['w4 - win_w / 2', 'sill', 'z0 - t - 0.1']
+size = ['win_w', 'win_h', 'skin + t + 0.2']
+
+[[box]] # back wall, onto the stair hall
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['x0 - t', 0, 'z1']
+size = ['xr - x0 + 2 * t', 'h', 't']
+[[box.hole]]
+pos = ['door_x - door_w / 2', 0, 'z1 - 0.1']
+size = ['door_w', 2.1, 't + 0.2']
+
+[[box]] # kitchen wall, onto the airshaft
+material = "diffuse"
+albedo = [0.50, 0.30, 0.22]
+texture = "brick"
+pos = ['x0 - t', 0, 'z0 - t']
+size = ['t', 'h', 'z1 - z0 + 2 * t']
+[[box.hole]]
+pos = ['x0 - t - 0.1', 'kwin_y', 'kwin_z - 0.4']
+size = ['t + 0.2', 1.0, 0.8]
+
+[[box]] # partition to the bedroom and bathroom
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['x1', 0, 'z0']
+size = ['p', 'h', 'z1 - z0']
+[[box.hole]]
+pos = ['x1 - 0.1', 0, 'bed_door_z - door_w / 2']
+size = ['p + 0.2', 2.1, 'door_w']
+[[box.hole]]
+pos = ['x1 - 0.1', 0, 'bath_door_z - door_w / 2']
+size = ['p + 0.2', 2.1, 'door_w']
+
+[[box]] # partition between bedroom and bathroom
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['x1 + p', 0, 0.3]
+size = ['xr - x1 - p', 'h', 'p']
+
+[[box]] # far wall
+material = "diffuse"
+albedo = [0.50, 0.30, 0.22]
+texture = "brick"
+pos = ['xr', 0, 'z0 - t']
+size = ['t', 'h', 'z1 - z0 + 2 * t']
+
+
+# ================================================================== FINISHES ====
+# Crown moulding round the main room; each room file has its own wall finishes.
+
+
+# ---- crown moulding everywhere ------------------------------------------------
+# for side in range(4)
+[[box]] # main room crown
+material = "diffuse"
+albedo = 'trim'
+pos = ['side == 3 ? x1 - 0.08 : x0', 'h - 0.1', 'side == 0 ? z0 : (side == 1 ? z1 - 0.08 : z0)']
+size = ['side < 2 ? x1 - x0 : 0.08', 0.1, 'side < 2 ? 0.08 : z1 - z0']
+# endfor
+
+
+# ==================================================================== WINDOWS ====
+
+# for i in range(5)
+# let wx = i == 0 ? w1 : (i == 1 ? w2a : (i == 2 ? w2b : (i == 3 ? w3 : w4)))
+[[include]]
+file = "objects/sash-window.toml"
+at = ['wx', 'sill', 'z0 - t / 2']
+transform_origin = [0, 0, 0]
+[include.props]
+width = 'win_w'
+height = 'win_h'
+wall = 't'
+open = 'i == 3 ? 0.4 : (i == 2 ? 0.08 : 0)'
+shade = 'i == 0 ? 0.45 : (i == 4 ? 0.7 : (i == 3 ? 0.2 : 0.12))'
+# endfor
+
+[[include]] # air conditioner in the right-hand window
+file = "objects/window-ac.toml"
+at = ['w3', 'sill', 'z0 - t / 2']
+transform_origin = [0, 0, 0]
+props = { opening = 0.95 }
+
+[[include]] # kitchen window onto the airshaft, over the sink
+file = "objects/sash-window.toml"
+at = ['x0 - t / 2', 'kwin_y', 'kwin_z']
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { width = 0.8, height = 1.0, wall = 0.3, shade = 0 }
+
+# for i in range(3)
+# let rx = i == 0 ? w1 : (i == 1 ? (w2a + w2b) / 2 : w3)
+[[include]] # steam radiator under the windows
+file = "objects/radiator.toml"
+at = ['rx', 0, 'z0 + 0.2']
+transform_origin = [0, 0, 0]
+[include.props]
+sections = 'i == 1 ? 16 : 10'
+# endfor
+
+
+# ==================================================================== DOORS ====
+
+[[include]] # front door, locked and chained
+file = "objects/door.toml"
+at = ['door_x', 0, 'z1 + t / 2']
+transform_origin = [0, 0, 0]
+rotate_y = 180
+props = { entry = true, wall = 0.3, leaf = [0.42, 0.20, 0.14] }
+
+[[include]] # bedroom
+file = "objects/door.toml"
+at = ['x1 + p / 2', 0, 'bed_door_z']
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { id = "nyc_bedroom_door", wall = 0.15, hint = "Bedroom", open_sign = -1 }
+
+[[include]] # bathroom
+file = "objects/door.toml"
+at = ['x1 + p / 2', 0, 'bath_door_z']
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { id = "nyc_bathroom_door", wall = 0.15, hint = "Bathroom", open_sign = -1 }
+
+# ==================================================================== ROOMS ====
+
+[[include]]
+file = "kitchen.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+ceiling = 'ceiling'
+h = 'h'
+t = 't'
+p = 'p'
+x0 = 'x0'
+x1 = 'x1'
+xr = 'xr'
+z0 = 'z0'
+z1 = 'z1'
+xk = 'xk'
+sill = 'sill'
+win_h = 'win_h'
+win_w = 'win_w'
+w1 = 'w1'
+w2a = 'w2a'
+w2b = 'w2b'
+w3 = 'w3'
+w4 = 'w4'
+door_x = 'door_x'
+bed_door_z = 'bed_door_z'
+bath_door_z = 'bath_door_z'
+door_w = 'door_w'
+kwin_z = 'kwin_z'
+kwin_y = 'kwin_y'
+skin = 'skin'
+
+[[include]]
+file = "living-room.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+ceiling = 'ceiling'
+h = 'h'
+t = 't'
+p = 'p'
+x0 = 'x0'
+x1 = 'x1'
+xr = 'xr'
+z0 = 'z0'
+z1 = 'z1'
+xk = 'xk'
+sill = 'sill'
+win_h = 'win_h'
+win_w = 'win_w'
+w1 = 'w1'
+w2a = 'w2a'
+w2b = 'w2b'
+w3 = 'w3'
+w4 = 'w4'
+door_x = 'door_x'
+bed_door_z = 'bed_door_z'
+bath_door_z = 'bath_door_z'
+door_w = 'door_w'
+kwin_z = 'kwin_z'
+kwin_y = 'kwin_y'
+skin = 'skin'
+
+[[include]]
+file = "bedroom.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+ceiling = 'ceiling'
+h = 'h'
+t = 't'
+p = 'p'
+x0 = 'x0'
+x1 = 'x1'
+xr = 'xr'
+z0 = 'z0'
+z1 = 'z1'
+xk = 'xk'
+sill = 'sill'
+win_h = 'win_h'
+win_w = 'win_w'
+w1 = 'w1'
+w2a = 'w2a'
+w2b = 'w2b'
+w3 = 'w3'
+w4 = 'w4'
+door_x = 'door_x'
+bed_door_z = 'bed_door_z'
+bath_door_z = 'bath_door_z'
+door_w = 'door_w'
+kwin_z = 'kwin_z'
+kwin_y = 'kwin_y'
+skin = 'skin'
+
+[[include]]
+file = "bathroom.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+ceiling = 'ceiling'
+h = 'h'
+t = 't'
+p = 'p'
+x0 = 'x0'
+x1 = 'x1'
+xr = 'xr'
+z0 = 'z0'
+z1 = 'z1'
+xk = 'xk'
+sill = 'sill'
+win_h = 'win_h'
+win_w = 'win_w'
+w1 = 'w1'
+w2a = 'w2a'
+w2b = 'w2b'
+w3 = 'w3'
+w4 = 'w4'
+door_x = 'door_x'
+bed_door_z = 'bed_door_z'
+bath_door_z = 'bath_door_z'
+door_w = 'door_w'
+kwin_z = 'kwin_z'
+kwin_y = 'kwin_y'
+skin = 'skin'
