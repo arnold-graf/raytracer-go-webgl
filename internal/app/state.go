@@ -15,6 +15,7 @@ func handleState(ctx *UseContext) error {
 	if !slices.Equal(ambiences, ctx.Game.sc.Ambiences) {
 		ctx.Game.setupAmbience()
 	}
+	ctx.Game.syncStateDoors()
 	if ctx.Game.state.StructChanged() && ctx.Game.interactLights != nil {
 		skip := func(i int) bool {
 			return ctx.Game.state != nil && ctx.Game.state.IsStateLight(i)
@@ -22,4 +23,13 @@ func handleState(ctx *UseContext) error {
 		ctx.Game.interactLights.Rebind(ctx.Game.sc, skip)
 	}
 	return nil
+}
+
+// syncStateDoors moves every door that follows a state key (open_when) to
+// match the current state: after a state action, and when a scene loads.
+func (g *Game) syncStateDoors() {
+	if g == nil || g.doors == nil || g.state == nil {
+		return
+	}
+	g.doors.SyncState(g.state.Truthy, g.cam.Pos)
 }

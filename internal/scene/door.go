@@ -43,6 +43,9 @@ type DoorSpec struct {
 	PanelClosedAngles []float64
 	CanClose          bool    // player may close via interact (default true)
 	AutocloseTimeout  float64 // seconds open before auto-close; 0 = disabled
+	// OpenWhen names a [state] key: the door opens by itself when it turns
+	// true (and closes if it turns false). Such a door has no use prompt.
+	OpenWhen string
 	Interact    *Interactable
 }
 

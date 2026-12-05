@@ -425,3 +425,52 @@ func (m *Manager) applyAll(sc *scene.Scene) {
 		}
 	}
 }
+
+// SetOpen drives the door with the given id open or closed, whatever its
+// CanClose says: it is how state moves doors the player cannot use. It
+// reports whether the door started to move.
+func (m *Manager) SetOpen(id string, open bool, playerPos vec.V) bool {
+	for i := range m.agents {
+		a := &m.agents[i]
+		if a.ID != id {
+			continue
+		}
+		before := a.State
+		switch {
+		case open && (a.State == stateClosed || a.State == stateClosing):
+			a.toggle(playerPos)
+		case !open && (a.State == stateOpen || a.State == stateOpening):
+			a.beginClose()
+		default:
+			return false
+		}
+		m.afterToggle(a, before)
+		return true
+	}
+	return false
+}
+
+// SyncState opens or closes every door that follows a state key (OpenWhen)
+// to match it. lookup reports a key's truth and whether the key exists; a
+// door whose key does not exist is left alone. It reports whether any door
+// started to move.
+func (m *Manager) SyncState(lookup func(key string) (bool, bool), playerPos vec.V) bool {
+	if m == nil || lookup == nil {
+		return false
+	}
+	moved := false
+	for i := range m.agents {
+		key := m.agents[i].OpenWhen
+		if key == "" {
+			continue
+		}
+		v, ok := lookup(key)
+		if !ok {
+			continue
+		}
+		if m.SetOpen(m.agents[i].ID, v, playerPos) {
+			moved = true
+		}
+	}
+	return moved
+}

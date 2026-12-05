@@ -29,6 +29,7 @@ type doorDTO struct {
 	PanelClosedAngle []float64 `toml:"panel_closed_angle"`
 	CanClose         *bool     `toml:"can_close"`
 	AutocloseTimeout *float64  `toml:"autoclose_timeout"`
+	OpenWhen         string    `toml:"open_when"`
 	interactPropsDTO
 }
 
@@ -80,6 +81,11 @@ func (d doorDTO) baseSpec() scene.DoorSpec {
 		for i, deg := range d.PanelClosedAngle {
 			spec.PanelClosedAngles[i] = deg * math.Pi / 180
 		}
+	}
+	if d.OpenWhen != "" {
+		// Driven by state, not by the player: no use prompt.
+		spec.OpenWhen = d.OpenWhen
+		return spec
 	}
 	hint := d.Hint
 	if hint == "" {

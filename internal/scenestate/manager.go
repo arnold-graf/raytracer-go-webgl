@@ -415,3 +415,33 @@ func stateValueToAny(v sceneparam.StateValue) any {
 		return v.Number
 	}
 }
+
+// Truthy looks a state key up by its local name in the first reactive scope
+// that declares it, the way a detached action resolves its key, and reports
+// its truth (a bool as is, a number when non-zero, a string when non-empty)
+// and whether any scope declares it.
+func (m *Manager) Truthy(key string) (bool, bool) {
+	if m == nil || m.reactive == nil {
+		return false, false
+	}
+	for _, frag := range m.reactive.Fragments {
+		if _, ok := frag.State[key]; !ok {
+			continue
+		}
+		v, ok := m.store.Lookup(scopedKey(frag.ScopeID, key))
+		if !ok {
+			continue
+		}
+		switch v.Kind {
+		case "bool":
+			return v.Boolean, true
+		case "string":
+			return v.String != "", true
+		case "vec3":
+			return v.Vec3 != [3]float64{}, true
+		default:
+			return v.Number != 0, true
+		}
+	}
+	return false, false
+}

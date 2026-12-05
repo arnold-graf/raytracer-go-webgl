@@ -57,6 +57,8 @@ type Agent struct {
 	FrameBoxes     [2]int
 	Interact       *scene.Interactable
 	SoundCenter    vec.V
+	// OpenWhen is the [state] key this door follows (DoorSpec.OpenWhen).
+	OpenWhen string
 }
 
 func (a *Agent) isSliding() bool {
@@ -81,6 +83,7 @@ func newAgent(spec scene.DoorSpec) *Agent {
 		PanelCollision: true,
 		FrameBoxes:     spec.FrameBoxes,
 		Interact:       spec.Interact,
+		OpenWhen:       spec.OpenWhen,
 	}
 	if a.Axis == "" {
 		a.Axis = "y"
