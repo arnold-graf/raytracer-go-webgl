@@ -76,6 +76,49 @@ func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene) (needGen, n
 			}
 		}
 	}
+	// CopyFragment copies every primitive kind in the span, so every kind has
+	// to be compared here too: a state that only switches a torus between
+	// emit and diffuse (a light's glowing tube) must still reach the GPU.
+	if span.Cones[1] > span.Cones[0] {
+		for i := range local.Cones {
+			o := dst.Cones[span.Cones[0]+i]
+			n := local.Cones[i]
+			if o.CX != n.CX || o.CZ != n.CZ || o.YBase != n.YBase || o.YTip != n.YTip ||
+				o.RBase != n.RBase || o.Capped != n.Capped || !surfaceShadingEqual(o.Surface, n.Surface) {
+				needGen = true
+			}
+		}
+	}
+	if span.Tori[1] > span.Tori[0] {
+		for i := range local.Tori {
+			o := dst.Tori[span.Tori[0]+i]
+			n := local.Tori[i]
+			if o.Center != n.Center || o.R != n.R || o.Rm != n.Rm || !surfaceShadingEqual(o.Surface, n.Surface) {
+				needGen = true
+			}
+		}
+	}
+	if span.Rings[1] > span.Rings[0] {
+		for i := range local.Rings {
+			o := dst.Rings[span.Rings[0]+i]
+			n := local.Rings[i]
+			if o.CX != n.CX || o.CY != n.CY || o.CZ != n.CZ || o.Radius != n.Radius ||
+				o.Height != n.Height || !surfaceShadingEqual(o.Surface, n.Surface) {
+				needGen = true
+			}
+		}
+	}
+	if span.Lenses[1] > span.Lenses[0] {
+		for i := range local.Lenses {
+			o := dst.Lenses[span.Lenses[0]+i]
+			n := local.Lenses[i]
+			if o.CX != n.CX || o.CY != n.CY || o.CZ != n.CZ || o.Aperture != n.Aperture ||
+				o.RFront != n.RFront || o.RBack != n.RBack || o.Thickness != n.Thickness ||
+				!surfaceShadingEqual(o.Surface, n.Surface) {
+				needGen = true
+			}
+		}
+	}
 	return needGen, needXform
 }
 

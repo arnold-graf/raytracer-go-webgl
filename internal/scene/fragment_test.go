@@ -84,3 +84,41 @@ func TestSpliceFragmentPreservesSphereInteractMap(t *testing.T) {
 func vecFrom(x, y, z float64) vec.V {
 	return vec.New(x, y, z)
 }
+
+// A state change that only flips a torus, cone, ring or lens between emit and
+// diffuse keeps the fragment's structure, so it takes the CopyFragment path;
+// FragmentTouchLevel must still report it, or the GPU keeps the old material.
+func TestFragmentTouchLevelSeesNonBoxShadingChanges(t *testing.T) {
+	lit := Surface{Mat: MatEmit, Albedo: vec.New(2, 2, 2)}
+	off := Surface{Mat: MatDiffuse, Albedo: vec.New(0.7, 0.7, 0.7)}
+	cases := []struct {
+		name       string
+		old, fresh *Scene
+		span       ReactiveSpan
+	}{
+		{"torus",
+			&Scene{Tori: []Torus{{Center: vec.New(0, 2, 0), R: 0.2, Rm: 0.02, Surface: lit}}},
+			&Scene{Tori: []Torus{{Center: vec.New(0, 2, 0), R: 0.2, Rm: 0.02, Surface: off}}},
+			ReactiveSpan{Tori: [2]int{0, 1}}},
+		{"cone",
+			&Scene{Cones: []Cone{{YBase: 0, YTip: 1, RBase: 0.3, Surface: lit}}},
+			&Scene{Cones: []Cone{{YBase: 0, YTip: 1, RBase: 0.3, Surface: off}}},
+			ReactiveSpan{Cones: [2]int{0, 1}}},
+		{"ring",
+			&Scene{Rings: []Ring{{CY: 1, Radius: 0.5, Height: 0.1, Surface: lit}}},
+			&Scene{Rings: []Ring{{CY: 1, Radius: 0.5, Height: 0.1, Surface: off}}},
+			ReactiveSpan{Rings: [2]int{0, 1}}},
+		{"lens",
+			&Scene{Lenses: []Lens{{CY: 1, Aperture: 0.2, RFront: 1, RBack: 1, Thickness: 0.05, Surface: lit}}},
+			&Scene{Lenses: []Lens{{CY: 1, Aperture: 0.2, RFront: 1, RBack: 1, Thickness: 0.05, Surface: off}}},
+			ReactiveSpan{Lenses: [2]int{0, 1}}},
+	}
+	for _, c := range cases {
+		if gen, _ := FragmentTouchLevel(c.old, c.span, c.fresh); !gen {
+			t.Errorf("%s: emit -> diffuse not reported as a geometry/shading change", c.name)
+		}
+		if gen, _ := FragmentTouchLevel(c.old, c.span, c.old); gen {
+			t.Errorf("%s: an unchanged fragment reported a change", c.name)
+		}
+	}
+}
