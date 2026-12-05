@@ -140,6 +140,7 @@ type Renderer struct {
 	fxOK       bool
 	fxWasOn    bool
 	fxPrevCam  [16]float32
+	portals    portalState
 	fxHavePrev bool
 	aaReset    []byte
 
@@ -337,6 +338,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	if r.pure {
 		r.syncFeatures(fv.Scene, f.Features)
 		r.clayFrame(fv.Scene)
+		r.portalFrame(fv.Scene)
 	}
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
 	enabled := enabledChain(r.chain, f)

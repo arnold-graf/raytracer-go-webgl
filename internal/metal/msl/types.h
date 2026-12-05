@@ -685,6 +685,10 @@ constant uint PRIM_FLAG_GLASS_THIN = 2u;
 
 constant uint PRIM_FLAG_TEXTURE_NORMAL_MAP = 4u;
 
+// A portal's opening (scene.Surface.Portal, webgpu.primFlagPortal): bits
+// 16-23 of the flags are its slot in Scene.portals.
+constant uint PRIM_FLAG_PORTAL = 8u;
+
 constant uint PRIM_SPHERE = 0u;
 
 constant uint PRIM_PLANE = 1u;

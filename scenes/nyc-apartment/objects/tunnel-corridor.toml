@@ -1,0 +1,130 @@
+# One straight stretch of the old brick tunnel under the building: a stone
+# floor with a wet gutter down the middle, brick walls, a brick ceiling on
+# stone ribs, and pale fungus glowing along the foot of the walls. It can
+# slope: `drop` is how far the floor falls (negative: rises) over `length`.
+#
+# Origin (0,0,0) is the middle of the floor where the corridor starts; it
+# runs along +Z. Turn the include rotate_y to send it another way (-90 goes
+# -X, 90 goes +X, 180 goes -Z). Ends are open: chambers close them.
+#
+#   [[include]]
+#   file = "objects/tunnel-corridor.toml"
+#   at = [6.3, -3.0, 2.6]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = -90
+#   props = { length = 3.5, drop = 0.6 }
+#
+# Props:
+#   length     horizontal run                           (4)
+#   drop       fall of the floor over the run           (0)
+#   width      clear width between the walls            (1.4)
+#   height     clear height                             (2.2)
+#   seed       scatters the fungus                       (0)
+
+[props]
+length = 4.0
+drop = 0.0
+width = 1.4
+height = 2.2
+seed = 0
+
+[const]
+t = 0.3
+hw = 'width / 2'
+slope = 'atan(drop / length)'          # degrees; rotate_x > 0 tips +Z down
+run = 'hypot(length, drop)'            # length along the slope
+ribs = 'floor(run / 1.3)'
+fungi = 'floor(run / 0.6)'
+brick = [0.38, 0.24, 0.18]
+stone = [0.30, 0.29, 0.27]
+gutter = [0.04, 0.05, 0.05]
+glow = [0.45, 2.20, 1.65]
+
+[[box]] # floor
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+pos = [0, '-t', 0]
+anchor = [0.5, 0, 0]
+size = ['width + 2 * t', 't', 'run']
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+
+[[box]] # wet gutter down the middle, flush with the floor
+material = "diffuse"
+albedo = 'gutter'
+reflect = 0.45
+rough = 0.05
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = [0.28, 0.004, 'run']
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+collision = false
+
+[[box]] # ceiling
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = [0, 'height', 0]
+anchor = [0.5, 0, 0]
+size = ['width + 2 * t', 't', 'run']
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # wall
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['sx * (hw + t / 2)', '-t', 0]
+anchor = [0.5, 0, 0]
+size = ['t', 'height + 2 * t', 'run']
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+
+[[box]] # damp stain along the foot of the wall
+material = "diffuse"
+albedo = [0.12, 0.10, 0.07]
+pos = ['sx * (hw - 0.002)', 0, 0]
+anchor = [0.5, 0, 0]
+size = [0.004, 0.45, 'run']
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+collision = false
+# endfor
+
+# for r in range(ribs)
+[[box]] # stone rib across the ceiling
+material = "diffuse"
+albedo = 'stone'
+texture = "stone"
+pos = [0, 'height - 0.18', '0.65 + r * 1.3']
+anchor = [0.5, 0, 0.5]
+size = ['width', 0.18, 0.22]
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+# endfor
+
+# Pale fungus in clumps at the foot of the walls: the only light between the
+# chambers.
+# for f in range(fungi)
+# let side = hash01(seed + 3.1, f) < 0.5 ? -1 : 1
+# let fz = 0.3 + f * 0.6 + hash01(seed, f) * 0.25
+[[sphere]]
+material = "emit"
+albedo = 'vec3_scale(glow, 0.6 + hash01(seed + 1.7, f) * 0.6)'
+center = ['side * (hw - 0.03)', 0.05, 'fz']
+radius = '0.045 + hash01(seed + 2.3, f) * 0.04'
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+
+[[sphere]]
+material = "emit"
+albedo = 'vec3_scale(glow, 0.5)'
+center = ['side * (hw - 0.02)', 0.11, 'fz + 0.07']
+radius = 0.025
+rotate_x = 'slope'
+transform_origin = [0, 0, 0]
+# endfor

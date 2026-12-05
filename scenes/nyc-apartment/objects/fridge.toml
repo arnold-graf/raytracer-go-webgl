@@ -1,15 +1,18 @@
 # Round-shouldered 1950s refrigerator, still running in 1985: yellowed white
-# enamel, a rounded top, a full-height door with a chrome lever latch, a
-# chrome badge and a dark kick grille, standing a little proud on its feet.
+# enamel, a rounded top, a freezer compartment behind its own small door and
+# the fridge below behind a tall door with a chrome lever latch. Both doors
+# open (E) on hinges at the -X edge (fridge-door.toml). Inside: wire shelves,
+# a crisper, an old man's groceries, a dim bulb, and a freezer choked with
+# frost.
 #
 # Origin (0,0,0) is the centre of the footprint on the floor. The back stands
-# at +Z (against the wall); the door faces -Z.
+# at +Z (against the wall); the doors face -Z.
 #
 #   [[include]]
 #   file = "objects/fridge.toml"
 #   at = [0, 0, 0]
 #   transform_origin = [0, 0, 0]
-#   props = { enamel = [0.86, 0.84, 0.74] }
+#   props = { id = "kitchen_fridge" }
 #
 # Props (all optional):
 #   width, depth, height   body                                (0.76, 0.72, 1.62)
@@ -17,6 +20,8 @@
 #   chrome                 latch, badge, hinges
 #   grille                 kick grille (near black)
 #   magnets                a few fridge magnets and a note      (true)
+#   light                  a dim bulb inside the fridge         (true)
+#   id                     door names: <id>_door, <id>_freezer  ("fridge")
 
 [props]
 width = 0.76
@@ -26,17 +31,29 @@ enamel = [0.84, 0.81, 0.70]
 chrome = [0.80, 0.80, 0.82]
 grille = [0.06, 0.06, 0.06]
 magnets = true
+light = true
+id = "fridge"
 
 [const]
 hw = 'width / 2'
 hd = 'depth / 2'
-r = 0.13               # radius of the rounded top edges
+r = 0.13                     # radius of the rounded top edges
 foot = 0.05
 body_h = 'height - foot - r'
-door_t = 0.04
-front = '-hd - door_t'
+t = 0.035                    # wall thickness
+door_t = 0.05
+machine = 0.16               # compressor compartment under the cavity
+cav_y0 = 'foot + machine'
+cav_y1 = 'foot + body_h - r' # top of the cavity, under the rounded crown
+div_y = 'cav_y1 - 0.36'      # freezer floor
+front = '-hd'
+liner = [0.90, 0.90, 0.86]
+frost = [0.92, 0.95, 0.98]
+c_green = [0.25, 0.45, 0.20]
+c_beer = [0.75, 0.62, 0.20]
+c_foil = [0.80, 0.80, 0.82]
 
-# ---- feet and kick grille ----------------------------------------------------
+# ---- feet, compressor compartment, kick grille ---------------------------------
 # for corner in range(4)
 # let sx = corner < 2 ? -1 : 1
 # let sz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
@@ -49,8 +66,7 @@ width = 0.05
 height = 'foot'
 # endfor
 
-# ---- body: a box with rounded front and back top edges ----------------------
-[[box]] # body
+[[box]] # compressor compartment
 material = "diffuse"
 albedo = 'enamel'
 reflect = 0.12
@@ -58,7 +74,69 @@ specular = 1.5
 shininess = 60
 pos = [0, 'foot', 0]
 anchor = [0.5, 0, 0.5]
-size = ['width', 'body_h', 'depth']
+size = ['width', 'machine', 'depth']
+
+[[box]] # kick grille
+material = "diffuse"
+albedo = 'grille'
+pos = [0, 'foot + 0.015', 'front - 0.004']
+anchor = [0.5, 0, 0]
+size = ['width - 0.12', 0.08, 0.006]
+
+# for i in range(5)
+[[box]] # grille slat
+material = "diffuse"
+albedo = 'chrome'
+reflect = 0.3
+pos = [0, 'foot + 0.025 + i * 0.015', 'front - 0.008']
+anchor = [0.5, 0, 0]
+size = ['width - 0.16', 0.004, 0.004]
+# endfor
+
+# ---- the hollow cabinet ------------------------------------------------------------
+[[box]] # back
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.12
+pos = [0, 'cav_y0', 'hd - t']
+anchor = [0.5, 0, 0]
+size = ['width', 'cav_y1 - cav_y0', 't']
+
+# for s in range(2)
+[[box]] # side
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.12
+specular = 1.5
+shininess = 60
+pos = ['s == 0 ? -hw : hw - t', 'cav_y0', '-hd']
+size = ['t', 'cav_y1 - cav_y0', 'depth']
+# endfor
+
+[[box]] # cavity floor
+material = "diffuse"
+albedo = 'liner'
+pos = [0, 'cav_y0', '-hd']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * t', 0.01, 'depth - t']
+
+[[box]] # freezer floor, frosted underneath too
+material = "diffuse"
+albedo = 'liner'
+pos = [0, 'div_y', '-hd']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * t', 0.025, 'depth - t']
+
+# ---- rounded crown: a box with rounded front and back top edges -------------------
+[[box]] # crown block
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.12
+specular = 1.5
+shininess = 60
+pos = [0, 'cav_y1', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'foot + body_h - cav_y1', 'depth']
 
 [[box]] # top, between the two rounded edges
 material = "diffuse"
@@ -84,123 +162,199 @@ height = 'width'
 rotate_z = 90
 # endfor
 
-# ---- door ----------------------------------------------------------------------
-[[box]] # door slab, slightly proud of the body
-material = "diffuse"
-albedo = 'enamel'
-reflect = 0.14
-specular = 1.5
-shininess = 70
-pos = [0, 'foot + 0.12', 'front']
-anchor = [0.5, 0, 0]
-size = ['width - 0.03', 'body_h - 0.14', 'door_t']
-
-[[box]] # gasket line round the door
-material = "diffuse"
-albedo = [0.25, 0.24, 0.22]
-pos = [0, 'foot + 0.11', '-hd - 0.005']
-anchor = [0.5, 0, 0]
-size = ['width - 0.01', 'body_h - 0.12', 0.006]
-
-[[box]] # freezer seam across the door
-material = "diffuse"
-albedo = [0.42, 0.40, 0.35]
-pos = [0, 'foot + body_h - 0.42', 'front - 0.003']
-anchor = [0.5, 0, 0]
-size = ['width - 0.05', 0.012, 0.006]
-
-[[box]] # kick grille
-material = "diffuse"
-albedo = 'grille'
-pos = [0, 'foot + 0.015', '-hd - 0.004']
-anchor = [0.5, 0, 0]
-size = ['width - 0.12', 0.08, 0.006]
-
-# for i in range(5)
-[[box]] # grille slat
-material = "diffuse"
-albedo = 'chrome'
-reflect = 0.3
-pos = [0, 'foot + 0.025 + i * 0.015', '-hd - 0.008']
-anchor = [0.5, 0, 0]
-size = ['width - 0.16', 0.004, 0.004]
-# endfor
-
-# ---- latch, hinges, badge --------------------------------------------------
-[[box]] # lever latch housing on the door edge
-material = "metal"
-albedo = 'chrome'
-rough = 0.15
-pos = ['hw - 0.07', 'foot + body_h * 0.62', 'front - 0.03']
-anchor = [0.5, 0.5, 0]
-size = [0.06, 0.2, 0.03]
-
-[[box]] # lever
-material = "metal"
-albedo = 'chrome'
-rough = 0.15
-pos = ['hw - 0.1', 'foot + body_h * 0.62 - 0.06', 'front - 0.07']
-anchor = [0.5, 0.5, 0]
-size = [0.03, 0.03, 0.05]
-
-[[box]] # lever handle, hanging down
-material = "metal"
-albedo = 'chrome'
-rough = 0.15
-pos = ['hw - 0.1', 'foot + body_h * 0.62 - 0.17', 'front - 0.075']
-anchor = [0.5, 0, 0]
-size = [0.035, 0.14, 0.025]
-
-# for h in range(2)
-[[box]] # hinge
+# for h in range(3)
+[[box]] # hinge on the -X edge
 material = "metal"
 albedo = 'chrome'
 rough = 0.2
-pos = ['-hw + 0.025', 'h == 0 ? foot + 0.16 : foot + body_h - 0.1', 'front - 0.012']
-anchor = [0.5, 0.5, 0]
-size = [0.03, 0.08, 0.025]
+pos = ['-hw - 0.012', 'h == 0 ? foot + machine + 0.08 : (h == 1 ? div_y - 0.08 : cav_y1 - 0.06)', 'front - door_t']
+anchor = [0, 0.5, 0]
+size = [0.02, 0.07, 'door_t + 0.02']
 # endfor
 
-[[box]] # chrome badge
+# ---- inside the fridge -------------------------------------------------------------
+# for s in range(2)
+[[box]] # wire shelf
 material = "metal"
 albedo = 'chrome'
-rough = 0.1
-pos = [0, 'foot + body_h - 0.24', 'front - 0.006']
-anchor = [0.5, 0.5, 0]
-size = [0.26, 0.05, 0.008]
+rough = 0.4
+pos = [0, 'cav_y0 + 0.3 + s * 0.24', 'front + 0.1']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * t', 0.012, 'depth - t - 0.1']
+# endfor
 
-# ---- magnets and a note held under one -----------------------------------
-# if magnets
-[[box]] # shopping list, a little crooked
+[[box]] # crisper drawer, its plastic gone cloudy
 material = "diffuse"
-albedo = [0.95, 0.92, 0.70]
+albedo = [0.78, 0.82, 0.78]
+reflect = 0.15
+pos = [0, 'cav_y0 + 0.01', 'front + 0.11']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * t - 0.02', 0.16, 'depth - t - 0.12']
+
+[[sphere]] # half a lemon in the crisper
+material = "diffuse"
+albedo = [0.85, 0.72, 0.15]
+center = [0.1, 'cav_y0 + 0.2', 0.0]
+radius = 0.035
+
+# for c in range(3)
+[[cylinder]] # beer cans on the lower shelf
+material = "metal"
+albedo = 'c_beer'
+rough = 0.25
+pos = ['-0.2 + c * 0.075', 'cav_y0 + 0.312', 0.05]
+anchor = [0.5, 0, 0.5]
+width = 0.066
+height = 0.122
+# endfor
+
+[[cylinder]] # jar of pickles
+material = "glass"
+albedo = 'c_green'
+transmit = 0.6
+rough = 0.03
+pos = [0.15, 'cav_y0 + 0.312', 0.1]
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 0.15
+
+[[cylinder]] # its lid
+material = "metal"
+albedo = 'c_beer'
+rough = 0.3
+pos = [0.15, 'cav_y0 + 0.462', 0.1]
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 0.015
+
+[[cylinder]] # last night's plate under foil, upper shelf
+material = "diffuse"
+albedo = 'liner'
+pos = [-0.08, 'cav_y0 + 0.552', 0.05]
+anchor = [0.5, 0, 0.5]
+width = 0.26
+height = 0.015
+
+[[cylinder]] # the foil
+material = "metal"
+albedo = 'c_foil'
+rough = 0.5
+pos = [-0.08, 'cav_y0 + 0.567', 0.05]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.24
+width_top = 0.14
+height = 0.05
+
+[[box]] # stick of butter in its paper
+material = "diffuse"
+albedo = [0.95, 0.90, 0.60]
 texture = "paper"
-pos = [-0.08, 'foot + body_h * 0.5', 'front - 0.003']
-anchor = [0.5, 0.5, 0]
-size = [0.15, 0.2, 0.002]
-rotate_z = -6
+pos = [0.17, 'cav_y0 + 0.552', 0.0]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.035, 0.035]
 
-[[cylinder]] # red magnet on the note
-material = "diffuse"
-albedo = [0.75, 0.10, 0.08]
-center = [-0.09, 'foot + body_h * 0.5 + 0.08', 'front - 0.01']
-width = 0.035
-height = 0.012
-rotate_x = 90
+# if light
+[[sphere]] # dim bulb under the freezer floor
+material = "emit"
+albedo = [2.2, 1.9, 1.3]
+center = [0.22, 'div_y - 0.03', 0.1]
+radius = 0.022
 
-[[box]] # faded postcard
-material = "diffuse"
-albedo = [0.40, 0.55, 0.70]
-pos = [0.12, 'foot + body_h * 0.72', 'front - 0.003']
-anchor = [0.5, 0.5, 0]
-size = [0.15, 0.1, 0.002]
-rotate_z = 4
-
-[[cylinder]] # yellow magnet
-material = "diffuse"
-albedo = [0.85, 0.70, 0.12]
-center = [0.12, 'foot + body_h * 0.72 + 0.04', 'front - 0.01']
-width = 0.03
-height = 0.012
-rotate_x = 90
+[[light]]
+pos = [0.0, 'div_y - 0.08', 0.0]
+color = [1.0, 0.88, 0.66]
+brightness = 0.03
+range = 1.4
+radius = 0.03
+specular = false
 # endif
+
+# ---- the freezer: frost has taken it over -------------------------------------------
+[[box]] # frost on the freezer ceiling
+material = "diffuse"
+albedo = 'frost'
+reflect = 0.2
+pos = [0, 'cav_y1 - 0.06', '-hd + 0.06']
+anchor = [0.5, 0, 0]
+size = ['width - 2 * t', 0.06, 'depth - t - 0.06']
+
+# for s in range(2)
+[[box]] # frost thick on the walls
+material = "diffuse"
+albedo = 'frost'
+reflect = 0.2
+pos = ['s == 0 ? -hw + t : hw - t - 0.05', 'div_y + 0.025', '-hd + 0.06']
+size = [0.05, 'cav_y1 - div_y - 0.08', 'depth - t - 0.06']
+# endfor
+
+[[box]] # aluminium ice tray, frozen in
+material = "metal"
+albedo = 'c_foil'
+rough = 0.3
+pos = [-0.05, 'div_y + 0.025', '-hd + 0.12']
+size = [0.12, 0.04, 0.3]
+
+[[box]] # box of frozen peas
+material = "diffuse"
+albedo = 'c_green'
+texture = "paper"
+pos = [0.12, 'div_y + 0.025', -0.05]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.17, 0.05]
+rotate_y = 10
+
+[[box]] # something wrapped in butcher paper, years ago
+material = "diffuse"
+albedo = [0.85, 0.80, 0.70]
+texture = "paper"
+pos = [-0.1, 'div_y + 0.065', 0.05]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 0.08, 0.14]
+
+# ---- doors -----------------------------------------------------------------------------
+[[door]]
+id = 'id + "_door"'
+kind = "single"
+hinge = ['-hw', 0, 'front - door_t']
+axis = "y"
+open_angle = 100
+swing = "one_way"
+open_sign = 1
+speed = 1.6
+panel_file = "fridge-door.toml"
+use_range = 2.2
+hint = "fridge"
+[door.panel_file_props]
+kind = "main"
+x0 = '-hw + 0.004'
+y0 = 'foot + 0.12'
+z0 = 'front - door_t'
+width = 'width - 0.008'
+height = 'div_y - 0.01 - foot - 0.12'
+thick = 'door_t'
+enamel = 'enamel'
+chrome = 'chrome'
+magnets = 'magnets'
+
+[[door]]
+id = 'id + "_freezer"'
+kind = "single"
+hinge = ['-hw', 0, 'front - door_t']
+axis = "y"
+open_angle = 100
+swing = "one_way"
+open_sign = 1
+speed = 1.6
+panel_file = "fridge-door.toml"
+use_range = 2.2
+hint = "freezer"
+[door.panel_file_props]
+kind = "freezer"
+x0 = '-hw + 0.004'
+y0 = 'div_y + 0.004'
+z0 = 'front - door_t'
+width = 'width - 0.008'
+height = 'foot + body_h - 0.01 - div_y - 0.004'
+thick = 'door_t'
+enamel = 'enamel'
+chrome = 'chrome'

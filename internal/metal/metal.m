@@ -29,6 +29,8 @@
 #define PURE_FEAT_COUNT 12
 // Scene.clay (msl/clay_decl.h ClayFace).
 #define CLAY_BYTES 4736
+// The portal block: Scene.portal_n to the end (msl/scene.h; metal/portal.go).
+#define PORTAL_BYTES 784
 
 // naga numbers a kernel's arguments in signature order, so the same buffer sits
 // at a different index in main_ than in aa_resolve; each kernel carries its own
@@ -211,6 +213,10 @@ struct MTLBackend {
     // copied into the scene buffer every frame. All zero (clay.on = 0) until
     // a scene with [clay_face] sets it.
     uint8_t clay[CLAY_BYTES];
+    // The live portals' links and the cells' environments (mtl_portals):
+    // Scene.portal_n onwards, copied into the scene buffer every frame. All
+    // zero (no portals, no cells) for a scene without [[portal]].
+    uint8_t portals[PORTAL_BYTES];
 
     // Per-pass GPU timing (mtl_pass_timing). While on, every kernel (or
     // overlapping pair) gets an encoder of its own with a timestamp at its
@@ -1303,8 +1309,10 @@ static const int gi_ptex_w[GI_PAIRS] = { 254, 230, 210 };
 // sf_frac_h (msl/scene.h).
 static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_CLAY 1552
+// Scene.portal_n onwards: the portal table and cell environments (mtl_portals).
+#define SCENE_PORTALS 6288
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 6288
+#define SCENE_BYTES 7072
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1489,6 +1497,7 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + 8 * i, &a, 8);
         }
         memcpy(sc + SCENE_CLAY, b->clay, CLAY_BYTES);
+        memcpy(sc + SCENE_PORTALS, b->portals, PORTAL_BYTES);
         if (b->geom_tlas) {
             MTLResourceID g = [b->geom_tlas gpuResourceID];
             memcpy(sc + SCENE_GEOM_ACCEL, &g, 8);
@@ -2170,6 +2179,14 @@ void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g,
     b->fog_g = g;
     b->fog_attenuate = attenuate ? 1 : 0;
     if (reset) b->fog_reset = 1;
+}
+
+void mtl_portals(MTLBackend *b, const void *data, int n) {
+    if (!data || n != PORTAL_BYTES) {
+        memset(b->portals, 0, PORTAL_BYTES);
+        return;
+    }
+    memcpy(b->portals, data, PORTAL_BYTES);
 }
 
 void mtl_clay(MTLBackend *b, const void *data, int n) {

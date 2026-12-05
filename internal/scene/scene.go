@@ -36,6 +36,11 @@ type Scene struct {
 	NPCSpawns      []NPCSpawn
 	DoorSpecs      []DoorSpec
 	DocumentSpecs  []DocumentSpec
+	// Portals and Cells: live portals and the levels they join
+	// (plans/portals.md, internal/scene/portal.go). Empty for a scene without
+	// [[portal]].
+	Portals []PortalFrame
+	Cells   []Cell
 	ScreenSpecs    []ScreenSpec
 	DynamicBodies  []DynamicBody
 	PhysicsGroups  []PhysicsGroup

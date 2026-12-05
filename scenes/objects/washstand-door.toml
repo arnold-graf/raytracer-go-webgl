@@ -1,0 +1,49 @@
+# Leaf for washstand.toml with opening = true: a walnut door with a raised
+# burl panel and a brass knob by the meeting edge. A door panel file: boxes
+# and spheres only.
+#
+# Object-local coords, the same frame as the hinge: the leaf spans
+# x = x0 .. x0 + width, y = y0 .. y0 + height, z = z0 .. z0 + thick; the
+# outside face is at z0 (toward -Z).
+#
+# Props:
+#   x0, y0, z0, width, height, thick   leaf extent
+#   knob_side    +1 knob near the +X edge, -1 near the -X edge
+#   wood_albedo, panel_albedo, brass
+
+[props]
+x0 = 0
+y0 = 0
+z0 = 0
+width = 0.5
+height = 0.6
+thick = 0.03
+knob_side = 1
+wood_albedo = [0.30, 0.17, 0.09]
+panel_albedo = [0.48, 0.30, 0.16]
+brass = [0.82, 0.58, 0.26]
+
+[[box]] # leaf
+material = "diffuse"
+albedo = 'wood_albedo'
+texture = "wood"
+specular = 0.3
+shininess = 60
+pos = ['x0', 'y0', 'z0']
+size = ['width', 'height', 'thick']
+
+[[box]] # raised burl panel
+material = "diffuse"
+albedo = 'panel_albedo'
+texture = "wood"
+specular = 0.4
+shininess = 80
+pos = ['x0 + 0.06', 'y0 + 0.06', 'z0 - 0.012']
+size = ['width - 0.12', 'height - 0.12', 0.012]
+
+[[sphere]] # knob
+material = "metal"
+albedo = 'brass'
+rough = 0.15
+center = ['knob_side > 0 ? x0 + width - 0.04 : x0 + 0.04', 'y0 + height - 0.12', 'z0 - 0.02']
+radius = 0.022

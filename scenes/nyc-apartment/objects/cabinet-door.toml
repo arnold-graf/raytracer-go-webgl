@@ -1,0 +1,71 @@
+# Leaf for base-unit.toml and wall-unit.toml: a flat enamelled steel door with
+# a vertical chrome bar pull at the latch edge. A door panel file, so boxes
+# and cylinders only.
+#
+# Object-local coords, the same frame as the unit's hinge: the leaf spans
+# x = x0 .. x0 + width, y = y0 .. y0 + height, z = z0 .. z0 + thick.
+#
+# Props:
+#   x0, y0, z0, width, height, thick   leaf extent
+#   latch      +1 pull at the +X edge, -1 at the -X edge
+#   pull_y     pull centre height, as a fraction of the leaf   (0.85)
+#   askew      degrees the leaf hangs crooked off a loose hinge (0)
+#   steel, chrome
+
+[props]
+x0 = 0
+y0 = 0
+z0 = 0
+width = 0.5
+height = 0.6
+thick = 0.02
+latch = 1
+pull_y = 0.85
+askew = 0
+steel = [0.82, 0.78, 0.66]
+chrome = [0.80, 0.80, 0.82]
+
+[const]
+hinge_x = 'latch > 0 ? x0 : x0 + width'
+pull_x = 'latch > 0 ? x0 + width - 0.045 : x0 + 0.045'
+
+[[box]] # leaf
+material = "diffuse"
+albedo = 'steel'
+reflect = 0.12
+specular = 1.5
+shininess = 50
+pos = ['x0', 'y0', 'z0']
+size = ['width', 'height', 'thick']
+rotate_z = 'askew * latch'
+transform_origin = ['hinge_x', 'y0 + height', 'z0']
+
+[[box]] # pressed edge line round the face
+material = "diffuse"
+specular = 1
+shininess = 50
+albedo = 'vec3_scale(steel, 0.8)'
+pos = ['x0 + 0.03', 'y0 + 0.03', 'z0 + thick']
+size = ['width - 0.06', 'height - 0.06', 0.002]
+rotate_z = 'askew * latch'
+transform_origin = ['hinge_x', 'y0 + height', 'z0']
+
+[[box]] # chrome bar pull
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+center = ['pull_x', 'y0 + height * pull_y', 'z0 + thick + 0.018']
+size = [0.016, 0.11, 0.016]
+rotate_z = 'askew * latch'
+transform_origin = ['hinge_x', 'y0 + height', 'z0']
+
+# for e in range(2)
+[[box]] # pull standoff
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+center = ['pull_x', 'y0 + height * pull_y + (e * 2 - 1) * 0.045', 'z0 + thick + 0.008']
+size = [0.012, 0.012, 0.016]
+rotate_z = 'askew * latch'
+transform_origin = ['hinge_x', 'y0 + height', 'z0']
+# endfor

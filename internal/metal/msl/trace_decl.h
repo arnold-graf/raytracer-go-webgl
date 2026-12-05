@@ -23,6 +23,12 @@ struct RaySeg {
 
 constant uint RAYSEG_GHOST = 1u;
 
+// A segment's tag carries, from bit RAYSEG_HOP_SHIFT up, how many portals its
+// ray has already passed (ray_color's portal continuation); the flags below
+// live in the low byte, RAYSEG_TAG_MASK.
+constant uint RAYSEG_HOP_SHIFT = 8u;
+constant uint RAYSEG_TAG_MASK = 0xffu;
+
 // RAYSEG_REFL and RAYSEG_REFR mark the two primary lobes the filter can hold
 // out: everything reached through the reflection, and everything reached through
 // the transmission. Segments carrying one accumulate into its register instead

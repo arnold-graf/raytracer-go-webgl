@@ -163,7 +163,7 @@ width_top = 0.32
 height = 0.3
 
 [[cylinder]] # dirty water in it
-material = "diffuse"
+material = "glass"
 albedo = [0.16, 0.14, 0.10]
 reflect = 0.5
 pos = [4.05, 0.17, -3.0]

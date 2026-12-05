@@ -1,6 +1,44 @@
 # Plan: Same-Session Portals (Non-Euclidean Worlds + Lazy Loading)
 
-## Status: PROPOSED
+## Status: PHASES 1-3 BUILT (2026-12-05), no lazy loading
+
+First user: the NYC apartment's tunnel (`scenes/nyc-apartment/tunnel.toml`)
+and `scenes/vienna_karlsplatz_1891_night_storm.toml`, joined by
+`scenes/objects/portal-gate.toml`. Author reference: SCENES.README.md,
+"Portals". What was built, and where it departs from the design below:
+
+- **Cells are merged, not separate BLAS templates.** A level a portal links to
+  is loaded as part of the same `scene.Scene` (`sceneio.loadPortalCells`),
+  translated 2 km+ along +X past the cells before it, terrain included
+  (`Terrain.Translate`). The existing acceleration structures cover it; a cell
+  is just an X slab (`Scene.Cells`). Lights reach no other cell because of the
+  gap, so "each cell is self-lit" holds without per-cell light lists.
+- **A portal is a thin box primitive** (`[[portal]]` makes it), emissive in its
+  fallback colour, no collision, no shadow, flagged `PRIM_FLAG_PORTAL` with its
+  slot in bits 16-23. No new primitive kind.
+- **The hop is a path continuation** in `ray_color` (msl/trace.h): a hit on an
+  opening pushes the far-side ray as the same segment, one portal further, up
+  to `PORTAL_DEPTH` (3). Reflections and refractions pass through portals the
+  same way. A first version traced through portals in a loop at five call
+  sites and took the Metal compiler 8.5 minutes; the continuation reuses the
+  loop's own trace and compiles in the usual time.
+- **Seen through a portal, records are kept as through a window:** the primary
+  hit's distance and the pixel's own surface (depth, normal) are mapped back to
+  the near side, so motion vectors, MetalFX and the screen-space filters see
+  a continuous image.
+- **Per-cell environment:** `Scene.cells` carries each cell's sky, ambient
+  and sun/moon disc; `sky()` and `scene_ambient()` use the cell the current
+  segment is in (`env_cell`).
+- **Not through portals (v1):** shadow rays (the opening casts none), bounce
+  (indirect) rays -- they see the opening as its emissive fallback colour --
+  and fog. The quarter-resolution bounce uses `trace_main`'s gather at the true
+  hit, so the far side still gets its own indirect light.
+- **Walking through:** `app.crossPortals` tests the eye's path each frame and
+  moves pose and momentum by the link (`joltphys.TeleportPlayer`). The
+  renderer's previous-frame cameras are not moved with it, so temporal
+  history is rejected for a frame at the crossing.
+- **Not built:** lazy loading and eviction (phase 4; both levels load
+  together), and phase 5.
 
 ## Goal
 

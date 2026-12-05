@@ -1,6 +1,9 @@
 # Bathroom of the 1985 apartment: subway tile wainscot under green paint, a hex
 # tile floor, a clawfoot tub, a high-tank toilet, a washstand and a bare
-# bulb on a pull chain.
+# bulb on a pull chain. The bulb is on a wall switch inside the door, and
+# the pull chain works too. The washstand's cabinet doors open. The tub
+# is portal-tub.toml: once the oven is lit, its floor drops into the
+# tunnel (tunnel.toml).
 #
 # Part of apartment.toml, in its coordinates: origin at the centre of the main
 # room's floor, front door at +Z, street windows at -Z. The shell (walls,
@@ -35,6 +38,17 @@ door_w = 0.86
 kwin_z = 1.05    # kitchen window over the sink
 kwin_y = 1.42
 skin = 0.01
+tub_x = 7.5
+tub_z = 2.92
+tub_hx = 0.84
+tub_hz = 0.49
+
+[state]
+bulb_on = true
+
+[const]
+bulb_lit = [3.5, 2.8, 1.8]
+bulb_off = [0.92, 0.90, 0.85]
 
 # ---- bathroom: white subway tile to 1.3 m, green paint above -------------------
 # for side in range(4)
@@ -88,14 +102,17 @@ texture_normal_map = true
 reflect = 0.1
 pos = ['x1 + p', 0, 0.45]
 size = ['xr - x1 - p', 0.004, 'z1 - 0.45']
+[[box.hole]] # under the tub, over the hole in the slab
+pos = ['tub_x - tub_hx', -0.1, 'tub_z - tub_hz']
+size = ['2 * tub_hx', 0.2, '2 * tub_hz']
 
 # ==================================================================== BATHROOM ====
 
-[[include]]
-file = "../objects/clawfoot-tub.toml"
-at = [7.6, 0, 2.95]
+[[include]] # full of water; once the oven is lit its floor drops into the tunnel
+file = "objects/portal-tub.toml"
+at = ['tub_x', 0, 'tub_z']
 transform_origin = [0, 0, 0]
-props = { length = 1.6, outer_albedo = [0.75, 0.73, 0.66], water = false }
+props = { open_when = "oven_on", slab = 0.3 }
 
 [[include]]
 file = "../objects/high-tank-toilet.toml"
@@ -108,15 +125,15 @@ file = "../objects/washstand.toml"
 at = [6.2, 0, 0.74]
 transform_origin = [0, 0, 0]
 rotate_y = 180
-props = { width = 0.8, towel_rail = false }
+props = { width = 0.8, towel_rail = false, opening = true, id = "bathroom_washstand" }
 
 [[sphere]] # bare bulb
-material = "emit"
-albedo = [3.5, 2.8, 1.8]
+material = 'bulb_on ? "emit" : "glass"'
+albedo = 'bulb_on ? bulb_lit : bulb_off'
 center = [6.9, 'h - 0.25', 2.0]
 radius = 0.04
 
-[[cylinder]] # pull chain socket
+[[cylinder]] # porcelain socket
 material = "diffuse"
 albedo = [0.85, 0.82, 0.74]
 pos = [6.9, 'h - 0.21', 2.0]
@@ -124,9 +141,36 @@ anchor = [0.5, 0, 0.5]
 width = 0.07
 height = 0.21
 
+[[cylinder]] # pull chain (E)
+material = "metal"
+albedo = [0.70, 0.62, 0.40]
+rough = 0.3
+pos = [6.95, 'h - 0.75', 2.0]
+shadow = false
+anchor = [0.5, 0, 0.5]
+width = 0.006
+height = 0.52
+hint = "pull chain"
+on_use = 'toggle(bulb_on)'
+
+[[sphere]] # its bead
+material = "diffuse"
+albedo = [0.85, 0.82, 0.74]
+center = [6.95, 'h - 0.76', 2.0]
+radius = 0.012
+hint = "pull chain"
+on_use = 'toggle(bulb_on)'
+
 [[light]]
 pos = [6.9, 'h - 0.35', 2.0]
 color = [1.0, 0.82, 0.58]
-brightness = 0.12
+brightness = 'bulb_on ? 0.12 : 0'
 range = 4.5
 radius = 0.05
+
+[[include]] # wall switch inside the door, on the latch side
+file = "objects/light-switch.toml"
+at = ['x1 + p + skin', 1.25, 'bath_door_z - door_w / 2 - 0.2']
+transform_origin = [0, 0, 0]
+rotate_y = 90
+props = { on = 'bulb_on', on_use = 'toggle(bulb_on)' }

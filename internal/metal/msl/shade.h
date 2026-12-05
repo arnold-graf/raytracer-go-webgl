@@ -1142,6 +1142,10 @@ CampfireSample campfire_sublight(CampfireParams cf, uint j, float ts) {
 // Direct diffuse lighting: ambient + point lights + campfires + baked AO.
 float3 scene_ambient(float3 n) {
     const auto t = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+    // The current cell's ambient (Scene.cells[env_cell]), or Params'.
+    if (S.cell_n != 0u) {
+        return mix(S.cells[env_cell].amb_ground.xyz, S.cells[env_cell].amb_sky.xyz, t);
+    }
     return mix(params.ambient_ground.xyz, params.ambient_sky.xyz, t);
 }
 

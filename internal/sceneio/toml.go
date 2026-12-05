@@ -959,6 +959,7 @@ type sceneDTO struct {
 	Point           []pointDTO           `toml:"point"`
 	NPC             []npcDTO             `toml:"npc"`
 	Door            []doorDTO            `toml:"door"`
+	Portal          []portalDTO          `toml:"portal"`
 	Document        []documentDTO        `toml:"document"`
 	Screen          []screenDTO          `toml:"screen"`
 	Physics         *physicsDTO          `toml:"physics"`
@@ -1006,6 +1007,10 @@ func LoadDeps(path string) (*scene.Scene, []string, error) {
 	var followPlacements []scene.TerrainFollowPlacement
 	s, err := load(path, nil, map[string]bool{}, &deps, &followPlacements)
 	if err != nil {
+		return nil, deps, err
+	}
+	// Levels the portals lead to load alongside this one, as cells.
+	if err := loadPortalCells(s, path, &deps, &followPlacements); err != nil {
 		return nil, deps, err
 	}
 	if err := finalizeDocuments(s); err != nil {
@@ -1078,6 +1083,9 @@ func load(path string, params map[string]any, seen map[string]bool, deps *[]stri
 			}
 		}
 		if err := resolveDoors(base, dto.Door, dto.src, filepath.Dir(path), params, seen, deps); err != nil {
+			return nil, err
+		}
+		if err := resolvePortals(base, dto.Portal, filepath.Dir(path)); err != nil {
 			return nil, err
 		}
 		base.PrepareTerrains()
@@ -1163,6 +1171,10 @@ func Decode(data []byte) (*scene.Scene, error) {
 	if err := resolveScreens(s, dto.Screen, "."); err != nil {
 		return nil, err
 	}
+	if err := resolvePortals(s, dto.Portal, "."); err != nil {
+		return nil, err
+	}
+
 	if err := finalizeDocuments(s); err != nil {
 		return nil, err
 	}
@@ -1478,6 +1490,10 @@ func (dto sceneDTO) buildWithIncludes(path string, parentResolved map[string]any
 	if err := resolveScreens(s, dto.Screen, filepath.Dir(path)); err != nil {
 		return nil, err
 	}
+	if err := resolvePortals(s, dto.Portal, filepath.Dir(path)); err != nil {
+		return nil, err
+	}
+
 	for i, inc := range dto.Include {
 		if err := mergeInclude(s, path, inc, filepath.Dir(path), i, dto.src.id("include", i), seen, deps, followPlacements); err != nil {
 			return nil, err
@@ -1766,6 +1782,7 @@ func mergeScene(dst, sub *scene.Scene, xf *scene.Transform) {
 	mergeDoorSpecs(dst, sub, xf, boxOffset, sphereOffset, cylinderOffset)
 	mergeDocumentSpecs(dst, sub, xf)
 	mergeScreenSpecs(dst, sub, xf)
+	mergePortalFrames(dst, sub, xf, boxOffset)
 }
 
 // addTerrainZones appends surface zones to every terrain in dst.

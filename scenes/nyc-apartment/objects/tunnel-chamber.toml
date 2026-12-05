@@ -1,0 +1,124 @@
+# A brick chamber where the tunnel turns: four walls with archway openings
+# where corridors (tunnel-corridor.toml) join, a stone floor and a brick
+# ceiling. Placed in world coordinates and never rotated: its walls carry
+# holes, and holed boxes collide only axis-aligned.
+#
+# Origin: include it at [0, 0, 0]; the props give the chamber's clear
+# interior in the parent's coordinates.
+#
+#   [[include]]
+#   file = "objects/tunnel-chamber.toml"
+#   at = [0, 0, 0]
+#   transform_origin = [0, 0, 0]
+#   props = { x0 = 0.6, x1 = 2.8, z0 = 1.5, z1 = 3.7, floor = -3.6, open_e = true, open_s = true, door_z = 2.6, door_x = 1.7 }
+#
+# Props:
+#   x0, x1, z0, z1   clear interior
+#   floor            floor height
+#   height           clear height                                (2.6)
+#   ceiling          a ceiling of its own (false under the slab)  (true)
+#   open_n/_s/_e/_w  an opening in the +Z / -Z / +X / -X wall     (false)
+#   door_x           centre of the +Z / -Z openings
+#   door_z           centre of the +X / -X openings
+#   door_w, door_h   opening size                                (1.5, 2.4)
+#   rise_n/_s/_e/_w  raise an opening's sill (a corridor arriving higher) (0)
+
+[props]
+x0 = 0
+x1 = 2
+z0 = 0
+z1 = 2
+floor = 0
+height = 2.6
+ceiling = true
+open_n = false
+open_s = false
+open_e = false
+open_w = false
+door_x = 1
+door_z = 1
+door_w = 1.5
+door_h = 2.4
+rise_n = 0
+rise_s = 0
+rise_e = 0
+rise_w = 0
+
+[const]
+t = 0.3
+brick = [0.38, 0.24, 0.18]
+stone = [0.30, 0.29, 0.27]
+top = 'floor + height'
+
+[[box]] # floor
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+pos = ['x0 - t', 'floor - t', 'z0 - t']
+size = ['x1 - x0 + 2 * t', 't', 'z1 - z0 + 2 * t']
+
+# if ceiling
+[[box]] # ceiling
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['x0 - t', 'top', 'z0 - t']
+size = ['x1 - x0 + 2 * t', 't', 'z1 - z0 + 2 * t']
+# endif
+
+[[box]] # +Z wall
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['x0 - t', 'floor', 'z1']
+size = ['x1 - x0 + 2 * t', 'height', 't']
+# if open_n
+[[box.hole]]
+pos = ['door_x - door_w / 2', 'floor + rise_n', 'z1 - 0.1']
+size = ['door_w', 'door_h', 't + 0.2']
+# endif
+
+[[box]] # -Z wall
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['x0 - t', 'floor', 'z0 - t']
+size = ['x1 - x0 + 2 * t', 'height', 't']
+# if open_s
+[[box.hole]]
+pos = ['door_x - door_w / 2', 'floor + rise_s', 'z0 - t - 0.1']
+size = ['door_w', 'door_h', 't + 0.2']
+# endif
+
+[[box]] # +X wall
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['x1', 'floor', 'z0']
+size = ['t', 'height', 'z1 - z0']
+# if open_e
+[[box.hole]]
+pos = ['x1 - 0.1', 'floor + rise_e', 'door_z - door_w / 2']
+size = ['t + 0.2', 'door_h', 'door_w']
+# endif
+
+[[box]] # -X wall
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['x0 - t', 'floor', 'z0']
+size = ['t', 'height', 'z1 - z0']
+# if open_w
+[[box.hole]]
+pos = ['x0 - t - 0.1', 'floor + rise_w', 'door_z - door_w / 2']
+size = ['t + 0.2', 'door_h', 'door_w']
+# endif
+
+[[box]] # puddle in the low corner
+material = "diffuse"
+albedo = [0.03, 0.04, 0.04]
+reflect = 0.5
+rough = 0.04
+pos = ['x0 + 0.1', 'floor', 'z0 + 0.1']
+size = ['(x1 - x0) * 0.4', 0.003, '(z1 - z0) * 0.3']
+collision = false

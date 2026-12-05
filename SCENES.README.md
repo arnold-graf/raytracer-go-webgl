@@ -105,7 +105,8 @@ A scene file is a single TOML document. These top-level keys are recognized
 | `[[ring]]` | array | Vertical annulus (washer) in the XZ plane |
 | `[[lens]]` | array | Biconvex optical lens along +Y |
 | `[[point]]` | array | Named locations (player spawn, NPC targets) |
-| `[[door]]` | array | Swinging door panels, E to open |
+| `[[door]]` | array | Swinging door panels, E to open; or opened by state (see [State-driven doors](#state-driven-doors)) |
+| `[[portal]]` | array | Live portal: see and walk through to another opening, in this level or another (see [Portals](#portals-portal)) |
 | `[[document]]` | array | Readable paper with rasterized text, E to read |
 | `[[screen]]` | array | Interactable display with rasterized UI text |
 | `[player]` | table | Per-scene player controller overrides (`[player.movement]`) |
@@ -638,6 +639,67 @@ on as text instead — that is how runtime actions such as
 See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 
 - On reload the WebGPU scene buffers rebuild on the swap.
+
+## State-driven doors
+
+A `[[door]]` with `open_when` follows a `[state]` key instead of the player:
+it opens by itself when the key turns true and closes when it turns false,
+and has no use prompt. The key is found by name in whichever reactive file
+declares it (the first one, if several do), so a door can follow a state that
+lives in another object, e.g. a trapdoor that opens when the oven is lit:
+
+```toml
+[[door]]
+id = "tub_bottom"
+kind = "single"
+panel_file = "tub-bottom.toml"
+hinge = [0, 0.2, 0.4]
+axis = "x"
+open_angle = 90
+open_when = "oven_on"     # [state] key of gas-range.toml
+```
+
+## Portals: `[[portal]]`
+
+A live portal (plans/portals.md, phases 1-3) is an opening that shows, and
+leads to, another portal's opening. Rays pass through it, up to three portals
+deep, so the far side is seen with real parallax, lit by its own lights; a
+player walking through comes out of the other end with their facing and
+momentum turned to match. Nothing fades and nothing loads at the crossing.
+
+```toml
+[[portal]]
+id = "tunnel_gate"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 1.6
+height = 2.4
+link = "../vienna_karlsplatz_1891_night_storm.toml#karlsplatz_gate"
+```
+
+- The opening is placed like a `[[box]]` face: `width` by `height` in the local
+  XY plane, facing -Z, turned about its centre by `rotate_x/y/z`; include
+  transforms move it with its object. `scenes/objects/portal-gate.toml` puts
+  one in a stone arch.
+- `link = "#id"` joins it to another portal in the same level (a
+  non-Euclidean room). `link = "level.toml#id"` (relative to the file holding
+  the `[[portal]]`) joins it to a portal in another level, which is then loaded
+  alongside as a **cell**: merged 2 km or more along +X from the cells before
+  it, terrain included, keeping its own `[environment]` sky and ambient. The
+  other level's `[camera]` is ignored; its `[[point]]`s, doors, state and
+  lights all come along. Loading either level loads both.
+- Going through a portal is going through its plane inside the rectangle,
+  from either side. Walking into the front comes out of the other portal's
+  front; walking into the back, out of its back.
+- Set into a wall, a portal needs the wall open behind it, at least 0.5 m deep
+  (an alcove the portal hides): the player's body reaches the wall before their
+  eye reaches the opening.
+- Limits: at most 8 portals and 4 cells. A level joined as a cell cannot have
+  infinite `[[plane]]`s (they would cut through the other cells), nor can a
+  level that loads another. Light does not pass through a portal: each side is
+  lit by its own lights, and shadow rays ignore the opening. Past three
+  portals deep the opening shows its `albedo` (emissive, dark violet by
+  default).
 
 ## NPCs: `[[npc]]`
 

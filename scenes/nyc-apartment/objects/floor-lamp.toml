@@ -1,7 +1,8 @@
 # Brass pole floor lamp with a pleated drum shade gone the colour of weak tea,
 # and a little tray table clamped half way up the pole holding an ashtray.
 # The shade glows at its open ends; the bulb's point light (light = true)
-# hangs just below the shade, since the shade is a solid cylinder.
+# hangs just below the shade, since the shade is a solid cylinder. Use (E)
+# the shade or the light to switch it on and off.
 #
 # Origin (0,0,0) is the centre of the base on the floor.
 #
@@ -30,6 +31,9 @@ light = true
 brightness = 0.16
 range = 5.0
 
+[state]
+lamp_on = true
+
 [const]
 shade_h = 0.3
 shade_y = 'height - shade_h'
@@ -57,6 +61,8 @@ height = 'shade_y + 0.12'
 material = "diffuse"
 albedo = 'shade_albedo'
 texture = "paper"
+hint = "floor lamp"
+on_use = 'toggle(lamp_on)'
 pos = [0, 'shade_y', 0]
 anchor = [0.5, 0, 0.5]
 width_bottom = 0.46
@@ -64,16 +70,16 @@ width_top = 0.34
 height = 'shade_h'
 
 [[cylinder]] # glow at the open bottom of the shade
-material = "emit"
-albedo = 'glow'
+material = 'lamp_on ? "emit" : "diffuse"'
+albedo = 'lamp_on ? glow : vec3_scale(shade_albedo, 0.5)'
 pos = [0, 'shade_y - 0.002', 0]
 anchor = [0.5, 0, 0.5]
 width = 0.42
 height = 0.004
 
 [[cylinder]] # glow at the open top
-material = "emit"
-albedo = 'vec3_scale(glow, 0.7)'
+material = 'lamp_on ? "emit" : "diffuse"'
+albedo = 'lamp_on ? vec3_scale(glow, 0.7) : vec3_scale(shade_albedo, 0.5)'
 pos = [0, 'height', 0]
 anchor = [0.5, 0, 0.5]
 width = 0.31
@@ -122,9 +128,12 @@ transform_origin = [0, 0, 0]
 
 # if light
 [[light]]
+interactive = true
+hint = "floor lamp"
+on_use = 'toggle(lamp_on)'
 pos = [0, 'shade_y - 0.06', 0]   # under the shade: inside the solid shade it would be occluded
 color = [1.0, 0.78, 0.48]
-brightness = 'brightness'
+brightness = 'lamp_on ? brightness : 0'
 range = 'range'
 radius = 0.08
 # endif

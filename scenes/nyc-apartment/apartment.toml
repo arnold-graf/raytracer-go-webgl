@@ -17,7 +17,8 @@
 #
 # This file is the shell: structure, ceiling, crown moulding, windows,
 # radiators and doors. The rooms are kitchen.toml, living-room.toml,
-# bedroom.toml and bathroom.toml beside it; the street, the building across
+# bedroom.toml and bathroom.toml beside it, and tunnel.toml runs under the
+# floor from the bathtub; the street, the building across
 # it and the airshaft are in the map (index.toml).
 #
 #   [[include]]
@@ -58,6 +59,10 @@ door_w = 0.86
 kwin_z = 1.05    # kitchen window over the sink
 kwin_y = 1.42
 skin = 0.01
+tub_x = 7.5      # centre of the bathtub (portal-tub.toml), and of the
+tub_z = 2.92     # hole through the floor under it: the inside of the tub
+tub_hx = 0.84
+tub_hz = 0.49
 
 # ================================================================ STRUCTURE ====
 
@@ -72,6 +77,9 @@ specular = 0.6
 shininess = 30
 pos = ['x0 - t', -0.3, 'z0 - t']
 size = ['xr - x0 + 2 * t', 0.3, 'z1 - z0 + 2 * t']
+[[box.hole]] # under the bathtub: the tub's plug fills it until the oven is lit
+pos = ['tub_x - tub_hx', -0.4, 'tub_z - tub_hz']
+size = ['2 * tub_hx', 0.5, '2 * tub_hz']
 
 # if ceiling
 [[box]] # ceiling slab
@@ -356,3 +364,15 @@ door_w = 'door_w'
 kwin_z = 'kwin_z'
 kwin_y = 'kwin_y'
 skin = 'skin'
+tub_x = 'tub_x'
+tub_z = 'tub_z'
+tub_hx = 'tub_hx'
+tub_hz = 'tub_hz'
+
+# ====================================================================== TUNNEL ====
+# Under the floor: where the bathtub leads once the oven is lit.
+
+[[include]]
+file = "tunnel.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]

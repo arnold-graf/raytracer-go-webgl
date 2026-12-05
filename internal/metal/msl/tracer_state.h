@@ -115,6 +115,10 @@
     uint ray_mask = 0xffu;
     // NearPayload.skip_u for rt_nearest; bounce_ray_hit sets it.
     float ray_skip_u = -1.0f;
+    // The cell whose sky and ambient the current ray sees (Scene.cells), set
+    // by ray_color for each segment it traces; 0, the root level, elsewhere.
+    // Read only when Scene.cell_n is nonzero.
+    uint env_cell = 0u;
     Hit primary_pre = {};
     bool primary_pre_ok = false;
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier

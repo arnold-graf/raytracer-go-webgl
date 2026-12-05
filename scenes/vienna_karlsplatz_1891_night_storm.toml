@@ -1,0 +1,168 @@
+# Vienna, Karlsplatz, a stormy night in 1891 — where the bathtub tunnel under
+# the New York apartment (scenes/nyc-apartment/) comes out. A free-standing
+# stone gate on a cobbled square is a live portal (plans/portals.md): step out
+# of it and the Jugendstil apartment block (objects/vienna-apartment.toml)
+# is across the square, the historicist villa on its west side, art-deco
+# street lights and trees round it; look back through the gate and the
+# tunnel is still there.
+# Both levels are loaded together, each with its own sky.
+#
+# Run with:
+#   go run . -scene scenes/vienna_karlsplatz_1891_night_storm.toml
+# or walk through the portal at the end of the tunnel.
+
+# ---------------------------------------------------------------- camera ----
+# Same as the arrival point: just out of the gate, looking at the building.
+
+[camera]
+pos = [0.0, 1.3, -17.0]
+yaw = 3.14159
+pitch = 0.08
+
+[environment]
+sky = "night_storm"
+ambient_sky = [0.050, 0.062, 0.085]
+ambient_ground = [0.016, 0.018, 0.024]
+sun_dir = [0.08, -0.42, 0.90]
+sun_color = [0.16, 0.19, 0.27]
+
+[[point]] # where the portal from the New York tunnel sets you down
+id = "karlsplatz_arrival"
+pos = [0.0, 0.0, -17.0]
+floor_y = 0.0
+yaw = 3.14159
+pitch = 0.08
+
+# --------------------------------------------------------------- terrain ----
+# A wide, nearly flat ground with a little relief off toward the edges, a
+# cobbled square in front of the building, and the ground levelled under the
+# building and the square.
+
+[[terrain]]
+origin = [-70.0, 0.0, -70.0]
+size = [140.0, 140.0]
+base = 0.0
+detail = 0.25
+detail_scale = 0.1
+step = 0.28
+grass = "grass"
+rock = "stone"
+snow = "snow"
+slope_lo = 0.32
+slope_hi = 0.68
+snow_lo = 40.0
+snow_hi = 50.0
+
+  [[terrain.feature]]   # a low rise off to the west, under the storm
+  kind = "peak"
+  pos = [-45.0, 10.0]
+  height = 4.0
+  width = 22.0
+  steepness = 2.0
+
+  [[terrain.feature]]   # and to the east
+  kind = "peak"
+  pos = [48.0, -15.0]
+  height = 3.0
+  width = 20.0
+  steepness = 2.0
+
+  [[terrain.pad]]       # the building and the square in front of it
+  center = [0.0, -8.0]
+  half = [14.0, 13.0]
+  level = 0.0
+  absolute = true
+  margin = 6.0
+
+  [[terrain.pad]]       # the villa on the west side, stair and forecourt
+  center = [-25.0, -12.0]
+  half = [12.0, 13.0]
+  level = 0.0
+  absolute = true
+  margin = 6.0
+
+  [[terrain.zone]]      # cobbles: the square, fading into the grass
+  texture = "stone_wall"
+  fade_to = "grass"
+  fade_width = 3.0
+  texture_scale = 0.35
+  bump = 0.1
+  center = [-6.0, -11.0]
+  half = [17.0, 10.0]
+
+# ============================================================== BUILDING ====
+
+[[include]]
+file = "objects/vienna-apartment.toml"
+at = [0.0, 0.0, 0.0]
+transform_origin = [0.0, 0.0, 0.0]
+
+# ======================================================== THE ARRIVAL GATE ====
+# The other end of the tunnel's portal, standing free on the square and
+# facing the building: through it, the tunnel's gate room; walk back through
+# it and you are in the tunnel again.
+
+[[include]]
+file = "objects/portal-gate.toml"
+at = [0.0, 0.0, -18.2]
+transform_origin = [0.0, 0.0, 0.0]
+rotate_y = 180
+# link is relative to portal-gate.toml: scenes/nyc-apartment/index.toml.
+props = { id = "karlsplatz_gate", link = "../nyc-apartment/index.toml#tunnel_gate", range = 10 }
+
+# ============================================================= THE VILLA ====
+# objects/historicist-villa.toml on the west side of the square, turned to face
+# across it (its front, +Z in its own frame, faces +X here). 21 m wide, its
+# entrance stair reaching toward the square.
+
+[[include]]
+file = "objects/historicist-villa.toml"
+at = [-26.0, 0.0, -12.0]
+rotate_y = 90.0
+transform_origin = [0.0, 0.0, 0.0]
+
+# ========================================================== STREET LIGHTS ====
+# objects/art-deco-street-light.toml: either side of the way to the apartment
+# door, one at the villa's forecourt and one by the gate.
+
+# for i in range(4)
+# let lx = i == 0 ? -4.2 : (i == 1 ? 4.2 : (i == 2 ? -14.5 : 4.5))
+# let lz = i < 2 ? -9.0 : (i == 2 ? -4.5 : -19.5)
+[[include]]
+file = "objects/art-deco-street-light.toml"
+at = ['lx', 0, 'lz']
+follow_terrain = true
+transform_origin = [0, 0, 0]
+[include.props]
+height = 4.5
+brightness = 0.12
+range = 16
+# endfor
+
+# ================================================================= TREES ====
+# Broad street trees round the square, and pines further out under the storm.
+# Instanced, as in outdoors-night-villa.toml: their crowns are many spheres.
+
+# for i in range(4)
+# let tx = i == 0 ? 13.0 : (i == 1 ? 14.0 : (i == 2 ? -12.0 : -8.0))
+# let tz = i == 0 ? -9.0 : (i == 1 ? -26.0 : (i == 2 ? -30.0 : 9.0))
+[[include]]
+file = "objects/bigtree.toml"
+at = ['tx', 0, 'tz']
+rotate_y = 'i * 97.0 + 20.0'
+follow_terrain = true
+instance = true
+transform_origin = [0, 0, 0]
+# endfor
+
+# for i in range(5)
+# let px = i == 0 ? 28.0 : (i == 1 ? 31.0 : (i == 2 ? -44.0 : (i == 3 ? -40.0 : 22.0)))
+# let pz = i == 0 ? 6.0 : (i == 1 ? -20.0 : (i == 2 ? 10.0 : (i == 3 ? -34.0 : -38.0)))
+[[include]]
+file = "objects/pine-tree.toml"
+at = ['px', 0, 'pz']
+rotate_y = 'i * 53.0'
+follow_terrain = true
+instance = true
+transform_origin = [0, 0, 0]
+# endfor

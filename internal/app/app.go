@@ -324,6 +324,7 @@ func (g *Game) setScene(sc *scene.Scene) {
 			fmt.Fprintf(os.Stderr, "state instantiate: %v\n", err)
 		}
 	}
+	g.syncStateDoors()
 	g.interactLights = interactlight.NewManager()
 	skipStateLight := func(i int) bool { return g.state != nil && g.state.IsStateLight(i) }
 	g.interactLights.Instantiate(sc, skipStateLight)
@@ -673,6 +674,7 @@ func (g *Game) Update() error {
 			g.applyGamepadLook()
 		}
 		end = frametrace.Span("update", "player")
+		eyeBefore := g.cam.Pos
 		if !readingDoc && !viewingScreen {
 			if g.jolt != nil {
 				g.jolt.UpdatePlayer(g.cam, mv, dt)
@@ -680,6 +682,7 @@ func (g *Game) Update() error {
 				g.cam.Update(mv, dt)
 			}
 		}
+		g.crossPortals(eyeBefore)
 		g.updateHUDPos()
 		end()
 

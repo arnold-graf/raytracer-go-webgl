@@ -1,0 +1,178 @@
+# Door leaf for fridge.toml: `kind` "main" is the tall fridge door (lever
+# latch, magnets and a note outside, bottle racks inside), "freezer" the
+# short freezer door above it (a pull and the chrome badge). A door panel
+# file: boxes, cylinders and spheres only.
+#
+# Object-local coords, the same frame as the hinge: the leaf spans
+# x = x0 .. x0 + width, y = y0 .. y0 + height, z = z0 .. z0 + thick; the
+# outside face is at z0 (toward -Z), the inside face at z0 + thick.
+
+[props]
+kind = "main"
+x0 = 0
+y0 = 0
+z0 = 0
+width = 0.73
+height = 0.8
+thick = 0.05
+enamel = [0.84, 0.81, 0.70]
+chrome = [0.80, 0.80, 0.82]
+magnets = true
+
+[const]
+x1 = 'x0 + width'
+zi = 'z0 + thick'              # inside face
+main = 'kind == "main"'
+liner = [0.88, 0.88, 0.84]
+c_red = [0.75, 0.10, 0.08]
+c_yellow = [0.85, 0.70, 0.12]
+c_card = [0.40, 0.55, 0.70]
+c_note = [0.95, 0.92, 0.70]
+c_milk = [0.95, 0.95, 0.93]
+c_brown = [0.30, 0.15, 0.06]
+
+[[box]] # leaf
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.14
+specular = 1.5
+shininess = 70
+pos = ['x0', 'y0', 'z0']
+size = ['width', 'height', 'thick']
+
+[[box]] # gasket round the inside face
+material = "diffuse"
+albedo = [0.25, 0.24, 0.22]
+pos = ['x0 + 0.01', 'y0 + 0.01', 'zi']
+size = ['width - 0.02', 'height - 0.02', 0.008]
+
+[[box]] # inner door liner
+material = "diffuse"
+albedo = 'liner'
+pos = ['x0 + 0.04', 'y0 + 0.04', 'zi + 0.008']
+size = ['width - 0.08', 'height - 0.08', 0.012]
+
+# if main
+# ---- outside: lever latch at the free edge, magnets and a note ----------------
+[[box]] # latch housing
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+center = ['x1 - 0.06', 'y0 + height * 0.86', 'z0 - 0.015']
+size = [0.06, 0.2, 0.03]
+
+[[box]] # lever
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+center = ['x1 - 0.09', 'y0 + height * 0.86 - 0.06', 'z0 - 0.045']
+size = [0.03, 0.03, 0.05]
+
+[[box]] # lever handle, hanging down
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+center = ['x1 - 0.09', 'y0 + height * 0.86 - 0.14', 'z0 - 0.06']
+size = [0.035, 0.14, 0.025]
+
+# if magnets
+[[box]] # shopping list, a little crooked
+material = "diffuse"
+albedo = 'c_note'
+texture = "paper"
+center = ['x0 + width * 0.4', 'y0 + height * 0.55', 'z0 - 0.002']
+size = [0.15, 0.2, 0.002]
+rotate_z = -6
+
+[[cylinder]] # red magnet on the note
+material = "diffuse"
+albedo = 'c_red'
+center = ['x0 + width * 0.39', 'y0 + height * 0.55 + 0.08', 'z0 - 0.008']
+width = 0.035
+height = 0.012
+rotate_x = 90
+
+[[box]] # faded postcard
+material = "diffuse"
+albedo = 'c_card'
+center = ['x0 + width * 0.66', 'y0 + height * 0.8', 'z0 - 0.002']
+size = [0.15, 0.1, 0.002]
+rotate_z = 4
+
+[[cylinder]] # yellow magnet
+material = "diffuse"
+albedo = 'c_yellow'
+center = ['x0 + width * 0.66', 'y0 + height * 0.8 + 0.04', 'z0 - 0.008']
+width = 0.03
+height = 0.012
+rotate_x = 90
+# endif
+
+# ---- inside: two bottle racks with what's in them ----------------------------------
+# for r in range(2)
+# let ry = r == 0 ? y0 + height * 0.18 : y0 + height * 0.58
+[[box]] # rack shelf
+material = "diffuse"
+albedo = 'liner'
+pos = ['x0 + 0.05', 'ry', 'zi + 0.02']
+size = ['width - 0.1', 0.015, 0.07]
+
+[[box]] # rack fence
+material = "metal"
+albedo = 'chrome'
+rough = 0.2
+pos = ['x0 + 0.05', 'ry + 0.06', 'zi + 0.085']
+size = ['width - 0.1', 0.012, 0.008]
+# endfor
+
+# for b in range(3)
+[[cylinder]] # bottles in the lower rack: milk, a soda, ketchup
+material = "diffuse"
+albedo = 'b == 0 ? c_milk : (b == 1 ? c_brown : c_red)'
+reflect = 0.2
+pos = ['x0 + 0.12 + b * 0.14', 'y0 + height * 0.18 + 0.015', 'zi + 0.055']
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 'b == 0 ? 0.22 : 0.18'
+# endfor
+
+# for e in range(4)
+[[sphere]] # eggs in the upper rack's egg tray
+material = "diffuse"
+albedo = [0.92, 0.88, 0.78]
+center = ['x0 + 0.14 + e * 0.05', 'y0 + height * 0.58 + 0.04', 'zi + 0.055']
+radius = 0.022
+# endfor
+# endif
+
+# if !main
+[[box]] # freezer pull, a chrome bar on the free edge
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+center = ['x1 - 0.05', 'y0 + height * 0.35', 'z0 - 0.03']
+size = [0.03, 0.16, 0.025]
+
+# for e in range(2)
+[[box]] # standoff
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+center = ['x1 - 0.05', 'y0 + height * 0.35 + (e * 2 - 1) * 0.06', 'z0 - 0.012']
+size = [0.02, 0.02, 0.025]
+# endfor
+
+[[box]] # chrome badge
+material = "metal"
+albedo = 'chrome'
+rough = 0.1
+center = ['x0 + width * 0.45', 'y0 + height * 0.62', 'z0 - 0.004']
+size = [0.26, 0.05, 0.008]
+
+[[box]] # frost on the inside of the freezer door
+material = "diffuse"
+albedo = [0.92, 0.95, 0.98]
+reflect = 0.15
+pos = ['x0 + 0.06', 'y0 + 0.06', 'zi + 0.02']
+size = ['width - 0.12', 'height - 0.12', 0.02]
+# endif

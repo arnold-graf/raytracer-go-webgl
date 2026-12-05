@@ -1,0 +1,108 @@
+# A gate onto somewhere else: a heavy stone arch around a live [[portal]]
+# (plans/portals.md). Through the opening you see the place it leads to, as
+# through a doorway, and you walk through it the same way. A thin violet rim
+# glows round the opening and throws a little light on both sides.
+#
+# Origin (0,0,0) is the bottom centre of the opening; the opening faces -Z
+# (its front, the side the arch stands out toward). Set in a wall, leave room
+# behind it: a player is stopped by the wall before their eye reaches the
+# opening unless the wall is open there (a doorway or alcove at least 0.5 m
+# deep).
+#
+#   [[include]]
+#   file = "objects/portal-gate.toml"
+#   at = [-3.3, -4.4, 3.6]
+#   transform_origin = [0, 0, 0]
+#   props = { id = "tunnel_gate", link = "../vienna_karlsplatz_1891_night_storm.toml#karlsplatz_gate" }
+#
+# Props:
+#   id               this portal's name
+#   link             the other end: "#id" in the same level, or
+#                    "level.toml#id" (a path relative to this file)
+#   width, height    the opening                              (1.6, 2.4)
+#   light            a violet point light at the rim           (true)
+#   brightness, range                                         (0.25, 8)
+
+[props]
+id = "gate"
+link = "#gate"
+width = 1.6
+height = 2.4
+light = true
+brightness = 0.25
+range = 8.0
+
+[const]
+hw = 'width / 2'
+stone = [0.42, 0.40, 0.37]
+rim = [2.0, 1.4, 3.2]
+pier = 0.36
+lintel = 0.5
+
+[[portal]]
+id = 'id'
+link = 'link'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 'width'
+height = 'height'
+
+# ---- stone arch, standing out toward the front --------------------------------
+# for s in range(2)
+[[box]] # pier
+material = "diffuse"
+albedo = 'stone'
+texture = "stone"
+pos = ['(s * 2 - 1) * (hw + pier / 2)', 0, -0.25]
+anchor = [0.5, 0, 0]
+size = ['pier', 'height', 0.5]
+
+[[box]] # glowing rim down the side of the opening
+material = "emit"
+albedo = 'rim'
+pos = ['(s * 2 - 1) * (hw + 0.015)', 0, -0.03]
+anchor = [0.5, 0, 0]
+size = [0.03, 'height', 0.06]
+collision = false
+# endfor
+
+[[box]] # lintel
+material = "diffuse"
+albedo = 'stone'
+texture = "stone"
+pos = [0, 'height', -0.27]
+anchor = [0.5, 0, 0]
+size = ['width + 2 * pier + 0.2', 'lintel', 0.54]
+
+[[box]] # keystone
+material = "diffuse"
+albedo = 'vec3_scale(stone, 1.15)'
+texture = "stone"
+pos = [0, 'height + 0.08', -0.33]
+anchor = [0.5, 0, 0]
+size = [0.32, 'lintel + 0.08', 0.08]
+
+[[box]] # glowing rim along the top of the opening
+material = "emit"
+albedo = 'rim'
+pos = [0, 'height', -0.03]
+anchor = [0.5, 0.5, 0]
+size = ['width + 0.06', 0.03, 0.06]
+collision = false
+
+[[box]] # worn threshold stone
+material = "diffuse"
+albedo = 'vec3_scale(stone, 0.8)'
+texture = "stone"
+pos = [0, -0.02, -0.25]
+anchor = [0.5, 0, 0]
+size = ['width + 2 * pier', 0.04, 0.5]
+
+# if light
+[[light]]
+pos = [0, 'height - 0.2', -0.5]
+color = [0.55, 0.40, 1.0]
+brightness = 'brightness'
+range = 'range'
+radius = 0.3
+# endif

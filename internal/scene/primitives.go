@@ -70,6 +70,9 @@ type Surface struct {
 	// NoCollision opts the primitive out of player capsule tests (walking,
 	// ground height, footsteps). Ray tracing is unaffected. Defaults to false.
 	NoCollision bool
+	// Portal is the portal slot + 1 when this primitive is a portal's opening
+	// (Scene.Portals); 0 for everything else.
+	Portal int
 	// Shadow overrides whether this primitive is a shadow blocker. The zero
 	// value is ShadowAuto, which is what every material did before this field
 	// existed — see CastsShadow.

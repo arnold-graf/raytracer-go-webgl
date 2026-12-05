@@ -1,0 +1,69 @@
+# Dented aluminium stovetop kettle with a black bakelite handle and lid knob.
+# Built for picking up (interact = "pickup"): boxes, cylinders and spheres
+# only.
+#
+# Origin (0,0,0) is the centre of the base; the spout points +X.
+#
+#   [[include]]
+#   file = "objects/kettle.toml"
+#   at = [0, 0.95, 0]
+#   transform_origin = [0, 0, 0]
+#   interact = "pickup"
+#   hint = "kettle"
+#   [include.physics]
+#   mode = "compound"
+#   mass = 0.9
+
+[props]
+metal = [0.62, 0.60, 0.58]
+bakelite = [0.04, 0.04, 0.04]
+
+[[cylinder]] # body
+material = "metal"
+albedo = 'metal'
+rough = 0.3
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.2
+width_top = 0.13
+height = 0.14
+
+[[cylinder]] # lid
+material = "metal"
+albedo = 'metal'
+rough = 0.3
+pos = [0, 0.14, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.1
+width_top = 0.04
+height = 0.025
+
+[[sphere]] # lid knob
+material = "diffuse"
+albedo = 'bakelite'
+center = [0, 0.175, 0]
+radius = 0.015
+
+[[cylinder]] # spout
+material = "metal"
+albedo = 'metal'
+rough = 0.3
+center = [0.11, 0.09, 0]
+width_bottom = 0.04
+width_top = 0.02
+height = 0.12
+rotate_z = -50
+
+# for s in range(2)
+[[box]] # handle post
+material = "diffuse"
+albedo = 'bakelite'
+center = ['(s * 2 - 1) * 0.05', 0.185, 0]
+size = [0.014, 0.07, 0.014]
+# endfor
+
+[[box]] # handle grip
+material = "diffuse"
+albedo = 'bakelite'
+center = [0, 0.225, 0]
+size = [0.12, 0.018, 0.022]

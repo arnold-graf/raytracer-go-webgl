@@ -1,0 +1,26 @@
+# Door panel for portal-tub.toml: the plug of floor under the tub, tiled on
+# top like the bathroom, that sinks away down the shaft. Boxes only.
+#
+# Object-local coords (the tub's frame): x = -hx .. hx, z = -hz .. hz, from
+# the slab's underside up to the tile.
+
+[props]
+hx = 0.84
+hz = 0.39
+slab = 0.3
+tile = [0.90, 0.90, 0.86]
+
+[[box]] # concrete
+material = "diffuse"
+albedo = [0.45, 0.43, 0.40]
+texture = "cement"
+pos = ['-hx', '-slab', '-hz']
+size = ['2 * hx', 'slab', '2 * hz']
+
+[[box]] # hex tile on top, flush with the bathroom floor
+material = "diffuse"
+albedo = 'tile'
+texture = "tiles(0.08, 0.08)"
+reflect = 0.1
+pos = ['-hx', 0, '-hz']
+size = ['2 * hx', 0.004, '2 * hz']

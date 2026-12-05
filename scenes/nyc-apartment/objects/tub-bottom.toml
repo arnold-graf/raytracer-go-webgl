@@ -1,0 +1,51 @@
+# A piece of the enamelled floor of portal-tub.toml (included by
+# tub-bottom-left.toml and tub-bottom-right.toml, the two halves that swing
+# down), with the chrome drain on the half that has it. Boxes and cylinders
+# only.
+#
+# Object-local coords (the tub's frame): the slab spans x = x0 .. x1,
+# z = z0 .. z1, y = y0 .. y0 + thick. It stops short of the tub's walls and
+# feet so it can swing down without the door probe finding them in the way.
+
+[props]
+x0 = -0.81
+x1 = 0.80
+z0 = -0.44
+z1 = 0.44
+y0 = 0.16
+thick = 0.04
+drain = true
+enamel = [0.95, 0.95, 0.92]
+chrome = [0.80, 0.80, 0.82]
+
+[[box]] # enamelled floor of the tub
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.15
+specular = 2
+shininess = 70
+pos = ['x0', 'y0', 'z0']
+size = ['x1 - x0', 'thick', 'z1 - z0']
+
+[[box]] # its iron underside
+material = "diffuse"
+albedo = [0.12, 0.12, 0.11]
+pos = ['x0', 'y0 - 0.02', 'z0']
+size = ['x1 - x0', 0.02, 'z1 - z0']
+
+# if drain
+[[cylinder]] # drain
+material = "metal"
+albedo = 'chrome'
+rough = 0.15
+pos = ['x0 + 0.15', 'y0 + thick', '(z0 + z1) / 2']
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.004
+
+[[box]] # rust tear from the drain
+material = "diffuse"
+albedo = [0.45, 0.26, 0.12]
+pos = ['x0 + 0.15', 'y0 + thick', '(z0 + z1) / 2 - 0.02']
+size = [0.3, 0.002, 0.04]
+# endif

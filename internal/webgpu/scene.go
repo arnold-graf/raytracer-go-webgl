@@ -102,8 +102,15 @@ const primFlagGlassThin uint32 = 2
 // surface texture height field (no geometric displacement).
 const primFlagTextureNormalMap uint32 = 4
 
+// primFlagPortal marks a portal's opening (scene.Surface.Portal); bits 16-23
+// hold its slot in the portal table (PRIM_FLAG_PORTAL in msl/types.h).
+const primFlagPortal uint32 = 8
+
 func surfaceFlags(s scene.Surface) uint32 {
 	var f uint32
+	if s.Portal > 0 {
+		f |= primFlagPortal | uint32(s.Portal-1)<<16
+	}
 	if s.Mat == scene.MatGlass && s.Thin {
 		f |= primFlagGlassThin
 	}

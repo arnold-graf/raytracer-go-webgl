@@ -26,7 +26,7 @@ sections = 10
 height = 0.66
 depth = 0.2
 pitch = 0.064
-albedo = [0.62, 0.62, 0.60]
+albedo = [0.1, 0.1, 0.1]
 riser = 0
 riser_side = 1
 
@@ -41,7 +41,7 @@ col_h = 'height - foot - sec_w / 2'
 [[box]] # section column
 material = "diffuse"
 albedo = 'albedo'
-reflect = 0.12
+reflect = 0.2
 specular = 1.2
 shininess = 30
 pos = ['x0 + i * pitch', 'foot', 0]
@@ -51,7 +51,7 @@ size = ['sec_w', 'col_h', 'depth']
 [[cylinder]] # rounded section top, along Z
 material = "diffuse"
 albedo = 'albedo'
-reflect = 0.12
+reflect = 0.2
 specular = 1.2
 shininess = 30
 center = ['x0 + i * pitch', 'foot + col_h', 0]
@@ -64,7 +64,7 @@ rotate_x = 90
 [[box]] # header / footer manifold joining the sections
 material = "diffuse"
 albedo = 'albedo'
-reflect = 0.12
+reflect = 0.2
 pos = [0, 'm == 0 ? foot + 0.04 : foot + col_h - 0.07', 0]
 anchor = [0.5, 0, 0.5]
 size = ['length - 0.01', 0.05, 'depth * 0.45']

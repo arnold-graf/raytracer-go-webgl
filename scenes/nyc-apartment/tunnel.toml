@@ -1,0 +1,156 @@
+# The tunnel under the apartment: where the bathtub leads once the oven is
+# lit. It drops from the tub through the floor into a brick chamber under the
+# bathroom, then winds west, south, west and north again, down and back up,
+# through five chambers to a live portal (plans/portals.md) that looks out
+# onto Vienna, 1891 -- walk through it and you are there.
+#
+# Same coordinates as apartment.toml (origin at the centre of the main room's
+# floor). Chambers are placed in these coordinates and never rotated (their
+# walls have openings); corridors run between the chambers' walls.
+#
+#   chamber    clear interior x / z            floor   ways out
+#   landing    6.3 .. 8.5  / 1.6 .. 3.7        -3.0    W (ceiling: the floor slab, with the tub's hole)
+#   cellar     0.6 .. 2.8  / 1.5 .. 3.7        -3.6    E, S
+#   lamp room  0.6 .. 2.8  / -3.7 .. -1.6      -4.4    N, W
+#   sump      -4.4 .. -2.2 / -3.7 .. -1.6      -4.9    E, N
+#   gate      -4.6 .. -2.0 / 1.0 .. 3.6        -4.4    S; the portal in its +Z wall
+#   alcove    -4.1 .. -2.5 / 3.9 .. 4.8        -4.4    behind the portal: room for the
+#                                                      player's body to pass through
+#
+# Lit by pale fungus all along the walls, a lantern in the lamp room and the
+# portal's own glow.
+
+[const]
+w = 1.4          # corridor clear width
+hgt = 2.2        # corridor clear height
+
+# ======================================================================= CHAMBERS ====
+
+[[include]] # landing, under the tub
+file = "objects/tunnel-chamber.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = 6.3, x1 = 8.5, z0 = 1.6, z1 = 3.7, floor = -3.0, height = 2.7, ceiling = false, open_w = true, door_z = 2.6 }
+
+[[include]] # cellar
+file = "objects/tunnel-chamber.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = 0.6, x1 = 2.8, z0 = 1.5, z1 = 3.7, floor = -3.6, open_e = true, open_s = true, door_z = 2.6, door_x = 1.7 }
+
+[[include]] # lamp room
+file = "objects/tunnel-chamber.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = 0.6, x1 = 2.8, z0 = -3.7, z1 = -1.6, floor = -4.4, open_n = true, open_w = true, door_x = 1.7, door_z = -2.65 }
+
+[[include]] # sump, the lowest point
+file = "objects/tunnel-chamber.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = -4.4, x1 = -2.2, z0 = -3.7, z1 = -1.6, floor = -4.9, open_e = true, open_n = true, door_x = -3.3, door_z = -2.65 }
+
+[[include]] # gate room
+file = "objects/tunnel-chamber.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = -4.6, x1 = -2.0, z0 = 1.0, z1 = 3.6, floor = -4.4, height = 3.0, open_s = true, open_n = true, door_x = -3.3, door_w = 1.6, door_h = 2.4 }
+
+[[include]] # alcove behind the portal, which the portal hides
+file = "objects/tunnel-chamber.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+props = { x0 = -4.1, x1 = -2.5, z0 = 3.9, z1 = 4.8, floor = -4.4, height = 2.6, open_s = true, door_x = -3.3, door_w = 1.6, door_h = 2.4 }
+
+# ====================================================================== CORRIDORS ====
+# Each runs from one chamber's wall to the next's; drop = floor fall.
+
+[[include]] # landing -> cellar, west and down
+file = "objects/tunnel-corridor.toml"
+at = [6.3, -3.0, 2.6]
+transform_origin = [0, 0, 0]
+rotate_y = -90
+props = { length = 3.5, drop = 0.6, width = 1.4, height = 2.2, seed = 1 }
+
+[[include]] # cellar -> lamp room, south and steeper
+file = "objects/tunnel-corridor.toml"
+at = [1.7, -3.6, 1.5]
+transform_origin = [0, 0, 0]
+rotate_y = 180
+props = { length = 3.1, drop = 0.8, width = 1.4, height = 2.2, seed = 2 }
+
+[[include]] # lamp room -> sump, west and down again
+file = "objects/tunnel-corridor.toml"
+at = [0.6, -4.4, -2.65]
+transform_origin = [0, 0, 0]
+rotate_y = -90
+props = { length = 2.8, drop = 0.5, width = 1.4, height = 2.2, seed = 3 }
+
+[[include]] # sump -> gate room, north and climbing
+file = "objects/tunnel-corridor.toml"
+at = [-3.3, -4.9, -1.6]
+transform_origin = [0, 0, 0]
+props = { length = 2.6, drop = -0.5, width = 1.4, height = 2.2, seed = 4 }
+
+# ======================================================================== LIGHTS ====
+
+[[light]] # faint green in the landing, so the drop is not into black
+pos = [7.4, -1.4, 2.6]
+color = [0.55, 1.0, 0.75]
+brightness = 0.09
+range = 5.0
+radius = 0.2
+
+[[light]] # fungus glow pooling in the cellar
+pos = [1.7, -2.6, 2.6]
+color = [0.45, 1.0, 0.80]
+brightness = 0.05
+range = 5.0
+radius = 0.3
+specular = false
+
+[[light]] # and in the sump
+pos = [-3.3, -3.9, -2.65]
+color = [0.45, 1.0, 0.80]
+brightness = 0.05
+range = 5.0
+radius = 0.3
+specular = false
+
+# ---- an old gas lantern on a bracket in the lamp room ------------------------------
+[[box]] # bracket
+material = "metal"
+albedo = [0.08, 0.08, 0.08]
+rough = 0.5
+pos = [2.6, -2.55, -3.7]
+size = [0.06, 0.06, 0.35]
+
+[[box]] # lantern cage
+material = "metal"
+albedo = [0.08, 0.08, 0.08]
+rough = 0.5
+center = [2.63, -2.75, -3.33]
+size = [0.2, 0.32, 0.2]
+
+[[box]] # its glass, glowing
+material = "emit"
+albedo = [2.6, 1.8, 0.8]
+center = [2.63, -2.75, -3.33]
+size = [0.16, 0.24, 0.16]
+
+[[light]]
+pos = [2.4, -2.9, -3.1]
+color = [1.0, 0.72, 0.40]
+brightness = 0.07
+range = 6.0
+radius = 0.1
+
+# ========================================================================= PORTAL ====
+
+[[include]] # in the gate room's far wall: Karlsplatz through the opening
+file = "../objects/portal-gate.toml"
+at = [-3.3, -4.4, 3.6]
+transform_origin = [0, 0, 0]
+# link is relative to portal-gate.toml (the file holding the [[portal]]):
+# scenes/vienna_karlsplatz_1891_night_storm.toml, its portal karlsplatz_gate.
+props = { id = "tunnel_gate", link = "../vienna_karlsplatz_1891_night_storm.toml#karlsplatz_gate" }

@@ -1,0 +1,41 @@
+# Aluminium saucepan with a black handle, the inside scorched. Built for
+# picking up (interact = "pickup"): boxes and cylinders only.
+#
+# Origin (0,0,0) is the centre of the base; the handle points +X.
+#
+#   [[include]]
+#   file = "objects/saucepan.toml"
+#   at = [0, 1.0, 0]
+#   transform_origin = [0, 0, 0]
+#   interact = "pickup"
+#   hint = "saucepan"
+#   [include.physics]
+#   mode = "compound"
+#   mass = 0.7
+
+[props]
+metal = [0.55, 0.52, 0.50]
+handle = [0.08, 0.07, 0.06]
+
+[[cylinder]] # pan
+material = "metal"
+albedo = 'metal'
+rough = 0.35
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.19
+height = 0.1
+
+[[cylinder]] # scorched bottom inside, seen over the rim
+material = "diffuse"
+albedo = [0.12, 0.08, 0.05]
+pos = [0, 0.1, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.17
+height = 0.002
+
+[[box]] # handle
+material = "diffuse"
+albedo = 'handle'
+center = [0.19, 0.075, 0]
+size = [0.2, 0.025, 0.035]

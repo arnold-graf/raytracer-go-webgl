@@ -1,0 +1,254 @@
+# One enamelled steel base cabinet under the counter (part of kitchen-run.toml):
+# a toe kick, a hollow carcass with a shelf, a fixed drawer front with a
+# chrome pull, and a door on a hinge that opens (E). What's inside depends on
+# `contents`: pots and tins, or the pipes under the sink.
+#
+# Origin (0,0,0) is the back-left corner on the floor. The unit extends +X by
+# `width` and opens toward +Z; the counter top is not part of it.
+#
+# Props:
+#   width                 unit width                                 (0.55)
+#   depth                 carcass depth                              (0.6)
+#   top                   height of the carcass, under the counter   (0.875)
+#   hinge                 "left" or "right"                           ("left")
+#   contents              "pots", "tins" or "sink"                   ("pots")
+#   id                    door name
+#   steel, chrome
+
+[props]
+width = 0.55
+depth = 0.6
+top = 0.875
+hinge = "left"
+contents = "pots"
+id = "base_unit"
+steel = [0.82, 0.78, 0.66]
+chrome = [0.80, 0.80, 0.82]
+
+[const]
+t = 0.015                    # sheet thickness
+kick = 0.1
+drawer_h = 0.17
+door_y0 = 'kick + 0.012'
+door_h = 'top - drawer_h - door_y0 - 0.008'
+front = 'depth'
+inner = 'vec3_scale(steel, 0.86)'
+left = 'hinge == "left"'
+
+# ---- carcass -------------------------------------------------------------------
+[[box]] # toe kick, recessed
+material = "diffuse"
+albedo = [0.12, 0.11, 0.10]
+pos = [0, 0, 0]
+size = ['width', 'kick', 'depth - 0.06']
+
+[[box]] # bottom
+material = "diffuse"
+albedo = 'inner'
+pos = [0, 'kick', 0]
+size = ['width', 't', 'depth']
+
+[[box]] # back
+material = "diffuse"
+albedo = 'inner'
+pos = [0, 'kick', 0]
+size = ['width', 'top - kick', 't']
+
+# for s in range(2)
+[[box]] # side
+material = "diffuse"
+albedo = 'steel'
+reflect = 0.1
+pos = ['s == 0 ? 0 : width - t', 'kick', 0]
+size = ['t', 'top - kick', 'depth']
+# endfor
+
+[[box]] # drawer: fixed front with a pull
+material = "diffuse"
+albedo = 'steel'
+reflect = 0.12
+specular = 1.5
+shininess = 50
+pos = [0, 'top - drawer_h', 0]
+size = ['width', 'drawer_h', 'depth']
+
+[[box]] # drawer seam
+material = "diffuse"
+albedo = 'vec3_scale(steel, 0.55)'
+pos = [0.004, 'top - drawer_h - 0.004', 'front']
+size = ['width - 0.008', 0.006, 0.004]
+
+[[box]] # drawer pull
+material = "metal"
+albedo = 'chrome'
+rough = 0.12
+pos = ['width / 2', 'top - drawer_h / 2 - 0.008', 'front + 0.008']
+anchor = [0.5, 0, 0]
+size = [0.1, 0.015, 0.015]
+
+# ---- contents ---------------------------------------------------------------------
+# if contents != "sink"
+[[box]] # shelf
+material = "diffuse"
+albedo = 'inner'
+pos = ['t', 0.45, 't']
+size = ['width - 2 * t', 't', 'depth - t - 0.03']
+# endif
+
+# if contents == "pots"
+[[cylinder]] # stock pot, dented
+material = "metal"
+albedo = [0.55, 0.53, 0.50]
+rough = 0.35
+pos = ['width * 0.36', 'kick + t', 'depth * 0.45']
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.2
+
+[[cylinder]] # cast-iron skillet, stood on its side
+material = "diffuse"
+albedo = [0.07, 0.07, 0.07]
+center = ['width * 0.78', 'kick + t + 0.13', 'depth * 0.45']
+width = 0.25
+height = 0.04
+rotate_z = 90
+
+# for k in range(3)
+[[cylinder]] # nested mixing bowls on the shelf
+material = "diffuse"
+albedo = [0.85, 0.80, 0.62]
+reflect = 0.15
+pos = ['width * 0.42', '0.45 + t + k * 0.03', 'depth * 0.5']
+anchor = [0.5, 0, 0.5]
+width_bottom = '0.12 - k * 0.02'
+width_top = '0.26 - k * 0.04'
+height = 0.09
+# endfor
+# endif
+
+# if contents == "tins"
+# for k in range(5)
+[[cylinder]] # tins: soup, coffee, a cookie tin full of buttons
+material = "metal"
+albedo = 'k == 1 ? vec3_scale(chrome, 0.7) : (k == 3 ? vec3_scale(steel, 0.5) : vec3_scale(chrome, 0.9))'
+rough = 0.3
+pos = ['0.1 + k * (width - 0.2) / 4', '0.45 + t', 'depth * (k == 2 ? 0.3 : 0.55)']
+anchor = [0.5, 0, 0.5]
+width = 'k == 3 ? 0.16 : 0.075'
+height = 'k == 3 ? 0.08 : 0.11'
+# endfor
+
+[[box]] # paper sack of potatoes, slumped
+material = "diffuse"
+albedo = [0.55, 0.42, 0.26]
+texture = "paper"
+pos = ['width * 0.5', 'kick + t', 'depth * 0.45']
+anchor = [0.5, 0, 0.5]
+size = [0.26, 0.24, 0.2]
+rotate_y = 12
+# endif
+
+# if contents == "sink"
+# Pipes under the sink: a tailpiece from the basin down into a P-trap and
+# out through the back, two supply lines with valves, and what's kept there.
+[[cylinder]] # tailpiece
+material = "metal"
+albedo = [0.70, 0.70, 0.70]
+rough = 0.25
+pos = ['width * 0.45', 0.5, 'depth * 0.55']
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = '0.875 - 0.5'
+
+[[torus]] # P-trap bend
+material = "metal"
+albedo = [0.70, 0.70, 0.70]
+rough = 0.25
+center = ['width * 0.45', 0.47, 'depth * 0.45']
+major = 0.06
+minor = 0.02
+rotate_y = 90
+rotate_z = 90
+
+[[cylinder]] # trap arm into the wall
+material = "metal"
+albedo = [0.70, 0.70, 0.70]
+rough = 0.25
+center = ['width * 0.45', 0.53, 'depth * 0.2']
+width = 0.04
+height = 'depth * 0.4'
+rotate_x = 90
+
+# for v in range(2)
+[[cylinder]] # supply line
+material = "metal"
+albedo = [0.62, 0.48, 0.30]
+rough = 0.3
+pos = ['width * (v == 0 ? 0.2 : 0.75)', 0.3, 0.05]
+anchor = [0.5, 0, 0.5]
+width = 0.015
+height = 0.55
+
+[[cylinder]] # shutoff valve handle
+material = "diffuse"
+albedo = 'v == 0 ? vec3_scale(chrome, 0.2) : vec3_scale(steel, 0.9)'
+center = ['width * (v == 0 ? 0.2 : 0.75)', 0.36, 0.08]
+width = 0.045
+height = 0.012
+rotate_x = 90
+# endfor
+
+[[box]] # water-stained bottom, swollen where the trap drips
+material = "diffuse"
+albedo = [0.30, 0.24, 0.16]
+pos = ['width * 0.25', 'kick + t + 0.001', 'depth * 0.3']
+size = ['width * 0.45', 0.002, 'depth * 0.4']
+
+[[cylinder]] # coffee can catching the drip
+material = "metal"
+albedo = [0.60, 0.20, 0.12]
+rough = 0.4
+pos = ['width * 0.45', 'kick + t', 'depth * 0.45']
+anchor = [0.5, 0, 0.5]
+width = 0.11
+height = 0.14
+
+[[cylinder]] # scouring powder
+material = "diffuse"
+albedo = [0.20, 0.55, 0.30]
+pos = ['width * 0.82', 'kick + t', 'depth * 0.65']
+anchor = [0.5, 0, 0.5]
+width = 0.075
+height = 0.18
+
+[[box]] # dried-out sponge
+material = "diffuse"
+albedo = [0.70, 0.62, 0.30]
+pos = ['width * 0.15', 'kick + t', 'depth * 0.7']
+size = [0.1, 0.03, 0.07]
+rotate_y = 20
+# endif
+
+# ---- door --------------------------------------------------------------------------
+[[door]]
+id = 'id'
+kind = "single"
+hinge = ['left ? 0.004 : width - 0.004', 0, 'front + 0.01']
+axis = "y"
+open_angle = 105
+swing = "one_way"
+open_sign = 'left ? -1 : 1'
+speed = 2.2
+panel_file = "cabinet-door.toml"
+use_range = 2.0
+hint = 'contents == "sink" ? "cabinet under the sink" : "cabinet"'
+[door.panel_file_props]
+x0 = 0.004
+y0 = 'door_y0'
+z0 = 'front'
+width = 'width - 0.008'
+height = 'door_h'
+latch = 'left ? 1 : -1'
+pull_y = 0.85
+steel = 'steel'
+chrome = 'chrome'

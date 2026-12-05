@@ -1,7 +1,10 @@
 # Freestanding 1950s gas range: white enamel with chrome trim, four burners
 # under black cast-iron grates, a row of bakelite knobs, an oven door with a
-# chrome bar handle, a backguard with a clock panel, and a dented aluminium
-# kettle on the back left burner.
+# chrome bar handle and a backguard with a clock panel. Use (E) the oven
+# door or the oven knob to light the oven: its window glows and it throws a
+# warm light on the floor. Once lit it stays lit: there is no turning it
+# off. The kettle that sits on it is its own object (kettle.toml), so it can
+# be picked up.
 #
 # Origin (0,0,0) is the centre of the footprint on the floor. The back stands
 # at +Z (against the wall); the front faces -Z.
@@ -17,7 +20,6 @@
 #   chrome                 trim, handle
 #   iron                   grates and burners
 #   knob                   knobs (black bakelite)
-#   kettle                 a kettle on the back left burner    (true)
 #   pilot                  a faint blue pilot glow under one burner (true)
 
 [props]
@@ -28,8 +30,11 @@ enamel = [0.82, 0.80, 0.74]
 chrome = [0.80, 0.80, 0.82]
 iron = [0.05, 0.05, 0.05]
 knob = [0.04, 0.04, 0.04]
-kettle = true
 pilot = true
+oven_brightness = 0.1     # the oven's light when on
+
+[state]
+oven_on = false
 
 [const]
 hw = 'width / 2'
@@ -41,6 +46,8 @@ guard_d = 0.08
 burner_x = 'width * 0.24'
 burner_z0 = '-hd + 0.18'
 burner_z1 = 'hd - guard_d - 0.17'
+c_oven_glow = [2.4, 1.1, 0.35]
+c_oven_dark = [0.06, 0.05, 0.04]
 
 # ---- body ----------------------------------------------------------------------
 [[box]] # recessed plinth
@@ -86,14 +93,15 @@ pos = [0, 'height - top_t - 0.1', '-hd - 0.006']
 anchor = [0.5, 0, 0]
 size = ['width - 0.04', 0.09, 0.006]
 
-# for k in range(4)
-[[cylinder]] # knob
+# for k in range(3)
+# let kx = -width * 0.11 + k * width * 0.22
+[[cylinder]] # burner knob
 material = "diffuse"
 albedo = 'knob'
 reflect = 0.2
 specular = 2
 shininess = 80
-center = ['-width * 0.33 + k * width * 0.22', 'height - top_t - 0.055', '-hd - 0.03']
+center = ['kx', 'height - top_t - 0.055', '-hd - 0.03']
 width = 0.045
 height = 0.04
 rotate_x = 90
@@ -101,10 +109,31 @@ rotate_x = 90
 [[box]] # knob pointer
 material = "diffuse"
 albedo = [0.9, 0.9, 0.9]
-center = ['-width * 0.33 + k * width * 0.22', 'height - top_t - 0.043', '-hd - 0.051']
+center = ['kx', 'height - top_t - 0.043', '-hd - 0.051']
 size = [0.004, 0.016, 0.003]
-rotate_z = 'k * 37 - 50'
+rotate_z = 'k * 37 - 13'
 # endfor
+
+[[cylinder]] # oven knob (E): lights the oven
+material = "diffuse"
+albedo = 'knob'
+reflect = 0.2
+specular = 2
+shininess = 80
+center = ['-width * 0.33', 'height - top_t - 0.055', '-hd - 0.03']
+width = 0.05
+height = 0.045
+rotate_x = 90
+hint = "oven"
+on_use = 'oven_on = true'
+
+[[box]] # its pointer, turned to BAKE when lit
+material = "diffuse"
+albedo = [0.9, 0.9, 0.9]
+center = ['-width * 0.33', 'height - top_t - 0.055', '-hd - 0.054']
+size = [0.004, 0.03, 0.003]
+rotate_z = 'oven_on ? 120 : 0'
+
 
 # ---- oven door ---------------------------------------------------------------------
 [[box]] # oven door
@@ -116,11 +145,13 @@ shininess = 70
 pos = [0, 'plinth + 0.06', '-hd - 0.025']
 anchor = [0.5, 0, 0]
 size = ['width - 0.06', 'height - plinth - 0.24', 0.025]
+hint = "oven"
+on_use = 'oven_on = true'
 
-[[box]] # oven window, smoked and greasy
-material = "diffuse"
-albedo = [0.06, 0.05, 0.04]
-reflect = 0.25
+[[box]] # oven window, smoked and greasy; glows when the oven is lit
+material = 'oven_on ? "emit" : "diffuse"'
+albedo = 'oven_on ? c_oven_glow : c_oven_dark'
+reflect = 'oven_on ? 0 : 0.25'
 specular = 2
 shininess = 90
 pos = [0, 'plinth + 0.24', '-hd - 0.028']
@@ -227,49 +258,11 @@ anchor = [0.5, 0, 0.5]
 size = [0.005, 0.045, 0.002]
 rotate_z = 120
 
-# ---- kettle ----------------------------------------------------------------------
-# if kettle
-[[cylinder]] # kettle body
-material = "metal"
-albedo = [0.62, 0.60, 0.58]
-rough = 0.3
-pos = ['-burner_x', 'height + 0.04', 'burner_z1']
-anchor = [0.5, 0, 0.5]
-width_bottom = 0.2
-width_top = 0.13
-height = 0.14
-
-[[cylinder]] # lid
-material = "metal"
-albedo = [0.62, 0.60, 0.58]
-rough = 0.3
-pos = ['-burner_x', 'height + 0.18', 'burner_z1']
-anchor = [0.5, 0, 0.5]
-width_bottom = 0.1
-width_top = 0.04
-height = 0.025
-
-[[sphere]] # lid knob
-material = "diffuse"
-albedo = 'knob'
-center = ['-burner_x', 'height + 0.215', 'burner_z1']
-radius = 0.015
-
-[[cylinder]] # spout
-material = "metal"
-albedo = [0.62, 0.60, 0.58]
-rough = 0.3
-center = ['-burner_x + 0.11', 'height + 0.13', 'burner_z1']
-width_bottom = 0.04
-width_top = 0.02
-height = 0.12
-rotate_z = -50
-
-[[torus]] # handle loop over the top
-material = "diffuse"
-albedo = 'knob'
-center = ['-burner_x', 'height + 0.21', 'burner_z1']
-major = 0.055
-minor = 0.008
-rotate_x = 90
-# endif
+# ---- the oven's light -----------------------------------------------------------
+[[light]] # warm spill from the oven window onto the floor
+pos = [0, 'plinth + 0.3', '-hd - 0.3']
+color = [1.0, 0.55, 0.22]
+brightness = 'oven_on ? oven_brightness : 0'
+range = 2.5
+radius = 0.12
+specular = false

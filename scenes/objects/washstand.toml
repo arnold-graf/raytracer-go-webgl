@@ -19,6 +19,10 @@
 #   mirror           framed mirror on the wall above            (true)
 #   mirror_h         mirror glass height                         (0.8)
 #   towel_rail       towel rail on the +X side                   (true)
+#   opening          a hollow cabinet whose two doors open (E), with
+#                    the drain and a few things inside; otherwise the
+#                    doors are carved into a solid block           (false)
+#   id               door names: <id>_left, <id>_right ("washstand")
 #   wood_albedo, panel_albedo, marble_albedo, porcelain, brass
 #   towel_albedo
 
@@ -30,6 +34,8 @@ basins = 1
 mirror = true
 mirror_h = 0.8
 towel_rail = true
+opening = false
+id = "washstand"
 wood_albedo = [0.30, 0.17, 0.09]
 panel_albedo = [0.48, 0.30, 0.16]
 marble_albedo = [0.94, 0.93, 0.90]
@@ -48,7 +54,13 @@ back = 'hd'
 pitch = 'width / basins'
 mirror_w = 'width * 0.62'
 mirror_y = 'height + splash_h + 0.12'
+cab_x = 'hw - 0.03'              # outer face of the cabinet sides
+cab_z = '-hd + 0.03'             # front of the carcass, behind the doors
+inner_wood = 'vec3_scale(wood_albedo, 0.7)'
+c_bottle = [0.30, 0.50, 0.65]
+c_roll = [0.95, 0.94, 0.90]
 
+# if !opening
 [[box]] # cabinet
 albedo = 'wood_albedo'
 material = "diffuse"
@@ -58,6 +70,7 @@ size = ['width - 0.06', 'cab_h - 0.08', 'depth - 0.03']
 texture = "wood"
 specular = 0.3
 shininess = 60
+# endif
 
 [[box]] # plinth
 albedo = 'wood_albedo'
@@ -67,6 +80,7 @@ anchor = [0.5, 0, 0]
 size = ['width - 0.02', 0.09, 'depth - 0.01']
 texture = "wood"
 
+# if !opening
 # for i in range(2)
 [[box]] # door panel
 albedo = 'panel_albedo'
@@ -85,6 +99,148 @@ center = ['(i * 2 - 1) * 0.07', 'cab_h - 0.25', '-hd - 0.01']
 radius = 0.025
 rough = 0.15
 # endfor
+# endif
+
+# if opening
+# ---- hollow cabinet with two doors that open -----------------------------------
+[[box]] # bottom
+material = "diffuse"
+albedo = 'inner_wood'
+texture = "wood"
+pos = [0, 0.08, 'cab_z']
+anchor = [0.5, 0, 0]
+size = ['width - 0.06', 0.02, 'depth - 0.03']
+
+[[box]] # back
+material = "diffuse"
+albedo = 'inner_wood'
+texture = "wood"
+pos = [0, 0.08, 'hd - 0.02']
+anchor = [0.5, 0, 0]
+size = ['width - 0.06', 'cab_h - 0.08', 0.02]
+
+# for s in range(2)
+[[box]] # side
+material = "diffuse"
+albedo = 'wood_albedo'
+texture = "wood"
+specular = 0.3
+shininess = 60
+pos = ['s == 0 ? -cab_x : cab_x - 0.025', 0.08, 'cab_z']
+size = [0.025, 'cab_h - 0.08', 'depth - 0.03']
+# endfor
+
+[[box]] # face frame rail under the top
+material = "diffuse"
+albedo = 'wood_albedo'
+texture = "wood"
+pos = [0, 'cab_h - 0.05', '-hd']
+anchor = [0.5, 0, 0]
+size = ['width - 0.06', 0.05, 0.03]
+
+# Inside: the drain from the basin down and back into the wall, and what
+# collects under a sink.
+[[cylinder]] # drain tailpiece
+material = "metal"
+albedo = 'brass'
+rough = 0.35
+pos = [0, 0.4, -0.02]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 'cab_h - 0.05 - 0.4'
+
+[[cylinder]] # drain arm into the wall
+material = "metal"
+albedo = 'brass'
+rough = 0.35
+center = [0, 0.4, '(hd - 0.02 - 0.02) / 2']
+width = 0.035
+height = 'hd + 0.02'
+rotate_x = 90
+
+[[cylinder]] # bottle of something blue
+material = "glass"
+albedo = 'c_bottle'
+transmit = 0.6
+rough = 0.03
+pos = [-0.15, 0.1, -0.05]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.2
+
+[[cylinder]] # spare toilet roll
+material = "diffuse"
+albedo = 'c_roll'
+texture = "paper"
+pos = [0.16, 0.1, -0.1]
+anchor = [0.5, 0, 0.5]
+width = 0.11
+height = 0.11
+
+[[cylinder]] # second roll on top of it
+material = "diffuse"
+albedo = 'c_roll'
+texture = "paper"
+pos = [0.16, 0.21, -0.1]
+anchor = [0.5, 0, 0.5]
+width = 0.11
+height = 0.11
+
+[[box]] # a folded towel gone grey
+material = "diffuse"
+albedo = 'vec3_scale(towel_albedo, 0.7)'
+pos = [0.05, 0.1, 0.1]
+anchor = [0.5, 0, 0.5]
+size = [0.3, 0.08, 0.2]
+
+[[door]]
+id = 'id + "_left"'
+kind = "single"
+hinge = ['-cab_x', 0, '-hd']
+axis = "y"
+open_angle = 100
+swing = "one_way"
+open_sign = 1
+speed = 1.8
+panel_file = "washstand-door.toml"
+use_range = 2.0
+hint = "cabinet"
+[door.panel_file_props]
+x0 = '-cab_x + 0.004'
+y0 = 0.105
+z0 = '-hd'
+width = 'cab_x - 0.008'
+height = 'cab_h - 0.16'
+thick = 0.03
+knob_side = 1
+wood_albedo = 'wood_albedo'
+panel_albedo = 'panel_albedo'
+brass = 'brass'
+
+[[door]]
+id = 'id + "_right"'
+kind = "single"
+hinge = ['cab_x', 0, '-hd']
+axis = "y"
+open_angle = 100
+swing = "one_way"
+open_sign = -1
+speed = 1.8
+panel_file = "washstand-door.toml"
+use_range = 2.0
+hint = "cabinet"
+[door.panel_file_props]
+x0 = 0.004
+y0 = 0.105
+z0 = '-hd'
+width = 'cab_x - 0.008'
+height = 'cab_h - 0.16'
+thick = 0.03
+knob_side = -1
+wood_albedo = 'wood_albedo'
+panel_albedo = 'panel_albedo'
+brass = 'brass'
+# endif
 
 [[box]] # marble top
 albedo = 'marble_albedo'

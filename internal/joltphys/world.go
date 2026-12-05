@@ -281,3 +281,16 @@ func (w *World) Step(sc *scene.Scene) {
 	w.ps.Update(physicsTick)
 	w.SyncDynamicPoses(sc)
 }
+
+// TeleportPlayer moves the character to an eye position like SyncPlayer, but
+// keeps its velocity, turned by turn: walking through a portal carries the
+// player's momentum through with them (internal/app crossPortals).
+func (w *World) TeleportPlayer(eye vec.V, turn func(vec.V) vec.V) {
+	if w == nil || w.character == nil {
+		return
+	}
+	v := w.character.GetLinearVelocity()
+	tv := turn(vec.New(float64(v.X), float64(v.Y), float64(v.Z)))
+	w.character.SetPosition(characterFromEye(eye, w.cfg))
+	w.character.SetLinearVelocity(jolt.Vec3{X: float32(tv.X), Y: float32(tv.Y), Z: float32(tv.Z)})
+}

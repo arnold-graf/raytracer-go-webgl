@@ -1,0 +1,223 @@
+# The bathtub that is not only a bathtub. A roll-top clawfoot tub on brass
+# ball-and-claw feet, painted outside, enamelled inside, brimming with still
+# water you can step into (the surface does not stop you). When `open_when`
+# turns true (the oven is lit), its floor drops away like a trapdoor and the
+# plug of floor under it sinks down the shaft: drop through the water into
+# the tunnel below. A step stool stands by it, since the rim is too high to
+# step over.
+#
+# Origin (0,0,0) is the centre of the footprint on the floor; the long axis
+# runs along X with the taps at -X, the back (against the wall) at +Z. The
+# floor slab under the tub needs a hole the size of the inside of the tub
+# (x = -0.84 .. 0.84, z = -0.49 .. 0.49 here), which the plug fills.
+#
+#   [[include]]
+#   file = "objects/portal-tub.toml"
+#   at = [7.5, 0, 2.92]
+#   transform_origin = [0, 0, 0]
+#   props = { open_when = "oven_on" }
+#
+# Props:
+#   open_when     [state] key that opens the tub          ("oven_on")
+#   slab          floor slab thickness, for the plug      (0.3)
+#   outer_albedo  painted outside
+#   enamel, brass, water_albedo
+
+[props]
+open_when = "oven_on"
+slab = 0.3
+outer_albedo = [0.62, 0.66, 0.58]
+enamel = [0.95, 0.95, 0.92]
+brass = [0.82, 0.58, 0.26]
+water_albedo = [0.70, 0.86, 0.84]
+
+[const]
+L = 1.8          # outside length
+W = 1.1          # outside width: roomy enough to drop through
+H = 0.66         # rim height
+feet = 0.16
+wall = 0.06
+hx = 'L / 2 - wall'           # inside half-length (0.84)
+hz = 'W / 2 - wall'           # inside half-width (0.49)
+bottom = 'feet + 0.04'        # top of the tub floor
+water_y = 'H - 0.14'
+rim_r = 0.035
+
+# ---- walls: painted skin outside, enamel inside -----------------------------
+# for s in range(2)
+# let sz = s * 2 - 1
+[[box]] # long side, painted
+material = "diffuse"
+albedo = 'outer_albedo'
+reflect = 0.15
+specular = 1.5
+shininess = 50
+pos = [0, 'feet', 'sz * (W / 2 - 0.01)']
+anchor = [0.5, 0, 0.5]
+size = ['L', 'H - feet', 0.02]
+
+[[box]] # long side, enamel
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.15
+specular = 2
+shininess = 70
+pos = [0, 'feet', 'sz * (hz + 0.02)']
+anchor = [0.5, 0, 0.5]
+size = ['L - 0.04', 'H - feet', 0.04]
+
+[[cylinder]] # rolled rim, along X
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.15
+specular = 2
+shininess = 70
+center = [0, 'H', 'sz * (W / 2 - rim_r)']
+width = 'rim_r * 2'
+height = 'L'
+rotate_z = 90
+
+[[box]] # end, painted
+material = "diffuse"
+albedo = 'outer_albedo'
+reflect = 0.15
+specular = 1.5
+shininess = 50
+pos = ['sz * (L / 2 - 0.01)', 'feet', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 'H - feet', 'W']
+
+[[box]] # end, enamel
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.15
+specular = 2
+shininess = 70
+pos = ['sz * (hx + 0.02)', 'feet', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.04, 'H - feet', 'W - 0.04']
+
+[[box]] # end rim
+material = "diffuse"
+albedo = 'enamel'
+reflect = 0.15
+pos = ['sz * (L / 2 - rim_r)', 'H - rim_r', 0]
+anchor = [0.5, 0, 0.5]
+size = ['rim_r * 2', 'rim_r * 2', 'W']
+# endfor
+
+# ---- the water ---------------------------------------------------------------
+[[box]] # still water, which you can step into
+material = "glass"
+albedo = 'water_albedo'
+transmit = 0.75
+rough = 0.01
+ior = 1.33
+thin = true
+pos = [0, 'water_y', 0]
+anchor = [0.5, 0, 0.5]
+size = ['2 * hx', 0.01, '2 * hz']
+collision = false
+
+# ---- feet and taps --------------------------------------------------------------
+# for corner in range(4)
+# let fx = corner < 2 ? -1 : 1
+# let fz = corner - floor(corner / 2) * 2 == 0 ? -1 : 1
+[[sphere]] # ball of the claw foot, out under the corner of the walls so the
+# tub's floor can swing down past it
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+center = ['fx * (L / 2 - 0.04)', 0.045, 'fz * (W / 2 - 0.05)']
+radius = 0.045
+
+[[cylinder]] # leg up to the tub
+material = "metal"
+albedo = 'brass'
+rough = 0.25
+pos = ['fx * (L / 2 - 0.04)', 0.045, 'fz * (W / 2 - 0.05)']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.045
+width_top = 0.07
+height = 'feet - 0.04'
+# endfor
+
+# for t in range(2)
+[[cylinder]] # tap pillar
+material = "metal"
+albedo = 'brass'
+rough = 0.2
+pos = ['-L / 2 + 0.07', 'H', '(t * 2 - 1) * 0.12']
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.2
+
+[[sphere]] # tap head
+material = "diffuse"
+albedo = 'enamel'
+center = ['-L / 2 + 0.07', 'H + 0.21', '(t * 2 - 1) * 0.12']
+radius = 0.03
+# endfor
+
+[[box]] # spout, dripping into the water for sixty years
+material = "metal"
+albedo = 'brass'
+rough = 0.2
+pos = ['-L / 2 + 0.07', 'H + 0.14', 0]
+anchor = [0, 0.5, 0.5]
+size = [0.16, 0.035, 0.035]
+
+# ---- step stool, so the rim can be climbed -----------------------------------------
+[[box]] # stool top
+material = "diffuse"
+albedo = [0.70, 0.66, 0.56]
+texture = "wood"
+pos = [0.2, 0.3, '-W / 2 - 0.36']
+anchor = [0.5, 0, 0.5]
+size = [0.46, 0.04, 0.32]
+
+[[box]] # stool body
+material = "diffuse"
+albedo = [0.62, 0.58, 0.48]
+texture = "wood"
+pos = [0.2, 0, '-W / 2 - 0.36']
+anchor = [0.5, 0, 0.5]
+size = [0.4, 0.3, 0.26]
+
+# ---- the way down --------------------------------------------------------------------
+[[door]] # the tub's floor drops open in two halves, hinged at either end,
+# each hanging no lower than head height in the chamber below
+id = "tub_bottom"
+kind = "double"
+hinge_left = ['-hx + 0.03', 'bottom - 0.02', 0]
+hinge_right = ['hx - 0.04', 'bottom - 0.02', 0]
+axis = "z"
+open_angle = 92
+swing = "one_way"
+open_sign = 1
+speed = 0.9
+panel_left_file = "tub-bottom-left.toml"
+panel_right_file = "tub-bottom-right.toml"
+open_when = 'open_when'
+[door.panel_file_props]
+x0 = '-hx + 0.03'
+xm = 0
+x1 = 'hx - 0.04'
+z0 = '-hz + 0.05'
+z1 = 'hz - 0.05'
+y0 = 'feet'
+thick = 0.04
+enamel = 'enamel'
+
+[[door]] # and the plug of floor under it sinks down the shaft
+id = "tub_floor_plug"
+kind = "sliding"
+direction = "down"
+open_distance = 2.69
+speed = 0.8
+panel_file = "floor-plug.toml"
+open_when = 'open_when'
+[door.panel_file_props]
+hx = 'hx'
+hz = 'hz'
+slab = 'slab'

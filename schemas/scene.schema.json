@@ -158,6 +158,13 @@
         "$ref": "#/definitions/door"
       }
     },
+    "portal": {
+      "type": "array",
+      "description": "TOML [[portal]]. Live portals (plans/portals.md): an opening that shows, and leads to, another portal's opening -- in the same level, or in another level file, which then loads alongside this one as a cell with its own sky and ambient light. Rays pass through (up to 3 portals deep); a player walking through comes out of the other end.",
+      "items": {
+        "$ref": "#/definitions/portal"
+      }
+    },
     "document": {
       "type": "array",
       "description": "TOML [[document]]. Readable paper with rasterized text on the +Z face. The runtime spawns a thin box, registers an E-key interact target, and animates pick-up/read/put-away.",
@@ -2130,6 +2137,11 @@
           "$ref": "#/definitions/number_or_expr",
           "description": "Seconds the door stays fully open before closing automatically. Omitted = disabled."
         },
+        "open_when": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of a [state] key (declared in this file or any other reactive file in the scene, first match wins). The door opens by itself when the key turns true and closes when it turns false; it has no use prompt, so hint and use_range are ignored."
+        },
         "panel_file": {
           "type": "string",
           "minLength": 1,
@@ -2169,6 +2181,40 @@
         "id"
       ],
       "additionalProperties": false
+    },
+    "portal": {
+      "description": "TOML [[portal]]. A rectangular opening placed like a [[box]] face: pos/center/anchor with width and height in the local XY plane, facing -Z (its front), turned about its centre by rotate_x/y/z. Include transforms move it with its object. A wall it is set into needs an opening behind it at least 0.5 m deep, or the player is stopped before reaching it.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "This portal's name, which other portals' link refers to."
+            },
+            "link": {
+              "type": "string",
+              "pattern": "#.+$",
+              "description": "The other end: \"#id\" for a portal in the same level, or \"level.toml#id\" for one in another level file (relative to the file declaring this portal), which is then loaded alongside as a cell."
+            },
+            "albedo": {
+              "$ref": "#/definitions/rgb",
+              "description": "Emissive colour the opening shows once a ray has already passed through 3 portals. Default dark violet."
+            },
+            "rotate_x": { "$ref": "#/definitions/rotate_x" },
+            "rotate_y": { "$ref": "#/definitions/rotate_y" },
+            "rotate_z": { "$ref": "#/definitions/rotate_z" }
+          },
+          "required": [
+            "id",
+            "link"
+          ]
+        },
+        {
+          "$ref": "#/definitions/box_extent_pos_size"
+        }
+      ]
     },
     "document": {
       "type": "object",

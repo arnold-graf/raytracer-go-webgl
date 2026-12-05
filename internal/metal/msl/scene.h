@@ -136,6 +136,36 @@ constant uint SV_DYN_MAX = 16u;
 
 #include "clay_decl.h"
 
+// --- live portals (plans/portals.md; sceneio/portal.go, metal/portal.go) -----
+// One portal's link: the rigid transform that carries a point or direction
+// through its opening to the other end's, as three rows (rotation in xyz,
+// translation in w).
+struct PortalRec {
+    float4 r0;
+    float4 r1;
+    float4 r2;
+};
+static_assert(sizeof(PortalRec) == 48, "host packs 48 bytes per portal");
+// One cell's environment: the levels portals join each keep their own sky and
+// ambient light. Cells are laid out along X: slab.xy is the cell's [min, max)
+// in X. misc: sky variant, body enabled, as_type body cos radius, body glow --
+// the same values Params carries for a scene without cells.
+struct CellEnv {
+    float4 slab;
+    float4 amb_sky;
+    float4 amb_ground;
+    float4 body_dir;
+    float4 body_color;
+    uint4 misc;
+};
+static_assert(sizeof(CellEnv) == 96, "host packs 96 bytes per cell");
+constant uint PORTAL_MAX = 8u;   // scene.PortalMaxCount
+constant uint CELL_MAX = 4u;     // scene.CellMaxCount
+constant uint PORTAL_DEPTH = 3u; // scene.PortalMaxDepth
+// How far past the far opening a ray restarts: clear of that opening's own
+// (4 mm) box, so it does not go straight back through.
+constant float PORTAL_STEP = 0.01f;
+
 struct Scene {
 #include "scene_bindings.h"
 
@@ -425,6 +455,14 @@ struct Scene {
     // The SDF face and its ClayFrame, written whole by the host every frame
     // (mtl_clay). clay.on is 0 for every scene without [clay_face].
     ClayFace clay;                                             // offset 1552
+    // --- live portals (trace.h ray_color's portal continuation). portal_n 0: no portals, and
+    // cell_n 0: one environment, Params'. Written whole by the host (mtl_portals).
+    uint portal_n;                                             // offset 6288
+    uint cell_n;                                               // offset 6292
+    uint portal_pad0;                                          // offset 6296
+    uint portal_pad1;                                          // offset 6300
+    PortalRec portals[PORTAL_MAX];                             // offset 6304
+    CellEnv cells[CELL_MAX];                                   // offset 6688
 };
 // Instance masks on the geometry structure: the dynamic bodies' instance is
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -571,4 +609,4 @@ static_assert(__builtin_offsetof(Scene, fog_hist) == 1536, "host writes fog_hist
 static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_frame at 1544");
 static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
-static_assert(sizeof(Scene) == 6288, "host allocates 6288 bytes");
+static_assert(sizeof(Scene) == 7072, "host allocates 7072 bytes");

@@ -47,6 +47,32 @@ Hit nearest_hit(float3 ro, float3 rd) {
     return nearest_hit_max(ro, rd, T_MISS);
 }
 
+// --- live portals (plans/portals.md) -------------------------------------------
+// cell_of is the cell a point is in: cells are slabs along X (Scene.cells).
+// 0 for a scene without cells.
+uint cell_of(float3 p) {
+    for (auto i = 0u; i < S.cell_n; i = i + 1u) {
+        if (p.x >= S.cells[i].slab.x && p.x < S.cells[i].slab.y) {
+            return i;
+        }
+    }
+    return 0u;
+}
+
+// portal_slot is the portal table slot of the opening a hit landed on, or
+// -1 when the hit is not on a portal's opening (PRIM_FLAG_PORTAL). Only
+// static primitives can be openings.
+int portal_slot(Hit hit) {
+    if (S.portal_n == 0u || hit.idx == 0xffffffffu || hit.kind != 0u || hit.inst_idx != HIT_NO_INSTANCE) {
+        return -1;
+    }
+    const auto fl = S.prims[hit.idx].info.w;
+    if ((fl & PRIM_FLAG_PORTAL) == 0u) {
+        return -1;
+    }
+    return int(min((fl >> 16) & 0xffu, PORTAL_MAX - 1u));
+}
+
 // nearest_hit with a distance cut: anything past t_max counts as no hit. Fog
 // uses it to stop secondary rays at the medium's visibility distance, where
 // their light has been attenuated to under 5% (fog_atten). The cut also

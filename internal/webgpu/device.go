@@ -902,16 +902,11 @@ func packParams(r *sceneCache, v *render.View) renderParams {
 			}
 		}
 		aoEnabled = v.AO
-		sky = v.Scene.Env.Sky
-		ambientSky, ambientGround = packSceneAmbient(v.Scene.Env)
-		if env := v.Scene.Env; env.Sun.Visible() && env.SunDir != (vec.V{}) {
-			bodyEnabled = true
-			bodyDir = env.SunDir.Scale(-1).Normalize()
-			bodyColor = env.Sun.Color
-			radius := env.Sun.Size * 0.5 * math.Pi / 180.0
-			bodyCosRadius = float32(math.Cos(radius))
-			bodyGlow = float32(env.Sun.Glow)
-		}
+		eg := EnvGPUFor(v.Scene.Env)
+		sky = eg.Sky
+		ambientSky, ambientGround = eg.AmbientSky, eg.AmbientGround
+		bodyEnabled, bodyDir, bodyColor = eg.BodyEnabled, eg.BodyDir, eg.BodyColor
+		bodyCosRadius, bodyGlow = eg.BodyCosRadius, eg.BodyGlow
 	}
 	c := r
 	rp := renderParams{
@@ -2009,6 +2004,32 @@ func min32(a, b uint32) uint32 {
 		return a
 	}
 	return b
+}
+
+// EnvGPU is a scene environment as the shader's Params block carries it: the
+// sky variant, the hemispheric ambient, and the visible sun or moon disc. The
+// Metal backend packs one per portal cell from the same rules.
+type EnvGPU struct {
+	Sky                       int
+	AmbientSky, AmbientGround vec.V
+	BodyEnabled               bool
+	BodyDir, BodyColor        vec.V
+	BodyCosRadius, BodyGlow   float32
+}
+
+// EnvGPUFor derives env's shader parameters.
+func EnvGPUFor(env scene.Environment) EnvGPU {
+	e := EnvGPU{Sky: env.Sky}
+	e.AmbientSky, e.AmbientGround = packSceneAmbient(env)
+	if env.Sun.Visible() && env.SunDir != (vec.V{}) {
+		e.BodyEnabled = true
+		e.BodyDir = env.SunDir.Scale(-1).Normalize()
+		e.BodyColor = env.Sun.Color
+		radius := env.Sun.Size * 0.5 * math.Pi / 180.0
+		e.BodyCosRadius = float32(math.Cos(radius))
+		e.BodyGlow = float32(env.Sun.Glow)
+	}
+	return e
 }
 
 func packSceneAmbient(env scene.Environment) (sky, ground vec.V) {

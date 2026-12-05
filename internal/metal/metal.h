@@ -42,6 +42,7 @@ void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g,
 // The clay face (msl/clay_decl.h ClayFace, 368 bytes), copied into the scene
 // buffer from the next frame on. NULL, or any other size, turns it off.
 void mtl_clay(MTLBackend *b, const void *data, int n);
+void mtl_portals(MTLBackend *b, const void *data, int n);
 // Whether anything moved this frame: the moving bodies' denoiser runs only then.
 void mtl_fx_mov_frame(MTLBackend *b, int moving);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);

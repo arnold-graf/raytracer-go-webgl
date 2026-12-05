@@ -7,9 +7,13 @@
 // Procedural sky variants (clear, cloudy, night stars, storm, sunset) plus the
 // optional sun/moon disc. sky() is called from ray_color on a miss.
 
+// The current cell's sky, sun or moon and ambient (Scene.cells[env_cell]),
+// or Params' in a scene without cells: read directly at each use, which is
+// what keeps this cheap for the compiler as well as at run time.
 float3 body_or(float3 def) {
-    if (params.body_enabled != 0u) {
-        return params.body_dir.xyz;
+    const auto cells = S.cell_n != 0u;
+    if ((cells ? S.cells[env_cell].misc.y : params.body_enabled) != 0u) {
+        return cells ? S.cells[env_cell].body_dir.xyz : params.body_dir.xyz;
     }
     return normalize(def);
 }
@@ -165,11 +169,14 @@ float3 sunset_sky(float3 d, float time) {
 // modulate the disc color by a noise-based crater function (the fbm/value-noise
 // helpers above are already available).
 float3 celestial_body(float3 d) {
-    if (params.body_enabled == 0u) {
+    // The current cell's body (Scene.cells[env_cell]), or Params'.
+    const auto cells = S.cell_n != 0u;
+    if ((cells ? S.cells[env_cell].misc.y : params.body_enabled) == 0u) {
         return float3(0.0, 0.0, 0.0);
     }
-    const auto cos_a = dot(d, params.body_dir.xyz); // d and body_dir are unit vectors
-    const auto cr = params.body_cos_radius;
+    const auto body_dir = cells ? S.cells[env_cell].body_dir.xyz : params.body_dir.xyz;
+    const auto cos_a = dot(d, body_dir); // d and body_dir are unit vectors
+    const auto cr = cells ? as_type<float>(S.cells[env_cell].misc.z) : params.body_cos_radius;
 
     // Disc with a soft limb: full intensity inside ~0.9R, fading to 0 at the
     // edge R. Working in cosine space avoids a per-pixel acos.
@@ -181,9 +188,9 @@ float3 celestial_body(float3 d) {
     // reads clearly.
     const auto cr_halo = cos(acos(clamp(cr, -1.0, 1.0)) * 3.5);
     auto halo = clamp01((cos_a - cr_halo) / max(1.0e-4, 1.0 - cr_halo));
-    halo = halo * halo * halo * halo * params.body_glow * 0.6;
+    halo = halo * halo * halo * halo * (cells ? as_type<float>(S.cells[env_cell].misc.w) : params.body_glow) * 0.6;
 
-    return params.body_color.xyz * (disc + halo);
+    return (cells ? S.cells[env_cell].body_color.xyz : params.body_color.xyz) * (disc + halo);
 }
 
 // sky dispatches on the selected variant (params.sky), then adds the celestial
@@ -195,8 +202,10 @@ float3 sky(float3 d) {
     // noise units a second), which over the reuse refresh period
     // (AA_REUSE_REFRESH, a quarter second) moves a tap far less than one
     // output step, so those taps are reused like any other.
-    tap_volatile = tap_volatile || params.sky == 2u || params.sky == 3u;
-    switch (params.sky) {
+    // The current cell's sky (Scene.cells[env_cell]), or Params'.
+    const auto sky_id = S.cell_n != 0u ? S.cells[env_cell].misc.x : params.sky;
+    tap_volatile = tap_volatile || sky_id == 2u || sky_id == 3u;
+    switch (sky_id) {
         case 1u: { base = cloudy_sky(d, scene_time()); break; }
         case 2u: { base = night_stars_sky(d, scene_time()); break; }
         case 3u: { base = night_storm_sky(d, scene_time()); break; }

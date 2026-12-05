@@ -1,6 +1,7 @@
 # Chrome-and-formica dinette set: a rectangular table with a speckled laminate
 # top and a ribbed chrome edge band on four chrome tube legs, and vinyl
-# chairs with chrome tube frames, one of them with a split seat.
+# chairs with chrome tube frames, one of them with a split seat. The chairs
+# are physics bodies: they can be pushed and knocked over.
 #
 # Origin (0,0,0) is the centre of the table on the floor; the long side runs
 # along X.
@@ -100,6 +101,10 @@ rotate_y = 'yaw + jitter'
 vinyl = 'vinyl'
 chrome = 'chrome'
 split = 'c == 1'
+[include.physics] # a physics body: it can be pushed and knocked over, not carried
+mode = "compound"
+mass = 5.0
+friction = 0.6
 # endfor
 
 [[include]] # napkin holder, salt and pepper, and the day's mail

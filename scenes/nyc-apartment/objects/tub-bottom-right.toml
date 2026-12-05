@@ -1,0 +1,27 @@
+# Door panel for portal-tub.toml: the right half of the tub's floor, which
+# swings down from its end of the tub. Takes the door's panel_file_props and
+# passes its own half on to tub-bottom.toml.
+
+[props]
+x0 = -0.81
+xm = 0.0
+x1 = 0.80
+z0 = -0.44
+z1 = 0.44
+y0 = 0.16
+thick = 0.04
+enamel = [0.95, 0.95, 0.92]
+
+[[include]]
+file = "tub-bottom.toml"
+at = [0, 0, 0]
+transform_origin = [0, 0, 0]
+[include.props]
+x0 = 'xm + 0.005'
+x1 = 'x1'
+z0 = 'z0'
+z1 = 'z1'
+y0 = 'y0'
+thick = 'thick'
+enamel = 'enamel'
+drain = false

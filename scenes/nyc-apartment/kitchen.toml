@@ -1,17 +1,16 @@
 # Kitchen of the 1985 apartment: the steel cabinet run, fridge and range along
 # the airshaft wall, the dinette by the left window, the wall phone, the
-# flickering fluorescent ring, nicotine-yellow paint, worn linoleum, dishes
-# in the sink and a cardboard-patched window pane.
+# fluorescent ring on a switch by the door, nicotine-yellow paint, worn
+# linoleum, dishes in the sink and a cardboard-patched window pane.
 #
-# Part of apartment.toml, in its coordinates: origin at the centre of the main
-# room's floor, front door at +Z, street windows at -Z. The shell (walls,
-# windows, radiators, doors) is in apartment.toml, which passes the room
-# geometry below as props; the defaults match it, so this file also loads on
-# its own (e.g. in preview.toml).
+# Interactive: every cabinet door, the fridge and the freezer open; the
+# oven lights from its door or knob (and then stays lit); the kettle and the
+# saucepan can be picked up; the dinette chairs can be pushed over; the
+# switch by the door turns the fluorescent ring on and off; the bare bulb
+# over the dinette starts off and is pulled on by its chain or the bulb.
 
 [props]
 kitchen_paint = [0.84, 0.80, 0.62]     # nicotine yellow semi-gloss
-fluorescent = true                     # kitchen ring light (flickers)
 ceiling = true                         # false for a top-down cutaway
 # room geometry, from apartment.toml
 h = 2.9
@@ -39,11 +38,22 @@ kwin_z = 1.05    # kitchen window over the sink
 kwin_y = 1.42
 skin = 0.01
 
+[state]
+fluorescent_on = true
+pendant_on = false            # the bulb over the dinette
+
+[const]
+tube_lit = [2.6, 2.9, 2.7]
+tube_off = [0.75, 0.76, 0.72]
+bulb_lit = [3.6, 2.8, 1.7]
+bulb_off = [0.92, 0.90, 0.85]
+
 [[box]] # kitchen paint, street wall
 material = "diffuse"
 albedo = 'kitchen_paint'
 texture = "cement"
 reflect = 0.06
+reflect_blur = 1
 pos = ['x0', 0, 'z0']
 size = ['xk - x0', 'h', 'skin']
 [[box.hole]]
@@ -55,6 +65,7 @@ material = "diffuse"
 albedo = 'kitchen_paint'
 texture = "cement"
 reflect = 0.06
+reflect_blur = 1
 pos = ['x0', 0, 'z1 - skin']
 size = ['xk - x0', 'h', 'skin']
 
@@ -63,6 +74,7 @@ material = "diffuse"
 albedo = 'kitchen_paint'
 texture = "cement"
 reflect = 0.06
+reflect_blur = 1
 pos = ['x0', 0, 'z0']
 size = ['skin', 'h', 'z1 - z0']
 [[box.hole]]
@@ -87,6 +99,8 @@ material = "diffuse"
 albedo = [0.36, 0.32, 0.26]
 pos = ['x0 + 0.7', 0.0045, 0.4]
 size = [0.5, 0.001, 1.2]
+reflect_blur = 0.5
+reflect = 0.2
 
 # Cracks in the plaster over the dinette window.
 # for c in range(3)
@@ -129,21 +143,16 @@ width = 0.24
 height = 0.012
 # endfor
 
-[[cylinder]] # saucepan on top of the plates, soaking
-material = "metal"
-albedo = [0.55, 0.52, 0.50]
-rough = 0.35
-pos = ['x0 + 0.32', 1.02, 1.12]
-anchor = [0.5, 0, 0.5]
-width = 0.19
-height = 0.1
-
-[[box]] # its handle over the edge of the sink
-material = "diffuse"
-albedo = [0.08, 0.07, 0.06]
-center = ['x0 + 0.48', 1.09, 1.0]
-size = [0.2, 0.025, 0.035]
+[[include]] # saucepan soaking on top of the plates (E: pick up)
+file = "objects/saucepan.toml"
+at = ['x0 + 0.32', 1.012, 1.12]
+transform_origin = [0, 0, 0]
 rotate_y = 40
+interact = "pickup"
+hint = "saucepan"
+[include.physics]
+mode = "compound"
+mass = 0.7
 
 # The dinette window's lower pane broke; cardboard and tape since.
 [[box]] # cardboard over the pane, room side
@@ -165,7 +174,7 @@ rotate_z = 'g == 2 ? 3 : 0'
 
 # ==================================================================== KITCHEN ====
 
-[[include]]
+[[include]] # fridge and freezer doors open (E)
 file = "objects/fridge.toml"
 at = ['x0 + 0.4', 0, 3.0]
 transform_origin = [0, 0, 0]
@@ -178,11 +187,22 @@ transform_origin = [0, 0, 0]
 rotate_y = 90
 props = { length = 3.0, sink_at = 1.5, gap_at = 2.2, upper_skip_at = 1.5, upper_skip_w = 1.0 }
 
-[[include]]
+[[include]] # E on the oven door or knob lights the oven
 file = "objects/gas-range.toml"
 at = ['x0 + 0.34', 0, -0.04]
 transform_origin = [0, 0, 0]
 rotate_y = -90
+
+[[include]] # kettle on the back burner, spout to the room (E: pick up)
+file = "objects/kettle.toml"
+at = ['x0 + 0.27', 0.952, -0.22]
+transform_origin = [0, 0, 0]
+rotate_y = -90
+interact = "pickup"
+hint = "kettle"
+[include.physics]
+mode = "compound"
+mass = 0.9
 
 [[include]] # dinette by the left window
 file = "objects/dinette.toml"
@@ -253,10 +273,9 @@ anchor = [0.5, 0, 0.5]
 width = 0.5
 height = 0.06
 
-# if fluorescent
 [[torus]] # the tube
-material = "emit"
-albedo = [2.6, 2.9, 2.7]
+material = 'fluorescent_on ? "emit" : "diffuse"'
+albedo = 'fluorescent_on ? tube_lit : tube_off'
 center = [-3.4, 'h - 0.09', 1.2]
 major = 0.17
 minor = 0.018
@@ -264,7 +283,77 @@ minor = 0.018
 [[light]]
 pos = [-3.4, 'h - 0.3', 1.2]
 color = [0.4, 0.4, 0.2]
-brightness = 0.22
+brightness = 'fluorescent_on ? 0.22 : 0'
 range = 6.0
 radius = 0.2
-# endif
+
+[[include]] # its switch on the back wall, between the phone and the door
+file = "objects/light-switch.toml"
+at = [-1.1, 1.25, 'z1 - skin']
+transform_origin = [0, 0, 0]
+rotate_y = 180
+props = { on = 'fluorescent_on', on_use = 'toggle(fluorescent_on)' }
+
+# ---- bare bulb on a cord over the dinette: off until pulled on (E) -----------
+[[cylinder]] # ceiling rose, painted over
+material = "diffuse"
+albedo = 'kitchen_paint'
+pos = [-3.0, 'h - 0.03', -2.3]
+anchor = [0.5, 0, 0.5]
+width = 0.11
+height = 0.03
+
+[[cylinder]] # cloth-covered cord
+material = "diffuse"
+albedo = [0.12, 0.10, 0.08]
+pos = [-3.0, 1.82, -2.3]
+anchor = [0.5, 0, 0.5]
+width = 0.009
+height = 'h - 0.03 - 1.82'
+
+[[cylinder]] # brass socket
+material = "metal"
+albedo = [0.70, 0.55, 0.30]
+rough = 0.35
+pos = [-3.0, 1.74, -2.3]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.08
+
+[[sphere]] # the bulb
+material = 'pendant_on ? "emit" : "glass"'
+albedo = 'pendant_on ? bulb_lit : bulb_off'
+center = [-3.0, 1.7, -2.3]
+radius = 0.032
+hint = "light"
+on_use = 'toggle(pendant_on)'
+
+[[cylinder]] # pull chain from the socket
+material = "metal"
+albedo = [0.70, 0.62, 0.40]
+rough = 0.3
+pos = [-2.975, 1.5, -2.3]
+shadow = false
+anchor = [0.5, 0, 0.5]
+width = 0.005
+height = 0.26
+hint = "pull chain"
+on_use = 'toggle(pendant_on)'
+
+[[sphere]] # its bead
+material = "diffuse"
+albedo = [0.85, 0.82, 0.74]
+center = [-2.975, 1.49, -2.3]
+radius = 0.011
+hint = "pull chain"
+on_use = 'toggle(pendant_on)'
+
+[[light]]
+interactive = true
+hint = "light"
+on_use = 'toggle(pendant_on)'
+pos = [-3.0, 1.64, -2.3]
+color = [1.0, 0.80, 0.55]
+brightness = 'pendant_on ? 0.05 : 0'
+range = 4.0
+radius = 0.04

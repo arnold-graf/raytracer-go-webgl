@@ -1,0 +1,61 @@
+# Old toggle light switch: an ivory bakelite plate gone grey round the lever
+# from forty years of fingers, and a lever that points up when on. Use (E)
+# runs `on_use`; bind `on` to the state it flips so the lever follows.
+#
+# Origin (0,0,0) is the centre of the plate on the wall face; the plate
+# stands out toward +Z.
+#
+#   [[include]]
+#   file = "objects/light-switch.toml"
+#   at = [-1.2, 1.2, 3.49]
+#   transform_origin = [0, 0, 0]
+#   rotate_y = 180
+#   props = { on = 'lights_on', on_use = 'toggle(lights_on)' }
+#
+# Props:
+#   on        lever up (true) or down
+#   on_use    the state action, e.g. 'toggle(lights_on)'
+#   hint      E-key prompt                      ("light switch")
+
+[props]
+on = true
+on_use = ''
+hint = "light switch"
+
+[[box]] # plate
+material = "diffuse"
+albedo = [0.84, 0.80, 0.68]
+reflect = 0.15
+specular = 1.5
+shininess = 60
+center = [0, 0, 0.004]
+size = [0.075, 0.12, 0.008]
+hint = 'hint'
+on_use = 'on_use'
+
+[[box]] # grime round the lever
+material = "diffuse"
+albedo = [0.52, 0.48, 0.40]
+center = [0, 0, 0.0085]
+size = [0.04, 0.05, 0.001]
+
+[[box]] # lever
+material = "diffuse"
+albedo = [0.86, 0.82, 0.70]
+reflect = 0.2
+center = [0, 'on ? 0.012 : -0.012', 0.02]
+size = [0.012, 0.03, 0.012]
+rotate_x = 'on ? -30 : 30'
+hint = 'hint'
+on_use = 'on_use'
+
+# for s in range(2)
+[[cylinder]] # plate screw
+material = "metal"
+albedo = [0.70, 0.66, 0.58]
+rough = 0.3
+center = [0, '(s * 2 - 1) * 0.045', 0.009]
+width = 0.008
+height = 0.002
+rotate_x = 90
+# endfor

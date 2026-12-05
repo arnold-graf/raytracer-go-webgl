@@ -482,6 +482,15 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
     // The albedo bounce_out was demodulated by, carried out alongside it.
     auto bounce_alb_out = float3(1.0, 1.0, 1.0);
     auto ambient_out = float3(0.0, 0.0, 0.0);
+    // The primary ray's way through portals (portal continuation below): the
+    // distance it travelled before its last stretch, and the rigid map from
+    // this side to that stretch's side (far = pri_hop_r * near + pri_hop_o).
+    // The records the screen-space filters keep -- the primary hit, the
+    // pixel's own surface -- see a hit through a portal from this side, as
+    // through a window.
+    auto pri_hop_t = 0.0f;
+    auto pri_hop_r = float3x3(1.0f);
+    auto pri_hop_o = float3(0.0f);
     array<RaySeg, MAX_SEGS> stack = {};
     stack[0] = RaySeg{origin, dir0, float3(1.0, 1.0, 1.0), 0u,
                       select(0u, RAYSEG_THRU, (params.bounce_flags & BOUNCE_FLAG_GLASS) != 0u)};
@@ -516,7 +525,8 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         const auto ro = seg.ro;
         const auto tw = seg.w;
         const auto depth = seg.depth;
-        const auto seg_tag = seg.tag;
+        const auto seg_tag = seg.tag & RAYSEG_TAG_MASK;
+        const auto seg_hops = seg.tag >> RAYSEG_HOP_SHIFT;
         const auto rmask = select(0.0, 1.0, (seg_tag & RAYSEG_REFL) != 0u);
         const auto tmask = select(0.0, 1.0, (seg_tag & RAYSEG_REFR) != 0u);
         const auto inherit = seg_tag & RAYSEG_LOBE;
@@ -539,6 +549,30 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         } else {
             hit = nearest_hit(ro, rd);
         }
+        // A live portal (plans/portals.md): the ray goes on from the linked
+        // opening, moved by the link's transform -- pushed as this same
+        // segment, one portal further, so the loop's own trace above follows
+        // it and no second traversal is compiled in. Past PORTAL_DEPTH the
+        // opening is shaded as what it is, an emissive fallback colour.
+        const auto pslot = portal_slot(hit);
+        if (pslot >= 0 && seg_hops < PORTAL_DEPTH) {
+            const auto L = S.portals[pslot];
+            const auto R = float3x3(float3(L.r0.x, L.r1.x, L.r2.x),
+                                    float3(L.r0.y, L.r1.y, L.r2.y),
+                                    float3(L.r0.z, L.r1.z, L.r2.z));
+            const auto T = float3(L.r0.w, L.r1.w, L.r2.w);
+            const auto rd_far = normalize(R * rd);
+            const auto ro_far = R * (ro + rd * hit.t) + T + rd_far * PORTAL_STEP;
+            if (depth == 0u) {
+                pri_hop_t = pri_hop_t + hit.t + PORTAL_STEP;
+                pri_hop_r = R * pri_hop_r;
+                pri_hop_o = R * pri_hop_o + T;
+            }
+            stack[sp] = RaySeg{ro_far, rd_far, tw, depth, seg.tag + (1u << RAYSEG_HOP_SHIFT)};
+            sp = sp + 1u;
+            continue;
+        }
+        env_cell = cell_of(ro);
         prof_inc(PROF_PATH_SEGS, 1u);
         if (rmask > 0.0 && !refl_seen) {
             refl_seen = true;
@@ -550,6 +584,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         }
         if (!got_primary) {
             primary = hit;
+            primary.t = hit.t + pri_hop_t;
             got_primary = true;
         }
         if (seg_tag != RAYSEG_GHOST) {
@@ -831,12 +866,17 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             // Behind a flat pane the ray is parallel to the camera ray but
             // shifted, so the depth is where the camera ray meets this
             // surface's plane: the rebuilt point stays on the surface.
-            auto rec_t = hit.t;
+            auto rec_t = hit.t + select(0.0f, pri_hop_t, depth == 0u);
+            // Seen through a portal, the record holds the point and normal as
+            // they appear from this side (identity without one).
+            const auto back = transpose(pri_hop_r);
+            const auto n_rec = back * float3(n);
             if (depth > 0u) {
-                const auto ndd = dot(n, dir0);
-                rec_t = abs(ndd) > 0.05 ? dot(n, hp - origin) / ndd : distance(origin, hp);
+                const auto hp_rec = back * (hp - pri_hop_o);
+                const auto ndd = dot(n_rec, dir0);
+                rec_t = abs(ndd) > 0.05 ? dot(n_rec, hp_rec - origin) / ndd : distance(origin, hp_rec);
             }
-            sh_out = shadow_aux_snapshot(tw, n, rec_t);
+            sh_out = shadow_aux_snapshot(tw, n_rec, rec_t);
         }
         // Traced indirect light, primary hits only: one extra bounce and no
         // more. It runs after the snapshot above because bounce_gather calls
