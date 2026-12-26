@@ -293,16 +293,20 @@ func localBounds(p *GPUPrimitive) (min, max vec.V, ok bool) {
 		if ap <= 0 {
 			ap = 0.01
 		}
-		r := rf
-		if rb > r {
-			r = rb
+		// The two caps are cut at the aperture, so the box is as wide as the
+		// glass, not as the spheres it is ground from. Each cap reaches from
+		// its vertex to where its sphere meets the aperture, which on a
+		// strongly curved lens can be past the other cap's vertex.
+		sag := func(r float64) float64 {
+			if ap >= r {
+				return r
+			}
+			return r - math.Sqrt(r*r-ap*ap)
 		}
-		if ap > r {
-			r = ap
-		}
+		const pad = 1e-5
 		half := th * 0.5
-		min = vec.V{X: cx - r, Y: cy - half - r, Z: cz - r}
-		max = vec.V{X: cx + r, Y: cy + half + r, Z: cz + r}
+		min = vec.V{X: cx - ap - pad, Y: cy + math.Min(-half, half-sag(rb)) - pad, Z: cz - ap - pad}
+		max = vec.V{X: cx + ap + pad, Y: cy + math.Max(half, sag(rf)-half) + pad, Z: cz + ap + pad}
 	default:
 		return min, max, false
 	}

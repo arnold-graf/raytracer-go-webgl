@@ -102,9 +102,10 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             lhp = xf_to_local_point(p, tpl_hp);
         }
         const auto cone_cap = p.info.x == PRIM_CONE && p.geo_b.y > 0.5 && abs(lhp.y - p.geo_a.w) < 0.02;
-        const auto to_cam = params.cam_pos.xyz - hp;
+        const auto to_cam = eye_pos() - hp;
         if (cone_cap) {
             n = cone_cap_normal_world(p, ro, hp);
+            surf_geo_n = n;
             tex_n = normal_at(p, lhp, lrd);
             const auto grazing = surface_grazing_weight(n, to_cam);
             tex_n = prim_texture_bump_normal(p, lhp, tex_n, grazing);
@@ -115,6 +116,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             if (hit.inst_idx != HIT_NO_INSTANCE) {
                 world_geo_n = inst_world_normal(hit.inst_idx, world_geo_n);
             }
+            surf_geo_n = world_geo_n;
             const auto grazing = surface_grazing_weight(world_geo_n, to_cam);
             tex_n = prim_texture_bump_normal(p, lhp, tex_n, grazing);
             auto ln = xf_to_world_normal(p, tex_n);
@@ -129,6 +131,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             if (hit.inst_idx != HIT_NO_INSTANCE) {
                 world_geo_n = inst_world_normal(hit.inst_idx, tex_n);
             }
+            surf_geo_n = world_geo_n;
             const auto grazing = surface_grazing_weight(world_geo_n, to_cam);
             tex_n = prim_texture_bump_normal(p, lhp, tex_n, grazing);
             n = tex_n;
@@ -148,6 +151,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
     } else if (hit.kind == 1u) {
         mat = MAT_DIFFUSE;
         n = terrain_normal(hit.idx, hp);
+        surf_geo_n = n;
         n = terrain_zone_shade_normal(hit.idx, hp, n);
         alb = terrain_albedo(hit.idx, hp, n);
         const auto zs = terrain_zone_surface(hit.idx, hp.xz);
@@ -164,6 +168,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
         // highlight (M4; the eyes are glossy). The plasticine material is M6.
         mat = MAT_DIFFUSE;
         n = clay_normal(hp);
+        surf_geo_n = n;
         const auto cm = clay_material(clay_to_head_point(hp));
         alb = S.clay.palette[cm].xyz;
         const auto ms = S.clay.surface[cm];
@@ -179,11 +184,16 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
         mat = wp.info.x;
         surf = wp.surf;
         n = water_normal(hit.idx, hp);
+        surf_geo_n = float3(0.0, 1.0, 0.0);
         alb = texture_eval(wp.info.y, hp, n, wp.albedo.xyz);
     }
 
     if (hit.kind != 0u && dot(n, rd) > 0.0) {
         n = -n;
+    }
+
+    if (dot(surf_geo_n, rd) > 0.0) {
+        surf_geo_n = -surf_geo_n;
     }
 
     return Surface{mat, surf, blur, alb, n, spec_strength, shininess};
@@ -365,6 +375,10 @@ float3 bounce_ray_dir(float3 n, uint seed, uint i, uint rays) {
 // seed.
 BounceHit bounce_ray_hit(float3 ep, float3 rd, float3 sub_tw, uint s) {
     prof_inc(PROF_BOUNCE_RAYS, 1u);
+    if (FEAT_PORTAL) {
+        // The sky and ambient this ray's hit sees are its own cell's.
+        env_cell = cell_of(ep);
+    }
     ray_mask = (S.trail_ab & 2u) != 0u ? RT_MASK_STATIC : 0xffu;
     // Only where bounce_resolve can put the shadow back: quarter mode.
     if (S.dyn_fade != nullptr && S.fx_on != 0u && ray_skip_u < 0.0f) {
@@ -482,15 +496,16 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
     // The albedo bounce_out was demodulated by, carried out alongside it.
     auto bounce_alb_out = float3(1.0, 1.0, 1.0);
     auto ambient_out = float3(0.0, 0.0, 0.0);
-    // The primary ray's way through portals (portal continuation below): the
-    // distance it travelled before its last stretch, and the rigid map from
-    // this side to that stretch's side (far = pri_hop_r * near + pri_hop_o).
+    // The distance the primary ray travelled through portals (portal
+    // continuation below) before its last stretch. Which portals is in the
+    // segment's tag; portal_near undoes them at the one site that needs this
+    // side's view. Carrying the composed transform instead kept twelve floats
+    // live across the whole loop.
     // The records the screen-space filters keep -- the primary hit, the
     // pixel's own surface -- see a hit through a portal from this side, as
     // through a window.
     auto pri_hop_t = 0.0f;
-    auto pri_hop_r = float3x3(1.0f);
-    auto pri_hop_o = float3(0.0f);
+    auto shimmered = false;
     array<RaySeg, MAX_SEGS> stack = {};
     stack[0] = RaySeg{origin, dir0, float3(1.0, 1.0, 1.0), 0u,
                       select(0u, RAYSEG_THRU, (params.bounce_flags & BOUNCE_FLAG_GLASS) != 0u)};
@@ -518,6 +533,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             max_sp = max(max_sp, sp);
         }
         if (sp == 0u) {
+            eye_path = 0u;
             break;
         }
         sp = sp - 1u;
@@ -526,7 +542,11 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         const auto tw = seg.w;
         const auto depth = seg.depth;
         const auto seg_tag = seg.tag & RAYSEG_TAG_MASK;
-        const auto seg_hops = seg.tag >> RAYSEG_HOP_SHIFT;
+        const auto seg_hops = (seg.tag >> RAYSEG_HOP_SHIFT) & 0xffu;
+        // The portals between the camera and here, and as the tag bits every
+        // child inherits.
+        const auto path = FEAT_PORTAL ? seg.tag >> RAYSEG_PATH_SHIFT : 0u;
+        const auto path_tag = path << RAYSEG_PATH_SHIFT;
         const auto rmask = select(0.0, 1.0, (seg_tag & RAYSEG_REFL) != 0u);
         const auto tmask = select(0.0, 1.0, (seg_tag & RAYSEG_REFR) != 0u);
         const auto inherit = seg_tag & RAYSEG_LOBE;
@@ -534,45 +554,55 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         Hit hit = {};
         if (depth == 0u) {
             ray_mask = (S.trail_ab & 1u) != 0u ? RT_MASK_STATIC : 0xffu;
-            const auto pre = primary_pre_ok ? primary_pre : nearest_hit(ro, rd);
-            primary_pre_ok = false;
-            const auto occluded = pre.idx != 0xffffffffu;
-            const auto rd_new = heat_shimmer_dir(ro, rd, scene_time(), pre.t, occluded);
+        }
+        // The loop's only traversal: a bent ray and a portal's far side come
+        // back round to it as segments of their own.
+        const auto pre_ok = depth == 0u && primary_pre_ok;
+        primary_pre_ok = false;
+        hit = pre_ok ? primary_pre : nearest_hit(ro, rd);
+        ray_mask = 0xffu;
+        if (FEAT_CAMPFIRE && depth == 0u && !shimmered && params.campfire_count != 0u) {
+            const auto rd_new = heat_shimmer_dir(ro, rd, scene_time(), hit.t, hit.idx != 0xffffffffu);
             if (dot(rd_new, rd) < 0.99999) {
+                // Bent: traced again by this same call, as a portal's
+                // continuation is.
                 tap_volatile = true;
-                rd = rd_new;
-                hit = nearest_hit(ro, rd);
-            } else {
-                hit = pre;
+                shimmered = true;
+                stack[sp] = RaySeg{ro, rd_new, tw, depth, seg.tag};
+                sp = sp + 1u;
+                continue;
             }
-            ray_mask = 0xffu;
-        } else {
-            hit = nearest_hit(ro, rd);
         }
         // A live portal (plans/portals.md): the ray goes on from the linked
         // opening, moved by the link's transform -- pushed as this same
         // segment, one portal further, so the loop's own trace above follows
         // it and no second traversal is compiled in. Past PORTAL_DEPTH the
         // opening is shaded as what it is, an emissive fallback colour.
-        const auto pslot = portal_slot(hit);
-        if (pslot >= 0 && seg_hops < PORTAL_DEPTH) {
-            const auto L = S.portals[pslot];
-            const auto R = float3x3(float3(L.r0.x, L.r1.x, L.r2.x),
-                                    float3(L.r0.y, L.r1.y, L.r2.y),
-                                    float3(L.r0.z, L.r1.z, L.r2.z));
-            const auto T = float3(L.r0.w, L.r1.w, L.r2.w);
-            const auto rd_far = normalize(R * rd);
-            const auto ro_far = R * (ro + rd * hit.t) + T + rd_far * PORTAL_STEP;
+        const auto pslot = FEAT_PORTAL ? portal_slot(hit) : -1;
+        if (FEAT_PORTAL && pslot >= 0 && seg_hops < PORTAL_DEPTH) {
+            constant auto& L = S.portals[pslot];
+            const auto p = ro + rd * hit.t;
+            // The link is rigid, so the direction stays unit length.
+            const auto rd_far = float3(dot(L.r0.xyz, rd), dot(L.r1.xyz, rd), dot(L.r2.xyz, rd));
+            const auto ro_far = float3(dot(L.r0.xyz, p) + L.r0.w, dot(L.r1.xyz, p) + L.r1.w,
+                                       dot(L.r2.xyz, p) + L.r2.w) + rd_far * PORTAL_STEP;
             if (depth == 0u) {
                 pri_hop_t = pri_hop_t + hit.t + PORTAL_STEP;
-                pri_hop_r = R * pri_hop_r;
-                pri_hop_o = R * pri_hop_o + T;
+                shimmered = false; // the far side's air bends it anew
             }
-            stack[sp] = RaySeg{ro_far, rd_far, tw, depth, seg.tag + (1u << RAYSEG_HOP_SHIFT)};
+            const auto path_far = ((path << 4u) | (uint(pslot) + 1u)) & 0xffffu;
+            stack[sp] = RaySeg{ro_far, rd_far, tw, depth,
+                               seg_tag | ((seg_hops + 1u) << RAYSEG_HOP_SHIFT) | (path_far << RAYSEG_PATH_SHIFT)};
             sp = sp + 1u;
             continue;
         }
-        env_cell = cell_of(ro);
+        if (FEAT_PORTAL) {
+            env_cell = cell_of(ro);
+            eye_path = path;
+            if (path != 0u) {
+                eye = portal_far(path, params.cam_pos.xyz);
+            }
+        }
         prof_inc(PROF_PATH_SEGS, 1u);
         if (rmask > 0.0 && !refl_seen) {
             refl_seen = true;
@@ -682,7 +712,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         if ((mat == MAT_MIRROR || mat == MAT_METAL) && reflective) {
             prof_inc(PROF_MIRROR_BOUNCES, 1u);
             if (twm_alb * 0.96 > SEG_MIN_CONTRIB && sp < MAX_SEGS) {
-                stack[sp] = RaySeg{ep, jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough), tw * alb * 0.96, depth + 1u, inherit};
+                stack[sp] = RaySeg{ep, jitter_dir(reflect(rd, n), lobe_seed(ro, hp, n, depth), rough), tw * alb * 0.96, depth + 1u, inherit | path_tag};
                 sp = sp + 1u;
             }
             continue;
@@ -754,7 +784,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                             if ((seg_tag & RAYSEG_THRU) != 0u && (ttag & RAYSEG_LOBE) == 0u) {
                                 ttag = ttag | RAYSEG_THRU;
                             }
-                            stack[sp] = RaySeg{exit_hp + exit_n * surf_eps, rd_out, tw * alb * (1.0 - reflectance), depth + 1u, ttag};
+                            stack[sp] = RaySeg{exit_hp + exit_n * surf_eps, rd_out, tw * alb * (1.0 - reflectance), depth + 1u, ttag | path_tag};
                             sp = sp + 1u;
                         }
                     }
@@ -782,7 +812,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         if ((seg_tag & RAYSEG_THRU) != 0u && (ttag & RAYSEG_LOBE) == 0u) {
                             ttag = ttag | RAYSEG_THRU;
                         }
-                        stack[sp] = RaySeg{t_hp - n * surf_eps, rr, tw * alb * (1.0 - reflectance), depth + 1u, ttag};
+                        stack[sp] = RaySeg{t_hp - n * surf_eps, rr, tw * alb * (1.0 - reflectance), depth + 1u, ttag | path_tag};
                         sp = sp + 1u;
                     }
                 }
@@ -815,7 +845,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                     }
                 }
                 if (!r_skip) {
-                    stack[sp] = RaySeg{lo, rd_refl, tw * w_refl, depth + 1u, rtag};
+                    stack[sp] = RaySeg{lo, rd_refl, tw * w_refl, depth + 1u, rtag | path_tag};
                     sp = sp + 1u;
                 }
 
@@ -835,13 +865,15 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         ghost_rd = jitter_dir(ghost_rd, hp, rough * 1.5);
                     }
                     if (ghost_w > refl_min && twm * ghost_w > SEG_MIN_CONTRIB) {
-                        stack[sp] = RaySeg{ep, ghost_rd, tw * ghost_w, max_depth, RAYSEG_GHOST};
+                        stack[sp] = RaySeg{ep, ghost_rd, tw * ghost_w, max_depth, RAYSEG_GHOST | path_tag};
                         sp = sp + 1u;
                     }
                 }
             }
             if (spec_strength > 0.0) {
+                gate_under = depth > 0u ? accum : float3(-1.0);
                 const auto c_spec = tw * shade_specular(hp, n, ep, tw, rd, spec_strength, shininess);
+                gate_under = float3(-1.0);
                 accum = accum + c_spec;
                 refl_acc = refl_acc + c_spec * rmask;
                 refr_acc = refr_acc + c_spec * tmask;
@@ -856,8 +888,16 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         const auto thru = depth > 0u && (seg_tag & RAYSEG_THRU) != 0u;
         const auto own = depth == 0u || thru;
         sec_first = !own && !sec_seen && bounce_allowed;
+        if (sec_first) {
+            // Only one bounce away is the path's length known: the two rays'.
+            sv_image = depth == 1u && path == 0u
+                ? origin + dir0 * (primary.t + hit.t)
+                : float3(0.0);
+        }
         sec_seen = sec_seen || !own;
+        gate_under = own ? float3(-1.0) : accum;
         auto lit = shade_diffuse(hp, alb, n, ep, tw, rd, spec_strength, shininess, own, 0u);
+        gate_under = float3(-1.0);
         sec_first = false;
         if (own) {
             // Snapshot before any deeper segment shades and resets these.
@@ -869,10 +909,12 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             auto rec_t = hit.t + select(0.0f, pri_hop_t, depth == 0u);
             // Seen through a portal, the record holds the point and normal as
             // they appear from this side (identity without one).
-            const auto back = transpose(pri_hop_r);
-            const auto n_rec = back * float3(n);
+            auto n_rec = float3(n);
+            auto hp_rec = hp;
+            if (FEAT_PORTAL && path != 0u) {
+                portal_near(path, hp_rec, n_rec);
+            }
             if (depth > 0u) {
-                const auto hp_rec = back * (hp - pri_hop_o);
                 const auto ndd = dot(n_rec, dir0);
                 rec_t = abs(ndd) > 0.05 ? dot(n_rec, hp_rec - origin) / ndd : distance(origin, hp_rec);
             }
@@ -925,16 +967,25 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 // transmission behind glass. The held-out bounce is remodulated
                 // by this alone (bounce_resolve), so it has to carry both.
                 bounce_alb_out = bounce_demod_alb(alb) * tw;
-                // Quarter-resolution mode gathers in its own kernel,
-                // at a point rebuilt as camera + ray * depth. Behind glass
-                // that turns the ray -- the office's slatted partition, rough
-                // panes -- that point is somewhere else, and gathering there
-                // put the light behind the partition in the wrong places, as
-                // streaks. So a block's sample pixel behind glass gathers here,
-                // at the true hit, and the quarter kernel takes this value.
-                const auto thru_here = S.fx_on != 0u && thru && all((int2(bounce_gid) % fxq_k()) == 0);
-                if (bounce_traced(bounce_gid) || thru_here) {
-                    thru_gathered = thru_here;
+                // Quarter-resolution mode gathers in its own kernel, at a
+                // point rebuilt as camera + ray * depth. Behind glass that
+                // turns the ray -- the office's slatted partition, rough
+                // panes -- or through a portal, that point is somewhere else,
+                // and gathering there put the light behind the partition in
+                // the wrong places, as streaks. So a block's sample pixel
+                // leaves its true hit in the record (the bounce slots, unused
+                // until bounce_resolve in this mode) and bounce_quarter
+                // gathers from it. Gathering here instead held whole SIMD
+                // groups of this kernel for one pixel in four.
+                if (S.fx_on != 0u && (thru || (FEAT_PORTAL && path != 0u)) &&
+                    all((int2(bounce_gid) % fxq_k()) == 0)) {
+                    thru_recorded = true;
+                    sh_out.bounce = hp;
+                    sh_out.bounce_len = select(0.0f, 1.0f, FEAT_PORTAL && path != 0u);
+                    sh_out.bounce_h = float3(n);
+                    sh_out.bounce_len_h = 1.0f;
+                }
+                if (FEAT_GATHER && bounce_traced(bounce_gid)) {
                     auto rays = brays;
                     if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u && bounce_new_to_view(hp)) {
                         // Nothing to accumulate here and nothing to borrow, so
@@ -987,6 +1038,8 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 // the filter adds back light this pixel never had.
                 sh_out.full = sh_out.full * (1.0 - refl);
                 sh_out.full_m = sh_out.full_m * (1.0 - refl);
+                // The recorded gather's weight, as bounce_out's is.
+                sh_out.bounce_len_h = sh_out.bounce_len_h * (1.0 - refl);
             }
             // The filter wants a *mirror* ray: the blur is applied afterwards,
             // from the roughness and the reflected distance, so perturbing the
@@ -1016,7 +1069,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 gtag = RAYSEG_REFL;
             }
             prof_inc(PROF_DIFFUSE_REFL, 1u);
-            stack[sp] = RaySeg{go, grd, tw * refl, depth + 1u, gtag};
+            stack[sp] = RaySeg{go, grd, tw * refl, depth + 1u, gtag | path_tag};
             sp = sp + 1u;
             continue;
         }
@@ -2427,15 +2480,15 @@ void trace_main(uint3 gid) {
         // because bounce_temporal's fill reads neighbours, and the pong is the
         // one slot no invocation of that dispatch writes -- so the fill cannot
         // race a neighbour that has already updated itself.
-        aux.bounce = tr.bounce;
-        aux.bounce_h = tr.bounce;
         aux.bounce_alb = tr.bounce_alb;
-        auto n_samp = 0.0;
-        if (!bounce_traced(g2) && !thru_gathered) {
-            n_samp = -1.0;
+        // A recorded hit (ray_color, thru_recorded) keeps its slots.
+        if (!thru_recorded) {
+            aux.bounce = tr.bounce;
+            aux.bounce_h = tr.bounce;
+            const auto n_samp = select(-1.0f, 0.0f, bounce_traced(g2));
+            aux.bounce_len = n_samp;
+            aux.bounce_len_h = n_samp;
         }
-        aux.bounce_len = n_samp;
-        aux.bounce_len_h = n_samp;
     }
     if (bfilt) {
         const auto keep = S.shadow_aux[idx];
@@ -4247,18 +4300,32 @@ void bounce_quarter(uint3 gid) {
             rays = 1u;
         }
 
-        if (in_screen && aux.bounce_len >= 0.0 && !behind) {
-            // Behind glass: trace_main gathered at the true hit (ray_color's
-            // thru_here); this point is only rebuilt along the camera ray.
-            irr = float3(aux.bounce);
-        } else if (S.gi_mode != 0u) {
+        // Behind glass or through a portal: gather at the true hit ray_color
+        // recorded (thru_recorded); hp is only rebuilt along the camera ray.
+        const auto rec = in_screen && aux.bounce_len >= 0.0 && !behind;
+        auto g_hp = hp;
+        auto g_n = n;
+        auto g_w = 1.0f;
+        if (rec) {
+            g_hp = float3(aux.bounce);
+            g_n = float3(aux.bounce_h);
+            g_w = aux.bounce_len_h;
+            rays = bounce_rays_wanted();
+            // Through a portal the far-side point was never in this camera's
+            // frustum; the near-side one says whether the view is new.
+            if ((params.bounce_flags & BOUNCE_FLAG_ADAPT) != 0u &&
+                bounce_new_to_view(select(g_hp, hp, aux.bounce_len > 0.0))) {
+                rays = min(rays * BOUNCE_ADAPT_BOOST, BOUNCE_MAX_RAYS);
+            }
+        }
+        if (S.gi_mode != 0u && !rec) {
             // ReSTIR GI: the primary footprint, |x0 - x1|^2 / (cos theta0 4 pi),
             // scaled by the criterion's c / 100.
             const auto cos0 = max(abs(dot(n, dir)), 1e-3f);
             const auto fp = GI_FOOTPRINT_C * depth * depth / (cos0 * 4.0f * 3.14159265f);
             irr = gi_initial(gid.y * uint(qw + 2 * guard) + gid.x, hp, n, alb, rays, fp);
         } else {
-            irr = bounce_gather(hp, hp + n * SURFACE_EPSILON, n, alb, float3(1.0f), rays);
+            irr = bounce_gather(g_hp, g_hp + g_n * SURFACE_EPSILON, g_n, alb, float3(1.0f), rays) * g_w;
         }
         if (in_screen && aux.depth > 0.0 && aux.bounce_len < 0.0 && !behind) {
             // One sample per tile is kept whole, so fxq_grad can replay it

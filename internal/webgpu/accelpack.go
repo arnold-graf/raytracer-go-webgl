@@ -35,10 +35,13 @@ import (
 type AccelLeaf struct {
 	Prim     uint32
 	Min, Max [3]float32
-	// WorldRay: the leaf lives in a rotation group's structure (GroupRotations),
-	// bounded in that group's frame, and its primitive is tested against the
-	// world-space ray -- its own Xf already undoes the rotation.
-	WorldRay bool
+	// Inst says which placement a primitive FlattenInstances moved into the
+	// static structure belongs to: Inst-1, or none if 0. The intersection
+	// function carries the ray into the template's space itself.
+	Inst uint32
+	// Dyn: a dynamic body's leaf, moved into the static structure by
+	// MergeDynamic.
+	Dyn bool
 }
 
 // AccelBLAS is one bottom-level structure's worth of primitives.
@@ -60,6 +63,12 @@ type AccelPack struct {
 	Blockers  []AccelBLAS
 	Instances []AccelInstance
 	Dynamic   bool
+	// placed holds the placements FlattenInstances dissolved: leaf Inst k is
+	// placed[k-1], object to world.
+	placed [][12]float32
+	// The frame GroupRotations built the static structure in; see Frame.
+	frame   [3][3]float32
+	rotated bool
 }
 
 // collectLeaves walks one tree and returns its geometry leaves. TLAS nodes are
@@ -288,6 +297,72 @@ func withoutPrims(leaves []AccelLeaf, drop []uint32) []AccelLeaf {
 	return out
 }
 
+// FlattenInstances moves every placement's leaves into the static structure,
+// each bounded where it stands, and drops the templates and their instances.
+//
+// An instance is a second tree a ray has to enter, with the ray transformed on
+// the way in, and a box around the whole template besides. Office-sunset had
+// 207 of them, nearly all of 3 leaves: ceiling lamps and window mullions.
+//
+// The primitives stay in template space, so shading is untouched: a leaf
+// carries its placement (Inst), and the intersection function applies the
+// transform the instance would have. Call it before GroupRotations.
+func (p *AccelPack) FlattenInstances(prims, blockers []GPUPrimitive) {
+	last := len(p.Instances)
+	if p.Dynamic {
+		last--
+	}
+	if last <= 1 {
+		return
+	}
+	identity := [3][3]float32{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+	srcs := [2][]GPUPrimitive{prims, blockers}
+	sets := [2][]AccelBLAS{p.Geom, p.Blockers}
+	var out [2][]AccelLeaf
+	placed := make([][12]float32, 0, last-1)
+	for si, set := range sets {
+		n := len(set[0].Leaves)
+		for _, in := range p.Instances[1:last] {
+			n += len(set[in.BLAS].Leaves)
+		}
+		out[si] = append(make([]AccelLeaf, 0, n), set[0].Leaves...)
+		for k := 1; k < last; k++ {
+			in := &p.Instances[k]
+			if si == 0 {
+				placed = append(placed, in.Xf)
+			}
+			for _, l := range set[in.BLAS].Leaves {
+				if int(l.Prim) >= len(srcs[si]) {
+					return
+				}
+				b, ok := frameLeaf(&srcs[si][l.Prim], &in.Xf, identity)
+				if !ok {
+					return
+				}
+				b.Prim, b.Inst = l.Prim, uint32(k)
+				out[si] = append(out[si], b)
+			}
+		}
+	}
+	geom, blk := []AccelBLAS{{Leaves: out[0]}}, []AccelBLAS{{Leaves: out[1]}}
+	inst := p.Instances[:1:1]
+	if p.Dynamic {
+		d := p.Instances[last]
+		geom, blk = append(geom, p.Geom[d.BLAS]), append(blk, p.Blockers[d.BLAS])
+		d.BLAS = 1
+		inst = append(inst, d)
+	}
+	p.Geom, p.Blockers, p.Instances, p.placed = geom, blk, inst, placed
+}
+
+// placementXf is the placement leaf Inst code k names, or nil for none.
+func placementXf(placed [][12]float32, k uint32) *[12]float32 {
+	if k == 0 {
+		return nil
+	}
+	return &placed[k-1]
+}
+
 // RotGroupMinSavedSA is the default for GroupRotations' minSavedSA, in square
 // metres of leaf surface area: how much empty box a rotation's frame has to
 // take off the static leaves before it is considered. Measured 2026-11-09:
@@ -331,13 +406,14 @@ const RotGroupMinSavedSA = 5000
 // deserve one each; no scene here has that.
 //
 // A frame is a pure rotation, so a ray's parameter t is the same in it as in
-// the world. Leaves in a rotated frame are marked WorldRay and the intersection
+// the world: the shader turns the ray into the frame, and the intersection
 // functions test the world-space ray, exactly as before.
 //
 // Hits in instance 0 read as static geometry whatever its transform
 // (rt_nearest), and the dynamic bodies' slot stays last.
 func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA float64) {
 	identity := [3][3]float32{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+	placed := p.placed
 	rotOf := func(q *GPUPrimitive) [3][3]float32 {
 		return [3][3]float32{
 			{q.Xf0[0], q.Xf0[1], q.Xf0[2]},
@@ -356,7 +432,7 @@ func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA fl
 	var classes []*class
 	for si, set := range sets {
 		for _, l := range set {
-			if int(l.Prim) >= len(srcs[si]) {
+			if int(l.Prim) >= len(srcs[si]) || l.Inst != 0 {
 				continue
 			}
 			q := &srcs[si][l.Prim]
@@ -378,7 +454,7 @@ func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA fl
 				c = &class{r: r}
 				classes = append(classes, c)
 			}
-			if fl, ok := frameLeaf(q, c.r); ok {
+			if fl, ok := frameLeaf(q, nil, c.r); ok {
 				c.saved += leafSA(l.Min, l.Max) - leafSA(fl.Min, fl.Max)
 			}
 		}
@@ -408,13 +484,13 @@ func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA fl
 			for fi := range frames {
 				b, ok := l, fi == 0
 				if fi > 0 && int(l.Prim) < len(srcs[si]) {
-					b, ok = frameLeaf(&srcs[si][l.Prim], frames[fi])
+					b, ok = frameLeaf(&srcs[si][l.Prim], placementXf(placed, l.Inst), frames[fi])
 				}
 				a := math.Inf(1)
 				if ok {
 					a = leafSA(b.Min, b.Max)
 				}
-				b.Prim, b.WorldRay = l.Prim, fi > 0
+				b.Prim, b.Inst, b.Dyn = l.Prim, l.Inst, l.Dyn
 				bounds[si][li][fi], sa[si][li][fi] = b, a
 				total[fi] += a
 			}
@@ -429,41 +505,65 @@ func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA fl
 		}
 	}
 
-	// 3. Every static leaf in the base frame. A leaf the base frame cannot
-	// bound (none today: localBounds covers every kind the BVH holds) would
-	// have to stay world-aligned, in a structure of its own.
-	var out, stray [2][]AccelLeaf
-	for si := range sets {
-		for li, l := range sets[si] {
-			if math.IsInf(sa[si][li][base], 1) {
-				stray[si] = append(stray[si], l)
-				continue
-			}
-			out[si] = append(out[si], bounds[si][li][base])
+	// 3. Every static leaf in the base frame. A frame that cannot bound some
+	// leaf has infinite total area and is never the base.
+	for si, set := range sets {
+		out := make([]AccelLeaf, len(set))
+		for li := range set {
+			out[li] = bounds[si][li][base]
+		}
+		if si == 0 {
+			p.Geom[0].Leaves = out
+		} else {
+			p.Blockers[0].Leaves = out
 		}
 	}
-	p.Geom[0].Leaves, p.Blockers[0].Leaves = out[0], out[1]
 	p.Instances[0].Xf = frameXf(frames[base])
-	if len(stray[0])+len(stray[1]) == 0 {
+	p.frame, p.rotated = frames[base], base != 0
+}
+
+// MergeDynamic moves the dynamic bodies' leaves into the static structure, so
+// that one structure holds the whole scene and a ray walks a single tree. Call
+// it last. A moving body is then re-bounded in place (LeafFor) and the
+// structure refit.
+//
+// The bodies used to have a structure of their own, which kept a refit small.
+// But its box was the size of the building -- office-sunset's 165 loose
+// objects stand all over it -- so every ray in the scene walked a second tree
+// for them, and a top level above both.
+func (p *AccelPack) MergeDynamic(prims, blockers []GPUPrimitive) {
+	if !p.Dynamic {
 		return
 	}
-	var dynGeom, dynBlk AccelBLAS
-	var dynInst AccelInstance
-	if p.Dynamic {
-		n := len(p.Geom) - 1
-		dynGeom, dynBlk, dynInst = p.Geom[n], p.Blockers[n], p.Instances[len(p.Instances)-1]
-		p.Geom, p.Blockers, p.Instances = p.Geom[:n], p.Blockers[:n], p.Instances[:len(p.Instances)-1]
+	n := len(p.Geom) - 1
+	merge := func(set []AccelBLAS, src []GPUPrimitive) []AccelBLAS {
+		out := append([]AccelLeaf(nil), set[0].Leaves...)
+		for _, l := range set[n].Leaves {
+			if b, ok := p.LeafFor(src, l.Prim); ok {
+				b.Dyn = true
+				out = append(out, b)
+			}
+		}
+		return append([]AccelBLAS{{Leaves: out}}, set[1:n]...)
 	}
-	p.Geom = append(p.Geom, AccelBLAS{Leaves: stray[0]})
-	p.Blockers = append(p.Blockers, AccelBLAS{Leaves: stray[1]})
-	p.Instances = append(p.Instances, AccelInstance{Xf: frameXf(frames[0]), BLAS: uint32(len(p.Geom) - 1)})
-	if p.Dynamic {
-		p.Geom = append(p.Geom, dynGeom)
-		p.Blockers = append(p.Blockers, dynBlk)
-		dynInst.BLAS = uint32(len(p.Geom) - 1)
-		p.Instances = append(p.Instances, dynInst)
-	}
+	p.Geom, p.Blockers = merge(p.Geom, prims), merge(p.Blockers, blockers)
+	p.Instances = p.Instances[:len(p.Instances)-1]
+	p.Dynamic = false
 }
+
+// LeafFor is AccelLeafFor in the frame the static structure was built in.
+func (p *AccelPack) LeafFor(prims []GPUPrimitive, i uint32) (AccelLeaf, bool) {
+	if !p.rotated || int(i) >= len(prims) {
+		return AccelLeafFor(prims, i)
+	}
+	l, ok := frameLeaf(&prims[i], nil, p.frame)
+	l.Prim = i
+	return l, ok
+}
+
+// Frame is the rotation (world to structure, rows) the static structure was
+// built in, and whether it is other than the world's.
+func (p *AccelPack) Frame() ([3][3]float32, bool) { return p.frame, p.rotated }
 
 // frameXf is the instance transform that places a structure built in the
 // frame of rotation g (frame point o = g w): object -> world is g^T, rows of
@@ -511,8 +611,9 @@ func leafSA(mn, mx [3]float32) float64 {
 
 // frameLeaf bounds primitive q in the frame of rotation g (frame point
 // o = g w): a sphere exactly, anything else by its local box's eight corners
-// carried through the world into the frame.
-func frameLeaf(q *GPUPrimitive, g [3][3]float32) (AccelLeaf, bool) {
+// carried through the world into the frame. inst, if not nil, is the placement
+// (object to world, rigid) of the template q belongs to.
+func frameLeaf(q *GPUPrimitive, inst *[12]float32, g [3][3]float32) (AccelLeaf, bool) {
 	toFrame := func(w vec.V) [3]float64 {
 		return [3]float64{
 			float64(g[0][0])*w.X + float64(g[0][1])*w.Y + float64(g[0][2])*w.Z,
@@ -523,7 +624,15 @@ func frameLeaf(q *GPUPrimitive, g [3][3]float32) (AccelLeaf, bool) {
 	xf := q.Meta[3]&primFlagTransformed != 0
 	world := func(l vec.V) vec.V {
 		if xf {
-			return xfToWorld(q, l)
+			l = xfToWorld(q, l)
+		}
+		if inst != nil {
+			m := inst
+			l = vec.V{
+				X: float64(m[0])*l.X + float64(m[1])*l.Y + float64(m[2])*l.Z + float64(m[3]),
+				Y: float64(m[4])*l.X + float64(m[5])*l.Y + float64(m[6])*l.Z + float64(m[7]),
+				Z: float64(m[8])*l.X + float64(m[9])*l.Y + float64(m[10])*l.Z + float64(m[11]),
+			}
 		}
 		return l
 	}

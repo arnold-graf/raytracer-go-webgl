@@ -119,14 +119,19 @@
     // by ray_color for each segment it traces; 0, the root level, elsewhere.
     // Read only when Scene.cell_n is nonzero.
     uint env_cell = 0u;
+    // The portals between the camera and the segment ray_color is on
+    // (RAYSEG_PATH_SHIFT's code), and the camera moved through them; eye is
+    // only valid while eye_path is nonzero. Read through eye_pos().
+    uint eye_path = 0u;
+    float3 eye = float3(0.0, 0.0, 0.0);
     Hit primary_pre = {};
     bool primary_pre_ok = false;
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier
     // frame's sample with that frame's random numbers.
     uint bounce_frame_replay = 0xffffffffu;
-    // Quarter-resolution mode: ray_color gathered this pixel's bounce
-    // itself, behind glass, at the true hit (see ray_color's `own`).
-    bool thru_gathered = false;
+    // Quarter-resolution mode: ray_color left this pixel's true hit, behind
+    // glass or through a portal, in its record for bounce_quarter to gather at.
+    bool thru_recorded = false;
     // ... and scene_time() returns time_replay, the animation clock that
     // sample saw, so flicker and drift cancel out of the comparison.
     bool time_replay_on = false;
@@ -147,6 +152,17 @@
     // The same for the pixel's first secondary diffuse hit (sec_first), whose
     // record is layer 1. And the record being shaded now: its pixel and layer.
     uint sv2_dst = 0xffffffffu;
+    // What the pixel has gathered before the segment being shaded, for the
+    // gate that skips shadows too faint to show (add_point_light_raw).
+    // Negative: not known, the segment is judged on its own.
+    float3 gate_under = float3(-1.0);
+    // The surface surface_at just evaluated, without its bump: what the reuse
+    // tells surfaces apart by. The bumped normal differs between two points of
+    // one plank, and a shadow ray does not depend on it.
+    float3 surf_geo_n = float3(0.0, 1.0, 0.0);
+    // Where the first secondary diffuse hit appears to be, seen from the
+    // camera (sv_begin); zero when that is not known.
+    float3 sv_image = float3(0.0);
     uint sv_cur = 0xffffffffu;
     uint sv_layer = 0u;
     // Last frame's pixel whose slots this hit may reuse (~0u: none), its

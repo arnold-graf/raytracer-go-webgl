@@ -13,32 +13,45 @@
 // Apple's intersector; the per-primitive test is still intersect(), called from
 // prim_isect in tracer.metal, so both backends test primitives with one code
 // path.
-Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
-    // Apple's intersector over the instance structure built from the same packed
-    // BVH (internal/webgpu/accelpack.go). The result is folded into the incoming
-    // hit rather than replacing it, as the software walk did.
+// accel_dir turns a world direction, or a point (the frame shares the world's
+// origin), into the frame the structures are built in; accel_world undoes it.
+float3 accel_dir(float3 v) {
+    if (S.accel_rot[0].w == 0.0f) {
+        return v;
+    }
+    return float3(dot(S.accel_rot[0].xyz, v), dot(S.accel_rot[1].xyz, v), dot(S.accel_rot[2].xyz, v));
+}
+float3 accel_world(float3 v) {
+    if (S.accel_rot[0].w == 0.0f) {
+        return v;
+    }
+    return S.accel_rot[0].xyz * v.x + S.accel_rot[1].xyz * v.y + S.accel_rot[2].xyz * v.z;
+}
+
+NOINLINE Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
+    // Apple's intersector over one structure holding the whole scene:
+    // placements flattened into it, moving bodies refit in it (webgpu
+    // AccelPack). There is no top level. The result is folded into the
+    // incoming hit rather than replacing it, as the software walk did.
     Hit out = h_in;
     heat_cast(false);
     raytracing::ray r;
-    r.origin = ro;
-    r.direction = rd;
+    r.origin = accel_dir(ro);
+    r.direction = accel_dir(rd);
     r.min_distance = 1e-4f;
     r.max_distance = out.t;
-    raytracing::intersector<raytracing::instancing, raytracing::world_space_data> isect;
+    raytracing::intersector<> isect;
     isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
     NearPayload pl;
     pl.skip_u = ray_skip_u;
-    auto res = isect.intersect(r, S.geom_accel, ray_mask, rt->geom_table, pl);
+    pl.mask = ray_mask;
+    auto res = isect.intersect(r, S.geom_accel, rt->geom_table, pl);
     if (res.type != raytracing::intersection_type::none && res.distance < out.t) {
+        const auto pd = (const device uint*)res.primitive_data;
         out.t = res.distance;
-        out.idx = *(const device uint*)res.primitive_data & ~ACCEL_WORLD_RAY;
+        out.idx = pd[0];
         out.kind = 0u;
-        // Instance 0 is the static geometry at identity; instance k is
-        // placement k-1, the numbering inst_records uses. One past the last
-        // placement is the dynamic bodies' structure, also at identity
-        // (webgpu.AccelPackSplit).
-        out.inst_idx = (res.instance_id == 0u || res.instance_id > params.inst_count)
-            ? HIT_NO_INSTANCE : res.instance_id - 1u;
+        out.inst_idx = accel_placed(pd[1]) ? pd[1] : HIT_NO_INSTANCE;
     }
     return out;
 }
@@ -57,6 +70,41 @@ uint cell_of(float3 p) {
         }
     }
     return 0u;
+}
+
+// portal_near maps a far-side point and normal back to the side the primary
+// ray started on, undoing the links in hops (RaySeg's portal path), latest
+// first. A link is rigid: its inverse is the transpose.
+void portal_near(uint hops, thread float3& p, thread float3& n) {
+    for (; hops != 0u; hops = hops >> 4u) {
+        constant auto& L = S.portals[(hops & 15u) - 1u];
+        const auto q = p - float3(L.r0.w, L.r1.w, L.r2.w);
+        p = L.r0.xyz * q.x + L.r1.xyz * q.y + L.r2.xyz * q.z;
+        n = L.r0.xyz * n.x + L.r1.xyz * n.y + L.r2.xyz * n.z;
+    }
+}
+
+// portal_far carries a near-side point through the links in hops, oldest
+// first: the camera, to where it stands as seen from the far side.
+float3 portal_far(uint hops, float3 p) {
+    for (auto i = 0u; i < 4u; i = i + 1u) {
+        const auto s = (hops >> (12u - 4u * i)) & 15u;
+        if (s != 0u) {
+            constant auto& L = S.portals[s - 1u];
+            p = float3(dot(L.r0.xyz, p) + L.r0.w, dot(L.r1.xyz, p) + L.r1.w, dot(L.r2.xyz, p) + L.r2.w);
+        }
+    }
+    return p;
+}
+
+// eye_pos is the camera as the current segment's side sees it. Whatever
+// depends on the distance or angle to the viewer (bump fading, penumbra
+// widths in pixels) asks this, not params.cam_pos: a far cell is kilometres
+// from the real camera. Terrain's height LOD is the exception -- the shadow
+// and bounce kernels march the same heights without knowing the path, and
+// the two must agree, so a terrain beyond a portal is the baked one.
+float3 eye_pos() {
+    return FEAT_PORTAL && eye_path != 0u ? eye : params.cam_pos.xyz;
 }
 
 // portal_slot is the portal table slot of the opening a hit landed on, or
@@ -144,20 +192,20 @@ Hit nearest_hit_max(float3 ro, float3 rd, float t_max) {
 // carries on looking for something opaque, and only an opaque hit takes the
 // early exit. Rays that meet no glass — every ray in a scene that never sets the
 // key — traverse and cost exactly what they did before.
-float2 blocker_bvh_any_hit(float3 ro, float3 rd, float max_t) {
+NOINLINE float2 blocker_bvh_any_hit(float3 ro, float3 rd, float max_t) {
     if (params.blocker_bvh_node_count == 0u && params.blocker_inst_count == 0u) {
         return float2(-1.0, 1.0);
     }
     heat_cast(true);
     raytracing::ray r;
-    r.origin = ro;
-    r.direction = rd;
+    r.origin = accel_dir(ro);
+    r.direction = accel_dir(rd);
     r.min_distance = 1e-4f;
     r.max_distance = max_t - 0.05f;
     ShadowPayload pl;
     pl.trans = 1.0f;
     pl.nearest = -1.0f;
-    raytracing::intersector<raytracing::instancing, raytracing::world_space_data> isect;
+    raytracing::intersector<> isect;
     isect.assume_geometry_type(raytracing::geometry_type::bounding_box);
     // Glass does not end the walk, so blocker_isect decides what terminates:
     // it accepts only an opaque blocker, and accept_any_intersection makes that

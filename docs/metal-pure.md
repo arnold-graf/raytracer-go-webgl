@@ -46,7 +46,7 @@ WGSL), the quarter-resolution MetalFX bounce with `fxq_pairs`, `fxq_grad` and
 [restir-gi.md](restir-gi.md)), MetalFX AA, volumetric fog, and frame
 interpolation.
 
-## The frame today (updated 2026-11-16)
+## The frame today (updated 2026-12-26)
 
 The sections below are a lab notebook in date order, and several describe
 designs that were later removed. This is what runs now, per frame, in the
@@ -62,7 +62,7 @@ in `pure.go`. To time or dump this state with gpuprof, pass `-puremetal
 | `refl_fill`, `refl_blur_h/v` | Fills in the reflections non-lead pixels skipped, then blurs rough reflections in screen space, one tap per pixel below 16 px. | |
 | `fxq_pairs` | Replays every quarter texel's sample from last frame where a dynamic body moved; the ratio drives the denoiser's reactive mask and rescales `fxq_stab`. | `RT_FXQ_PAIR=0` turns it off |
 | `fxq_grad` | Replays one kept sample per 4×4 tile from last frame; the difference is pure lighting change. | `RT_FXQ_GRAD=0` turns it off |
-| `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. Each bounce hit traces one shadow ray, for a light picked by its contribution (`light_sample.h`, since 2026-10-06). | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1), light sampling: key L / `RAYTRACER_BOUNCE_LS` (1), `RT_BOUNCE_LS=0` forces off |
+| `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. Behind glass or through a portal it gathers at the true hit `trace_main` recorded (`thru_recorded`). Each bounce hit traces one shadow ray, for a light picked by its contribution (`light_sample.h`, since 2026-10-06). | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1), light sampling: key L / `RAYTRACER_BOUNCE_LS` (1), `RT_BOUNCE_LS=0` forces off |
 | `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
 | MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
 | `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
@@ -90,7 +90,8 @@ with the shader written in MSL instead of generated from WGSL:
 | build | link.sh → naga → mslpatch → mslbind | `internal/metal/genpure.sh`: `xcrun metal`, nothing else |
 | buffers | 30 bind slots per kernel, at the 31 limit | one argument buffer, `struct Scene` |
 | traversal | Apple's intersector, spliced in | Apple's intersector, written in place |
-| packer, buffers, acceleration structures, refit | shared | shared |
+| packer, buffers | shared | shared |
+| acceleration structures | one per template under a top level | one tree, no top level (since 2026-12-26) |
 
 Everything outside the shader is the same code: `webgpu.Packer`, `mtl_alloc`
 and `mtl_write`, the acceleration-structure build and refit in `metal.m`. The
@@ -170,7 +171,12 @@ The saving is min(CPU time, GPU time) per frame. What the game actually spends
 on the CPU per frame has not been measured, so the in-game number is not known.
 A drained pipelined frame is bit-identical to a synchronous one.
 
-### Moving bodies get their own acceleration structure (2026-10-06)
+### Moving bodies get their own acceleration structure (2026-10-06, replaced 2026-12-26)
+
+**The separate structure is gone**: bodies are leaves of the one tree the whole
+scene is in, refit in place without the CPU waiting. See
+[One tree, two light grids](#one-tree-two-light-grids-2026-12-26). The packer
+half below (partial uploads, no CPU BVH refit) still holds.
 
 Pipelining hides the GPU behind the game loop, not behind `Render`'s own CPU
 work, and that work used to scale with the whole scene whenever anything moved.
@@ -1456,6 +1462,202 @@ Its light is already its `[[light]]`'s. `bounce_ray_hit` now shades with
 `min(albedo, 1)`; what the camera sees is unchanged. `RT_BOUNCE_ALB_CAP=0`
 turns it off. No measurable cost.
 
+### macOS 27 made the specialized pipeline slower than the full one (2026-12-26)
+
+The office's skyway fell to ~32 fps the day macOS 27.3.1 went on. Same
+binary, same scene, app settings, looking out of the skyway (`45.5, 201.5, 35,
+yaw 90`):
+
+| features compiled in | skyway | sphere |
+|---|---|---|
+| everything (`RT_FEAT_MASK=0xfff`) | 19.6 ms | 11.7 ms |
+| clay out (`0x7ff`) | 19.5 | 11.6 |
+| terrain and water out (`0xffc`) | 21.7 | 12.3 |
+| all three out (`0x7fc`, what the office gets) | **33.0** | **16.0** |
+
+Ray counts were the same; `trace_main` alone went from 17 to 26 ms. A fresh
+compile was as slow as the cached one. The November build with everything
+compiled in ran as fast on macOS 27 as it had on 26, so the cause is what the
+new compiler does with the *stripped* megakernel. (Not directly shown: no
+specialized timing from macOS 26 exists for this pose.)
+
+**Cause: inlining.** Marking `blocker_bvh_any_hit` noinline alone took the
+skyway from 32.5 to 20.9 ms. Marking `add_point_light_raw`, one level up,
+brought 33 ms back: a traversal two calls deep is the slow shape.
+
+**Kept**, all in one library (`NOINLINE` in types.h says where it may go):
+
+- `rt_nearest`, `blocker_bvh_any_hit`, `shade_diffuse` and `shade_specular` are
+  real calls, so the choice no longer depends on the feature set.
+- **The gather behind glass moved out of `trace_main`.** One pixel in four
+  behind a pane ran a whole bounce inside the megakernel while its SIMD group
+  waited. `ray_color` now records the hit and `bounce_quarter` traces the same
+  ray with the same seed. `FEAT_GATHER` compiles the inline gather out.
+- **One `nearest_hit` in `ray_color`'s loop** instead of three; a ray bent by
+  heat shimmer goes round the loop again, as a portal's does.
+- **Portals:** the primary ray's hops are one packed `uint`, undone by
+  `portal_near` at the one site that needs it, not a 3x3 matrix and an offset
+  live across the loop. `FEAT_PORTAL` compiles them out without `[[portal]]`.
+
+| view | before | after |
+|---|---|---|
+| skyway along / out / back | 29.7 / 32.0 / 32.2 ms | **17.0 / 17.3 / 17.2** |
+| office atrium | 22.7 | **16.0** |
+| lamp / sphere | 16.3 / 16.0 | **12.4 / 11.2** |
+| villa hall | 18.3 | **16.9** |
+| portal gate room / square / flat | 10.4 / 12.5 / 13.3 | **9.4 / 12.1 / 13.4** |
+
+**Image.** Every office and villa view, still and moving, and with adaptive AA
+or SVGF, differs from the old build by less than the old build differs from
+itself. Two portal faults are fixed, so portal views do change: the far side's
+bounce was gathered at a point rebuilt on the near side, and bounce rays in any
+level but the first saw the first level's sky and ambient. Karlsplatz inside
+the New York scene was 6.6 levels darker than loaded on its own; now 0.2.
+
+**Portal cost now:** 0.3 ms in a portal scene with no portal in view (`flat`,
+`FEAT_PORTAL` on against off).
+
+**Tried, no gain:** `surface_at` as a call; `RT_SPECIALIZE_PRIMS`.
+
+**Tools:** `RT_FEAT_MASK=0x..` forces a feature set and `RT_SPECIALIZE_WAIT=1`
+makes gpuprof wait for the specialized pipelines. Without the wait, a cold run
+times the generic ones, which hid this at first. **After an OS update, time
+the specialized and the full pipeline against each other.**
+
+### The boardroom: shadows seen in faint reflections (2026-12-26)
+
+Office boardroom, `36.0, 210.2, 93.8`, yaw 53.1, pitch 9.28: 21.7 ms, against
+14 for the skyway. `trace_main` is 12.3 ms of it, and switching parts off says
+where that goes:
+
+| off | `trace_main` |
+|---|---|
+| nothing | 12.3 ms |
+| reflections and glass | 5.8 |
+| all shadow rays | 6.7 |
+| all lighting | 5.2 |
+| flames and heat shimmer | 12.2 |
+
+The panelling reflects 1%, the beams 5%, the table 3%: every such pixel traces
+and lights a second hit. Kept, all in `shade.h`:
+
+- **Shadow reuse works in reflections again.** It asked for bit-equal
+  positions, which MetalFX AA's jitter (default since 2026-10-26) rules out: 28k
+  lights reused, 240k traced. A reflected point's mirror image is as still as
+  the point, so `sv_begin` now reprojects the image (`sv_image`) and accepts it
+  by the same test as a primary hit. `sv_edges` marks both records.
+- **The visible-shadow gate knows what is under a reflection**
+  (`gate_under`). It judged a 1% sheen against black instead of the lit wood it
+  lies on.
+- **Reuse looks next door.** At a silhouette the jitter alternates between two
+  surfaces; the record is in the neighbouring pixel. And surfaces are matched by
+  the unbumped normal (`surf_geo_n`): cobbles missed their history twice as
+  often as they should while walking.
+
+Shadow rays 673k -> 446k. Medians of three (walking: 0.04 units a frame on x
+and z):
+
+| | still | walking |
+|---|---|---|
+| boardroom | 21.7 -> 20.8 ms | 21.9 -> 20.6 |
+| atrium | 15.4 -> 14.7 | 15.1 -> 14.6 |
+| skyway, sphere, flat, Karlsplatz | within noise | skyway, sphere: within noise |
+
+A third fewer rays bought only 4%: pixels run 32 in lockstep, and scattered
+rays cost nearly what a full set does. Walking frames differ from a render
+without reuse as little as the old reuse's did.
+
+**Tried and not kept:** noting the lights that want a ray and tracing them back
+to back after the loop (no gain); tracing reflections up to 6% in alternating
+8x8 tiles with last frame's in between (-0.2 ms here, up to +0.9 in the
+skyway). `RT_SHADOW_REUSE_N=0` gains 0.3 ms, so the refresh stays. What is left
+is the lockstep itself: shadow rays in a pass of their own, packed densely.
+
+### One tree, two light grids (2026-12-26)
+
+A hunt for more mistakes like the unrotated boxes below: work that comes from
+how the scene is *stored*, not from what the picture needs. Three were found.
+
+**1. Every ray walked several trees.** The office had a static tree, 207
+placements (nearly all of 3 leaves: ceiling lamps, window mullions) that each
+meant entering another tree with a transformed ray, a tree of 165 loose objects
+whose box was the size of the building, and a top level above them all. Now
+there is one tree each for geometry and blockers, and no top level:
+
+- `AccelPack.FlattenInstances` moves each placement's leaves into the static
+  tree, bounded where they stand. Primitives stay in template space, so shading
+  is unchanged; the leaf's second word names the placement and the intersection
+  function carries the ray there.
+- `AccelPack.MergeDynamic` does the same for moving bodies. A frame where one
+  moved rewrites its boxes (`mtl_accel_move`) and refits
+  (`mtl_accel_update`), without waiting for the GPU. A refit keeps the tree's
+  shape, so a fresh build replaces it every 90 frames while things move.
+- The rotated frame (`GroupRotations`) is applied to the ray by the shader.
+
+With no top level, neither the intersectors, the tables nor the intersection
+functions may carry the `instancing` tag. A mismatch is silent: every ray
+misses.
+
+**2. Every shaded point tested 89 far-away lights.** The light grid covers the
+dense part of a scene; lights outside it were "wide", tested everywhere. One
+grid cannot cover both (see [light-culling.md](light-culling.md)), so there
+are two: the near grid as before, and a coarse far one over the wide lights,
+which is what a point outside the near grid falls back to. Near cells
+list the far lights that reach them, so a point still reads one list
+(`light_span`), of about 5 far lights in the office instead of 89.
+`TestLightGridPairMatchesLoneGrid` checks that both give every point the same
+lights in the same order.
+
+**3. Smaller:** the packer rebuilt a 1.3 MB index table every frame and sent it
+only on scene changes. A lens was bounded by the spheres it is ground from, not
+by its glass (only the spyglass has any, so this shows in no timing).
+
+Together, 512x320, app settings, both builds interleaved, medians of three:
+
+| view | before | after | |
+|---|---|---|---|
+| office, out of the skyway | 17.3 ms | 13.6 ms | -21% |
+| office, along the skyway | 17.0 | 13.9 | -18% |
+| office atrium | 16.1 | 14.9 | -8% |
+| office, sphere | 11.1 | 10.3 | -8% |
+| office, standing lamp | 12.3 | 11.9 | -4% |
+| night villa, entrance hall | 17.0 | 16.5 | -3% |
+| New York flat | 13.2 | 13.2 | 0 |
+| Karlsplatz | 11.9 | 11.5 | -4% |
+| office with a chair sliding | 15.1 | 14.4 | -4% |
+
+The grids alone gave the skyway's outward view 14% and other views at most 4%;
+the single tree gave most of the rest. Accel work on the CPU with a body
+moving: 0.22 -> 0.11 ms.
+
+The picture is the same: the light grids change no pixel by more than 4 levels.
+The single tree meets blockers in another order, and a shadow ray keeps the
+first opaque blocker it meets, so 0.05% of the skyway's pixels, on faint
+penumbra rims, moved by more than 16 levels.
+
+**What the main pass pays for.** Each part removed, or every such ray traced
+twice, in a scratch copy of the shader:
+
+| | skyway | atrium | sphere |
+|---|---|---|---|
+| whole frame | 13.6 ms | 14.8 ms | 10.3 ms |
+| all scene rays, once more | +4.6 | +4.3 | +2.9 |
+| all shadow rays, once more | +3.1 | +3.8 | +1.6 |
+| all textures and bumps removed | -0.7 | -1.0 | -0.7 |
+
+Rays are over half the frame, so a cheaper texture or light loop has little
+left to give. These add up the passes that trace, not `trace_main` alone.
+
+**Tried and not kept:**
+
+- **The whole test in the leaf.** A 96-byte record per leaf (shape plus one
+  transform composed of frame, placement and rotation) replaced three loads
+  from three buffers. Office -0.4 to -2.3%, sphere 0, villa hall +1.0%,
+  Karlsplatz +2.7%, moving chair 2-3% slower because a refit must then copy
+  the records as well. Not worth a second copy of every shape. It agrees with
+  the triangle experiment: on the M2 the call is not the cost, the walk is.
+- **`PreferFastIntersection`, and building without refit support:** no change.
+
 ### Optimization pass: the night villa's entrance hall (2026-11-09)
 
 `outdoors-night-villa`, app settings, `46.4, 5.6, -6.4, yaw -44.3, pitch
@@ -1513,9 +1715,10 @@ structure is built in:
   is the house's frame: walls and quarter-turned furniture exact, tilted roof
   slopes much tighter, the garden's world-aligned boxes looser. A
   pure-rotation instance places the structure.
-- **Same answers.** Leaves in a rotated frame carry `ACCEL_WORLD_RAY` in the
-  primitive data, so the intersection functions test the world-space ray
-  (`world_space_data`): the same ray, with the same t.
+- **Same answers.** A frame is a pure rotation, so t is the same in it. The
+  intersection functions turn the ray back (`accel_world`) and test it in the
+  world. (Until 2026-12-26 an instance placed the structure and leaves were
+  tagged `ACCEL_WORLD_RAY`; the shader now turns the ray itself, `accel_dir`.)
 
 What did not work, on the way there (entrance hall):
 

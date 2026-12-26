@@ -171,8 +171,8 @@ struct Scene {
 
     // Shared by every tracing kernel. Written as MTLResourceIDs, refreshed
     // whenever a rebuild replaces the structures.
-    raytracing::instance_acceleration_structure geom_accel;    // offset 240
-    raytracing::instance_acceleration_structure blocker_accel; // offset 248
+    raytracing::primitive_acceleration_structure geom_accel;    // offset 240
+    raytracing::primitive_acceleration_structure blocker_accel; // offset 248
 
     // What arrayLength(&aa_list) returned. An argument buffer pointer carries
     // no length, and aa_classify's bound on this one is semantic: past it,
@@ -463,8 +463,12 @@ struct Scene {
     uint portal_pad1;                                          // offset 6300
     PortalRec portals[PORTAL_MAX];                             // offset 6304
     CellEnv cells[CELL_MAX];                                   // offset 6688
+    // The frame both acceleration structures are built in
+    // (webgpu.AccelPack.GroupRotations): rows world -> structure, a pure
+    // rotation, used only if accel_rot[0].w is nonzero.
+    float4 accel_rot[3];                                       // offset 7072
 };
-// Instance masks on the geometry structure: the dynamic bodies' instance is
+// What a nearest-hit ray may meet (NearPayload.mask): the dynamic bodies are
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
 constant uint RT_MASK_STATIC = 1u;
 constant uint RT_MASK_DYN = 2u;
@@ -513,6 +517,7 @@ constant uint SV_EDGE_SHIFT = 24u;
 constant float SV_MIN_DOT = 0.99f;
 constant float SV_PLANE_PX = 0.25f;
 constant float SV_LATERAL_PX = 1.5f;
+constant float SV_SAME_PX = 0.05f; // nearer than this is the same point
 // 4x4 Bayer order: the tiles refreshing together on a frame are spread out.
 constant uint SV_BAYER[16] = {0u, 8u, 2u, 10u, 12u, 4u, 14u, 6u, 3u, 11u, 1u, 9u, 15u, 7u, 13u, 5u};
 
@@ -524,8 +529,8 @@ constant float FX_FAR = 4000.0f;
 // Intersection function tables are created from a pipeline and valid only for
 // it, so each tracing kernel is handed its own. Everything else is shared.
 struct RTTables {
-    raytracing::intersection_function_table<raytracing::instancing, raytracing::world_space_data> geom_table;
-    raytracing::intersection_function_table<raytracing::instancing, raytracing::world_space_data> blocker_table;
+    raytracing::intersection_function_table<> geom_table;
+    raytracing::intersection_function_table<> blocker_table;
 };
 
 // The blocker walk's running state. The intersection function is the only
@@ -540,6 +545,7 @@ struct ShadowPayload {
 // dyn_fade exceeds it (a bounce ray past a moving body); < 0 skips nothing.
 struct NearPayload {
     float skip_u;
+    uint mask; // RT_MASK_*
 };
 
 // The most moving primitives whose occlusion is put back (host: dynProxyMax),
@@ -609,4 +615,5 @@ static_assert(__builtin_offsetof(Scene, fog_hist) == 1536, "host writes fog_hist
 static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_frame at 1544");
 static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
-static_assert(sizeof(Scene) == 7072, "host allocates 7072 bytes");
+static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_rot at 7072");
+static_assert(sizeof(Scene) == 7120, "host allocates 7120 bytes");

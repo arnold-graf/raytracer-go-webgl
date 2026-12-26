@@ -136,9 +136,6 @@ func TestGroupRotationsRotatedHouse(t *testing.T) {
 		t.Fatalf("static structure has %d leaves, want all %d", len(p.Geom[0].Leaves), len(prims)-1)
 	}
 	for _, l := range p.Geom[0].Leaves {
-		if !l.WorldRay {
-			t.Fatalf("leaf %d in a rotated frame not marked WorldRay", l.Prim)
-		}
 		if int(l.Prim) > quarter {
 			continue
 		}

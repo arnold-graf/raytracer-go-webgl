@@ -47,10 +47,15 @@ void mtl_portals(MTLBackend *b, const void *data, int n);
 void mtl_fx_mov_frame(MTLBackend *b, int moving);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
 int mtl_accel_refit(MTLBackend *b, char *err, int errn);
-// mtl_accel_refit_slot refits one geometry and one blocker BLAS (the dynamic
-// bodies' structures), then both top levels: what a moving body changes when
-// it has a structure of its own.
-int mtl_accel_refit_slot(MTLBackend *b, int geom_slot, int block_slot, char *err, int errn);
+// The pure backend's structures: one geometry and one blocker BLAS and no top
+// level (mtl_accel_begin with no instances). mtl_accel_move re-bounds one box
+// of slot 0 (6 floats); mtl_accel_update then refits both or, with rebuild
+// set, replaces them by freshly built ones. Neither waits for the GPU.
+void mtl_accel_move(MTLBackend *b, int blocker, int at, const float *box);
+int mtl_accel_update(MTLBackend *b, int rebuild, char *err, int errn);
+// The rotation the structures are built in, as 3 rows world -> structure; NULL
+// for the world's own frame.
+void mtl_accel_frame(MTLBackend *b, const float *rows9);
 
 // Kernels are added once, in dispatch order. map[i] is the WGSL binding for
 // Metal argument i; indirect is the binding holding dispatch arguments, or -1.
@@ -84,6 +89,7 @@ void mtl_kernel_overlap_next(MTLBackend *b, int i);
 // until then frames render with the current pipelines. Returns 1 when a build
 // was started, 0 when mask was already the target.
 int mtl_pure_set_features(MTLBackend *b, uint32_t mask);
+void mtl_pure_wait_features(MTLBackend *b);
 
 // The quarter-resolution MetalFX bounce (pure mode). fx_after is the kernel
 // index after which the denoiser is encoded (mtl_fx_frame's `after` moves it

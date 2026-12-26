@@ -22,6 +22,14 @@ and `scenes/vienna_karlsplatz_1891_night_storm.toml`, joined by
   same way. A first version traced through portals in a loop at five call
   sites and took the Metal compiler 8.5 minutes; the continuation reuses the
   loop's own trace and compiles in the usual time.
+- **The viewer has a place on the far side too:** a ray segment's tag carries
+  the portals between it and the camera (`RAYSEG_PATH_SHIFT`), and `eye_pos()`
+  is the camera moved through them. Bump-map fading, water ripples and penumbra
+  widths use it. They used `params.cam_pos`, kilometres away, so bumps
+  vanished and soft shadows went hard beyond a portal. Shadow reuse
+  reprojects the near-side point the same way. New shading code that needs the
+  viewer's distance or angle must call `eye_pos()`. Exception: terrain height
+  LOD, so terrain beyond a portal is the baked grid.
 - **Seen through a portal, records are kept as through a window:** the primary
   hit's distance and the pixel's own surface (depth, normal) are mapped back to
   the near side, so motion vectors, MetalFX and the screen-space filters see
@@ -31,8 +39,9 @@ and `scenes/vienna_karlsplatz_1891_night_storm.toml`, joined by
   segment is in (`env_cell`).
 - **Not through portals (v1):** shadow rays (the opening casts none), bounce
   (indirect) rays -- they see the opening as its emissive fallback colour --
-  and fog. The quarter-resolution bounce uses `trace_main`'s gather at the true
-  hit, so the far side still gets its own indirect light.
+  and fog. `trace_main` records the true hit and the quarter-resolution
+  bounce gathers there, in that cell's environment, so the far side still gets
+  its own indirect light.
 - **Walking through:** `app.crossPortals` tests the eye's path each frame and
   moves pose and momentum by the link (`joltphys.TeleportPlayer`). The
   renderer's previous-frame cameras are not moved with it, so temporal

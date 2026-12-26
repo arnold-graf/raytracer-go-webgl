@@ -11,7 +11,7 @@
 // or Params' in a scene without cells: read directly at each use, which is
 // what keeps this cheap for the compiler as well as at run time.
 float3 body_or(float3 def) {
-    const auto cells = S.cell_n != 0u;
+    const auto cells = FEAT_PORTAL && S.cell_n != 0u;
     if ((cells ? S.cells[env_cell].misc.y : params.body_enabled) != 0u) {
         return cells ? S.cells[env_cell].body_dir.xyz : params.body_dir.xyz;
     }
@@ -170,7 +170,7 @@ float3 sunset_sky(float3 d, float time) {
 // helpers above are already available).
 float3 celestial_body(float3 d) {
     // The current cell's body (Scene.cells[env_cell]), or Params'.
-    const auto cells = S.cell_n != 0u;
+    const auto cells = FEAT_PORTAL && S.cell_n != 0u;
     if ((cells ? S.cells[env_cell].misc.y : params.body_enabled) == 0u) {
         return float3(0.0, 0.0, 0.0);
     }
@@ -203,7 +203,7 @@ float3 sky(float3 d) {
     // (AA_REUSE_REFRESH, a quarter second) moves a tap far less than one
     // output step, so those taps are reused like any other.
     // The current cell's sky (Scene.cells[env_cell]), or Params'.
-    const auto sky_id = S.cell_n != 0u ? S.cells[env_cell].misc.x : params.sky;
+    const auto sky_id = FEAT_PORTAL && S.cell_n != 0u ? S.cells[env_cell].misc.x : params.sky;
     tap_volatile = tap_volatile || sky_id == 2u || sky_id == 3u;
     switch (sky_id) {
         case 1u: { base = cloudy_sky(d, scene_time()); break; }

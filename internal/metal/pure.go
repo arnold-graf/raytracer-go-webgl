@@ -22,7 +22,6 @@ import (
 
 	"raytracer/internal/camera"
 	"raytracer/internal/render"
-	"raytracer/internal/scene"
 	"raytracer/internal/webgpu"
 	"raytracer/internal/webgpu/shaders"
 )
@@ -180,6 +179,10 @@ func NewPure(w, h int) (*Renderer, error) {
 	return r, nil
 }
 
+// featGatherBit is FEAT_GATHER's bit in the pure feature mask (function
+// constant 14, msl/types.h): trace_main gathers the bounce itself.
+const featGatherBit = 1 << 13
+
 // syncFeatures specializes the pure pipelines on the scene's features, as the
 // WGSL path does (featuresFor, shaders.Specialize): FEAT_* are function
 // constants, so a feature the scene lacks is compiled out rather than skipped
@@ -191,10 +194,19 @@ func NewPure(w, h int) (*Renderer, error) {
 // the set only widens -- a feature once seen stays compiled in -- so whatever
 // the packer reports frame to frame, a scene triggers at most a few rebuilds.
 // RAYTRACER_NO_SHADER_SPECIALIZE keeps everything in, as it does there.
-func (r *Renderer) syncFeatures(sc *scene.Scene, f shaders.Features) {
-	mask := pureFeatureMask(f) | clayFeature(sc)
+func (r *Renderer) syncFeatures(v *render.View, f shaders.Features) {
+	sc := v.Scene
+	mask := pureFeatureMask(f) | clayFeature(sc) | portalFeature(sc)
+	if v.BounceRays > 0 && !(r.fxOK && v.MetalFXBounceQuarter) {
+		mask |= featGatherBit
+	}
 	if os.Getenv("RAYTRACER_NO_SHADER_SPECIALIZE") != "" {
-		mask = pureFeatureMask(shaders.AllFeatures()) | featClayBit
+		mask = pureFeatureMask(shaders.AllFeatures()) | featClayBit | featPortalBit | featGatherBit
+	}
+	// Diagnostics: RT_FEAT_MASK=0x… forces a feature set, to time one constant
+	// at a time.
+	if v, err := strconv.ParseUint(os.Getenv("RT_FEAT_MASK"), 0, 32); err == nil {
+		mask = uint32(v)
 	}
 	if sc != r.featScene {
 		r.featScene, r.featMask = sc, mask
@@ -203,6 +215,11 @@ func (r *Renderer) syncFeatures(sc *scene.Scene, f shaders.Features) {
 	}
 	if C.mtl_pure_set_features(r.b, C.uint32_t(r.featMask)) == 1 {
 		log.Printf("metal: specializing pipelines for %s (in the background)", f.Describe())
+		// A benchmark must not time the generic pipelines while the
+		// specialized ones compile.
+		if os.Getenv("RT_SPECIALIZE_WAIT") != "" {
+			C.mtl_pure_wait_features(r.b)
+		}
 	}
 }
 

@@ -656,13 +656,13 @@ float3 water_normal(uint i, float3 p) {
     const auto dz = phase * w.params.w;
 
     // Fade ripples with horizontal distance from camera (see WATER_LOD_*).
-    const auto cam_dist = length(params.cam_pos.xz - p.xz);
+    const auto cam_dist = length(eye_pos().xz - p.xz);
     const auto lod = smoothstepf(WATER_LOD_NEAR_M, WATER_LOD_FAR_M, cam_dist);
     const auto amp = w.params.x * (1.0 - lod);
     const auto freq = mix(WATER_RIPPLE_FREQ_NEAR, WATER_RIPPLE_FREQ_FAR, lod);
 
     // Grazing views stretch reflections; soften micro-ripples at shallow angles.
-    const auto grazing = surface_grazing_weight(float3(0.0, 1.0, 0.0), params.cam_pos.xyz - p);
+    const auto grazing = surface_grazing_weight(float3(0.0, 1.0, 0.0), eye_pos() - p);
     const auto ripple_w = amp * grazing;
     if (ripple_w <= WATER_FLAT_NORMAL_RIPPLE_EPS) {
         return float3(0.0, 1.0, 0.0);

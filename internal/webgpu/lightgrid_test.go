@@ -3,6 +3,7 @@ package webgpu
 import (
 	"math"
 	"math/rand"
+	"slices"
 	"testing"
 
 	"raytracer/internal/sceneio"
@@ -151,5 +152,81 @@ func TestLightGridEmptyAndSingleCellFallback(t *testing.T) {
 	got := lightsAt(&g, vec.V{X: 123, Y: 456, Z: 789})
 	if len(got) != 2 {
 		t.Fatalf("single-cell grid must list every light, got %v", got)
+	}
+}
+
+// pairLightsAt is light_span() for a pair: the list of the cell a point is in,
+// in the near grid or else the far one (float32, as the shader does).
+func pairLightsAt(g *lightGrid, p vec.V) []uint32 {
+	if len(g.Wide) > 0 {
+		return append([]uint32(nil), g.Wide...)
+	}
+	for _, q := range []*lightGrid{g, g.Far} {
+		if q == nil {
+			continue
+		}
+		if ci, ok := cellOf(q, p); ok {
+			return q.Indices[q.Offsets[ci]:q.Offsets[ci+1]]
+		}
+	}
+	return nil
+}
+
+// TestLightGridPairMatchesLoneGrid: at any point, inside the near grid, the far
+// one or neither, the pair must evaluate the same lights that reach the point
+// as the lone grid with its wide list does, in the same order. The shadow gate
+// depends on that order, so this is what keeps the image unchanged.
+func TestLightGridPairMatchesLoneGrid(t *testing.T) {
+	rng := rand.New(rand.NewSource(11))
+	for round := 0; round < 40; round++ {
+		n := 1 + rng.Intn(120)
+		lights := make([]GPULight, n)
+		for i := range lights {
+			// Two clusters far apart, some lights tiny, a few huge.
+			r := 0.5 + 6*rng.Float64()
+			if rng.Intn(12) == 0 {
+				r = 200 * rng.Float64()
+			}
+			x := 40 * rng.Float64()
+			if round%2 == 1 && rng.Intn(2) == 0 {
+				x += 2200
+			}
+			lights[i].Pos = [4]float32{float32(x), float32(10 * rng.Float64()), float32(40 * rng.Float64())}
+			lights[i].Falloff[0] = float32(r * r)
+		}
+		lone, pair := buildLightGrid(lights), buildLightGridPair(lights)
+		if pair.Far == nil || len(pair.Wide) != 0 {
+			t.Fatalf("round %d: no pair was built", round)
+		}
+		if w := len(pair.flat()); w > lightGridBufWords {
+			t.Fatalf("round %d: %d words, buffer holds %d", round, w, lightGridBufWords)
+		}
+		reach := func(list []uint32, p vec.V) (out []uint32) {
+			for _, li := range list {
+				l := &lights[li]
+				dx, dy, dz := float32(p.X)-l.Pos[0], float32(p.Y)-l.Pos[1], float32(p.Z)-l.Pos[2]
+				if dx*dx+dy*dy+dz*dz <= l.Falloff[0] {
+					out = append(out, li)
+				}
+			}
+			return out
+		}
+		for k := 0; k < 3000; k++ {
+			li := &lights[rng.Intn(n)]
+			r := 1.3 * math.Sqrt(float64(li.Falloff[0]))
+			p := vec.V{
+				X: float64(li.Pos[0]) + r*(2*rng.Float64()-1),
+				Y: float64(li.Pos[1]) + r*(2*rng.Float64()-1),
+				Z: float64(li.Pos[2]) + r*(2*rng.Float64()-1),
+			}
+			full := append([]uint32(nil), lone.Wide...)
+			if ci, ok := cellOf(&lone, p); ok {
+				full = append(full, lone.Indices[lone.Offsets[ci]:lone.Offsets[ci+1]]...)
+			}
+			want, got := reach(full, p), reach(pairLightsAt(&pair, p), p)
+			if !slices.Equal(want, got) {
+				t.Fatalf("round %d at %v: pair evaluates %v, lone grid %v", round, p, got, want)
+			}
+		}
 	}
 }

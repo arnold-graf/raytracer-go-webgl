@@ -65,9 +65,9 @@ func SynthesizeChonk(sr int, hard float64, rng *rand.Rand) []float32 {
 // (n = 2, 3, 4 lobes round the wall), which are what make a bottle clink
 // rather than ring like a bell.
 var glassModes = [...]struct{ ratio, amp, tau float64 }{
-	{1, 1, 0.22},
-	{2.83, 0.55, 0.11},
-	{5.42, 0.3, 0.06},
+	{1, 1, 0.13},
+	{2.83, 0.45, 0.065},
+	{5.42, 0.2, 0.035},
 }
 
 // SynthesizeGlassClink builds a bottle hitting something: a bright click, the
@@ -75,10 +75,10 @@ var glassModes = [...]struct{ ratio, amp, tau float64 }{
 // which gives glass its shimmer), and a short hollow tonk of the air inside.
 func SynthesizeGlassClink(sr int, hard float64, rng *rand.Rand) []float32 {
 	fs := float64(sr)
-	n := int(0.6 * fs)
+	n := int(0.4 * fs)
 	sig := make([]float64, n)
 
-	f0 := 1500 + rng.Float64()*700
+	f0 := 1000 + rng.Float64()*450
 	for k, m := range glassModes {
 		f := f0 * m.ratio * (1 + (rng.Float64()-0.5)*0.03)
 		if f > fs*0.45 {

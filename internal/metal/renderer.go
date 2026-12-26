@@ -122,8 +122,11 @@ type Renderer struct {
 	builds   int
 	refits   int
 	lastAcc  *webgpu.AccelPack
-	// dynPos locates the dynamic structure's leaves for refitDynamic.
-	dynPos dynLeafPos
+	// The dynamic bodies' leaves in the pure backend's structures; frames
+	// since those were last built, and whether a body has moved since.
+	dynGeom, dynBlk map[uint32]dynLeaf
+	accelAge        int
+	accelMoved      bool
 
 	// pure selects the hand-written MSL library and its bindless binding
 	// model (pure.go); chain is the dispatch order for whichever is loaded.
@@ -336,7 +339,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	C.mtl_write(r.b, C.int(aaDispatchBinding), unsafe.Pointer(&r.aaReset[0]), C.size_t(len(r.aaReset)))
 
 	if r.pure {
-		r.syncFeatures(fv.Scene, f.Features)
+		r.syncFeatures(fv, f.Features)
 		r.clayFrame(fv.Scene)
 		r.portalFrame(fv.Scene)
 	}
@@ -660,7 +663,7 @@ func (r *Renderer) fiFrame(enabled []C.int) {
 // decides when a rebuild is due, since these structures are derived from it.
 func (r *Renderer) syncAccel(f *webgpu.Frame) error {
 	if r.pure {
-		return r.syncAccelSplit(f)
+		return r.syncAccelPure(f)
 	}
 	rebuild := !r.built || f.StaticChanged
 	if !refitEnabled() {
@@ -672,9 +675,6 @@ func (r *Renderer) syncAccel(f *webgpu.Frame) error {
 		return nil
 	}
 	pack := webgpu.AccelPackFrom(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart)
-	if r.pure {
-		r.svNoteAccel(pack, !r.built || f.StaticChanged)
-	}
 	if r.built && !rebuild && !r.sameShape(pack) {
 		// A refit cannot change how many boxes a structure holds.
 		rebuild = true
@@ -699,49 +699,58 @@ func (r *Renderer) syncAccel(f *webgpu.Frame) error {
 	return nil
 }
 
-// syncAccelSplit is syncAccel for the pure backend, whose packer runs in Metal
-// tracing mode. Dynamic bodies live in a structure of their own (the last
-// geometry and blocker BLAS, under the last instance; AccelPackSplit), so a
-// frame where only they moved bounds just their primitives, re-uploads those
-// two small structures and refits them and the top levels. The static
-// structure, which holds nearly everything, is built once per scene change and
-// then left alone. Before this, one held bottle refit and re-uploaded every
-// structure each frame: ~6 ms of CPU while the GPU waited.
-func (r *Renderer) syncAccelSplit(f *webgpu.Frame) error {
+// syncAccelPure is syncAccel for the pure backend: one geometry and one blocker
+// structure hold the whole scene, with no top level, so a ray walks a single
+// tree. Placements are flattened into it (AccelPack.FlattenInstances) and so
+// are the dynamic bodies (MergeDynamic).
+//
+// It is built once per scene change. A frame where bodies moved re-bounds just
+// their boxes in place and refits; the GPU does both without the CPU waiting.
+// A refit keeps the tree's topology, so boxes grow around bodies that travel;
+// a fresh build, also not waited for, replaces the tree every accelRebuildEvery
+// frames while something has moved.
+func (r *Renderer) syncAccelPure(f *webgpu.Frame) error {
 	full := !r.built || f.StaticChanged
 	if rot := accelRotMinSA(); rot != r.accelRot || !r.built {
 		// RT_ACCEL_ROT changed (an in-process A/B): rebuild to apply it.
 		r.accelRot = rot
 		full = true
 	}
-	if !full && !f.TransformsChanged {
-		return nil
+	r.accelAge++
+	if !full && f.TransformsChanged && len(f.DynPrims)+len(f.DynBlockers) > 0 {
+		// With no dynamic bodies a transform-only frame is a light or campfire
+		// change, and the structures stay as they are.
+		if !refitEnabled() {
+			full = true
+		} else if ok, err := r.moveBodies(f); err != nil {
+			return err
+		} else if !ok {
+			full = true
+		} else {
+			return nil
+		}
 	}
 	if !full {
-		last := r.lastAcc
-		switch {
-		case last == nil || !last.Dynamic:
-			if len(f.DynPrims) == 0 && len(f.DynBlockers) == 0 {
-				// No dynamic bodies: a transform-only frame is a light or
-				// campfire change, and every structure stays as it is.
-				return nil
-			}
-			full = true
-		default:
-			if ok, err := r.refitDynamic(f, last); ok || err != nil {
-				return err
-			}
-			full = true
+		if r.accelMoved && r.accelAge >= accelRebuildEvery {
+			return r.updateAccel(true) // the bodies came to rest
 		}
+		return nil
 	}
 	pack := webgpu.AccelPackSplit(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart,
 		f.Prims, f.Blockers, f.DynPrims, f.DynBlockers)
+	pack.FlattenInstances(f.Prims, f.Blockers)
 	if r.accelRot > 0 {
 		pack.GroupRotations(f.Prims, f.Blockers, r.accelRot)
 	}
-	r.svNoteAccel(pack, true)
+	pack.MergeDynamic(f.Prims, f.Blockers)
+	r.sv.reset = true
 	if err := r.uploadAccel(pack, true); err != nil {
 		return err
+	}
+	if g, rotated := pack.Frame(); rotated {
+		C.mtl_accel_frame(r.b, (*C.float)(unsafe.Pointer(&g[0][0])))
+	} else {
+		C.mtl_accel_frame(r.b, nil)
 	}
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
 	if C.mtl_accel_build(r.b, errp, C.int(len(r.errBuf))) == 0 {
@@ -749,90 +758,109 @@ func (r *Renderer) syncAccelSplit(f *webgpu.Frame) error {
 	}
 	r.built = true
 	r.builds++
+	r.accelAge, r.accelMoved = 0, false
 	r.lastAcc = pack
-	r.dynPos = dynLeafPos{}
+	r.dynGeom = dynLeaves(pack.Geom[0], f.Prims)
+	r.dynBlk = dynLeaves(pack.Blockers[0], f.Blockers)
 	return nil
 }
 
-// dynLeafPos maps each dynamic primitive (prims and blockers) to its leaf's
-// position in the dynamic structure as last built. A refit keeps the leaves
-// in place, so it stays valid until the next build, which clears it.
-type dynLeafPos struct{ geom, blk map[uint32]int }
+// accelRebuildEvery is how many frames a refit tree is kept while bodies move
+// before a fresh build replaces it.
+const accelRebuildEvery = 90
 
-func leafPositions(bl webgpu.AccelBLAS) map[uint32]int {
-	m := make(map[uint32]int, len(bl.Leaves))
+// dynLeaf is a dynamic primitive's leaf: its position in the structure, and
+// its bounds in the world (the structure may be built in a rotated frame).
+type dynLeaf struct {
+	at    int
+	world webgpu.AccelLeaf
+}
+
+// dynLeaves indexes the dynamic bodies' leaves of a structure just packed.
+func dynLeaves(bl webgpu.AccelBLAS, prims []webgpu.GPUPrimitive) map[uint32]dynLeaf {
+	m := map[uint32]dynLeaf{}
 	for i, l := range bl.Leaves {
-		m[l.Prim] = i
+		if l.Dyn {
+			w, _ := webgpu.AccelLeafFor(prims, l.Prim)
+			m[l.Prim] = dynLeaf{at: i, world: w}
+		}
 	}
 	return m
 }
 
-// moveLeaves is bl with the leaves of the primitives in spans re-bounded from
-// prims, copied only if one changed. ok is false when a primitive gained or
-// lost its leaf, which a refit cannot express.
-func moveLeaves(bl webgpu.AccelBLAS, prims []webgpu.GPUPrimitive, spans [][2]int, pos map[uint32]int) (out webgpu.AccelBLAS, ok, moved bool) {
-	var leaves []webgpu.AccelLeaf
+// sweptLeaves re-reads the bounds of the dynamic primitives in spans, records
+// them in dyn, and returns the primitives whose bounds changed with the world
+// box each swept. ok is false when a primitive gained or lost its leaf, which
+// a refit cannot express.
+func sweptLeaves(dyn map[uint32]dynLeaf, prims []webgpu.GPUPrimitive, spans [][2]int) (moved []uint32, swept []svBox, ok bool) {
 	for _, sp := range spans {
 		for i := sp[0]; i < sp[1]; i++ {
-			at, has := pos[uint32(i)]
+			d, has := dyn[uint32(i)]
 			l, bounded := webgpu.AccelLeafFor(prims, uint32(i))
 			if has != bounded {
-				return bl, false, false
+				return nil, nil, false
 			}
-			if !has {
+			if !has || l == d.world {
 				continue
 			}
-			if leaves == nil {
-				leaves = append([]webgpu.AccelLeaf(nil), bl.Leaves...)
+			var b svBox
+			for k := 0; k < 3; k++ {
+				b.min[k] = min(d.world.Min[k], l.Min[k])
+				b.max[k] = max(d.world.Max[k], l.Max[k])
 			}
-			leaves[at] = l
+			moved, swept = append(moved, uint32(i)), append(swept, b)
+			dyn[uint32(i)] = dynLeaf{at: d.at, world: l}
 		}
 	}
-	if leaves == nil {
-		return bl, true, false
-	}
-	return webgpu.AccelBLAS{Leaves: leaves}, true, true
+	return moved, swept, true
 }
 
-// refitDynamic updates only the dynamic bodies' structures. False, with no
-// error, when they cannot be refit -- refit disabled, or a body gained or lost
-// a primitive -- and the caller rebuilds instead.
-func (r *Renderer) refitDynamic(f *webgpu.Frame, last *webgpu.AccelPack) (bool, error) {
-	if !refitEnabled() {
+// moveBodies re-bounds the primitives the packer saw move and updates the
+// structures. False, with no error, when only a rebuild will do.
+func (r *Renderer) moveBodies(f *webgpu.Frame) (bool, error) {
+	geom, _, ok := sweptLeaves(r.dynGeom, f.Prims, f.MovedPrims)
+	if !ok {
 		return false, nil
 	}
-	gs, bs := len(last.Geom)-1, len(last.Blockers)-1
-	if r.dynPos.geom == nil {
-		r.dynPos = dynLeafPos{geom: leafPositions(last.Geom[gs]), blk: leafPositions(last.Blockers[bs])}
-	}
-	// Only the primitives the packer saw change get new bounds; every resting
-	// body keeps last frame's leaves.
-	geom, gok, gmoved := moveLeaves(last.Geom[gs], f.Prims, f.MovedPrims, r.dynPos.geom)
-	blk, bok, bmoved := moveLeaves(last.Blockers[bs], f.Blockers, f.MovedBlockers, r.dynPos.blk)
-	if !gok || !bok {
+	blk, swept, ok := sweptLeaves(r.dynBlk, f.Blockers, f.MovedBlockers)
+	if !ok {
 		return false, nil
 	}
-	if !gmoved && !bmoved {
+	put := func(blocker C.int, dyn map[uint32]dynLeaf, prims []webgpu.GPUPrimitive, moved []uint32) {
+		for _, i := range moved {
+			l, _ := r.lastAcc.LeafFor(prims, i)
+			box := [6]float32{l.Min[0], l.Min[1], l.Min[2], l.Max[0], l.Max[1], l.Max[2]}
+			C.mtl_accel_move(r.b, blocker, C.int(dyn[i].at), (*C.float)(unsafe.Pointer(&box[0])))
+		}
+	}
+	put(0, r.dynGeom, f.Prims, geom)
+	put(1, r.dynBlk, f.Blockers, blk)
+	// Shadow reuse re-traces the rays that cross what the blockers swept.
+	r.sv.dyn = svMerge(swept, int(C.SV_DYN_MAX))
+	if len(geom)+len(blk) == 0 {
 		return true, nil
 	}
-	pack := *last
-	pack.Geom = append([]webgpu.AccelBLAS(nil), last.Geom...)
-	pack.Blockers = append([]webgpu.AccelBLAS(nil), last.Blockers...)
-	pack.Geom[gs], pack.Blockers[bs] = geom, blk
-	r.svNoteAccel(&pack, false)
-	if err := r.putBLAS(0, gs, geom); err != nil {
-		return false, err
-	}
-	if err := r.putBLAS(1, bs, blk); err != nil {
-		return false, err
-	}
+	r.accelMoved = true
+	return true, r.updateAccel(r.accelAge >= accelRebuildEvery)
+}
+
+// updateAccel refits the structures to their boxes, or builds them afresh.
+func (r *Renderer) updateAccel(rebuild bool) error {
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
-	if C.mtl_accel_refit_slot(r.b, C.int(gs), C.int(bs), errp, C.int(len(r.errBuf))) == 0 {
-		return false, fmt.Errorf("accel refit: %s", cstr(r.errBuf))
+	fresh := C.int(0)
+	if rebuild {
+		fresh = 1
 	}
-	r.refits++
-	r.lastAcc = &pack
-	return true, nil
+	if C.mtl_accel_update(r.b, fresh, errp, C.int(len(r.errBuf))) == 0 {
+		return fmt.Errorf("%s", cstr(r.errBuf))
+	}
+	if rebuild {
+		r.builds++
+		r.accelAge, r.accelMoved = 0, false
+	} else {
+		r.refits++
+	}
+	return nil
 }
 
 func (r *Renderer) sameShape(p *webgpu.AccelPack) bool {
@@ -855,9 +883,13 @@ func (r *Renderer) sameShape(p *webgpu.AccelPack) bool {
 }
 
 func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
+	instances := len(p.Instances)
+	if r.pure {
+		instances = 0 // one structure, traced without a top level
+	}
 	if rebuild {
 		if C.mtl_accel_begin(r.b, C.int(len(p.Geom)), C.int(len(p.Blockers)),
-			C.int(len(p.Instances))) == 0 {
+			C.int(instances)) == 0 {
 			return fmt.Errorf("accel begin")
 		}
 	}
@@ -876,16 +908,10 @@ func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
 		return err
 	}
 	if rebuild {
-		for i, in := range p.Instances {
+		for _, in := range p.Instances[:instances] {
 			xf := in.Xf
-			// AccelPackSplit appends the dynamic bodies' instance last; its
-			// mask lets a ray skip them (msl/scene.h RT_MASK_DYN).
-			mask := C.uint32_t(1)
-			if p.Dynamic && i == len(p.Instances)-1 {
-				mask = 2
-			}
 			if C.mtl_accel_instance(r.b, (*C.float)(unsafe.Pointer(&xf[0])),
-				C.uint32_t(in.BLAS), mask) == 0 {
+				C.uint32_t(in.BLAS), 1) == 0 {
 				return fmt.Errorf("accel instance")
 			}
 		}
@@ -896,12 +922,13 @@ func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
 // putBLAS hands one bottom-level structure's leaves to the harness.
 func (r *Renderer) putBLAS(blocker, slot int, bl webgpu.AccelBLAS) error {
 	bounds := make([]float32, len(bl.Leaves)*6)
-	gidx := make([]uint32, len(bl.Leaves))
+	gidx := make([]uint32, 2*len(bl.Leaves))
 	for i, l := range bl.Leaves {
-		gidx[i] = l.Prim
-		if l.WorldRay {
-			// msl/bvh_decl.h ACCEL_WORLD_RAY: test the world-space ray.
-			gidx[i] |= 1 << 31
+		// The placement word: msl/bvh_decl.h ACCEL_NO_PLACEMENT,
+		// ACCEL_DYNAMIC, or the inst_records index.
+		gidx[i*2], gidx[i*2+1] = l.Prim, l.Inst-1
+		if l.Dyn {
+			gidx[i*2+1] = 0xfffffffe
 		}
 		copy(bounds[i*6:], l.Min[:])
 		copy(bounds[i*6+3:], l.Max[:])

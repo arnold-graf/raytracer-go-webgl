@@ -27,6 +27,19 @@ const (
 	portalBlockLimit = portalCellsAt + scene.CellMaxCount*cellEnvBytes
 )
 
+// featPortalBit is FEAT_PORTAL's bit in the pure feature mask (function
+// constant 13, msl/types.h).
+const featPortalBit = 1 << 12
+
+// portalFeature is the FEAT_PORTAL bit for sc. Cells exist only with portals
+// (packPortals), so the one bit covers both.
+func portalFeature(sc *scene.Scene) uint32 {
+	if sc != nil && len(sc.Portals) > 0 {
+		return featPortalBit
+	}
+	return 0
+}
+
 func init() {
 	if portalBlockLimit != portalBytes {
 		panic("metal: portal block layout does not add up to PORTAL_BYTES")

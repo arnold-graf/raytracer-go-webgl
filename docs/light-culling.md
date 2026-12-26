@@ -74,3 +74,8 @@ already pay. So every ambiguity resolves toward keeping the light:
 What it cannot promise is conservatism in the formal sense — a cell whose
 samples are all blocked could still have a lit sliver between them. That is why
 the check is a pixel diff against an unculled render rather than an argument.
+
+**Done on 2026-12-26, for the pure Metal backend:** a second, coarse grid holds
+the wide lights, and each near cell lists the ones that reach it. The office's
+89 wide lights became about 5 per near cell, and the view out of the skyway got
+14% faster. See "One tree, two light grids" in [metal-pure.md](metal-pure.md).

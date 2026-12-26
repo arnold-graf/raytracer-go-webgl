@@ -168,40 +168,34 @@ kernel void aa_resolve(constant Scene& S [[buffer(0)]],
 // a Tracer from the scene the table was handed (see mtl_pure_kernel) and call
 // the same intersect() / intersect_blocker() the software BVH called at a leaf.
 //
-// The global index into prims[] / blockers[] rides in the structure as
-// primitive data: primitive_id is local to its geometry, and a bounding-box
-// intersection function may not read instance_id.
+// The global index into prims[] / blockers[] and the placement ride in the
+// structure as primitive data (bvh_decl.h): primitive_id is local to its
+// geometry.
 //
-// The instancing tag is load-bearing and silent when wrong: an intersection
-// function whose tags do not match the intersector calling it is never called,
-// every ray misses, and the frame gets faster. These are reached through
-// instance structures, so they are tagged. world_space_data is the same kind
-// of tag: it gives them the world-space ray (ACCEL_WORLD_RAY), and the
-// intersectors in bvh.h and the tables in scene.h must carry it too.
+// The tags are load-bearing and silent when wrong: an intersection function
+// whose tags do not match the intersector calling it is never called, every
+// ray misses, and the frame gets faster. The structures have no top level, so
+// neither these, the intersectors in bvh.h nor the tables in scene.h carry any.
 
 struct PrimIsect {
     bool accept [[accept_intersection]];
     float distance [[distance]];
 };
 
-[[intersection(bounding_box, raytracing::instancing, raytracing::world_space_data)]]
+[[intersection(bounding_box)]]
 PrimIsect prim_isect(float3 origin [[origin]],
                      float3 direction [[direction]],
-                     float3 w_origin [[world_space_origin]],
-                     float3 w_direction [[world_space_direction]],
                      float tmin [[min_distance]],
                      float tmax [[max_distance]],
                      const device uint* gidx [[primitive_data]],
                      ray_data NearPayload& pl [[payload]],
                      constant Scene& S [[buffer(0)]]) {
     PrimIsect r;
-    const uint gi = gidx[0] & ~ACCEL_WORLD_RAY;
-    // A rotation group's leaf (ACCEL_WORLD_RAY): its instance only rotates,
-    // so the world-space ray has the same t, and the primitive's own Xf
-    // applies to it as it always did.
-    const bool w = (gidx[0] & ACCEL_WORLD_RAY) != 0u;
-    // A bounce ray past a moving body (Scene.dyn_fade).
-    if (pl.skip_u >= 0.0f && S.dyn_fade != nullptr && S.dyn_fade[gi] > pl.skip_u) {
+    const uint gi = gidx[0];
+    // A ray for the static scene only (RT_MASK_STATIC), or a bounce ray past a
+    // moving body (Scene.dyn_fade).
+    if ((gidx[1] == ACCEL_DYNAMIC && (pl.mask & RT_MASK_DYN) == 0u) ||
+        (pl.skip_u >= 0.0f && S.dyn_fade != nullptr && S.dyn_fade[gi] > pl.skip_u)) {
         r.accept = false;
         r.distance = 0.0f;
         return r;
@@ -210,7 +204,12 @@ PrimIsect prim_isect(float3 origin [[origin]],
     // One intersection-function call, in the counter the software BVH used
     // for leaf tests (gpuprof -profile prints it as "isect calls").
     t.prof_inc(PROF_PRIM_TESTS, 1u);
-    const float d = t.intersect(gi, w ? w_origin : origin, w ? w_direction : direction);
+    float3 ro = t.accel_world(origin), rd = t.accel_world(direction);
+    if (accel_placed(gidx[1])) {
+        ro = t.inst_local_origin(gidx[1], ro);
+        rd = t.inst_local_dir(gidx[1], rd);
+    }
+    const float d = t.intersect(gi, ro, rd);
     r.accept = d > tmin && d < tmax;
     r.distance = d;
     return r;
@@ -225,11 +224,9 @@ PrimIsect prim_isect(float3 origin [[origin]],
 // SHADOW_WIDEST_BLOCKER it keeps the farthest, and returns the first opaque hit
 // in far-first order. Kept as-is for parity with the current Metal backend; see
 // docs/metal-pure.md.
-[[intersection(bounding_box, raytracing::instancing, raytracing::world_space_data)]]
+[[intersection(bounding_box)]]
 PrimIsect blocker_isect(float3 origin [[origin]],
                         float3 direction [[direction]],
-                        float3 w_origin [[world_space_origin]],
-                        float3 w_direction [[world_space_direction]],
                         float tmin [[min_distance]],
                         float tmax [[max_distance]],
                         const device uint* gidx [[primitive_data]],
@@ -239,9 +236,13 @@ PrimIsect blocker_isect(float3 origin [[origin]],
     // One shadow intersection-function call, in the software BVH's node-visit
     // counter, which nothing else on this backend writes.
     t.prof_inc(PROF_BVH_STEPS, 1u);
-    const uint gi = gidx[0] & ~ACCEL_WORLD_RAY;
-    const bool w = (gidx[0] & ACCEL_WORLD_RAY) != 0u;
-    const float d = t.intersect_blocker(gi, w ? w_origin : origin, w ? w_direction : direction);
+    const uint gi = gidx[0];
+    float3 ro = t.accel_world(origin), rd = t.accel_world(direction);
+    if (accel_placed(gidx[1])) {
+        ro = t.inst_local_origin(gidx[1], ro);
+        rd = t.inst_local_dir(gidx[1], rd);
+    }
+    const float d = t.intersect_blocker(gi, ro, rd);
     PrimIsect r;
     r.accept = false;
     r.distance = d;

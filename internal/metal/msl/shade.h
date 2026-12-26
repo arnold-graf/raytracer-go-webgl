@@ -258,7 +258,7 @@ float resolved_light_radius(float declared_r, float ldist) {
 // World size of one pixel at this depth, so the penumbra width is expressed in
 // the units the screen-space filter will gather in.
 float pixel_world_size(float3 hp) {
-    return 2.0 * params.fov_scale * length(hp - params.cam_pos.xyz) / float(params.height);
+    return 2.0 * params.fov_scale * length(hp - eye_pos()) / float(params.height);
 }
 
 // shadow_aux_note records the light one blocked source is withholding from this
@@ -607,29 +607,57 @@ void sv_begin(float3 hp, float3 n) {
         sv_src_meta = own.meta;
         return;
     }
-    // A secondary hit moves across the screen by its mirror's rules, not the
-    // camera's, so reprojecting it finds nothing: it reuses only its own
-    // pixel's record of the very same point, which is a still camera.
+    // On screen the point is where the portals in between show it, and a
+    // reflected or refracted one where its image stands (sv_image): straight
+    // on from the camera by the whole path's length. A flat mirror's image of
+    // a point at rest is at rest too, so it reprojects like any point; where
+    // the image does move -- a curved mirror, a bump -- the record found there
+    // holds another point and the test below turns it down.
+    auto hp_scr = hp;
     if (sv_layer != 0u) {
-        return;
+        if (all(sv_image == float3(0.0f))) {
+            return;
+        }
+        hp_scr = sv_image;
+    } else if (FEAT_PORTAL && eye_path != 0u) {
+        auto n_scr = n;
+        portal_near(eye_path, hp_scr, n_scr);
     }
-    const auto pp = sv_reproject(hp);
+    const auto pp = sv_reproject(hp_scr);
     if (pp.z <= 0.0f || pp.x < 0.0f || pp.y < 0.0f || pp.x >= float(params.width) || pp.y >= float(params.height)) {
         return;
     }
-    const auto pi = pixel_index(to_u32(pp.x), to_u32(pp.y));
-    const auto g = S.sv_geo[prev + pi];
-    if (sv_count(g.meta) == SV_NO_SURFACE || dot(sv_unpack_normal(g.meta), n) < SV_MIN_DOT) {
+    // The pixel it falls in, then the nearest ones beside and above or below:
+    // at a silhouette the camera's sub-pixel jitter puts one surface in the
+    // pixel on one frame and the other on the next, and the record of this one
+    // is next door.
+    const auto px = pixel_world_size(sv_layer != 0u ? sv_image : hp);
+    const auto cx = to_u32(pp.x);
+    const auto cy = to_u32(pp.y);
+    const auto nx = select(int(cx) - 1, int(cx) + 1, fract(pp.x) >= 0.5f);
+    const auto ny = select(int(cy) - 1, int(cy) + 1, fract(pp.y) >= 0.5f);
+    for (auto k = 0u; k < 3u; k = k + 1u) {
+        const auto qx = k == 1u ? nx : int(cx);
+        const auto qy = k == 2u ? ny : int(cy);
+        if (qx < 0 || qy < 0 || qx >= int(params.width) || qy >= int(params.height)) {
+            continue;
+        }
+        const auto pi = pixel_index(uint(qx), uint(qy));
+        const auto g = S.sv_geo[prev + pi];
+        if (sv_count(g.meta) == SV_NO_SURFACE || dot(sv_unpack_normal(g.meta), n) < SV_MIN_DOT) {
+            continue;
+        }
+        const auto d = float3(g.pos) - hp;
+        if (abs(dot(d, n)) > SV_PLANE_PX * px || dot(d, d) > (SV_LATERAL_PX * px) * (SV_LATERAL_PX * px)) {
+            continue;
+        }
+        sv_src = pi;
+        sv_src_meta = g.meta;
+        // A blurred lobe is aimed at the same point every frame (lobe_seed),
+        // but from the jittered hit, so it lands there only up to rounding.
+        sv_shift = dot(d, d) > (SV_SAME_PX * px) * (SV_SAME_PX * px);
         return;
     }
-    const auto d = float3(g.pos) - hp;
-    const auto px = pixel_world_size(hp);
-    if (abs(dot(d, n)) > SV_PLANE_PX * px || dot(d, d) > (SV_LATERAL_PX * px) * (SV_LATERAL_PX * px)) {
-        return;
-    }
-    sv_src = pi;
-    sv_src_meta = g.meta;
-    sv_shift = true;
 }
 
 // Stamps the surface this record's slots belong to and disarms it: one own
@@ -724,7 +752,13 @@ void sv_edges(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height || S.sv_write == 0u) {
         return;
     }
-    const auto set = S.sv_frame & 1u;
+    sv_edges_of(gid, S.sv_frame & 1u);
+    if ((S.sv_write & 2u) != 0u) {
+        sv_edges_of(gid, (S.sv_frame & 1u) + 2u);
+    }
+}
+
+void sv_edges_of(uint3 gid, uint set) {
     const auto gb = set * S.sv_px;
     const auto idx = pixel_index(gid.x, gid.y);
     const auto me = S.sv_geo[gb + idx].meta;
@@ -884,7 +918,7 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     // radiance already accumulated at this hit. A dim light landing on an
     // already-lit surface cannot darken it perceptibly no matter what occludes
     // it, while the same light against near-black is the only thing there.
-    const auto step_levels = display_step_levels(twm * tw_peak(ls_gate_lit(lit)), twm * peak);
+    auto step_levels = display_step_levels(twm * tw_peak(ls_gate_lit(lit)), twm * peak);
     // The display-level gate is only sound while nothing downstream reads the
     // shadow record, so it is off exactly where something does: `sh_record`, the
     // primary diffuse hit with soft shadows on. Every other caller — every
@@ -932,6 +966,15 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     // penumbra is not wanted at all.
     if (shadow_levels > 0.0) {
         skip_levels = shadow_levels;
+    }
+    if (gate_under.x >= 0.0 && step_levels >= skip_levels) {
+        // A reflected or refracted hit lands on what the pixel already holds:
+        // on lit wood with a 1% sheen, not on black. Per channel, because the
+        // two can differ in colour.
+        const auto base = gate_under + tw * ls_gate_lit(lit);
+        const auto add = tw * total;
+        step_levels = max(display_step_levels(base.x, add.x),
+                          max(display_step_levels(base.y, add.y), display_step_levels(base.z, add.z)));
     }
     if (!shadow || step_levels < skip_levels) {
         return lit + total;
@@ -1143,7 +1186,7 @@ CampfireSample campfire_sublight(CampfireParams cf, uint j, float ts) {
 float3 scene_ambient(float3 n) {
     const auto t = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
     // The current cell's ambient (Scene.cells[env_cell]), or Params'.
-    if (S.cell_n != 0u) {
+    if (FEAT_PORTAL && S.cell_n != 0u) {
         return mix(S.cells[env_cell].amb_ground.xyz, S.cells[env_cell].amb_sky.xyz, t);
     }
     return mix(params.ambient_ground.xyz, params.ambient_sky.xyz, t);
@@ -1169,7 +1212,24 @@ uint2 light_span(float3 hp) {
     const auto dim = params.light_grid_dim.xyz;
     const auto c = floor((hp - params.light_grid_min.xyz) * params.light_grid_inv_cell.xyz);
     if (any(c < float3(0.0)) || any(c >= float3(dim))) {
-        return uint2(0u, 0u);
+        // Outside the fine grid: the far one (lightgrid.go,
+        // buildLightGridPair), whose header, offsets and indices follow it.
+        if (params.table_base.w == 0u) {
+            return uint2(0u, 0u);
+        }
+        const auto h = params.table_base.y + params.table_base.w;
+        const device auto* w = &S.idx_tables[h];
+        const auto fmin = as_type<float3>(uint3(w[0], w[1], w[2]));
+        const auto finv = as_type<float3>(uint3(w[3], w[4], w[5]));
+        const auto fdim = uint3(w[6], w[7], w[8]);
+        const auto fc = floor((hp - fmin) * finv);
+        if (any(fc < float3(0.0)) || any(fc >= float3(fdim))) {
+            return uint2(0u, 0u);
+        }
+        const auto fcells = h + 9u;
+        const auto fi = (to_u32(fc.z) * fdim.y + to_u32(fc.y)) * fdim.x + to_u32(fc.x);
+        const auto ffirst = fcells + fdim.x * fdim.y * fdim.z + 1u;
+        return uint2(ffirst + S.idx_tables[fcells + fi], ffirst + S.idx_tables[fcells + fi + 1u]);
     }
     const auto cells = params.table_base.y + params.table_base.z;
     const auto ci = (to_u32(c.z) * dim.y + to_u32(c.y)) * dim.x + to_u32(c.x);
@@ -1203,7 +1263,7 @@ float3 shade_ghost(float3 hp, float3 alb, float3 n, float3 ep) {
 
 // rr_seed nonzero turns on the bounce shadow roulette for this hit and seeds
 // it; zero traces every shadow ray. Only bounce_gather passes a seed.
-float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, float3 rd, float spec, float shine, bool record, uint rr_seed) {
+NOINLINE float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, float3 rd, float spec, float shine, bool record, uint rr_seed) {
     shadow_aux_reset();
     sh_rr_on = rr_seed != 0u;
     sh_rr_state = rr_seed;
@@ -1224,7 +1284,7 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
         sv_layer = 1u;
     }
     if (sv_live) {
-        sv_begin(hp, n);
+        sv_begin(hp, surf_geo_n);
     }
     sv_on = sv_live;
     const auto ambient = alb * scene_ambient_at(hp, n);
@@ -1241,7 +1301,7 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
     // (ls_resolve), so the campfire's sub-lights are offered to it too.
     sv_on = false;
     if (sv_live) {
-        sv_end(hp, n);
+        sv_end(hp, surf_geo_n);
     }
     // FEAT_CAMPFIRE folds to false in scenes with no campfire, so the compiler
     // drops this whole loop — including the sub-light and flame-cull helpers it
@@ -1300,7 +1360,7 @@ float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3 tw, floa
 }
 
 // shade_specular adds Blinn–Phong point-light highlights only (no ambient/diffuse).
-float3 shade_specular(float3 hp, float3 n, float3 ep, float3 tw, float3 rd, float spec, float shine) {
+NOINLINE float3 shade_specular(float3 hp, float3 n, float3 ep, float3 tw, float3 rd, float spec, float shine) {
     if (spec <= 0.0 || shine <= 0.0) {
         return float3(0.0);
     }

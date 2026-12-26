@@ -2171,6 +2171,7 @@ func paramsBytesFor(cam *camera.Camera, p renderParams, fw, fh int, tex texState
 	putU32(out[400:404], idxTablesBlockerPlaneBase)
 	putU32(out[404:408], idxTablesLightGridBase)
 	putU32(out[408:412], p.lightGrid.wideCount())
+	putU32(out[412:416], p.lightGrid.farBase())
 	// Traced diffuse bounce (key 8). Past table_base's vec4, so these two need
 	// no packing games -- Params grew from 416 to 432 bytes to hold them.
 	putU32(out[416:420], p.bounceRays)

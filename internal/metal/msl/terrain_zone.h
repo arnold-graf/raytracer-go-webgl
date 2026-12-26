@@ -104,7 +104,7 @@ float3 terrain_zone_bump_normal(float3 p, float3 base_n, float2 xz, TerrainZone 
     if (w <= 0.001) {
         return base_n;
     }
-    const auto grazing = surface_grazing_weight(base_n, params.cam_pos.xyz - p);
+    const auto grazing = surface_grazing_weight(base_n, eye_pos() - p);
     if (grazing <= 1e-5) {
         return base_n;
     }

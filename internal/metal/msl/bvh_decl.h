@@ -4,12 +4,13 @@
 
 #pragma once
 
-// The top bit of a leaf's primitive data: the leaf is in a rotation group's
-// structure (webgpu.AccelPack.GroupRotations), whose instance carries a pure
-// rotation, so the intersection functions test the world-space ray -- the
-// primitive's own transform already undoes that rotation. The rest of the
-// word is the prims[] / blockers[] index.
-constant uint ACCEL_WORLD_RAY = 0x80000000u;
+// A leaf's primitive data is two words: the prims[] / blockers[] index, and
+// which placement (inst_records index) the primitive stands in, or one of
+// these. A placement's primitives stay in their template's space, so the
+// intersection function carries the ray there (accel_placed).
+constant uint ACCEL_NO_PLACEMENT = 0xffffffffu;
+constant uint ACCEL_DYNAMIC = 0xfffffffeu; // a moving body's; no placement
+inline bool accel_placed(uint w) { return w < ACCEL_DYNAMIC; }
 
 // bvh.wesl — Spatial acceleration and visibility queries.
 // Walks the flat BVH (+ instanced TLAS/BLAS) to find the nearest surface along a

@@ -25,8 +25,13 @@ constant uint RAYSEG_GHOST = 1u;
 
 // A segment's tag carries, from bit RAYSEG_HOP_SHIFT up, how many portals its
 // ray has already passed (ray_color's portal continuation); the flags below
-// live in the low byte, RAYSEG_TAG_MASK.
+// live in the low byte, RAYSEG_TAG_MASK. From RAYSEG_PATH_SHIFT up it carries
+// the way there from the camera: the slots passed, four bits each (slot + 1),
+// the latest lowest. Children start their count afresh but inherit the path,
+// which tells where the camera stands as seen from their side (Tracer.eye).
+// It holds four portals; a longer way forgets its oldest.
 constant uint RAYSEG_HOP_SHIFT = 8u;
+constant uint RAYSEG_PATH_SHIFT = 16u;
 constant uint RAYSEG_TAG_MASK = 0xffu;
 
 // RAYSEG_REFL and RAYSEG_REFR mark the two primary lobes the filter can hold

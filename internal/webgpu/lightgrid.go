@@ -66,6 +66,11 @@ type lightGrid struct {
 	// Indices[Offsets[c]:Offsets[c+1]].
 	Offsets []uint32
 	Indices []uint32
+
+	// Far is the second, coarse grid of a pair (buildLightGridPair): it spans
+	// every light's sphere and serves the points outside this one. Nil for a
+	// lone grid, whose outside points have only the wide list.
+	Far *lightGrid
 }
 
 // flat lays the three tables out as [wide | offsets | indices] for the single
@@ -76,8 +81,29 @@ func (g *lightGrid) flat() []uint32 {
 	out := make([]uint32, 0, len(g.Wide)+len(g.Offsets)+len(g.Indices))
 	out = append(out, g.Wide...)
 	out = append(out, g.Offsets...)
-	return append(out, g.Indices...)
+	out = append(out, g.Indices...)
+	if f := g.Far; f != nil {
+		b := math.Float32bits
+		out = append(out,
+			b(float32(f.Min.X)), b(float32(f.Min.Y)), b(float32(f.Min.Z)),
+			b(float32(f.InvCell.X)), b(float32(f.InvCell.Y)), b(float32(f.InvCell.Z)),
+			f.Dim[0], f.Dim[1], f.Dim[2])
+		out = append(out, f.Offsets...)
+		out = append(out, f.Indices...)
+	}
+	return out
 }
+
+// farBase is where the far grid starts inside flat(): lightGridFarHeader words
+// (min, 1/cell, dim), its offsets, its indices. 0 means there is none.
+func (g *lightGrid) farBase() uint32 {
+	if g.Far == nil {
+		return 0
+	}
+	return g.idxBase() + uint32(len(g.Indices))
+}
+
+const lightGridFarHeader = 9
 
 // wideCount is how many always-evaluated lights lead flat().
 func (g *lightGrid) wideCount() uint32 { return uint32(len(g.Wide)) }
@@ -134,7 +160,11 @@ func gridCovers(basis, lights []GPULight) bool {
 
 // rebuildLightGrid clusters c.lights and records them as the grid's basis.
 func (c *sceneCache) rebuildLightGrid(s *scene.Scene) {
-	c.lightGrid = buildLightGrid(c.lights)
+	if c.metal {
+		c.lightGrid = buildLightGridPair(c.lights)
+	} else {
+		c.lightGrid = buildLightGrid(c.lights)
+	}
 	c.gridBasis = c.lights
 	c.gridCulled = 0
 	if lightCullEnabled() {
@@ -158,6 +188,11 @@ func (c *sceneCache) logLightGrid() {
 	log.Printf("light grid: %d lights (%d wide: %d outside bounds, %d too broad), %d cells, %d pairs",
 		len(c.lights), len(c.lightGrid.Wide), lightGridWideEscaped, lightGridWideTooBig,
 		c.lightGrid.cellCount(), len(c.lightGrid.Indices)+c.gridCulled)
+	if far := c.lightGrid.Far; far != nil {
+		g := &c.lightGrid
+		log.Printf("light grid: paired; %.1f lights per near cell, %.1f per far cell (%d cells)",
+			float64(len(g.Indices))/float64(g.cellCount()), float64(len(far.Indices))/float64(far.cellCount()), far.cellCount())
+	}
 }
 
 // Set by the last buildLightGrid, for the diagnostic line above.
@@ -356,6 +391,136 @@ func buildLightGrid(lights []GPULight) lightGrid {
 	}
 }
 
+// lightGridPairCells is the cell budget of each grid of a pair. The cells are
+// what keeps the lists short: one grid spanning two places kilometres apart
+// (a portal's two sides) at 8 cells a light had cells the size of a house.
+const lightGridPairCells = 16384
+
+// buildLightGridPair clusters every light, for a renderer whose shader reads
+// both grids (msl/shade.h light_span).
+//
+// buildLightGrid alone leaves a wide list: the lights that reach past the
+// dense cluster's bounds. Every shaded point evaluated all of them, wherever it
+// stood -- 89 of office-sunset's 367, most of them small lamps just outside
+// the bounds. One grid cannot take them in, because stretching it over them
+// coarsens its cells for all the others. Two can: the fine grid keeps its
+// bounds and lists, in each cell, the wide lights that reach that cell too;
+// the far grid covers everything else, coarsely.
+//
+// The lights a point evaluates, and their order, are exactly the ones that
+// passed the shader's distance cull before: the wide ones first, then the
+// rest, each by index. The shadow gate reads the light accumulated so far, so
+// the order is part of the image.
+func buildLightGridPair(lights []GPULight) lightGrid {
+	base := buildLightGrid(lights)
+	if len(lights) == 0 || base.InvCell == (vec.V{}) {
+		return base // no lights, or an unbounded one: every point needs them all
+	}
+	order := append([]uint32(nil), base.Wide...)
+	isWide := make([]bool, len(lights))
+	for _, li := range base.Wide {
+		isWide[li] = true
+	}
+	for li := range lights {
+		if !isWide[li] {
+			order = append(order, uint32(li))
+		}
+	}
+	// Both grids share the index buffer with each other.
+	const budget = (lightGridBufWords - 2*(lightGridMaxCells+1) - lightGridFarHeader) / 2
+	lo := base.Min
+	hi := vec.V{
+		X: lo.X + float64(base.Dim[0])/base.InvCell.X,
+		Y: lo.Y + float64(base.Dim[1])/base.InvCell.Y,
+		Z: lo.Z + float64(base.Dim[2])/base.InvCell.Z,
+	}
+	near, ok := gridOver(lights, order, lo, hi, budget)
+	if !ok {
+		return base
+	}
+	flo, fhi := lightSphere(&lights[0], 0)
+	for i := range lights {
+		a, b := lightSphere(&lights[i], 0)
+		flo, fhi = minVec(flo, a), maxVec(fhi, b)
+	}
+	e := 4 * binEpsilon(flo, fhi)
+	pad := vec.V{X: e, Y: e, Z: e}
+	far, ok := gridOver(lights, order, flo.Sub(pad), fhi.Add(pad), budget)
+	if !ok {
+		return base
+	}
+	near.Far = &far
+	return near
+}
+
+// lightSphere is the box around a light's influence sphere, grown by eps.
+func lightSphere(l *GPULight, eps float64) (lo, hi vec.V) {
+	r := math.Sqrt(float64(l.Falloff[0])) + eps
+	p := vec.V{X: float64(l.Pos[0]), Y: float64(l.Pos[1]), Z: float64(l.Pos[2])}
+	rv := vec.V{X: r, Y: r, Z: r}
+	return p.Sub(rv), p.Add(rv)
+}
+
+// gridOver bins the lights, in the given order, into a grid over [lo, hi],
+// each into every cell its sphere reaches. It uses as many cells as
+// lightGridPairCells and maxIndices allow; false if none fits.
+func gridOver(lights []GPULight, order []uint32, lo, hi vec.V, maxIndices int) (lightGrid, bool) {
+	for perLight := maxInt(1, lightGridPairCells/len(lights)); ; perLight /= 4 {
+		dim, cell := lightGridShapeN(lo, hi, len(lights)*maxInt(perLight, 1))
+		g := lightGrid{Min: lo, Dim: dim, InvCell: vec.V{X: 1 / cell.X, Y: 1 / cell.Y, Z: 1 / cell.Z}}
+		if g.bin(lights, order, cell, maxIndices) {
+			return g, true
+		}
+		if perLight <= 1 {
+			return lightGrid{}, false
+		}
+	}
+}
+
+// bin fills Offsets and Indices; false once they would pass maxIndices.
+func (g *lightGrid) bin(lights []GPULight, order []uint32, cell vec.V, maxIndices int) bool {
+	hi := vec.V{X: g.Min.X + float64(g.Dim[0])*cell.X, Y: g.Min.Y + float64(g.Dim[1])*cell.Y, Z: g.Min.Z + float64(g.Dim[2])*cell.Z}
+	eps := binEpsilon(g.Min, hi)
+	type pair struct{ cell, light uint32 }
+	var pairs []pair
+	offsets := make([]uint32, g.cellCount()+1)
+	for _, li := range order {
+		a, b := lightSphere(&lights[li], eps)
+		if b.X < g.Min.X || b.Y < g.Min.Y || b.Z < g.Min.Z || a.X > hi.X || a.Y > hi.Y || a.Z > hi.Z {
+			continue
+		}
+		p, r := a.Add(b).Scale(0.5), (b.X-a.X)/2
+		i0, i1 := cellSpan(a.X, b.X, g.Min.X, cell.X, g.Dim[0])
+		j0, j1 := cellSpan(a.Y, b.Y, g.Min.Y, cell.Y, g.Dim[1])
+		k0, k1 := cellSpan(a.Z, b.Z, g.Min.Z, cell.Z, g.Dim[2])
+		for k := k0; k <= k1; k++ {
+			for j := j0; j <= j1; j++ {
+				for i := i0; i <= i1; i++ {
+					if sphereHitsCell(p, r, g.Min, cell, i, j, k) {
+						ci := uint32((k*int(g.Dim[1])+j)*int(g.Dim[0]) + i)
+						pairs = append(pairs, pair{ci, li})
+						offsets[ci+1]++
+					}
+				}
+			}
+		}
+		if len(pairs) > maxIndices {
+			return false
+		}
+	}
+	for c := 0; c+1 < len(offsets); c++ {
+		offsets[c+1] += offsets[c]
+	}
+	g.Offsets = offsets
+	g.Indices = make([]uint32, len(pairs))
+	cursor := append([]uint32(nil), offsets...)
+	for _, p := range pairs {
+		g.Indices[cursor[p.cell]] = p.light
+		cursor[p.cell]++
+	}
+	return true
+}
+
 // quantile returns the q-th quantile of vals without disturbing the caller's
 // order.
 func quantile(vals []float64, q float64) float64 {
@@ -380,12 +545,16 @@ func maxInt(a, b int) int {
 // flat scene does not end up with pancake cells that overlap many lights, and
 // the total is held under lightGridMaxCells.
 func lightGridShape(lo, hi vec.V, nLights int) (dim [3]uint32, cell vec.V) {
+	return lightGridShapeN(lo, hi, nLights*lightGridCellsPerLight)
+}
+
+// lightGridShapeN is lightGridShape for a target cell count.
+func lightGridShapeN(lo, hi vec.V, target int) (dim [3]uint32, cell vec.V) {
 	ext := [3]float64{
 		math.Max(hi.X-lo.X, 1e-4),
 		math.Max(hi.Y-lo.Y, 1e-4),
 		math.Max(hi.Z-lo.Z, 1e-4),
 	}
-	target := nLights * lightGridCellsPerLight
 	if target > lightGridMaxCells {
 		target = lightGridMaxCells
 	}

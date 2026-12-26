@@ -438,17 +438,31 @@ func (g *Game) updateFootsteps() {
 		g.playStep(pos, 0.4, -0.15)
 		g.strideAccum = 0
 	} else if onGround {
-		dx := pos.X - g.prevPos.X
-		dz := pos.Z - g.prevPos.Z
-		g.strideAccum += math.Hypot(dx, dz)
-		if g.strideAccum >= strideLen {
-			g.strideAccum -= strideLen
+		var step bool
+		g.strideAccum, step = advanceStride(g.strideAccum, math.Hypot(pos.X-g.prevPos.X, pos.Z-g.prevPos.Z))
+		if step {
 			g.playStep(pos, 0.0, 0)
 		}
 	}
 
 	g.prevPos = pos
 	g.wasGround = onGround
+}
+
+// advanceStride adds one tick's horizontal movement to the walked distance and
+// reports whether a step falls due. Nobody walks a whole stride in one tick:
+// a move that long is a teleport (a portal, the exit button), not walking.
+// Counted, the kilometres to a portal's far side were owed as thousands of
+// steps, played one per tick.
+func advanceStride(accum, moved float64) (float64, bool) {
+	if moved >= strideLen {
+		return accum, false
+	}
+	accum += moved
+	if accum < strideLen {
+		return accum, false
+	}
+	return accum - strideLen, true
 }
 
 // playStep synthesizes one footstep for the surface under pos. extraGain and

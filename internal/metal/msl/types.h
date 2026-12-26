@@ -982,7 +982,17 @@ constant float GLOSSY_MIN_CONTRIB = 0.05;
 // 48.2 ms, for stripping only plane, torus and lens. Frames stayed identical and
 // the pipeline was built once, so this is the Metal compiler restructuring the
 // hot hit_prim dispatch chain, not extra work. Do not re-add without measuring.
-// The FEAT_* flags are function constants 1..11, set per scene at pipeline
+// Keeps a function a real call. The functions that hold a traversal or a
+// light loop (rt_nearest, blocker_bvh_any_hit, shade_diffuse, shade_specular)
+// carry it, because left to itself the compiler's choice flips with the
+// FEAT_* set: on macOS 27, compiling out terrain, water and the clay face
+// shrank the shadow path enough to change how it was inlined, and the
+// *smaller* office pipeline ran at 32 ms against 19.5 for the full one
+// (docs/metal-pure.md, 2026-12-26). Do not put it on a function between
+// these, such as add_point_light_raw: that one measured 33 ms.
+#define NOINLINE __attribute__((noinline))
+
+// The FEAT_* flags are function constants 1..14, set per scene at pipeline
 // creation (mtl_pure_set_features, from the same analysis as the WGSL path's
 // featuresFor). Undefined, each is true: everything compiled in.
 constant bool FEAT_TERRAIN_FC [[function_constant(1)]];
@@ -1044,6 +1054,17 @@ constant bool FEAT_PRIM_LENS = !is_function_constant_defined(FEAT_PRIM_LENS_FC) 
 // note above.
 constant bool FEAT_CLAY_FC [[function_constant(12)]];
 constant bool FEAT_CLAY = !is_function_constant_defined(FEAT_CLAY_FC) || FEAT_CLAY_FC;
+
+// Live portals and the cells' environments: on only for a scene with
+// [[portal]]. The runtime test alone (Scene.portal_n == 0) still kept the
+// primary ray's hop transform live across ray_color's whole segment loop.
+constant bool FEAT_PORTAL_FC [[function_constant(13)]];
+constant bool FEAT_PORTAL = !is_function_constant_defined(FEAT_PORTAL_FC) || FEAT_PORTAL_FC;
+
+// The bounce gathered inside ray_color: off in quarter-resolution mode, where
+// bounce_quarter does all of it, so the megakernel carries no gather.
+constant bool FEAT_GATHER_FC [[function_constant(14)]];
+constant bool FEAT_GATHER = !is_function_constant_defined(FEAT_GATHER_FC) || FEAT_GATHER_FC;
 
 // Point-light attenuation: att = 1 / (LIGHT_ATTEN_BASE + LIGHT_ATTEN_QUADRATIC × d²)
 constant float LIGHT_ATTEN_BASE = 0.5;        // Floor — stops singularity at d = 0

@@ -25,8 +25,9 @@
 #define MAX_KERNELS 32
 #define MAX_PASSES MAX_KERNELS
 // FEAT_* function constants in msl/types.h: terrain, water, campfire, the
-// eight primitive kinds, then the clay face.
-#define PURE_FEAT_COUNT 12
+// eight primitive kinds, the clay face, portals, then the
+// gather inside trace_main.
+#define PURE_FEAT_COUNT 14
 // Scene.clay (msl/clay_decl.h ClayFace).
 #define CLAY_BYTES 4736
 // The portal block: Scene.portal_n to the end (msl/scene.h; metal/portal.go).
@@ -83,9 +84,11 @@ struct MTLBackend {
     id<MTLAccelerationStructure> geom_tlas, block_tlas;
     id<MTLBuffer> refit_scratch;
     size_t refit_scratch_len;
-    // Set by a slot refit's completion handler when the GPU reported an
-    // error; the next refit returns it (mtl_accel_refit_slot).
+    // Set by mtl_accel_update's completion handler when the GPU reported an
+    // error; the next refit returns it (mtl_accel_update).
     int refit_failed;
+    // Scene.accel_rot (mtl_accel_frame).
+    float accel_frame[12];
 
     // The frame the GPU is still rendering when pipelined (mtl_wait).
     id<MTLCommandBuffer> inflight;
@@ -266,6 +269,10 @@ MTLBackend *mtl_new(const void *lib, size_t lib_len, char *err, int errn) {
     @autoreleasepool {
         MTLBackend *b = calloc(1, sizeof(MTLBackend));
         b->feat_mask = (1u << PURE_FEAT_COUNT) - 1u;
+        // Diagnostics (pure.go syncFeatures): start on the forced set, so a
+        // variant costs one pipeline compile, not two.
+        const char *fm = getenv("RT_FEAT_MASK");
+        if (fm) b->feat_mask = (uint32_t)strtoul(fm, NULL, 0);
         b->feat_target = b->feat_mask;
         pthread_mutex_init(&b->feat_lock, NULL);
         b->dev = keep(MTLCreateSystemDefaultDevice());
@@ -450,7 +457,8 @@ int mtl_accel_begin(MTLBackend *b, int n_geom, int n_blocker, int n_inst) {
 
 // bounds is count * 6 floats; gidx carries absolute prims[]/blockers[] indices,
 // which ride in the structure as primitive data because a bounding box
-// intersection function may not read instance_id.
+// intersection function may not read instance_id: two words a leaf, the index
+// and the placement (msl/bvh_decl.h).
 int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
                    const uint32_t *gidx, int count) {
     if (slot < 0 || slot >= MAX_BLAS) return 0;
@@ -462,7 +470,7 @@ int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
             if (dst->pdata) CFRelease((__bridge CFTypeRef)dst->pdata);
             dst->boxes = keep([b->dev newBufferWithLength:sizeof(MTLAxisAlignedBoundingBox) * n
                                                   options:MTLResourceStorageModeShared]);
-            dst->pdata = keep([b->dev newBufferWithLength:sizeof(uint32_t) * n
+            dst->pdata = keep([b->dev newBufferWithLength:2 * sizeof(uint32_t) * n
                                                   options:MTLResourceStorageModeShared]);
             if (!dst->boxes || !dst->pdata) return 0;
         }
@@ -471,7 +479,8 @@ int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
         for (int i = 0; i < count; i++) {
             bb[i].min = (MTLPackedFloat3){ bounds[i*6+0], bounds[i*6+1], bounds[i*6+2] };
             bb[i].max = (MTLPackedFloat3){ bounds[i*6+3], bounds[i*6+4], bounds[i*6+5] };
-            pd[i] = gidx[i];
+            pd[i*2+0] = gidx[i*2+0];
+            pd[i*2+1] = gidx[i*2+1];
         }
         dst->count = count;
         return 1;
@@ -505,8 +514,8 @@ static MTLPrimitiveAccelerationStructureDescriptor *bbox_desc(Blas *bl) {
     g.boundingBoxBuffer = bl->boxes;
     g.boundingBoxCount = bl->count;
     g.primitiveDataBuffer = bl->pdata;
-    g.primitiveDataStride = sizeof(uint32_t);
-    g.primitiveDataElementSize = sizeof(uint32_t);
+    g.primitiveDataStride = 2 * sizeof(uint32_t);
+    g.primitiveDataElementSize = 2 * sizeof(uint32_t);
     g.opaque = NO;
     MTLPrimitiveAccelerationStructureDescriptor *d =
         [MTLPrimitiveAccelerationStructureDescriptor descriptor];
@@ -565,6 +574,8 @@ int mtl_accel_build(MTLBackend *b, char *err, int errn) {
         }
         if (b->geom_tlas) CFRelease((__bridge CFTypeRef)b->geom_tlas);
         if (b->block_tlas) CFRelease((__bridge CFTypeRef)b->block_tlas);
+        b->geom_tlas = b->block_tlas = nil;
+        if (b->n_inst == 0) return 1; // one structure of each, traced directly
         b->geom_tlas = build_one(b, inst_desc(b, g));
         b->block_tlas = build_one(b, inst_desc(b, bl));
         if (!b->geom_tlas || !b->block_tlas) { set_err(err, errn, @"TLAS build failed"); return 0; }
@@ -663,63 +674,74 @@ int mtl_accel_refit(MTLBackend *b, char *err, int errn) {
     }
 }
 
-// The rules above apply unchanged: each refit its own scratch, and the top
-// levels in a second encoder, after the bottom level has finished.
-int mtl_accel_refit_slot(MTLBackend *b, int geom_slot, int block_slot, char *err, int errn) {
+void mtl_accel_move(MTLBackend *b, int blocker, int at, const float *box) {
+    Blas *bl = blocker ? &b->block[0] : &b->geom[0];
+    if (at < 0 || at >= bl->count) return;
+    MTLAxisAlignedBoundingBox *bb = (MTLAxisAlignedBoundingBox *)[bl->boxes contents];
+    bb[at].min = (MTLPackedFloat3){ box[0], box[1], box[2] };
+    bb[at].max = (MTLPackedFloat3){ box[3], box[4], box[5] };
+}
+
+// No wait. This runs every frame something moves, and waiting put a whole GPU
+// round trip on the CPU's critical path: the frame cannot be packed while the
+// previous one is in flight, so every stalled microsecond lands on the frame
+// time. The frame's own command buffer goes to this same queue after this one,
+// and the structures are hazard-tracked, so it reads the result. A GPU error is
+// kept for the next update to report (the caller fails the frame). The command
+// buffer keeps a replaced structure and the scratch alive until the GPU is
+// done with them. Each refit has its own scratch, as mtl_accel_refit's.
+int mtl_accel_update(MTLBackend *b, int rebuild, char *err, int errn) {
     @autoreleasepool {
-        if (!b->geom_tlas || !b->block_tlas) { set_err(err, errn, @"refit before build"); return 0; }
         if (__atomic_exchange_n(&b->refit_failed, 0, __ATOMIC_ACQ_REL)) {
-            set_err(err, errn, @"refit slot: the previous refit failed on the GPU");
+            set_err(err, errn, @"accel update: the previous one failed on the GPU");
             return 0;
         }
-        if (geom_slot < 0 || geom_slot >= b->n_geom || block_slot < 0 || block_slot >= b->n_blocker) {
-            set_err(err, errn, @"refit slot out of range"); return 0;
+        Blas *bl[2] = { &b->geom[0], &b->block[0] };
+        if (b->n_geom < 1 || b->n_blocker < 1 || !bl[0]->as || !bl[1]->as) {
+            set_err(err, errn, @"accel update before build"); return 0;
         }
-        NSMutableArray *g = [NSMutableArray array], *bl = [NSMutableArray array];
-        for (int i = 0; i < b->n_geom; i++) [g addObject:b->geom[i].as];
-        for (int i = 0; i < b->n_blocker; i++) [bl addObject:b->block[i].as];
-
-        size_t total = 0;
-        size_t go = total; total += refit_need(b, bbox_desc(&b->geom[geom_slot]));
-        size_t bo = total; total += refit_need(b, bbox_desc(&b->block[block_slot]));
-        size_t tg_off = total; total += refit_need(b, inst_desc(b, g));
-        size_t tb_off = total; total += refit_need(b, inst_desc(b, bl));
-        if (total > b->refit_scratch_len) {
-            if (b->refit_scratch) CFRelease((__bridge CFTypeRef)b->refit_scratch);
-            b->refit_scratch = keep([b->dev newBufferWithLength:total
-                                                       options:MTLResourceStorageModePrivate]);
-            b->refit_scratch_len = total;
-        }
-
         id<MTLCommandBuffer> cb = [b->queue commandBuffer];
-        id<MTLAccelerationStructureCommandEncoder> bot = [cb accelerationStructureCommandEncoder];
-        [bot refitAccelerationStructure:b->geom[geom_slot].as descriptor:bbox_desc(&b->geom[geom_slot])
-                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:go];
-        [bot refitAccelerationStructure:b->block[block_slot].as descriptor:bbox_desc(&b->block[block_slot])
-                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:bo];
-        [bot endEncoding];
-        id<MTLAccelerationStructureCommandEncoder> top = [cb accelerationStructureCommandEncoder];
-        [top refitAccelerationStructure:b->geom_tlas descriptor:inst_desc(b, g)
-                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:tg_off];
-        [top refitAccelerationStructure:b->block_tlas descriptor:inst_desc(b, bl)
-                            destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:tb_off];
-        [top endEncoding];
-        // No wait. This runs every frame something moves, and waiting put a
-        // whole GPU round trip on the CPU's critical path: the frame cannot
-        // be packed while the previous one is in flight, so every stalled
-        // microsecond lands on the frame time. The frame's own command buffer
-        // goes to this same queue after this one, and the structures are
-        // hazard-tracked, so it reads the refit result. A GPU error is kept
-        // for the next refit to report (a caller that sees it rebuilds).
+        id<MTLAccelerationStructureCommandEncoder> enc = [cb accelerationStructureCommandEncoder];
+        if (rebuild) {
+            for (int i = 0; i < 2; i++) {
+                MTLPrimitiveAccelerationStructureDescriptor *d = bbox_desc(bl[i]);
+                MTLAccelerationStructureSizes sz = [b->dev accelerationStructureSizesWithDescriptor:d];
+                id<MTLAccelerationStructure> as = [b->dev newAccelerationStructureWithSize:sz.accelerationStructureSize];
+                id<MTLBuffer> scratch = [b->dev newBufferWithLength:(sz.buildScratchBufferSize ? sz.buildScratchBufferSize : 16)
+                                                            options:MTLResourceStorageModePrivate];
+                if (!as || !scratch) { [enc endEncoding]; set_err(err, errn, @"accel update: out of memory"); return 0; }
+                [enc buildAccelerationStructure:as descriptor:d scratchBuffer:scratch scratchBufferOffset:0];
+                CFRelease((__bridge CFTypeRef)bl[i]->as);
+                bl[i]->as = keep(as);
+            }
+        } else {
+            size_t go = 0, bo = refit_need(b, bbox_desc(bl[0]));
+            size_t total = bo + refit_need(b, bbox_desc(bl[1]));
+            if (total > b->refit_scratch_len) {
+                if (b->refit_scratch) CFRelease((__bridge CFTypeRef)b->refit_scratch);
+                b->refit_scratch = keep([b->dev newBufferWithLength:total options:MTLResourceStorageModePrivate]);
+                b->refit_scratch_len = total;
+            }
+            [enc refitAccelerationStructure:bl[0]->as descriptor:bbox_desc(bl[0])
+                                destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:go];
+            [enc refitAccelerationStructure:bl[1]->as descriptor:bbox_desc(bl[1])
+                                destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:bo];
+        }
+        [enc endEncoding];
         MTLBackend *bk = b;
         [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
-            if ([done error]) {
-                __atomic_store_n(&bk->refit_failed, 1, __ATOMIC_RELEASE);
-            }
+            if ([done error]) __atomic_store_n(&bk->refit_failed, 1, __ATOMIC_RELEASE);
         }];
         [cb commit];
         return 1;
     }
+}
+
+void mtl_accel_frame(MTLBackend *b, const float *rows9) {
+    memset(b->accel_frame, 0, sizeof(b->accel_frame));
+    if (!rows9) return;
+    for (int r = 0; r < 3; r++) memcpy(&b->accel_frame[4 * r], &rows9[3 * r], 12);
+    b->accel_frame[3] = 1.0f; // Scene.accel_rot[0].w: rotated
 }
 
 int mtl_kernel(MTLBackend *b, const char *name, const int *map, int nmap,
@@ -1312,7 +1334,8 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // Scene.portal_n onwards: the portal table and cell environments (mtl_portals).
 #define SCENE_PORTALS 6288
 // sizeof(Scene), asserted in msl/scene.h.
-#define SCENE_BYTES 7072
+#define SCENE_ACCEL_ROT 7072
+#define SCENE_BYTES 7120
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1435,6 +1458,12 @@ int mtl_pure_set_features(MTLBackend *b, uint32_t mask) {
     return 1;
 }
 
+// Blocks until every specialized build asked for has finished (gpuprof, via
+// RT_SPECIALIZE_WAIT); the next frame swaps it in.
+void mtl_pure_wait_features(MTLBackend *b) {
+    if (b->feat_queue) dispatch_sync(b->feat_queue, ^{});
+}
+
 // apply_ready_features swaps in a finished specialized build. Render thread,
 // at the start of a frame, before anything is encoded; a frame still in
 // flight keeps the old pipelines alive through its command buffer.
@@ -1498,12 +1527,13 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
         }
         memcpy(sc + SCENE_CLAY, b->clay, CLAY_BYTES);
         memcpy(sc + SCENE_PORTALS, b->portals, PORTAL_BYTES);
-        if (b->geom_tlas) {
-            MTLResourceID g = [b->geom_tlas gpuResourceID];
+        memcpy(sc + SCENE_ACCEL_ROT, b->accel_frame, sizeof(b->accel_frame));
+        if (b->n_geom > 0 && b->geom[0].as) {
+            MTLResourceID g = [b->geom[0].as gpuResourceID];
             memcpy(sc + SCENE_GEOM_ACCEL, &g, 8);
         }
-        if (b->block_tlas) {
-            MTLResourceID bl = [b->block_tlas gpuResourceID];
+        if (b->n_blocker > 0 && b->block[0].as) {
+            MTLResourceID bl = [b->block[0].as gpuResourceID];
             memcpy(sc + SCENE_BLOCK_ACCEL, &bl, 8);
         }
         memcpy(sc + SCENE_AA_LIST_LEN, &aa_list_len, 4);

@@ -273,17 +273,18 @@ func (p *Packer) Pack(cam *camera.Camera, v *render.View, w, h int) *Frame {
 		p.documentDirty = false
 	}
 
-	// Binding 17 is three tables in one buffer, at fixed word offsets.
-	idx := make([]byte, idxTablesWords*4)
-	copyAt := func(wordBase int, src []byte) {
-		if o := wordBase * 4; o+len(src) <= len(idx) {
-			copy(idx[o:], src)
-		}
-	}
-	copyAt(0, u32Bytes(rp.planeIdx))
-	copyAt(idxTablesBlockerPlaneBase, u32Bytes(rp.blockerPlaneIdx))
-	copyAt(idxTablesLightGridBase, u32Bytes(rp.lightGrid.flat()))
+	// Binding 17 is three tables in one buffer, at fixed word offsets. Built
+	// only when it is sent: it is over a megabyte.
 	if full || rp.uploadLights {
+		idx := make([]byte, idxTablesWords*4)
+		copyAt := func(wordBase int, src []byte) {
+			if o := wordBase * 4; o+len(src) <= len(idx) {
+				copy(idx[o:], src)
+			}
+		}
+		copyAt(0, u32Bytes(rp.planeIdx))
+		copyAt(idxTablesBlockerPlaneBase, u32Bytes(rp.blockerPlaneIdx))
+		copyAt(idxTablesLightGridBase, u32Bytes(rp.lightGrid.flat()))
 		f.Bindings[17] = idx
 	}
 
