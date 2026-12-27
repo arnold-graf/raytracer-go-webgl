@@ -278,6 +278,13 @@ float pixel_world_size(float3 hp) {
 // meaning "what would arrive unoccluded" at every pixel or the filter's
 // deficit/full ratio stops comparing like with like across neighbours.
 void shadow_aux_note(float3 hp, float3 total, float ldist, float t_block, float declared_r, float weight_scale, float occl) {
+    if (sh_record) {
+        shadow_aux_note_px(pixel_world_size(hp), total, ldist, t_block, declared_r, weight_scale, occl);
+    }
+}
+
+// px: pixel_world_size at the hit.
+void shadow_aux_note_px(float px, float3 total, float ldist, float t_block, float declared_r, float weight_scale, float occl) {
     // Every caller but the primary diffuse hit resets these on the next shade
     // and never snapshots them. The power mean below costs a pow() per blocked
     // light, so it is worth not doing for a record that is discarded.
@@ -325,7 +332,6 @@ void shadow_aux_note(float3 hp, float3 total, float ldist, float t_block, float 
     // ~0, and every log drew a pitch-black razor-edged shadow — the one case
     // where the answer should obviously have been "very soft indeed".
     const auto gap = max(ldist - t_block, light_r);
-    const auto px = pixel_world_size(hp);
     const auto pen = (light_r * t_block / gap) / max(px, PENUMBRA_EPS);
     // Weighted by how much light this source represents, so the brightest shadow
     // sets the width without the result jumping when two lights trade places.
@@ -693,6 +699,10 @@ bool sv_dyn_hit(float3 a, float3 b) {
 // shadow_blocker_t for a light at lpos, through the slots while sv_on.
 float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
     if (!sv_on) {
+        if (q_on && !sh_rr_on) {
+            q_slot = 0xffffffffu;
+            return float2(SQ_POSTPONE, 1.0);
+        }
         return shadow_blocker_t(ep, ln, ldist);
     }
     const auto key = sv_light_key(lpos);
@@ -729,18 +739,55 @@ float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
     } else if (found) {
         prof_inc(PROF_SV2_REUSED, 1u);
     }
+    auto slot = 0xffffffffu;
+    if (sv_n < SV_SLOTS) {
+        slot = sv_slot_at(sv_set_now(), sv_n, sv_cur);
+    }
+    if (!found && q_on && !sh_rr_on) {
+        // The slot is taken now and filled when the ray is traced.
+        q_slot = slot;
+        q_key = key;
+        sv_n = sv_n + select(0u, 1u, slot != 0xffffffffu);
+        return float2(SQ_POSTPONE, 1.0);
+    }
     float2 blk;
     if (found) {
         blk = float2(nearest, select(0.0f, 1.0f, nearest < 0.0f));
     } else {
         blk = shadow_blocker_t(ep, ln, ldist);
     }
-    const auto keep = (blk.x < 0.0f && blk.y >= 1.0f) || (blk.x >= 0.0f && blk.y <= 0.0f);
-    if (keep && sv_n < SV_SLOTS) {
-        S.sv_slot[sv_slot_at(sv_set_now(), sv_n, sv_cur)] = uint2(key, as_type<uint>(blk.x));
+    if (slot != 0xffffffffu && sv_keepable(blk)) {
+        S.sv_slot[slot] = uint2(key, as_type<uint>(blk.x));
         sv_n = sv_n + 1u;
     }
     return blk;
+}
+
+// A slot holds clear or blocked, not a pane's fraction.
+bool sv_keepable(float2 blk) {
+    return (blk.x < 0.0f && blk.y >= 1.0f) || (blk.x >= 0.0f && blk.y <= 0.0f);
+}
+
+// Answers a postponed ray's slot. One that cannot be kept gets key 0, which no
+// light has.
+void sv_answer(uint slot, uint key, float2 blk) {
+    if (slot != 0xffffffffu) {
+        S.sv_slot[slot] = sv_keepable(blk) ? uint2(key, as_type<uint>(blk.x)) : uint2(0u, as_type<uint>(-1.0f));
+    }
+}
+
+// Lists a shadow ray for shadow_rays; false when the list is full.
+bool q_push(float3 ep, float3 ln, float ldist, float3 total, float light_r, float vote) {
+    const auto k = atomic_fetch_add_explicit(S.sq_n, 1u, memory_order_relaxed);
+    if (k >= S.sq_cap) {
+        return false;
+    }
+    S.sq_ray[k] = ShadowRay{packed_float3(ep), ldist, packed_float3(ln), q_slot};
+    const auto w = select(q_w, float3(1.0), sh_record);
+    S.sq_light[k] = ShadowRayLight{packed_float3(total * w), light_r, vote, q_key, q_head,
+                                   sh_src | q_chan | select(0u, SQ_OWN, sh_record)};
+    q_head = k;
+    return true;
 }
 
 // sv_edges marks, in this frame's records, each slot whose light a neighbour
@@ -1010,7 +1057,16 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
             rr = 1.0 / p;
         }
     }
-    const auto blk = sv_shadow(ep, ln, ldist, pos);
+    auto blk = sv_shadow(ep, ln, ldist, pos);
+    if (q_on && blk.x == SQ_POSTPONE) {
+        // Left out of `lit` until shadow_apply, so the gate above sees this
+        // point as darker than it may be: it traces too much, never too little.
+        if (q_push(ep, ln, ldist, total, light_r, pen_weight_scale)) {
+            return lit;
+        }
+        blk = shadow_blocker_t(ep, ln, ldist);
+        sv_answer(q_slot, q_key, blk);
+    }
     const auto t_block = blk.x;
     // 0 behind anything opaque, GLASS_SHADOW_TRANSMIT behind a casting pane.
     const auto trans = blk.y;
@@ -1287,6 +1343,13 @@ NOINLINE float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3
         sv_begin(hp, surf_geo_n);
     }
     sv_on = sv_live;
+    // Ahead of the lights: a postponed one needs its whole weight.
+    const auto ao_on = (params.ao_enabled & AO_ENABLED) != 0u;
+    if (ao_on) {
+        sh_ao = ao_sample(ep, n);
+        sh_ao_direct = (params.ao_enabled & AO_INDIRECT_ONLY) != 0u ? 1.0 : sh_ao;
+        q_w = q_w * sh_ao_direct;
+    }
     const auto ambient = alb * scene_ambient_at(hp, n);
     auto lit = ambient;
     const auto wide = wide_span();
@@ -1334,8 +1397,7 @@ NOINLINE float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3
     // took the frame from 23.57 to 22.51 ms (docs/metal-pure.md, 2026-11-09).
     lit = lit + ls_resolve(ep);
     sh_ambient = ambient;
-    if ((params.ao_enabled & AO_ENABLED) != 0u) {
-        sh_ao = ao_sample(ep, n);
+    if (ao_on) {
         if ((params.ao_enabled & AO_INDIRECT_ONLY) != 0u) {
             // Occlusion belongs to the ambient term alone. Direct light
             // already has real shadow rays, so multiplying it by a baked
@@ -1347,10 +1409,8 @@ NOINLINE float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3
             // (ambient + direct) - ambient*(1 - ao) == ambient*ao + direct,
             // so the light loops above need no restructuring.
             lit = lit - ambient * (1.0 - sh_ao);
-            sh_ao_direct = 1.0;
         } else {
             lit = lit * sh_ao;
-            sh_ao_direct = sh_ao;
         }
         // Both branches leave exactly ambient*ao of the constant in `lit`,
         // which is what a caller taking it back out has to subtract.

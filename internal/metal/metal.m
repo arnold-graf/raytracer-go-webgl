@@ -124,6 +124,12 @@ struct MTLBackend {
     // the records (bits, as sv_on) the last frame wrote, readable by the next
     // (same grid, no reset since).
     id<MTLBuffer> sv_slot, sv_geo;
+    // Postponed shadow rays (msl/scene.h ShadowRay): the lists, sized for
+    // sq_px pixels, and one counter per recent frame, so the CPU never zeroes
+    // one a frame in flight still counts in.
+    id<MTLBuffer> sq, sq_n;
+    size_t sq_px;
+    uint32_t sq_frame;
     size_t sv_px;
     uint32_t sv_frame;
     // AA tap reuse (msl/trace_decl.h AA_MODE_REUSE): one AaTapRec per pixel,
@@ -374,6 +380,8 @@ void mtl_free(MTLBackend *b) {
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
+        if (b->sq) CFRelease((__bridge CFTypeRef)b->sq);
+        if (b->sq_n) CFRelease((__bridge CFTypeRef)b->sq_n);
         if (b->sv_slot) CFRelease((__bridge CFTypeRef)b->sv_slot);
         if (b->sv_geo) CFRelease((__bridge CFTypeRef)b->sv_geo);
         id gi[] = { b->gi_res, b->gi_surf, b->gi_tmp, b->gi_pair, b->gi_dup, b->gi_ptex };
@@ -888,6 +896,8 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
         if (b->sf[i]) [enc useResource:b->sf[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->sq) [enc useResource:b->sq usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->sq_n) [enc useResource:b->sq_n usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sv_slot) [enc useResource:b->sv_slot usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sv_geo) [enc useResource:b->sv_geo usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->aa_cache) [enc useResource:b->aa_cache usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -1316,6 +1326,13 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SCENE_SV_DYN_N 620
 #define SCENE_SV_PREV 624
 #define SCENE_SV_DYN 688
+// Postponed shadow rays per pixel the list has room for, on average; trace_main
+// traces what does not fit itself. The office's worst view lists two.
+#define SQ_RAYS_PER_PX 3
+#define SQ_RAY_BYTES 32
+#define SQ_LIGHT_BYTES 32
+#define SQ_OWN_BYTES 80
+#define SQ_FRAMES 8
 // sv_slot: SV_SLOTS uint2s per pixel and set; sv_geo: one SvGeo (msl/scene.h).
 // Four sets: sv_set_now/sv_set_prev in msl/shade.h.
 #define SV_SLOT_BYTES (8 * 8)
@@ -1335,7 +1352,8 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_PORTALS 6288
 // sizeof(Scene), asserted in msl/scene.h.
 #define SCENE_ACCEL_ROT 7072
-#define SCENE_BYTES 7120
+#define SCENE_SQ 7120
+#define SCENE_BYTES 7168
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1554,6 +1572,31 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                 uint64_t a = [b->sf[i] gpuAddress];
                 memcpy(sc + SCENE_SF + 8 * i, &a, 8);
             }
+        }
+        {
+            // Postponed shadow rays: rays, lights, own-hit records, list heads.
+            const size_t px = (size_t)gx * 8 * (size_t)gy * 8;
+            const size_t cap = px * SQ_RAYS_PER_PX;
+            if (px != b->sq_px) {
+                if (b->sq) CFRelease((__bridge CFTypeRef)b->sq);
+                b->sq = keep([b->dev newBufferWithLength:cap * (SQ_RAY_BYTES + SQ_LIGHT_BYTES) + px * (SQ_OWN_BYTES + 4)
+                                                 options:MTLResourceStorageModePrivate]);
+                if (!b->sq_n)
+                    b->sq_n = keep([b->dev newBufferWithLength:SQ_FRAMES * 4 options:MTLResourceStorageModeShared]);
+                if (!b->sq || !b->sq_n) { set_err(err, errn, @"create shadow ray lists"); return 0; }
+                b->sq_px = px;
+            }
+            uint32_t *cnt = (uint32_t *)[b->sq_n contents];
+            const uint32_t slot = ++b->sq_frame % SQ_FRAMES;
+            cnt[slot] = 0;
+            const uint64_t base = [b->sq gpuAddress];
+            const uint64_t own = base + cap * (SQ_RAY_BYTES + SQ_LIGHT_BYTES);
+            const uint64_t at[5] = {base, base + cap * SQ_RAY_BYTES, [b->sq_n gpuAddress] + 4 * slot,
+                                    own + px * SQ_OWN_BYTES, own};
+            memcpy(sc + SCENE_SQ, at, sizeof at);
+            // RT_SQ_CAP=0 traces every shadow ray in trace_main, for comparison.
+            const uint32_t cap32 = getenv("RT_SQ_CAP") ? (uint32_t)atoi(getenv("RT_SQ_CAP")) : (uint32_t)cap;
+            memcpy(sc + SCENE_SQ + 40, &cap32, 4);
         }
         {
             // Shadow visibility reuse. Planes span the dispatch grid, like the

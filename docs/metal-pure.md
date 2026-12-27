@@ -29,6 +29,7 @@ measured, but the code is gone. `git show <commit>:<path>` brings back any file.
 | Our own accumulator in front of MetalFX (`fx_quarter_history`) | – | MetalFX filtered less when handed a quieter input, and history fed into it ghosted. Last in `3957c2f2` | [Hot spots, swim…](#quarter-resolution-bounce-hot-spots-swim-and-our-own-accumulator) |
 | Noise-driven ray target | `RT_FXQ_NOISE` | No frame budget: the night villa ran nearly every sample at 4× rays (+14 ms). Last in `3957c2f2` | [Rays where the bounce is noisy](#quarter-resolution-rays-where-the-bounce-is-noisy) |
 | Two running means split by frequency (`fxq_blend`, `fxq_split`) | `RT_FXQ_BAND` | Replaced by MetalFX alone with decorrelated samples, then `fxq_stab`. Last in `3957c2f2` | [Two running means](#quarter-resolution-two-running-means-split-by-frequency) |
+| Half-resolution shadow visibility | `RT_HALF_SHADOWS` | The hard-shadow guard that fixed the AA flicker erased the frame-time gain; removed 2026-12-26 | [Half-resolution shadow visibility](#half-resolution-shadow-visibility-removed-2026-12-26) |
 
 The rest went on 2026-10-02 and last existed in commit `b09388ca`:
 
@@ -58,6 +59,8 @@ in `pure.go`. To time or dump this state with gpuprof, pass `-puremetal
 | Pass | What it does | Settings (defaults) |
 |---|---|---|
 | `trace_main` | Full resolution: primary hit, direct light, reflections, the `ShadowAux` record. No gather in this mode. Primary rays are jittered for MetalFX AA. | |
+| `shadow_rays` | Traces the shadow rays `trace_main` listed, densely packed. | `RT_SQ_CAP=0` traces them in `trace_main` instead |
+| `shadow_apply` | Adds the answered lights to the pixel, the held-out reflection and refraction, and the `ShadowAux` record. | |
 | `sv_edges` | Marks shadow edges in this frame's reusable shadow answers. | `RT_SHADOW_REUSE=0` turns reuse off |
 | `refl_fill`, `refl_blur_h/v` | Fills in the reflections non-lead pixels skipped, then blurs rough reflections in screen space, one tap per pixel below 16 px. | |
 | `fxq_pairs` | Replays every quarter texel's sample from last frame where a dynamic body moved; the ratio drives the denoiser's reactive mask and rescales `fxq_stab`. | `RT_FXQ_PAIR=0` turns it off |
@@ -1524,6 +1527,47 @@ makes gpuprof wait for the specialized pipelines. Without the wait, a cold run
 times the generic ones, which hid this at first. **After an OS update, time
 the specialized and the full pipeline against each other.**
 
+### Shadow rays in a pass of their own (2026-12-27)
+
+Pixels run 32 in lockstep, so a few of them needing a shadow ray cost nearly
+what all of them would. `trace_main` now lists the rays it needs (`q_push`,
+`ShadowRay` in `scene.h`), `shadow_rays` traces the list with every lane busy,
+and `shadow_apply` walks each pixel's list and puts the light where it belongs.
+
+- **Weight:** a listed light carries its full weight in the pixel (throughput,
+  AO, what a glossy surface keeps), so AO and the glossy test are worked out
+  before the light loop.
+- **Own hit:** its lights go in raw, with the hit's accumulators in
+  `ShadowRayOwn`: the penumbra record is finished in `shadow_apply` from the
+  same sums.
+- **Reuse:** a listed ray reserves its `sv_slot`; `shadow_rays` fills it, so
+  both passes run before `sv_edges`.
+- **The gate that skips invisible shadows** does not know a listed light's
+  answer yet and takes it as dark. It can trace too much, never too little.
+- **Room:** 3 rays a pixel on average (`SQ_RAYS_PER_PX`; 45 MB at 512x320).
+  What does not fit is traced in place, so a full list costs time, not light.
+- **Bounce hits** (the light sampler) still trace in place.
+
+New shading code that calls `add_point_light` from `trace_main` must set `q_w`
+and `q_chan` first, or its listed lights get the previous segment's weight.
+
+| ms | before | after |
+|---|---|---|
+| boardroom | 20.35 | 17.73 |
+| out of the skyway | 15.61 | 14.84 |
+| along the skyway | 15.38 | 14.65 |
+| atrium | 14.61 | 13.92 |
+| sphere | 10.43 | 10.40 |
+
+Medians of the old and new builds, interleaved. With the pass switched on and
+off in one build: standing lamp 12.1 -> 10.9, villa hall 17.2 -> 16.5, New York
+flat 13.8 -> 13.1, Karlsplatz 11.9 -> 11.5.
+
+Pictures match a render with the pass off as closely as two such renders match
+each other: office, villa, flat, through the gate, walking, a sliding chair,
+and without MetalFX. When comparing in Karlsplatz, alternate the order: the
+scene keeps brightening for a while, which reads as a bias.
+
 ### The boardroom: shadows seen in faint reflections (2026-12-26)
 
 Office boardroom, `36.0, 210.2, 93.8`, yaw 53.1, pitch 9.28: 21.7 ms, against
@@ -1570,8 +1614,8 @@ without reuse as little as the old reuse's did.
 **Tried and not kept:** noting the lights that want a ray and tracing them back
 to back after the loop (no gain); tracing reflections up to 6% in alternating
 8x8 tiles with last frame's in between (-0.2 ms here, up to +0.9 in the
-skyway). `RT_SHADOW_REUSE_N=0` gains 0.3 ms, so the refresh stays. What is left
-is the lockstep itself: shadow rays in a pass of their own, packed densely.
+skyway). `RT_SHADOW_REUSE_N=0` gains 0.3 ms, so the refresh stays. What was left
+was the lockstep itself; see the next section.
 
 ### One tree, two light grids (2026-12-26)
 
@@ -1657,6 +1701,48 @@ left to give. These add up the passes that trace, not `trace_main` alone.
   the records as well. Not worth a second copy of every shape. It agrees with
   the triangle experiment: on the M2 the call is not the cost, the walk is.
 - **`PreferFastIntersection`, and building without refit support:** no change.
+
+### Half-resolution shadow visibility (removed 2026-12-26)
+
+**Tried and removed.** Primary-hit shadow rays were traced on a 2×2 lead grid:
+the top-left pixel of each block traced its rays and recorded the unshadowed
+direct light, while the other three skipped and a `shadow_half` pass filled
+their blocked fraction and penumbra width from the leads on the same surface.
+The pass read candidates from `shadow_pack`'s compact `sf_geo` / `sf_pen` /
+`sf_frac` buffers, weighted them by normal and plane agreement, removed the
+borrowed fraction from `hdr_pixels`, and let the existing soft-shadow filter
+run on the result. Blocks that were not one surface last frame (thin geometry,
+silhouettes) traced all four pixels. Shadow visibility reuse was extended to
+search and mark edges on the lead grid.
+
+**Flicker and quality.** The first version left hard/contact shadows at half
+resolution. With adaptive AA it flickered badly, and a deterministic boardroom
+comparison (bounce off, adaptive AA off, raw colour) moved 0.37% of pixels by
+≥16 levels (mean max-channel 0.64, max 139). The cause was a period-2 flip: a
+non-lead pixel beside a hard shadow skipped, borrowed the shadowed lead's small
+penumbra, then traced full-res next frame (its own radius was zero), then
+skipped again. Deciding from the pixel's previous fraction or radius, or using
+a hard candidate gate, made the same oscillation. The fix kept any block with
+a small positive penumbra on its 3×3 lead grid at full resolution, tapered the
+candidate weights instead of gating them, and used only the leads' stable
+radius for the decision. After that, adaptive AA still-frame change matched the
+baseline (mean 0.0094 vs 0.0093, max 14 vs 41), MetalFX AA was close (0.135 vs
+0.119, max 33 vs 27), and the deterministic image difference fell to 0.083% of
+pixels ≥16 levels (mean 0.33, max 92).
+
+**Cost.** Boardroom, app settings, 512×320, specialization off, three
+interleaved `-ab-env` rounds: 21.85 → 21.80 ms (noise) after the fix, shadow
+rays 453k → 337k. `-passes` on separate processes: `trace_main` 13.46 → 13.44
+ms, command buffer 20.63 → 20.67 ms, `shadow_half` 0.07 ms. Night-villa
+entrance hall: 17.14 → 17.29 ms, shadow rays 422k → 240k. The earlier larger
+win (boardroom `trace_main` 13.94 → 13.12 ms, command buffer 21.36 → 20.24 ms,
+453k → 280k rays) came from half-resolution hard/contact shadows — the part
+that flickered. Once the shadows that caused the visible error are traced at
+full resolution, the saved rays are cheap soft ones and the frame is flat in
+these views. Removed rather than kept behind a flag: it adds a pass, a Scene
+field and a shadow-record contract for no reliable frame-time win. A re-try
+would need a temporally stable way to classify soft shadows without reading
+previous-frame results, or a view where the saved soft-shadow rays dominate.
 
 ### Optimization pass: the night villa's entrance hall (2026-11-09)
 

@@ -166,6 +166,43 @@ constant uint PORTAL_DEPTH = 3u; // scene.PortalMaxDepth
 // (4 mm) box, so it does not go straight back through.
 constant float PORTAL_STEP = 0.01f;
 
+// A shadow ray trace_main put off (q_push in shade.h): shadow_rays traces it,
+// shadow_apply adds its light to the pixel. Once traced, d.xy holds the answer
+// (blocker distance, transmittance).
+struct ShadowRay {
+    packed_float3 o;
+    float tmax;                  // the light's distance
+    packed_float3 d;
+    uint slot;                   // sv_slot entry to answer into, ~0u: none
+};
+static_assert(sizeof(ShadowRay) == 32, "ShadowRay");
+
+struct ShadowRayLight {
+    packed_float3 total;         // light it brings if clear: raw for SQ_OWN, else weighted for the pixel
+    float light_r;
+    float vote;                  // shadow_aux_note's weight_scale
+    uint key;                    // sv_light_key for slot
+    uint next;                   // the pixel's next listed ray, ~0u: last
+    uint flags;                  // SQ_*, SHR_* source in the low bits
+};
+static_assert(sizeof(ShadowRayLight) == 32, "ShadowRayLight");
+
+// The pixel's own hit's shadow accumulators (tracer_state.h sh_*) as trace_main
+// left them, for shadow_apply to finish.
+struct ShadowRayOwn {
+    float4 weight_px;            // the hit's weight in the pixel; pixel_world_size there
+    float4 full_sum;
+    float4 deficit_w;
+    float4 full_sum_m;
+    float4 deficit_w_m;
+};
+// sv_shadow's "not known yet": no blocker distance is below -1.
+constant float SQ_POSTPONE = -2.0f;
+constant uint SQ_SRC_MASK = 15u;
+constant uint SQ_OWN = 16u;      // recorded for the penumbra filter
+constant uint SQ_REFL = 32u;     // in the held-out reflection
+constant uint SQ_REFR = 64u;     // in the held-out refraction
+
 struct Scene {
 #include "scene_bindings.h"
 
@@ -467,6 +504,15 @@ struct Scene {
     // (webgpu.AccelPack.GroupRotations): rows world -> structure, a pure
     // rotation, used only if accel_rot[0].w is nonzero.
     float4 accel_rot[3];                                       // offset 7072
+    // The postponed shadow rays (ShadowRay): the rays and their lights, how
+    // many were asked for, each pixel's list head and own-hit record, and room.
+    device ShadowRay* sq_ray;
+    device ShadowRayLight* sq_light;
+    device atomic_uint* sq_n;
+    device uint* sq_head;
+    device ShadowRayOwn* sq_own;
+    uint sq_cap;
+    uint sq_pad;
 };
 // What a nearest-hit ray may meet (NearPayload.mask): the dynamic bodies are
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -616,4 +662,5 @@ static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_fra
 static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
 static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_rot at 7072");
-static_assert(sizeof(Scene) == 7120, "host allocates 7120 bytes");
+static_assert(__builtin_offsetof(Scene, sq_ray) == 7120, "sq_ray");
+static_assert(sizeof(Scene) == 7168, "host allocates 7168 bytes");

@@ -71,6 +71,19 @@ kernel void trace_main(constant Scene& S [[buffer(0)]],
     t.trace_main(gid);
 }
 
+kernel void shadow_rays(constant Scene& S [[buffer(0)]],
+                        constant RTTables& rt [[buffer(1)]],
+                        uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.shadow_rays(gid);
+}
+
+kernel void shadow_apply(constant Scene& S [[buffer(0)]],
+                         uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S);
+    t.shadow_apply(gid);
+}
+
 KERNEL_8x8(sv_edges)
 KERNEL_8x8(refl_fill)
 KERNEL_8x8(refl_blur_h)

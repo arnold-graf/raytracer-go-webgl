@@ -872,6 +872,8 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             }
             if (spec_strength > 0.0) {
                 gate_under = depth > 0u ? accum : float3(-1.0);
+                q_w = tw;
+                q_chan = select(0u, SQ_REFL, rmask > 0.0) | select(0u, SQ_REFR, tmask > 0.0);
                 const auto c_spec = tw * shade_specular(hp, n, ep, tw, rd, spec_strength, shininess);
                 gate_under = float3(-1.0);
                 accum = accum + c_spec;
@@ -896,6 +898,19 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         }
         sec_seen = sec_seen || !own;
         gate_under = own ? float3(-1.0) : accum;
+        const auto refl = surf.z;
+        // A glossy lobe on a *primary* hit is the sheen the scene author asked
+        // for, however faint, so it only has to clear the generic
+        // SEG_MIN_CONTRIB floor. Only reflections seen inside another
+        // reflection are pruned by GLOSSY_MIN_CONTRIB.
+        auto glossy_min = GLOSSY_MIN_CONTRIB;
+        if (depth == 0u) {
+            glossy_min = SEG_MIN_CONTRIB;
+        }
+        const auto glossy = refl > 0.0 && reflective && twm * refl > glossy_min && (mat == MAT_DIFFUSE || mat == MAT_CHECKER) && sp < MAX_SEGS;
+        // What this hit's light weighs in the pixel, for the shadow rays put off.
+        q_w = tw * select(1.0, 1.0 - refl, glossy);
+        q_chan = select(0u, SQ_REFL, rmask > 0.0) | select(0u, SQ_REFR, tmask > 0.0);
         auto lit = shade_diffuse(hp, alb, n, ep, tw, rd, spec_strength, shininess, own, 0u);
         gate_under = float3(-1.0);
         sec_first = false;
@@ -919,6 +934,12 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 rec_t = abs(ndd) > 0.05 ? dot(n_rec, hp_rec - origin) / ndd : distance(origin, hp_rec);
             }
             sh_out = shadow_aux_snapshot(tw, n_rec, rec_t);
+            if (q_on && sh_record && q_head != 0xffffffffu) {
+                S.sq_own[pixel_index(bounce_gid.x, bounce_gid.y)] = ShadowRayOwn{
+                    float4(q_w, pixel_world_size(hp)),
+                    float4(sh_full, sh_pen_sum), float4(sh_deficit, sh_pen_w),
+                    float4(sh_full_m, sh_pen_sum_m), float4(sh_deficit_m, sh_pen_w_m)};
+            }
         }
         // Traced indirect light, primary hits only: one extra bounce and no
         // more. It runs after the snapshot above because bounce_gather calls
@@ -1014,16 +1035,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                 seg_ambient = amb;
             }
         }
-        const auto refl = surf.z;
-        // A glossy lobe on a *primary* hit is the sheen the scene author asked
-        // for, however faint, so it only has to clear the generic
-        // SEG_MIN_CONTRIB floor. Only reflections seen inside another
-        // reflection are pruned by GLOSSY_MIN_CONTRIB.
-        auto glossy_min = GLOSSY_MIN_CONTRIB;
-        if (depth == 0u) {
-            glossy_min = SEG_MIN_CONTRIB;
-        }
-        if (refl > 0.0 && reflective && twm * refl > glossy_min && (mat == MAT_DIFFUSE || mat == MAT_CHECKER) && sp < MAX_SEGS) {
+        if (glossy) {
             const auto c_lit_r = tw * lit * (1.0 - refl);
             // Accumulated, not assigned: the loop keeps popping segments after
             // the primary hit, and every one of them carries seg_bounce = 0.
@@ -1511,6 +1523,100 @@ void lobe_ray(Hit hit, float3 ro, float3 rd, float3 hp, float3 n, float3 ep, uin
         if (any(cn != float3(0.0))) {
             ln = cn;
         }
+    }
+}
+
+// Traces the shadow rays trace_main listed. Traced where they were found, the
+// few pixels in a SIMD group that need one hold up the rest; listed, every
+// lane has one. Thread i takes rays i, i + n, ...
+void shadow_rays(uint3 gid) {
+    const auto gx = (params.width + 7u) / 8u;
+    const auto n = gx * ((params.height + 7u) / 8u) * 64u;
+    const auto cnt = min(atomic_load_explicit(S.sq_n, memory_order_relaxed), S.sq_cap);
+    for (auto i = ((gid.y >> 3u) * gx + (gid.x >> 3u)) * 64u + (gid.y & 7u) * 8u + (gid.x & 7u); i < cnt; i += n) {
+        const ShadowRay q = S.sq_ray[i];
+        sh_src = S.sq_light[i].flags & SQ_SRC_MASK;
+        const auto blk = shadow_blocker_t(float3(q.o), float3(q.d), q.tmax);
+        S.sq_ray[i].d = packed_float3(blk.x, blk.y, 0.0f);
+        sv_answer(q.slot, S.sq_light[i].key, blk);
+    }
+}
+
+// Finishes each pixel with the lights shadow_rays answered for: its colour,
+// the held-out lobes, and the penumbra filter's record.
+void shadow_apply(uint3 gid) {
+    if (gid.x >= params.width || gid.y >= params.height || S.sq_cap == 0u) {
+        return;
+    }
+    const auto idx = pixel_index(gid.x, gid.y);
+    auto k = S.sq_head[idx];
+    if (k == 0xffffffffu) {
+        return;
+    }
+    const auto filt = (params.refl_filter & 1u) != 0u;
+    auto col = float3(0.0);
+    auto refl = float3(0.0);
+    auto refr = float3(0.0);
+    ShadowRayOwn own = {};
+    auto own_seen = false;
+    sh_record = true;
+    while (k != 0xffffffffu) {
+        const ShadowRayLight l = S.sq_light[k];
+        const auto t_block = S.sq_ray[k].d[0];
+        const auto trans = S.sq_ray[k].d[1];
+        auto add = float3(l.total) * trans;
+        if ((l.flags & SQ_OWN) != 0u) {
+            if (!own_seen) {
+                own_seen = true;
+                own = S.sq_own[idx];
+                sh_full = own.full_sum.xyz;
+                sh_pen_sum = own.full_sum.w;
+                sh_deficit = own.deficit_w.xyz;
+                sh_pen_w = own.deficit_w.w;
+                sh_full_m = own.full_sum_m.xyz;
+                sh_pen_sum_m = own.full_sum_m.w;
+                sh_deficit_m = own.deficit_w_m.xyz;
+                sh_pen_w_m = own.deficit_w_m.w;
+            }
+            shadow_aux_note_px(own.weight_px.w, float3(l.total), S.sq_ray[k].tmax, t_block, l.light_r, l.vote, 1.0 - trans);
+            add = add * own.weight_px.xyz;
+        }
+        if (filt && (l.flags & SQ_REFL) != 0u) {
+            refl = refl + add;
+        } else if (filt && (l.flags & SQ_REFR) != 0u) {
+            refr = refr + add;
+        } else {
+            col = col + add;
+        }
+        k = l.next;
+    }
+    device auto& aux = S.shadow_aux[idx];
+    if (own_seen) {
+        // As shadow_aux_snapshot.
+        const auto eps = float3(PENUMBRA_EPS, PENUMBRA_EPS, PENUMBRA_EPS);
+        const auto frac = sh_deficit / max(sh_full, eps);
+        const auto frac_m = sh_deficit_m / max(sh_full_m, eps);
+        aux.frac = frac;
+        aux.frac_h = frac;
+        aux.pen_px = shadow_chan_pen(sh_pen_sum, sh_pen_w);
+        aux.full = own.weight_px.xyz * sh_full;
+        aux.frac_m = frac_m;
+        aux.frac_h_m = frac_m;
+        aux.pen_m = shadow_chan_pen(sh_pen_sum_m, sh_pen_w_m);
+        aux.full_m = own.weight_px.xyz * sh_full_m;
+    }
+    if (any(refl != float3(0.0))) {
+        aux.refl_color = float3(aux.refl_color) + refl;
+        aux.refl_color_h = float3(aux.refl_color_h) + refl;
+    }
+    if (any(refr != float3(0.0))) {
+        aux.refr_color = float3(aux.refr_color) + refr;
+        aux.refr_color_h = float3(aux.refr_color_h) + refr;
+    }
+    if (any(col != float3(0.0))) {
+        col = col + S.hdr_pixels[idx].xyz;
+        S.hdr_pixels[idx] = float4(col, display_luma(col));
+        write_pixel(gid.xy, col);
     }
 }
 
@@ -2415,7 +2521,12 @@ void trace_main(uint3 gid) {
             sv2_dst = idx;
         }
     }
+    q_on = S.sq_cap != 0u;
     const auto tr = ray_color(ro, dir0, select(GLOSS_IF_SHARP, GLOSS_ALWAYS, lead));
+    if (q_on) {
+        S.sq_head[idx] = q_head;
+    }
+    q_on = false;
     if (sv_dst != 0xffffffffu) {
         // No diffuse hit of its own (sky, emitters, a lobe cut short): nothing
         // for next frame to reuse here.
@@ -2501,7 +2612,8 @@ void trace_main(uint3 gid) {
     // The soften pass needs the linear colour to add light back into, so the
     // scratch is written whenever it runs even if adaptive AA is off. It carries
     // its own normal and depth for surface continuity and does not read aa_hits.
-    if (params.adaptive_aa != 0u || soft || filt || bfilt) {
+    // shadow_apply adds to it too.
+    if (params.adaptive_aa != 0u || soft || filt || bfilt || q_head != 0xffffffffu) {
         S.hdr_pixels[idx] = float4(col, display_luma(col));
     }
     if (params.adaptive_aa != 0u) {

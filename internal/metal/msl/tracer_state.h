@@ -152,6 +152,16 @@
     // The same for the pixel's first secondary diffuse hit (sec_first), whose
     // record is layer 1. And the record being shaded now: its pixel and layer.
     uint sv2_dst = 0xffffffffu;
+    // Postponed shadow rays (ShadowRay), trace_main only: on, the pixel's list
+    // so far, what the segment being shaded weighs in the pixel, and its
+    // SQ_REFL / SQ_REFR.
+    bool q_on = false;
+    uint q_head = 0xffffffffu;
+    float3 q_w = float3(1.0);
+    uint q_chan = 0u;
+    // Where sv_shadow wants a postponed ray's answer kept.
+    uint q_slot = 0xffffffffu;
+    uint q_key = 0u;
     // What the pixel has gathered before the segment being shaded, for the
     // gate that skips shadows too faint to show (add_point_light_raw).
     // Negative: not known, the segment is judged on its own.
