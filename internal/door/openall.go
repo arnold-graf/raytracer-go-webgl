@@ -19,6 +19,7 @@ func OpenAll(sc *scene.Scene) error {
 	// id, and toggling by id would open the first include repeatedly and leave
 	// the rest shut.
 	for i := range m.agents {
+		m.agents[i].Bolt = 0
 		m.agentToggle(&m.agents[i], far)
 	}
 	for i := 0; i < 600; i++ {

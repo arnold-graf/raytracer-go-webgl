@@ -14,6 +14,7 @@ height = 2.08
 depth = 0.045
 albedo = [0.62, 0.52, 0.40]
 entry = false
+bolt = 0
 
 [const]
 x0 = 'offset_x'
@@ -138,4 +139,23 @@ albedo = [0.25, 0.25, 0.26]
 rough = 0.3
 center = ['offset_x + width / 2', 1.04, 'zb + 0.02']
 size = [0.12, 0.12, 0.04]
+# endif
+
+# if bolt != 0
+# ---- a heavy bolt on the inside (bolt: +1 the +Z face, -1 the -Z face)
+[[box]]
+material = "diffuse"
+albedo = [0.08, 0.08, 0.085]
+reflect = 0.1
+pos = ['x0 + width - 0.22', 1.32, 'bolt > 0 ? zb + 0.02 : z0 - 0.02']
+anchor = [0.5, 0.5, 0.5]
+size = [0.40, 0.05, 0.035]
+# for i in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.08, 0.08, 0.085]
+pos = ['x0 + width - 0.12 - i * 0.2', 1.32, 'bolt > 0 ? zb + 0.015 : z0 - 0.015']
+anchor = [0.5, 0.5, 0.5]
+size = [0.04, 0.11, 0.05]
+# endfor
 # endif

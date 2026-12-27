@@ -1,26 +1,36 @@
 # The rooms of the Freihaus (freihaus.toml, same origin), wing by wing.
-# How to get into each one:
+# How to get into each one. "Bolted" doors open from the inside only, until
+# somebody has drawn the bolt; "panel" is a hidden door (objects/panel-door.toml,
+# all of them in passages.toml):
 #
-#   ground  shop        hole in the wall from the workshop, x -13
-#           workshop    door from the court, z 20.7
+#   ground  shop        panel in the gate passage, or the hole from the workshop
+#           workshop    door from the court, z 20.7; stair to the cellar
 #           kitchen     open doorway from the court, x -5.1
-#           shrine room from the kitchen, z 28
-#           rag store   hole in the kitchen wall, z 28
-#           carter      door from the court, x 5.1
-#           stable      from the carter's, z 28, or from the side passage, x 13
-#           storeroom   door from the side passage, or behind the inn's bar
-#   4.4     musician    stair from the shop, or hole from the joiner's room
-#           family, joiner, sickroom (through the joiners' second room),
-#           kitchen lodgers, porter, tailor, washerwoman: doors off the gallery
-#           children    hole in the washerwoman's wall, x 13
-#           sealed room only by its window on the gallery, x 0
+#           shrine room from the kitchen, or a panel in the workshop, x -13.9
+#           rag store   hole in the kitchen wall, or a panel in the carter's
+#           carter      bolted; from the stable, z 28, or the rag store
+#           bathroom    door from the court, x 7.1
+#           stable      from the side passage; stair to the cellar
+#           storeroom   from the side passage, or behind the inn's bar; hatch
+#   4.4     musician    stair from the shop; panel to the family of seven
+#           joiner      bolted; from the musician's or the joiners' second room
+#           porter      bolted; panel from the sealed room, which has only a
+#                       window on the gallery, x 0
+#           washerwoman bolted; from the children's room, z 24
+#           children    panel behind the bathroom's wall
+#           bathroom    door off the gallery, x 7.1
 #           office      only by its window on the lane, off the scaffold
+#           family, joiners, sickroom (through the joiners'), cooks, tailor:
+#           doors off the gallery
 #   8.0     burnt room  only from the attic, down the fallen ceiling
-#           thief       only by the broken window on the gallery, z 13.7
-#           painter, weaver, seamstress (through the lodgers'), lodgers,
-#           clockmaker, drying rooms: doors off the gallery
+#           thief       the broken window on the gallery, z 13.7, or his panel
+#           weaver      bolted; the thief's panel, or the seamstress's
+#           laundry     bolted; from the lumber room
+#           lumber room panel behind the bathroom's wall; stair to the attic
 #           leaking room  hole in the clockmaker's wall, z 28
-#           lumber room   hole in the laundry's wall; stair to the attic
+#           bathroom    door off the gallery, x 7.1
+#           painter, seamstress (through the lodgers'), lodgers, clockmaker,
+#           drying room: doors off the gallery
 
 # ================================================= GROUND: SHOP, JUNK DEALER ===
 
@@ -173,13 +183,13 @@ props = { s = 0.8 }
 [[include]]
 file = "../objects/simple-chair.toml"
 transform_origin = [0, 0, 0]
-at = [-8.4, 0.03, 6.7]
+at = [-10.4, 0.03, 7.8]
 rotate_y = 150
 props = { albedo = [0.2, 0.172, 0.148] }
 [[include]] # chairs stacked
 file = "../objects/simple-chair.toml"
 transform_origin = [0, 0, 0]
-at = [-8.4, 0.5, 6.7]
+at = [-10.4, 0.5, 7.8]
 rotate_y = 170
 props = { albedo = [0.2, 0.172, 0.148] }
 [[cylinder]] # a clock case without its clock
@@ -664,7 +674,7 @@ props = { n = 4, seed = 330 }
 [[include]]
 file = "objects/stove.toml"
 transform_origin = [0, 0, 0]
-at = [8.4, 0.03, 25.1]
+at = [3.05, 0.03, 24.9]
 props = { h = 3.95 }
 
 # ============================================================ GROUND: STABLE ===
@@ -877,9 +887,17 @@ size = [0.06, 0.95, 3.3]
 material = "diffuse"
 albedo = [0.5, 0.5, 0.5]
 texture = "floral_navy"
-pos = [-7.33, 4.42, 3.4]
+pos = [-7.33, 4.42, 2.46]
 anchor = [0.5, 0, 0.5]
-size = [0.02, 2.3, 5.2]
+size = [0.02, 2.3, 3.32]
+collision = false
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_navy"
+pos = [-7.33, 4.42, 5.49]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 2.3, 1.02]
 collision = false
 [[include]]
 file = "objects/cot.toml"
@@ -919,7 +937,7 @@ size = [1.3, 0.22, 0.42]
 [[include]]
 file = "objects/trunk.toml"
 transform_origin = [0, 0, 0]
-at = [-8, 4.4, 5.2]
+at = [-8, 4.4, 6.35]
 rotate_y = 90
 [[include]]
 file = "objects/stove.toml"
@@ -967,12 +985,12 @@ collision = false
 [[include]]
 file = "objects/cot.toml"
 transform_origin = [0, 0, 0]
-at = [-6.4, 4.4, 3.4]
+at = [-6.4, 4.4, 2.9]
 props = { blanket = [0.23, 0.212, 0.184] }
 [[include]]
 file = "objects/cot.toml"
 transform_origin = [0, 0, 0]
-at = [-6.4, 4.4, 5.6]
+at = [-6.4, 4.4, 6.05]
 props = { blanket = [0.16, 0.147, 0.128] }
 [[include]]
 file = "objects/cot.toml"
@@ -1191,7 +1209,7 @@ file = "../nyc-apartment/objects/door.toml"
 transform_origin = [0, 0, 0]
 at = [-9.25, 4.4, 12.3]
 rotate_y = 90
-props = { id = "freihaus_joiner_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.15, 0.19, 0.17], hint = "DOOR", open_sign = 1 }
+props = { id = "freihaus_joiner_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.15, 0.19, 0.17], hint = "DOOR", open_sign = 1, bolt = -1 }
 [[include]]
 file = "objects/cot.toml"
 transform_origin = [0, 0, 0]
@@ -1627,7 +1645,7 @@ collision = false
 material = "diffuse"
 albedo = [0.15, 0.13, 0.11]
 texture = "wood"
-pos = [1.95, 4.4, 27.5]
+pos = [-1.95, 4.4, 26.2]
 anchor = [0.5, 0, 0.5]
 size = [0.5, 1.6, 1.6]
 [[include]]
@@ -1641,7 +1659,7 @@ at = [-1.8, 4.4, 29.6]
 file = "../nyc-apartment/objects/door.toml"
 transform_origin = [0, 0, 0]
 at = [5.1, 4.4, 24.25]
-props = { id = "freihaus_porter_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.16, 0.2, 0.18], hint = "DOOR", open_sign = -1 }
+props = { id = "freihaus_porter_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.16, 0.2, 0.18], hint = "DOOR", open_sign = -1, bolt = 1 }
 [[include]]
 file = "objects/cot.toml"
 transform_origin = [0, 0, 0]
@@ -1676,9 +1694,9 @@ at = [5.8, 4.4, 31.1]
 [[include]]
 file = "objects/shelf.toml"
 transform_origin = [0, 0, 0]
-at = [8.75, 4.4, 26.6]
+at = [8.75, 4.4, 28.4]
 rotate_y = 90
-props = { len = 1.8, rows = 3, seed = 390 }
+props = { len = 1.6, rows = 3, seed = 390 }
 [[include]]
 file = "objects/stove.toml"
 transform_origin = [0, 0, 0]
@@ -1798,7 +1816,7 @@ file = "../nyc-apartment/objects/door.toml"
 transform_origin = [0, 0, 0]
 at = [9.25, 4.4, 21.6]
 rotate_y = -90
-props = { id = "freihaus_washer_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.24, 0.17, 0.11], hint = "DOOR", open_sign = 1 }
+props = { id = "freihaus_washer_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.24, 0.17, 0.11], hint = "DOOR", open_sign = 1, bolt = -1 }
 [[include]]
 file = "objects/cot.toml"
 transform_origin = [0, 0, 0]
@@ -2372,7 +2390,7 @@ file = "../nyc-apartment/objects/door.toml"
 transform_origin = [0, 0, 0]
 at = [-9.25, 8, 20.7]
 rotate_y = 90
-props = { id = "freihaus_weaver_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.17, 0.2, 0.12], hint = "DOOR", open_sign = 1 }
+props = { id = "freihaus_weaver_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.17, 0.2, 0.12], hint = "DOOR", open_sign = 1, bolt = -1 }
 [[box]] # loom
 material = "diffuse"
 albedo = [0.227, 0.2, 0.177]
@@ -2549,9 +2567,17 @@ props = { brightness = 0.464, range = 10 }
 material = "diffuse"
 albedo = [0.5, 0.5, 0.5]
 texture = "floral_rose"
-pos = [-13, 8.02, 24.42]
+pos = [-14.815, 8.02, 24.42]
 anchor = [0.5, 0, 0.5]
-size = [5.6, 2.3, 0.02]
+size = [1.97, 2.3, 0.02]
+collision = false
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_rose"
+pos = [-11.585, 8.02, 24.42]
+anchor = [0.5, 0, 0.5]
+size = [2.77, 2.3, 0.02]
 collision = false
 [[box]] # a white dress for somebody else
 material = "diffuse"
@@ -2767,7 +2793,7 @@ file = "../nyc-apartment/objects/door.toml"
 transform_origin = [0, 0, 0]
 at = [9.25, 8, 21.6]
 rotate_y = -90
-props = { id = "freihaus_laundry_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.14, 0.18, 0.16], hint = "DOOR", open_sign = 1 }
+props = { id = "freihaus_laundry_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.14, 0.18, 0.16], hint = "DOOR", open_sign = 1, bolt = -1 }
 [[include]]
 file = "objects/washing.toml"
 transform_origin = [0, 0, 0]
@@ -2978,6 +3004,9 @@ pos = [-13, 0.03, 24.088]
 anchor = [0.5, 0, 0.5]
 size = [7, 1.15, 0.024]
 collision = false
+[[box.hole]] # loose panel
+pos = [-14.33, -0.1, 23.588]
+size = [0.86, 2.05, 1]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3057,6 +3086,9 @@ pos = [2.662, 0.03, 28]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7]
 collision = false
+[[box.hole]] # loose panel
+pos = [2.162, -0.1, 27.87]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3112,6 +3144,9 @@ pos = [-13, 4.4, 15.088]
 anchor = [0.5, 0, 0.5]
 size = [7, 1.15, 0.024]
 collision = false
+[[box.hole]] # loose panel
+pos = [-14.03, 4.3, 14.588]
+size = [0.86, 2.05, 1]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3139,10 +3174,13 @@ pos = [-13, 4.4, 15.412]
 anchor = [0.5, 0, 0.5]
 size = [7, 1.15, 0.024]
 collision = false
+[[box.hole]] # loose panel
+pos = [-14.03, 4.3, 14.912]
+size = [0.86, 2.05, 1]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
-at = [-14.029, 6, 15.426]
+at = [-11.6, 6, 15.426]
 rotate_y = 180
 props = { seed = 617, size = 1.3 }
 [[box]]
@@ -3189,6 +3227,9 @@ pos = [8.988, 4.4, 28]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7]
 collision = false
+[[box.hole]] # loose panel
+pos = [8.488, 4.3, 25.17]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3224,6 +3265,9 @@ pos = [2.662, 4.4, 28]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7]
 collision = false
+[[box.hole]] # loose panel
+pos = [2.162, 4.3, 26.57]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3278,6 +3322,9 @@ pos = [9.312, 4.4, 27.95]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7.1]
 collision = false
+[[box.hole]] # loose panel
+pos = [8.812, 4.3, 25.17]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3490,6 +3537,9 @@ pos = [-13, 8, 15.088]
 anchor = [0.5, 0, 0.5]
 size = [7, 1.15, 0.024]
 collision = false
+[[box.hole]] # loose panel
+pos = [-16.03, 7.9, 14.588]
+size = [0.86, 2.05, 1]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3517,6 +3567,9 @@ pos = [-13, 8, 15.412]
 anchor = [0.5, 0, 0.5]
 size = [7, 1.15, 0.024]
 collision = false
+[[box.hole]] # loose panel
+pos = [-16.03, 7.9, 14.912]
+size = [0.86, 2.05, 1]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3584,6 +3637,9 @@ pos = [8.988, 8, 28]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7]
 collision = false
+[[box.hole]] # loose panel
+pos = [8.488, 7.9, 25.17]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -3638,6 +3694,9 @@ pos = [9.312, 8, 27.95]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7.1]
 collision = false
+[[box.hole]] # loose panel
+pos = [8.812, 7.9, 25.17]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
@@ -4036,6 +4095,9 @@ pos = [-6.988, 4.4, 4.5]
 anchor = [0.5, 0, 0.5]
 size = [0.024, 1.15, 7.8]
 collision = false
+[[box.hole]] # loose panel
+pos = [-7.488, 4.3, 4.12]
+size = [1, 2.05, 0.86]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]

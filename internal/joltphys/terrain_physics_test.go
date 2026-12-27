@@ -7,6 +7,7 @@ import (
 
 	"github.com/bbitechnologies/jolt-go/jolt"
 
+	"raytracer/internal/scene"
 	"raytracer/internal/sceneio"
 )
 
@@ -95,4 +96,42 @@ func triangleYAt(v0, v1, v2 jolt.Vec3, x, z float64) float64 {
 		return math.NaN()
 	}
 	return w0*float64(v0.Y) + w1*float64(v1.Y) + w2*float64(v2.Y)
+}
+
+// A pit with steep sides, as under a cellar, has a level floor right up to its
+// foot in the physics mesh too: no triangle may bridge the slope.
+func TestPhysicsTerrainPitFloorIsLevel(t *testing.T) {
+	ter := &scene.Terrain{OriginX: -40, OriginZ: -40, SizeX: 80, SizeZ: 80, GridCell: 0.5,
+		Pads: []scene.TerrainPad{
+			{HalfX: 200, HalfZ: 200, Margin: 3, Absolute: true},
+			{CenterX: 1.3, CenterZ: 2.2, HalfX: 7.6, HalfZ: 2.6, Level: -3.5, Margin: 0.6, Absolute: true},
+		}}
+	ter.Prepare()
+	verts, idx := physicsTerrainMesh(ter)
+	const foot = 0.5 // one render cell
+	in := func(x, z, grow float64) bool {
+		return math.Abs(x-1.3) < 7.6+grow && math.Abs(z-2.2) < 2.6+grow
+	}
+	floor := 0
+	for i := 0; i < len(idx); i += 3 {
+		var x, z float64
+		lo, hi := math.Inf(1), math.Inf(-1)
+		for _, k := range idx[i : i+3] {
+			v := verts[k]
+			x, z = x+float64(v.X)/3, z+float64(v.Z)/3
+			lo, hi = min(lo, float64(v.Y)), max(hi, float64(v.Y))
+		}
+		if in(x, z, -foot) {
+			floor++
+			if hi > -3.49 {
+				t.Errorf("floor triangle at (%.2f, %.2f) rises to %.2f", x, z, hi)
+			}
+		}
+		if !in(x, z, 0.6+2*foot) && lo < -0.01 {
+			t.Errorf("ground outside the pit at (%.2f, %.2f) sinks to %.2f", x, z, lo)
+		}
+	}
+	if floor == 0 {
+		t.Fatal("no triangles on the pit's floor")
+	}
 }

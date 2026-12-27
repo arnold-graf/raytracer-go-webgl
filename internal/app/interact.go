@@ -42,6 +42,9 @@ func (g *Game) handleInteract() {
 	g.activeHint = ""
 	if ia != nil && g.canUseInteract(ia) {
 		g.activeHint = ia.Hint
+		if ia.Handler == "door" && g.doors != nil && g.doors.BoltedAgainst(ia, g.cam.Pos) {
+			g.activeHint = "BOLTED FROM THE OTHER SIDE"
+		}
 	}
 	if ia == nil || !g.canUseInteract(ia) || !g.useJustPressed() {
 		return

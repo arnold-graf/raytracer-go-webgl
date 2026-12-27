@@ -178,6 +178,13 @@ func (m *Manager) CanUseInteract(ia *scene.Interactable, playerPos vec.V) bool {
 	return a.isInteractable()
 }
 
+// BoltedAgainst reports whether this interactable is a door bolted from the
+// side the player is not on.
+func (m *Manager) BoltedAgainst(ia *scene.Interactable, playerPos vec.V) bool {
+	a := m.agentForInteract(ia, playerPos)
+	return a != nil && a.boltedAgainst(playerPos)
+}
+
 func (m *Manager) agentForInteract(ia *scene.Interactable, playerPos vec.V) *Agent {
 	if ia == nil {
 		return nil

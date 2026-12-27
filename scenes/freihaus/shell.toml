@@ -127,6 +127,9 @@ albedo = 'wall'
 texture = "cement"
 pos = [-7.5, 0, 0.5]
 size = [0.5, 4.4, 8]
+[[box.hole]] # loose panel
+pos = [-8, -0.1, 6.07]
+size = [1.5, 2.08, 0.86]
 [[box]] # shop to workshop
 material = "diffuse"
 albedo = 'wall'
@@ -277,6 +280,9 @@ albedo = 'in'
 texture = "cement"
 pos = [-7.3, 4.4, 0.6]
 size = [0.3, 3.2, 7.8]
+[[box.hole]] # loose panel
+pos = [-7.8, 4.3, 4.12]
+size = [1.3, 2.05, 0.86]
 [[box]]
 material = "diffuse"
 albedo = 'in'
@@ -352,9 +358,9 @@ size = [0.9, 1.3, 1.5]
 [[box.hole]] # window
 pos = [2.95, 1.1, 23.5]
 size = [0.9, 1.3, 1.5]
-[[box.hole]] # window
-pos = [6.35, 1.1, 23.5]
-size = [0.9, 1.3, 1.5]
+[[box.hole]] # bathroom door
+pos = [6.6, -0.1, 23.5]
+size = [0.94, 2.2, 1.5]
 [[box]] # lane wing to the court
 material = "diffuse"
 albedo = 'wall'
@@ -424,9 +430,9 @@ size = [0.9, 1.75, 1.5]
 [[box.hole]] # window
 pos = [2.95, 5.5, 23.5]
 size = [0.9, 1.3, 1.5]
-[[box.hole]] # window
-pos = [6.35, 5.5, 23.5]
-size = [0.9, 1.3, 1.5]
+[[box.hole]] # bathroom door
+pos = [6.6, 4.3, 23.5]
+size = [0.94, 2.2, 1.5]
 [[box]] # lane wing to the court, floor 1
 material = "diffuse"
 albedo = 'wall'
@@ -493,9 +499,9 @@ size = [0.9, 1.3, 1.5]
 [[box.hole]] # window
 pos = [2.95, 9.1, 23.5]
 size = [0.9, 1.3, 1.5]
-[[box.hole]] # window
-pos = [6.35, 9.1, 23.5]
-size = [0.9, 1.3, 1.5]
+[[box.hole]] # bathroom door
+pos = [6.6, 7.9, 23.5]
+size = [0.94, 2.2, 1.5]
 [[box]] # lane wing to the court, floor 2
 material = "diffuse"
 albedo = 'wall'
@@ -538,6 +544,9 @@ albedo = 'in'
 texture = "cement"
 pos = [-16.5, 0, 24.1]
 size = [7.2, 4, 0.3]
+[[box.hole]] # loose panel
+pos = [-14.33, -0.1, 23.6]
+size = [0.86, 2.08, 1.3]
 [[box]]
 material = "diffuse"
 albedo = 'in'
@@ -553,6 +562,9 @@ albedo = 'in'
 texture = "cement"
 pos = [2.35, 0, 24.5]
 size = [0.3, 4, 7]
+[[box.hole]] # loose panel
+pos = [1.85, -0.1, 27.87]
+size = [1.3, 2.08, 0.86]
 [[box]] # storeroom to side passage
 material = "diffuse"
 albedo = 'in'
@@ -577,6 +589,9 @@ albedo = 'in'
 texture = "cement"
 pos = [-16.5, 4.4, 15.1]
 size = [7, 3.2, 0.3]
+[[box.hole]] # loose panel
+pos = [-14.03, 4.3, 14.6]
+size = [0.86, 2.05, 1.3]
 [[box]]
 material = "diffuse"
 albedo = 'in'
@@ -613,6 +628,9 @@ albedo = 'in'
 texture = "cement"
 pos = [9, 4.4, 24]
 size = [0.3, 3.2, 7.5]
+[[box.hole]] # loose panel
+pos = [8.5, 4.3, 25.17]
+size = [1.3, 2.05, 0.86]
 [[box]]
 material = "diffuse"
 albedo = 'in'
@@ -625,18 +643,27 @@ albedo = 'in'
 texture = "cement"
 pos = [2.35, 4.4, 24.5]
 size = [0.3, 3.2, 7]
+[[box.hole]] # loose panel
+pos = [1.85, 4.3, 26.57]
+size = [1.3, 2.05, 0.86]
 [[box]] # party walls, floor 2
 material = "diffuse"
 albedo = 'in'
 texture = "cement"
 pos = [-16.5, 8, 15.1]
 size = [7, 3.2, 0.3]
+[[box.hole]] # loose panel
+pos = [-16.03, 7.9, 14.6]
+size = [0.86, 2.05, 1.3]
 [[box]]
 material = "diffuse"
 albedo = 'in'
 texture = "cement"
 pos = [-16.5, 8, 24.1]
 size = [7.2, 3.2, 0.3]
+[[box.hole]] # loose panel
+pos = [-13.83, 7.9, 23.6]
+size = [0.86, 2.05, 1.3]
 [[box]]
 material = "diffuse"
 albedo = 'in'
@@ -667,6 +694,9 @@ albedo = 'in'
 texture = "cement"
 pos = [9, 8, 24]
 size = [0.3, 3.2, 7.5]
+[[box.hole]] # loose panel
+pos = [8.5, 7.9, 25.17]
+size = [1.3, 2.05, 0.86]
 [[box]]
 material = "diffuse"
 albedo = 'in'
@@ -699,6 +729,9 @@ texture = "stone_wall"
 texture_scale = 0.45
 pos = [-16.5, -0.3, 8.6]
 size = [7.5, 0.33, 15.45]
+[[box.hole]] # stair to the cellar
+pos = [-11.75, -1, 15.6]
+size = [1.1, 2, 3.3]
 [[box]] # shrine room
 material = "diffuse"
 albedo = 'stone'
@@ -720,6 +753,9 @@ texture = "stone_wall"
 texture_scale = 0.45
 pos = [9.05, -0.3, 8.7]
 size = [7.45, 0.33, 9.05]
+[[box.hole]] # hatch to the inn's cellar
+pos = [13.25, -1, 13.4]
+size = [1.1, 2, 2.6]
 [[box]] # stable
 material = "diffuse"
 albedo = 'stone'
@@ -727,6 +763,9 @@ texture = "stone_wall"
 texture_scale = 0.45
 pos = [9.05, -0.3, 20.25]
 size = [7.45, 0.33, 11.25]
+[[box.hole]] # stair to the cellar
+pos = [10.65, -1, 22.6]
+size = [1.1, 2, 3.4]
 [[box]] # sill between the passage doors
 material = "diffuse"
 albedo = 'stone'

@@ -30,6 +30,7 @@ type doorDTO struct {
 	CanClose         *bool     `toml:"can_close"`
 	AutocloseTimeout *float64  `toml:"autoclose_timeout"`
 	OpenWhen         string    `toml:"open_when"`
+	Bolt             float64   `toml:"bolt"`
 	interactPropsDTO
 }
 
@@ -69,6 +70,7 @@ func (d doorDTO) baseSpec() scene.DoorSpec {
 		OpenSign:     d.OpenSign,
 		Speed:        d.Speed,
 		CanClose:     true,
+		Bolt:         d.Bolt,
 	}
 	if d.CanClose != nil {
 		spec.CanClose = *d.CanClose

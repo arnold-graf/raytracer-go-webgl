@@ -2187,6 +2187,10 @@
           "$ref": "#/definitions/number_or_expr",
           "description": "Seconds the door stays fully open before closing automatically. Omitted = disabled."
         },
+        "bolt": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Bolted on one side: +1 opens only from the closed leaf's +Z side, \u22121 only from its \u2212Z side. From the other side the prompt says so and the door stays shut. Once opened it is an ordinary door. Default: 0, no bolt."
+        },
         "open_when": {
           "type": "string",
           "minLength": 1,

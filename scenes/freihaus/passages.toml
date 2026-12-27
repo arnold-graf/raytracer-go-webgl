@@ -1,0 +1,433 @@
+# The Freihaus's bathrooms and hidden ways (freihaus.toml, same origin). The
+# openings are cut in shell.toml. One bathroom to a floor, for everybody on it,
+# stacked over each other at x 6.3..9, z 24.5..27.3; the drains run in the back
+# range. How the rooms join up is listed at the top of lodgings.toml.
+
+# =========================================== BATHROOM: GROUND, OFF THE COURT ===
+
+[[box]] # partition
+material = "diffuse"
+albedo = [0.31, 0.27, 0.2]
+texture = "cement"
+pos = [6.25, 0.03, 25.95]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 3.97, 2.9]
+[[box]]
+material = "diffuse"
+albedo = [0.31, 0.27, 0.2]
+texture = "cement"
+pos = [7.65, 0.03, 27.35]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 3.97, 0.1]
+[[box]] # tiles
+material = "diffuse"
+albedo = [0.34, 0.36, 0.33]
+texture = "tiles"
+pos = [6.312, 0.03, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.45, 2.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.33]
+texture = "tiles"
+pos = [7.65, 0.03, 27.288]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 1.45, 0.024]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.33]
+texture = "tiles"
+pos = [8.988, 0.03, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.45, 2.8]
+collision = false
+[[box]] # floor
+material = "diffuse"
+albedo = [0.3, 0.29, 0.25]
+texture = "tiles"
+reflect = 0.03
+reflect_blur = 0.1
+rough = 0.1
+pos = [7.65, 0.03, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 0.012, 2.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [6.34, 1.13, 26.2]
+rotate_y = -90
+props = { seed = 700, size = 0.8 }
+[[include]]
+file = "../objects/high-tank-toilet.toml"
+transform_origin = [0, 0, 0]
+at = [6.72, 0.03, 27.03]
+[[cylinder]] # zinc bath
+material = "diffuse"
+albedo = [0.3, 0.31, 0.31]
+pos = [8.2, 0.03, 26.65]
+anchor = [0.5, 0, 0.5]
+width = 1.1
+height = 0.5
+[[cylinder]] # grey water
+material = "diffuse"
+albedo = [0.05, 0.06, 0.06]
+reflect = 0.35
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.2, 0.525, 26.65]
+anchor = [0.5, 0, 0.5]
+width = 1
+height = 0.012
+collision = false
+[[box]] # washstand
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [8.35, 0.03, 24.74]
+anchor = [0.5, 0, 0.5]
+size = [0.6, 0.8, 0.42]
+[[cylinder]] # basin
+material = "diffuse"
+albedo = [0.5, 0.5, 0.46]
+reflect = 0.08
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.35, 0.83, 24.74]
+anchor = [0.5, 0, 0.5]
+width = 0.36
+height = 0.1
+[[box]] # what is left of a mirror
+material = "diffuse"
+albedo = [0.35, 0.37, 0.38]
+reflect = 0.6
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.35, 1.33, 24.525]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 0.46, 0.01]
+rotate_z = 4
+collision = false
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [7.7, 4, 25.7]
+props = { drop = 1.52, brightness = 0.34, range = 7 }
+
+# ============================================ BATHROOM: 4.4, OFF THE GALLERY ===
+
+[[box]] # partition
+material = "diffuse"
+albedo = [0.31, 0.27, 0.2]
+texture = "cement"
+pos = [6.25, 4.4, 25.95]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 3.2, 2.9]
+[[box]]
+material = "diffuse"
+albedo = [0.31, 0.27, 0.2]
+texture = "cement"
+pos = [7.65, 4.4, 27.35]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 3.2, 0.1]
+[[box]] # tiles
+material = "diffuse"
+albedo = [0.28, 0.35, 0.33]
+texture = "tiles"
+pos = [6.312, 4.4, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.45, 2.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.28, 0.35, 0.33]
+texture = "tiles"
+pos = [7.65, 4.4, 27.288]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 1.45, 0.024]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.28, 0.35, 0.33]
+texture = "tiles"
+pos = [8.978, 4.4, 24.835]
+anchor = [0.5, 0, 0.5]
+size = [0.044, 1.45, 0.67]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.28, 0.35, 0.33]
+texture = "tiles"
+pos = [8.978, 4.4, 26.665]
+anchor = [0.5, 0, 0.5]
+size = [0.044, 1.45, 1.27]
+collision = false
+[[box]] # floor
+material = "diffuse"
+albedo = [0.3, 0.29, 0.25]
+texture = "tiles"
+reflect = 0.03
+reflect_blur = 0.1
+rough = 0.1
+pos = [7.65, 4.4, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 0.012, 2.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [6.34, 5.5, 26.2]
+rotate_y = -90
+props = { seed = 701, size = 0.8 }
+[[include]]
+file = "../objects/high-tank-toilet.toml"
+transform_origin = [0, 0, 0]
+at = [6.72, 4.4, 27.03]
+[[include]]
+file = "../objects/clawfoot-tub.toml"
+transform_origin = [0, 0, 0]
+at = [8.02, 4.4, 26.88]
+props = { outer_albedo = [0.2, 0.21, 0.2] }
+[[box]] # washstand
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [8.35, 4.4, 24.74]
+anchor = [0.5, 0, 0.5]
+size = [0.6, 0.8, 0.42]
+[[cylinder]] # basin
+material = "diffuse"
+albedo = [0.5, 0.5, 0.46]
+reflect = 0.08
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.35, 5.2, 24.74]
+anchor = [0.5, 0, 0.5]
+width = 0.36
+height = 0.1
+[[box]] # what is left of a mirror
+material = "diffuse"
+albedo = [0.35, 0.37, 0.38]
+reflect = 0.6
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.35, 5.7, 24.525]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 0.46, 0.01]
+rotate_z = 4
+collision = false
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [7.7, 7.6, 25.7]
+props = { drop = 0.75, brightness = 0.34, range = 7 }
+
+# ============================================= BATHROOM: 8.0, UNDER THE LEAK ===
+
+[[box]] # partition
+material = "diffuse"
+albedo = [0.31, 0.27, 0.2]
+texture = "cement"
+pos = [6.25, 8, 25.95]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 3.2, 2.9]
+[[box]]
+material = "diffuse"
+albedo = [0.31, 0.27, 0.2]
+texture = "cement"
+pos = [7.65, 8, 27.35]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 3.2, 0.1]
+[[box]] # tiles
+material = "diffuse"
+albedo = [0.33, 0.33, 0.27]
+texture = "tiles"
+pos = [6.312, 8, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.45, 2.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.33, 0.33, 0.27]
+texture = "tiles"
+pos = [7.65, 8, 27.288]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 1.45, 0.024]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.33, 0.33, 0.27]
+texture = "tiles"
+pos = [8.978, 8, 24.835]
+anchor = [0.5, 0, 0.5]
+size = [0.044, 1.45, 0.67]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.33, 0.33, 0.27]
+texture = "tiles"
+pos = [8.978, 8, 26.665]
+anchor = [0.5, 0, 0.5]
+size = [0.044, 1.45, 1.27]
+collision = false
+[[box]] # floor
+material = "diffuse"
+albedo = [0.3, 0.29, 0.25]
+texture = "tiles"
+reflect = 0.03
+reflect_blur = 0.1
+rough = 0.1
+pos = [7.65, 8, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [2.7, 0.012, 2.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [6.34, 9.1, 26.2]
+rotate_y = -90
+props = { seed = 702, size = 0.8 }
+[[include]]
+file = "../objects/high-tank-toilet.toml"
+transform_origin = [0, 0, 0]
+at = [6.72, 8, 27.03]
+[[include]]
+file = "../objects/clawfoot-tub.toml"
+transform_origin = [0, 0, 0]
+at = [8.02, 8, 26.88]
+props = { outer_albedo = [0.22, 0.12, 0.09] }
+[[box]] # washstand
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [8.35, 8, 24.74]
+anchor = [0.5, 0, 0.5]
+size = [0.6, 0.8, 0.42]
+[[cylinder]] # basin
+material = "diffuse"
+albedo = [0.5, 0.5, 0.46]
+reflect = 0.08
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.35, 8.8, 24.74]
+anchor = [0.5, 0, 0.5]
+width = 0.36
+height = 0.1
+[[box]] # what is left of a mirror
+material = "diffuse"
+albedo = [0.35, 0.37, 0.38]
+reflect = 0.6
+reflect_blur = 0.1
+rough = 0.1
+pos = [8.35, 9.3, 24.525]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 0.46, 0.01]
+rotate_z = 4
+collision = false
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [7.7, 11.2, 25.7]
+props = { drop = 0.75, brightness = 0.34, range = 7 }
+[[cylinder]] # it drips here too
+material = "diffuse"
+albedo = [0.03, 0.035, 0.04]
+reflect = 0.4
+reflect_blur = 0.1
+rough = 0.1
+pos = [7.6, 8.013, 25.8]
+anchor = [0.5, 0, 0.5]
+width = 1.3
+height = 0.004
+collision = false
+
+# ================================================================= NEW DOORS ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [7.07, 0.03, 24.25]
+props = { id = "freihaus_bath0_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.16, 0.2, 0.18], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [7.07, 4.4, 24.25]
+props = { id = "freihaus_bath1_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.22, 0.17, 0.12], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [7.07, 8, 24.25]
+props = { id = "freihaus_bath2_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.17, 0.2, 0.12], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [5.1, 0.03, 24.25]
+props = { id = "freihaus_carter_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.19, 0.14, 0.1], hint = "DOOR", open_sign = -1, bolt = 1 }
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-9.25, 0.03, 20.7]
+rotate_y = 90
+props = { id = "freihaus_workshop_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.14, 0.18, 0.16], hint = "DOOR", open_sign = 1, bolt = 0 }
+
+# ============================================================== LOOSE PANELS ===
+
+[[include]] # gate passage to the junk shop
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-7.25, 0.03, 6.5]
+rotate_y = 90
+props = { id = "freihaus_panel_shop", wall = 0.5, albedo = [0.36, 0.31, 0.22] }
+[[include]] # family of seven to the musician
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-7.15, 4.4, 4.55]
+rotate_y = 90
+props = { id = "freihaus_panel_musician", dado = 1.15, dado_albedo = [0.12, 0.13, 0.085] }
+[[include]] # porter to the sealed room: he is the one who writes it all down
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [2.5, 4.4, 27]
+rotate_y = 90
+props = { id = "freihaus_panel_sealed", dado = 1.15, dado_albedo = [0.17, 0.095, 0.07] }
+[[include]] # carter to the rag store
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [2.5, 0.03, 28.3]
+rotate_y = 90
+props = { id = "freihaus_panel_rags", dado = 1.15, dado_albedo = [0.17, 0.095, 0.07] }
+[[include]] # joiner to the joiners' second room
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-13.6, 4.4, 15.25]
+rotate_y = 180
+props = { id = "freihaus_panel_joiners", dado = 1.15, dado_albedo = [0.12, 0.13, 0.085] }
+[[include]] # weaver to the thief's room: his other way out
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-15.6, 8, 15.25]
+props = { id = "freihaus_panel_thief", dado = 1.15, dado_albedo = [0.12, 0.13, 0.085] }
+[[include]] # seamstress to the weaver
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-13.4, 8, 24.25]
+props = { id = "freihaus_panel_weaver", albedo = [0.5, 0.5, 0.5], tex = "floral_rose" }
+[[include]] # shrine room to the workshop
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-13.9, 0.03, 24.25]
+props = { id = "freihaus_panel_shrine" }
+[[include]] # bathroom to the children's room
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [9.15, 4.4, 25.6]
+rotate_y = -90
+props = { id = "freihaus_panel_children", albedo = [0.28, 0.35, 0.33], tex = "tiles" }
+[[include]] # bathroom to the lumber room
+file = "objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [9.15, 8, 25.6]
+rotate_y = -90
+props = { id = "freihaus_panel_lumber", albedo = [0.33, 0.33, 0.27], tex = "tiles" }

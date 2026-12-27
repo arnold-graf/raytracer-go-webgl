@@ -21,6 +21,7 @@ type AgentSnap struct {
 	State          string
 	OpenSign       float64
 	OpenElapsed    float64
+	Bolt           float64
 	PanelCollision bool
 	Panels         []PanelSnap
 }
@@ -41,6 +42,7 @@ func (m *Manager) Snapshot(sc *scene.Scene) []AgentSnap {
 			State:          a.State,
 			OpenSign:       a.OpenSign,
 			OpenElapsed:    a.OpenElapsed,
+			Bolt:           a.Bolt,
 			PanelCollision: a.PanelCollision,
 			Panels:         make([]PanelSnap, len(a.Panels)),
 		}
@@ -87,6 +89,9 @@ func (m *Manager) Restore(sc *scene.Scene, saved []AgentSnap) {
 		a.State = s.State
 		a.OpenSign = s.OpenSign
 		a.OpenElapsed = s.OpenElapsed
+		if s.State != stateClosed || s.Bolt == 0 {
+			a.Bolt = 0 // drawn before the reload
+		}
 		a.PanelCollision = s.PanelCollision
 		for j := range a.Panels {
 			if j >= len(s.Panels) {

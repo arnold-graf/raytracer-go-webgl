@@ -23,6 +23,7 @@
 #   entry            front door hardware, no swinging        (false)
 #   hint             E-key prompt                            ("Door")
 #   open_sign        which way the leaf swings, +1 / -1      (1)
+#   bolt             bolted on the +Z / -Z side, +1 / -1     (0: no bolt)
 
 [props]
 id = "nyc_door"
@@ -34,6 +35,7 @@ leaf = [0.62, 0.52, 0.40]
 entry = false
 hint = "Door"
 open_sign = 1
+bolt = 0
 
 [const]
 hw = 'width / 2'
@@ -129,6 +131,7 @@ axis = "y"
 open_angle = 95
 swing = "one_way"
 open_sign = 'open_sign'
+bolt = 'bolt'
 speed = 1.4
 panel_file = "door-panel.toml"
 use_range = 2.2
@@ -138,6 +141,7 @@ offset_x = '-hw + 0.005'
 offset_z = '-leaf_t / 2'
 width = 'width - 0.01'
 height = 'height - 0.02'
+bolt = 'bolt'
 albedo = 'leaf'
 entry = false
 # endif

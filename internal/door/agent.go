@@ -59,6 +59,8 @@ type Agent struct {
 	SoundCenter    vec.V
 	// OpenWhen is the [state] key this door follows (DoorSpec.OpenWhen).
 	OpenWhen string
+	// Bolt is the side a still bolted door opens from (DoorSpec.Bolt).
+	Bolt float64
 }
 
 func (a *Agent) isSliding() bool {
@@ -84,6 +86,7 @@ func newAgent(spec scene.DoorSpec) *Agent {
 		FrameBoxes:     spec.FrameBoxes,
 		Interact:       spec.Interact,
 		OpenWhen:       spec.OpenWhen,
+		Bolt:           spec.Bolt,
 	}
 	if a.Axis == "" {
 		a.Axis = "y"
@@ -167,7 +170,16 @@ func (a *Agent) beginClose() {
 	a.OpenElapsed = 0
 }
 
+// boltedAgainst reports whether the bolt keeps someone at playerPos out.
+func (a *Agent) boltedAgainst(playerPos vec.V) bool {
+	return a.Bolt != 0 && a.State == stateClosed && a.pickSwingSign(playerPos)*a.Bolt < 0
+}
+
 func (a *Agent) toggle(playerPos vec.V) {
+	if a.boltedAgainst(playerPos) {
+		return
+	}
+	a.Bolt = 0 // drawn, and it stays drawn
 	switch a.State {
 	case stateClosed, stateClosing:
 		sign := a.OpenSign

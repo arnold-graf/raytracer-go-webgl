@@ -664,6 +664,14 @@ See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 
 - On reload the GPU scene buffers rebuild on the swap.
 
+## Bolted doors
+
+`bolt = 1` on a `[[door]]` bolts it on the closed leaf's +Z side, `bolt = -1`
+on its -Z side (local axes, so the include's rotation turns it too). From the
+other side the prompt reads "BOLTED FROM THE OTHER SIDE" and the door stays
+shut; opening it from the bolt's side draws the bolt for good. Use it for
+shortcuts that have to be earned: every room behind one needs a second way in.
+
 ## State-driven doors
 
 A `[[door]]` with `open_when` follows a `[state]` key instead of the player:

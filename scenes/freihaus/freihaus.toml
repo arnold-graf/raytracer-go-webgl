@@ -6,6 +6,8 @@
 # and lodgings in every wing (lodgings.toml), each with a way in; under the roof
 # a loft that runs right round the court (attic.toml), with two ways out on to
 # the tiles. Builders' scaffolding climbs the lane side (scaffold.toml).
+# Hidden doors and a bathroom on every floor: passages.toml. Cellars under three
+# of the wings: cellar.toml; they need the ground cut away (see there).
 # The plan is invented; the real house had many such courts.
 #
 # Origin (0,0,0) is the middle of the street front at grade; it faces -Z.
@@ -278,5 +280,13 @@ transform_origin = [0, 0, 0]
 at = [0, 0, 0]
 [[include]]
 file = "scaffold.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "passages.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "cellar.toml"
 transform_origin = [0, 0, 0]
 at = [0, 0, 0]

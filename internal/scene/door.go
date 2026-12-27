@@ -46,6 +46,10 @@ type DoorSpec struct {
 	// OpenWhen names a [state] key: the door opens by itself when it turns
 	// true (and closes if it turns false). Such a door has no use prompt.
 	OpenWhen string
+	// Bolt is the side the door is bolted on, +1 / -1 along the closed leaf's
+	// +Z (its face): it opens only from there, until it has been opened once.
+	// 0 = no bolt.
+	Bolt float64
 	Interact    *Interactable
 }
 

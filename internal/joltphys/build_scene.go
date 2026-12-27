@@ -2,6 +2,7 @@ package joltphys
 
 import (
 	"math"
+	"slices"
 
 	"github.com/bbitechnologies/jolt-go/jolt"
 
@@ -153,6 +154,42 @@ func physicsTerrainRegion(t *scene.Terrain) (x0, z0, x1, z1 float64) {
 	return x0, z0, x1, z1
 }
 
+// physicsTerrainLines returns the sample positions of the collision mesh along
+// one axis: an even spacing, plus the foot and the top of every pad edge too
+// steep for it. Without those a pit's wall becomes a ramp up to a whole cell
+// wide, an invisible slope across the floor of any cellar dug into the ground.
+// The extra lines sit on the render grid's own lines (origin, step), one step
+// clear of the slope, so the mesh and the picture agree there.
+func physicsTerrainLines(lo, hi, origin, step float64, pads []scene.TerrainPad, axis func(*scene.TerrainPad) (c, half float64)) []float64 {
+	n := int(math.Ceil((hi-lo)/maxPhysicsTerrainCell)) + 1
+	n = min(max(n, 2), maxPhysicsTerrainAxis)
+	lines := make([]float64, 0, n)
+	for i := 0; i < n; i++ {
+		lines = append(lines, lo+float64(i)/float64(n-1)*(hi-lo))
+	}
+	snap := func(v float64, round func(float64) float64) {
+		if v = origin + round((v-origin)/step)*step; v > lo && v < hi {
+			lines = append(lines, v)
+		}
+	}
+	for i := range pads {
+		p := &pads[i]
+		if p.Angle != 0 || p.Margin <= 0 || p.Margin >= maxPhysicsTerrainCell/2 {
+			continue
+		}
+		c, half := axis(p)
+		if half < step {
+			continue
+		}
+		snap(c-half, math.Ceil)
+		snap(c+half, math.Floor)
+		snap(c-half-p.Margin, math.Floor)
+		snap(c+half+p.Margin, math.Ceil)
+	}
+	slices.Sort(lines)
+	return slices.CompactFunc(lines, func(a, b float64) bool { return math.Abs(b-a) < 1e-3 })
+}
+
 // physicsTerrainMesh builds a heightfield triangle mesh for Jolt. Heights come
 // from Terrain.Height so hybrid LOD matches rendering.
 func physicsTerrainMesh(t *scene.Terrain) (verts []jolt.Vec3, indices []int32) {
@@ -162,33 +199,14 @@ func physicsTerrainMesh(t *scene.Terrain) (verts []jolt.Vec3, indices []int32) {
 	if sx <= 0 || sz <= 0 {
 		return nil, nil
 	}
-	pgnx := int(math.Ceil(sx/maxPhysicsTerrainCell)) + 1
-	pgnz := int(math.Ceil(sz/maxPhysicsTerrainCell)) + 1
-	if pgnx < 2 {
-		pgnx = 2
-	}
-	if pgnz < 2 {
-		pgnz = 2
-	}
-	if pgnx > maxPhysicsTerrainAxis {
-		pgnx = maxPhysicsTerrainAxis
-	}
-	if pgnz > maxPhysicsTerrainAxis {
-		pgnz = maxPhysicsTerrainAxis
-	}
+	gnx, gnz := t.GridDimensions()
+	xs := physicsTerrainLines(x0, x1, t.OriginX, t.SizeX/float64(gnx-1), t.Pads, func(p *scene.TerrainPad) (c, half float64) { return p.CenterX, p.HalfX })
+	zs := physicsTerrainLines(z0, z1, t.OriginZ, t.SizeZ/float64(gnz-1), t.Pads, func(p *scene.TerrainPad) (c, half float64) { return p.CenterZ, p.HalfZ })
+	pgnx, pgnz := len(xs), len(zs)
 	verts = make([]jolt.Vec3, pgnx*pgnz)
-	for pj := 0; pj < pgnz; pj++ {
-		wz := z0
-		if pgnz > 1 {
-			wz += float64(pj) / float64(pgnz-1) * sz
-		}
-		for pi := 0; pi < pgnx; pi++ {
-			wx := x0
-			if pgnx > 1 {
-				wx += float64(pi) / float64(pgnx-1) * sx
-			}
-			idx := pj*pgnx + pi
-			verts[idx] = jolt.Vec3{
+	for pj, wz := range zs {
+		for pi, wx := range xs {
+			verts[pj*pgnx+pi] = jolt.Vec3{
 				X: float32(wx),
 				Y: float32(t.Height(wx, wz)),
 				Z: float32(wz),

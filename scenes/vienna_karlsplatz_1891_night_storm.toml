@@ -87,6 +87,32 @@ snow_hi = 50.0
   absolute = true
   margin = 5.5
 
+  # pits for the Freihaus's cellars (freihaus/cellar.toml): world = (153 - x, -80 - z)
+  [[terrain.pad]]       # east wing
+  center = [166, -100.25]
+  half = [2.6, 10.35]
+  level = -3.5
+  absolute = true
+  margin = 0.6
+  [[terrain.pad]]       # lane wing
+  center = [140, -100.25]
+  half = [2.6, 10.35]
+  level = -3.5
+  absolute = true
+  margin = 0.6
+  [[terrain.pad]]       # back range
+  center = [153, -108]
+  half = [15.6, 2.6]
+  level = -3.5
+  absolute = true
+  margin = 0.6
+  [[terrain.pad]]       # stub of the tunnel to the Hochschule
+  center = [137.25, -102.2]
+  half = [0.85, 0.9]
+  level = -3.5
+  absolute = true
+  margin = 0.3
+
   # the stream, winding from bank to bank
   # for i in range(26)
   [[terrain.pad]]

@@ -1,0 +1,41 @@
+# Leaf for panel-door.toml: wall finish on +Z, boards and battens on -Z.
+[props]
+width = 0.84
+height = 1.93
+x0 = -0.42
+zf = 0.15
+albedo = [0.31, 0.27, 0.20]
+tex = "cement"
+dado = 0.0
+dado_albedo = [0.15, 0.12, 0.08]
+[[box]]
+material = "diffuse"
+albedo = [0.20, 0.17, 0.14]
+texture = "wood"
+pos = ['x0', 0.006, 'zf - 0.05']
+size = ['width', 'height', 0.04]
+[[box]]
+material = "diffuse"
+albedo = 'albedo'
+texture = 'tex'
+pos = ['x0', 0.006, 'zf - 0.01']
+size = ['width', 'height', 0.01]
+collision = false
+# if dado > 0
+[[box]]
+material = "diffuse"
+albedo = 'dado_albedo'
+texture = "cement"
+pos = ['x0', 0.006, 'zf']
+size = ['width', 'dado', 0.024]
+collision = false
+# endif
+# for i in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = ['x0 + 0.03', '0.35 + i * 1.1', 'zf - 0.075']
+size = ['width - 0.06', 0.12, 0.025]
+collision = false
+# endfor
