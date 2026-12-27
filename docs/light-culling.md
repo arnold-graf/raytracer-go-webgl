@@ -79,3 +79,35 @@ the check is a pixel diff against an unculled render rather than an argument.
 the wide lights, and each near cell lists the ones that reach it. The office's
 89 wide lights became about 5 per near cell, and the view out of the skyway got
 14% faster. See "One tree, two light grids" in [metal-pure.md](metal-pure.md).
+
+## Second attempt, on pure Metal: proof instead of samples (2026-12-27, dropped)
+
+The near grid marked the (cell, light) pairs that no line can connect. The set of
+points one convex solid hides from a point is convex, so if one solid cuts every
+corner-to-corner line between the light's box and the cell's, the whole cell is
+dark; otherwise both boxes are halved and each half proved. Abutting walls had
+to be joined first, or their seams could never be proved. It was correct (random
+lines through dark cells were all blocked) and marked 46% of the office's pairs
+and 15% of the villa's.
+
+Night villa, living room (`-cam-x 43.8 -cam-y 10 -cam-z -9.2 -yaw-deg 616.4
+-pitch-deg -4.41`), GPU per frame:
+
+| | standing | picture |
+|---|---|---|
+| before | 19.3 ms | |
+| skipped everywhere | 17.4 ms | **wrong**, up to 113 levels |
+| blocked light recorded, no ray | 18.0 ms | shadow softness off by up to 41 levels |
+| skipped at reflections and bounces only | 18.8 ms | same |
+
+Walking, the last one gained nothing clear. The boardroom gained 3.5%, six other
+views nothing. Not worth 700 lines and 0.7-1.5 s of background work per level.
+
+**Why primary hits need their blocked lights.** The penumbra filter works on
+`deficit / full`, the share of a pixel's light that is blocked. Without its
+blocked lights an umbra reads as fully lit, and the filter spreads that over the
+cell's edge as a glowing strip. The blocker's distance matters too: it sets the
+blur width the pixel's other shadows share.
+
+**Also no gain:** letting distant fires reuse their shadow took 43k rays off this
+view and no time.

@@ -229,6 +229,8 @@ func packParams(r *sceneCache, v *render.View) renderParams {
 		partialPrimSpans:    c.partialPrimSpans,
 		partialBlockerSpans: c.partialBlockerSpans,
 	}
+	// This frame carries them; the next one has nothing to send again.
+	c.lightsDirty, c.gridDirty, c.campfiresDirty = false, false, false
 	if v != nil {
 		rp.colorQuant = v.ColorQuant
 		rp.adaptiveAA = v.AdaptiveAA

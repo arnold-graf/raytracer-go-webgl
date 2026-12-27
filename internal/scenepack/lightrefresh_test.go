@@ -3,6 +3,7 @@ package scenepack
 import (
 	"testing"
 
+	"raytracer/internal/camera"
 	"raytracer/internal/render"
 	"raytracer/internal/scene"
 	"raytracer/internal/vec"
@@ -96,5 +97,33 @@ func TestLampGrowOrMoveRebuildsGrid(t *testing.T) {
 				t.Fatal("rebuilt grid does not cover the new lights")
 			}
 		})
+	}
+}
+
+// A lamp's change goes to the GPU once, and the index table only when the grid
+// in it is a new one.
+func TestLightChangesAreSentOnce(t *testing.T) {
+	s := lampScene()
+	p := NewPacker(64)
+	cam, view := &camera.Camera{}, &render.View{Scene: s}
+	sent := func() (lights, grid bool) {
+		f := p.Pack(cam, view, 32, 32)
+		return len(f.Bindings[3]) > 0, len(f.Bindings[17]) > 0
+	}
+	if lights, grid := sent(); !lights || !grid {
+		t.Fatalf("first frame: lights=%v grid=%v, want both", lights, grid)
+	}
+	s.Lights[0].Color = s.Lights[0].Color.Scale(0.5)
+	s.TouchTransforms()
+	if lights, grid := sent(); !lights || grid {
+		t.Fatalf("dimmed lamp: lights=%v grid=%v, want the lights only", lights, grid)
+	}
+	if lights, grid := sent(); lights || grid {
+		t.Fatalf("nothing changed: lights=%v grid=%v, want neither", lights, grid)
+	}
+	s.Lights[0].Pos.X++
+	s.TouchTransforms()
+	if lights, grid := sent(); !lights || !grid {
+		t.Fatalf("moved lamp: lights=%v grid=%v, want both", lights, grid)
 	}
 }

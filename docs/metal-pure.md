@@ -1529,6 +1529,17 @@ makes gpuprof wait for the specialized pipelines. Without the wait, a cold run
 times the generic ones, which hid this at first. **After an OS update, time
 the specialized and the full pipeline against each other.**
 
+### Changed lights were sent every frame (2026-12-27)
+
+`lightsDirty`, `gridDirty` and `campfiresDirty` were only cleared by a full
+rebuild, so once any lamp had changed, the lights and the index table (over a
+megabyte) were uploaded again every frame. `packParams` now clears them once the
+frame has them, and the table goes only when the grid in it is new.
+`TestLightChangesAreSentOnce` checks it. The CPU time saved was not measured.
+
+Same day, tried and dropped: skipping lights that are provably behind a wall;
+see [light-culling.md](light-culling.md).
+
 ### Shadow rays in a pass of their own (2026-12-27)
 
 Pixels run 32 in lockstep, so a few of them needing a shadow ray cost nearly
