@@ -85,7 +85,7 @@ size = ['width', 'finish', 'depth']
 texture = 'finish_texture'
 texture_scale = 'finish_scale'
 texture_normal_map = true
-texture_normal_bump = 0.01
+texture_normal_bump = 0.02
 shininess = 80
 specular = 0.25
 # if well
