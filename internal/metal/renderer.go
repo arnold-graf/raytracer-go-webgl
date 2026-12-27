@@ -108,6 +108,8 @@ type Renderer struct {
 	// medium hash the fog history was built against. Only the medium and a
 	// scene rebuild reset it -- see fogFrame.
 	fogKey uint64
+	// The medium in the air around the camera, fading over a portal crossing.
+	fogAir fogAir
 
 	// The clay face (clay.go, msl/clay.h).
 	clay clayState
@@ -239,7 +241,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	r.fiFrame(enabled)
 	r.svFrame(cam, enabled)
 	r.dynFrame(f)
-	r.fogFrame(fv.Scene, enabled, f.StaticChanged)
+	r.fogFrame(fv.Scene, cam.Pos, enabled, f.StaticChanged)
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)
 	if r.pipelined && r.presented {

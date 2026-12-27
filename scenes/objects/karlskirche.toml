@@ -19,10 +19,13 @@
 # Props:
 #   lit    lamps in the portico and gateways   (true)
 #   glow   brightness of the drum's windows    (0.5)
+#   interior   "level.toml#portal" to open the main door onto, a path relative
+#              to this file; "" for a door that stays shut   ("")
 
 [props]
 lit = true
 glow = 0.5
+interior = ""
 
 [const]
 stucco = [0.86, 0.84, 0.77]
@@ -188,6 +191,11 @@ texture = "cement"
 pos = [0, 0, 7]
 anchor = [0.5, 0, 0]
 size = [25.6, 20.4, 10]
+# if interior
+[[box.hole]]
+pos = [-1.45, 'ph', 5]
+size = [2.9, 5.4, 4.2]
+# endif
 # for i in range(4)
 [[box]] # pilasters
 material = "diffuse"
@@ -204,6 +212,35 @@ texture = "marble"
 pos = [0, 'ph', 6.6]
 anchor = [0.5, 0, 0]
 size = [4.0, 6.4, 0.5]
+# if interior
+[[box.hole]]
+pos = [-1.45, 'ph', 5]
+size = [2.9, 5.4, 4.2]
+# endif
+# if interior
+[[portal]] # behind the door, the church's inside: its own level
+id = "karlskirche_door"
+link = 'interior'
+pos = [0, 'ph', 7.9]
+anchor = [0.5, 0, 0.5]
+width = 2.9
+height = 5.4
+[[door]]
+id = "karlskirche_leaves"
+kind = "double"
+hinge_left = [-1.45, 'ph', 6.7]
+hinge_right = [1.45, 'ph', 6.7]
+axis = "y"
+open_angle = 100
+swing = "one_way"
+open_sign = -1  # out onto the portico, clear of the portal
+speed = 0.9
+panel_left_file = "karlskirche-door-leaf.toml"
+panel_right_file = "karlskirche-door-leaf-right.toml"
+use_range = 3
+hint = "CHURCH DOOR"
+# endif
+# if not interior
 # for s in range(2)
 [[box]] # door leaves
 material = "diffuse"
@@ -222,6 +259,7 @@ anchor = [0.5, 0, 0]
 size = [0.95, 1.35, 0.1]
 # endfor
 # endfor
+# endif
 [[box]] # tablet over the door
 material = "diffuse"
 albedo = [0.50, 0.26, 0.20]

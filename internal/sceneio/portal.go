@@ -140,7 +140,7 @@ func loadPortalCells(s *scene.Scene, rootPath string, deps *[]string, follow *[]
 			return fmt.Errorf("portal %q leads to another level, but this level has infinite planes, which would cut through it (use boxes)", p.ID)
 		}
 	}
-	s.Cells = []scene.Cell{{Path: root, Env: s.Env}}
+	s.Cells = []scene.Cell{{Path: root, Env: s.Env, Fog: s.Fog}}
 	bounds := []float64{} // cell boundaries along X, between cells
 	for i := 0; i < len(s.Portals); i++ {
 		file := s.Portals[i].LinkFile
@@ -181,7 +181,7 @@ func loadPortalCells(s *scene.Scene, rootPath string, deps *[]string, follow *[]
 		for j := portalsBefore; j < len(s.Portals); j++ {
 			s.Portals[j].Cell = cellIdx
 		}
-		s.Cells = append(s.Cells, scene.Cell{Path: file, Offset: offset, Env: sub.Env})
+		s.Cells = append(s.Cells, scene.Cell{Path: file, Offset: offset, Env: sub.Env, Fog: sub.Fog})
 	}
 	// Cells are slabs along X: everything up to the first boundary is the
 	// root, and so on.

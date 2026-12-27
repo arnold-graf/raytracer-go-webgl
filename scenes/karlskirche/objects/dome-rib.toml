@@ -1,0 +1,17 @@
+# One straight gilded piece of a rib on the inside of the dome (nave.toml).
+[props]
+ra = 13.0
+rb = 12.0
+ya = 0.0
+yb = 2.0
+
+[[box]]
+material = "diffuse"
+albedo = [0.84, 0.52, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, '(ya + yb) / 2', '-(ra + rb) / 2']
+size = [0.34, 'hypot(ra - rb, yb - ya) + 0.15', 0.3]
+rotate_x = 'atan((ra - rb) / (yb - ya))'
+collision = false

@@ -1,0 +1,61 @@
+# Gilded wall bracket with three candles. Origin: on the wall; it stands out
+# toward -Z.
+[props]
+lit = true
+gold = [0.84, 0.52, 0.13]
+
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0, -0.1]
+radius = 0.22
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0.02, -0.35]
+size = [0.08, 0.08, 0.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0.1, -0.6]
+size = [0.75, 0.06, 0.1]
+collision = false
+# for i in range(3)
+[[cylinder]]
+material = "diffuse"
+albedo = [0.85, 0.80, 0.66]
+pos = ['(i - 1) * 0.32', 0.12, -0.6]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.32
+collision = false
+# if lit
+[[cone]]
+material = "emit"
+albedo = [9.0, 5.0, 1.7]
+pos = ['(i - 1) * 0.32', 0.45, -0.6]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.15
+shadow = false
+collision = false
+# endif
+# endfor
+# if lit
+[[light]]
+pos = [0, 0.7, -0.75]
+color = [2.0, 1.15, 0.46]
+brightness = 1.1
+range = 11
+radius = 0.14
+# endif

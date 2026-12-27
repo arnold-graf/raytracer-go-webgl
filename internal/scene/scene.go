@@ -206,6 +206,9 @@ type Fog struct {
 	Albedo          vec.V
 	Anisotropy      float64
 	AttenuateLights bool
+	// Lights is how many of the strongest lights along a ray light the haze,
+	// each with its own shadow rays, 1 to 4; 0 is the default, 2.
+	Lights int
 }
 
 // ClayFace is the claymation head clayface draws (scene [clay_face];

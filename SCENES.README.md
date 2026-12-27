@@ -466,8 +466,8 @@ or pick a `sky` whose glow you don't mind doubling.
 
 ### Fog: `[fog]`
 
-Pure Metal only; nothing ships with it yet (`scenes/test/fog-shafts.toml` shows
-it). A homogeneous medium along camera rays, lit by the strongest lights along
+See `scenes/karlskirche/index.toml`, and `scenes/test/fog-shafts.toml` for the
+plain test case. A homogeneous medium along camera rays, lit by the strongest lights along
 each ray, with their shadows. Details and costs: [docs/metal-pure.md](docs/metal-pure.md#volumetric-fog-2026-10-19-temporal-fix-2026-11-05).
 
 ```toml
@@ -476,7 +476,16 @@ density = 0.0035              # extinction per metre; 0 or omitted = no fog
 albedo  = [0.92, 0.95, 1.0]   # the medium's colour; default white
 anisotropy = 0.45             # Henyey-Greenstein g, -0.95..0.95; positive = beams toward the light
 attenuate_lights = true       # default; false fogs only the camera path
+lights = 2                    # default; how many lights per ray light the haze, 1-4
 ```
+
+`lights` is worth raising where several strong lights overlap: with two, the
+haze shows an edge where one light takes over from another. Every light more
+costs shadow rays.
+
+Levels joined by portals each keep their own `[fog]`. The haze drawn is that of
+the level the camera stands in, for everything in view, and fades over 45 frames
+on a crossing: a hazy room looks clear from outside the door.
 
 ### Clay face: `[clay_face]`
 

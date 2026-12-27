@@ -35,7 +35,7 @@ int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy
 // bounce rays are attenuated by it too. mtl_pure_frame applies the RT_FOG*
 // overrides and renders the quarter-resolution in-scatter into a buffer it
 // manages.
-void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int reset);
+void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int lights, int reset);
 // The clay face (msl/clay_decl.h ClayFace, 368 bytes), copied into the scene
 // buffer from the next frame on. NULL, or any other size, turns it off.
 void mtl_clay(MTLBackend *b, const void *data, int n);

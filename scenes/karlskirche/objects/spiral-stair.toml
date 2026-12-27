@@ -1,0 +1,29 @@
+# Stone spiral stair round a pole. Origin: foot of the pole.
+#   steps   number of steps, 0.25 m each
+#   hand    1 climbs toward +angle, -1 the other way
+#   start   angle of the first step, degrees from +X toward +Z
+[props]
+steps = 30
+hand = 1
+start = 0
+stone = [0.34, 0.31, 0.27]
+
+[[cylinder]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.36
+height = 'steps * 0.25 + 0.9'
+# for i in range(steps)
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0.1, 'i * 0.25', 0]
+anchor = [0, 0, 0.5]
+size = [1.5, 0.25, 0.66]
+rotate_y = '-(start + hand * i * 20)'
+transform_origin = [0, 0, 0]
+# endfor

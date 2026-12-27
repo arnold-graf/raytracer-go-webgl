@@ -786,6 +786,7 @@ type fogDTO struct {
 	// AttenuateLights, when false, keeps the authored lighting and applies
 	// only the camera-path fog. Nil (omitted) means true.
 	AttenuateLights *bool `toml:"attenuate_lights"`
+	Lights          int   `toml:"lights"`
 }
 
 func (d fogDTO) build() (*scene.Fog, error) {
@@ -795,7 +796,7 @@ func (d fogDTO) build() (*scene.Fog, error) {
 	if d.Anisotropy < -0.95 || d.Anisotropy > 0.95 {
 		return nil, fmt.Errorf("anisotropy must be within [-0.95, 0.95]")
 	}
-	f := &scene.Fog{Density: d.Density, Albedo: vec.New(1, 1, 1), Anisotropy: d.Anisotropy, AttenuateLights: true}
+	f := &scene.Fog{Density: d.Density, Albedo: vec.New(1, 1, 1), Anisotropy: d.Anisotropy, AttenuateLights: true, Lights: min(max(d.Lights, 0), 4)}
 	if d.Albedo != (vec3{}) {
 		f.Albedo = d.Albedo.toV()
 	}

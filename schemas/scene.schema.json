@@ -1851,6 +1851,12 @@
         "attenuate_lights": {
           "type": "boolean",
           "description": "Attenuate direct light and bounce rays by the medium too (default true). False keeps the authored lighting and applies only the camera-path fog."
+        },
+        "lights": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "How many of the strongest lights along each camera ray light the haze, each with its own shadows (default 2). More blends overlapping lights smoothly where 2 shows an edge; each costs shadow rays."
         }
       },
       "additionalProperties": false
@@ -2186,38 +2192,87 @@
       "additionalProperties": false
     },
     "portal": {
+      "type": "object",
       "description": "TOML [[portal]]. A rectangular opening placed like a [[box]] face: pos/center/anchor with width and height in the local XY plane, facing -Z (its front), turned about its centre by rotate_x/y/z. Include transforms move it with its object. A wall it is set into needs an opening behind it at least 0.5 m deep, or the player is stopped before reaching it.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "This portal's name, which other portals' link refers to."
+        },
+        "link": {
+          "type": "string",
+          "pattern": "#.+$|^[a-z_][a-z0-9_]*$",
+          "description": "The other end: \"#id\" for a portal in the same level, or \"level.toml#id\" for one in another level file (relative to the file declaring this portal), which is then loaded alongside as a cell. In a template, the name of a prop that holds one."
+        },
+        "albedo": {
+          "$ref": "#/definitions/rgb",
+          "description": "Emissive colour the opening shows once a ray has already passed through 3 portals. Default dark violet."
+        },
+        "rotate_x": {
+          "$ref": "#/definitions/rotate_x"
+        },
+        "rotate_y": {
+          "$ref": "#/definitions/rotate_y"
+        },
+        "rotate_z": {
+          "$ref": "#/definitions/rotate_z"
+        },
+        "pos_x": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Minimum X corner."
+        },
+        "center_x": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Geometric center X."
+        },
+        "pos_y": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Minimum Y corner."
+        },
+        "center_y": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Geometric center Y."
+        },
+        "pos_z": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Minimum Z corner."
+        },
+        "center_z": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Geometric center Z."
+        },
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "Placement point [x, y, z]: the minimum corner, or the point named by anchor. Replaces pos_x/pos_y/pos_z."
+        },
+        "center": {
+          "$ref": "#/definitions/vec3",
+          "description": "Geometric center [x, y, z]. Replaces center_x/center_y/center_z."
+        },
+        "anchor": {
+          "$ref": "#/definitions/vec3",
+          "description": "With pos: which point of the extent pos marks, as a fraction per axis (0 = minimum, 0.5 = middle, 1 = maximum). Default [0, 0, 0]; [0.5, 0, 0.5] is the bottom center."
+        },
+        "width": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Extent along +X."
+        },
+        "height": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Extent along +Y."
+        }
+      },
+      "required": [
+        "id",
+        "link"
+      ],
       "allOf": [
         {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "description": "This portal's name, which other portals' link refers to."
-            },
-            "link": {
-              "type": "string",
-              "pattern": "#.+$",
-              "description": "The other end: \"#id\" for a portal in the same level, or \"level.toml#id\" for one in another level file (relative to the file declaring this portal), which is then loaded alongside as a cell."
-            },
-            "albedo": {
-              "$ref": "#/definitions/rgb",
-              "description": "Emissive colour the opening shows once a ray has already passed through 3 portals. Default dark violet."
-            },
-            "rotate_x": { "$ref": "#/definitions/rotate_x" },
-            "rotate_y": { "$ref": "#/definitions/rotate_y" },
-            "rotate_z": { "$ref": "#/definitions/rotate_z" }
-          },
-          "required": [
-            "id",
-            "link"
-          ]
-        },
-        {
-          "$ref": "#/definitions/box_extent_pos_size"
+          "$ref": "#/definitions/placement_axis_exclusive"
         }
-      ]
+      ],
+      "additionalProperties": false
     },
     "document": {
       "type": "object",

@@ -1,0 +1,687 @@
+# The Karlskirche's rotunda (index.toml): a round nave under the dome, ringed
+# by a dark ambulatory on two floors, with a ledge you can walk under the
+# windows of the drum.
+#
+# Origin (0,0,0) is on the dome's axis at floor level. The entrance is toward
+# -Z, the choir toward +Z. Angles run from the entrance toward +X; a box built
+# at -Z is swung to angle a by rotate_y = -a about the axis.
+#
+#   r 12.5..14   the ledge on the great cornice, y = 17.5
+#   r 14..15.4   eight piers and the arches between them
+#   r 15..19.5   ambulatory (y = 0), gallery (y = 7.5), attic (y = 17.5)
+
+[const]
+R = 14.0
+Ro = 19.5
+stucco = [0.46, 0.41, 0.33]
+dark = [0.22, 0.19, 0.16]
+rose = [0.46, 0.17, 0.12]
+gold = [0.84, 0.52, 0.13]
+sky = [0.20, 0.27, 0.40]
+iron = [0.05, 0.05, 0.05]
+hw = 2.6            # half width of the arches
+sw = 5.75           # width of one of 16 wall segments at r = 14.4
+
+# ============================================================== THE FLOOR ====
+
+[[cylinder]]
+material = "diffuse"
+albedo = [0.20, 0.17, 0.15]
+texture = "marble"
+reflect = 0.07
+reflect_blur = 0.06
+rough = 0.06
+pos = [0, -0.4, 0]
+anchor = [0.5, 0, 0.5]
+width = 40
+height = 0.4
+# rings of coloured marble inlay, each a hair above the last
+# for i in range(6)
+[[cylinder]]
+material = "diffuse"
+albedo = 'i == 0 ? rose : (i == 1 ? stucco : (i == 2 ? dark : (i == 3 ? rose : (i == 4 ? stucco : dark))))'
+texture = "marble"
+reflect = 0.09
+reflect_blur = 0.05
+rough = 0.05
+pos = [0, '-0.2', 0]
+anchor = [0.5, 0, 0.5]
+width = 'i == 0 ? 25.6 : (i == 1 ? 24.4 : (i == 2 ? 23.8 : (i == 3 ? 9.4 : (i == 4 ? 8.4 : 7.8))))'
+height = '0.204 + i * 0.004'
+collision = false
+# endfor
+# for i in range(8)
+[[box]] # a star in the middle
+material = "diffuse"
+albedo = [0.62, 0.42, 0.16]
+reflect = 0.2
+reflect_blur = 0.08
+rough = 0.08
+center = [0, 0.02, 0]
+size = ['i == 2 * floor(i / 2) ? 0.7 : 0.4', 0.02, 'i == 2 * floor(i / 2) ? 7.4 : 5.4']
+rotate_y = 'i * 22.5'
+collision = false
+# endfor
+
+# ============================================================== THE PIERS ====
+
+# for i in range(8)
+# let a = 22.5 + i * 45
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, '-R - 1.4']
+anchor = [0.5, 0, 0]
+size = [3.8, 15, 1.4]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]] # plinth
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.06
+reflect_blur = 0.08
+rough = 0.08
+pos = [0, 0, '-R - 0.2']
+anchor = [0.5, 0, 0]
+size = [3.6, 1.3, 0.75]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 1.3, '-R - 0.2']
+anchor = [0.5, 0, 0]
+size = [3.66, 0.14, 0.8]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+# for k in range(2)
+# let sx = k * 2 - 1
+[[box]] # paired pilasters of red stucco marble
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.08
+reflect_blur = 0.08
+rough = 0.08
+pos = ['sx * 1.08', 1.44, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [1.05, 11.4, 0.5]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]] # gilded base
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 1.08', 1.44, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [1.22, 0.36, 0.58]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+# for j in range(3)
+[[box]] # gilded capital, flaring upward
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 1.08', '12.7 + j * 0.55', '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = ['1.1 + j * 0.16', 0.5, '0.56 + j * 0.12']
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+# endfor
+# endfor
+[[box]] # gilded panel between them
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 5.2, '-R - 0.05']
+anchor = [0.5, 0, 0]
+size = [0.75, 4.6, 0.12]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'dark'
+texture = "marble"
+pos = [0, 5.4, '-R - 0.05']
+anchor = [0.5, 0, 0]
+size = [0.5, 4.2, 0.16]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+[[include]] # a candle bracket on every other pier
+file = "objects/sconce.toml"
+transform_origin = [0, 0, 0]
+at = ['sin(a) * (R - 0.1)', 3.4, '-cos(a) * (R - 0.1)']
+rotate_y = '180 - a'
+props = { lit = 'i == 2 * floor(i / 2)' }
+# endfor
+
+# ============================================================= THE ARCHES ====
+
+# for i in range(8)
+# if i != 4
+# let a = i * 45
+[[box]] # a wall with a low arch below and the gallery's above
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, '-R - 1.15']
+anchor = [0.5, 0, 0]
+size = [7.8, 15, 1.1]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box.hole]]
+pos = ['-hw', -1, '-R - 3']
+size = ['hw * 2', 7.0, 4]
+[[box.hole]]
+pos = ['-hw', 7.5, '-R - 3']
+size = ['hw * 2', 5.5, 4]
+# endif
+# if i != 4
+# for f in range(2)
+[[include]]
+file = "objects/arch.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'f == 0 ? 3.4 : 10.4', 0]
+rotate_y = '-i * 45'
+props = { hw = 'hw', z = '-R - 0.6', stone = 'stucco' }
+# endfor
+# endif
+# endfor
+
+# for i in range(8)
+# if i != 4
+# let a = i * 45
+[[box]] # gallery parapet: a gilded rail on turned balusters
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 8.4, '-R - 0.75']
+anchor = [0.5, 0, 0]
+size = ['hw * 2', 0.14, 0.32]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# for j in range(9)
+[[cylinder]]
+material = "diffuse"
+albedo = 'stucco'
+pos = ['(j - 4) * 0.58', 7.5, '-R - 0.6']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.3
+width_top = 0.16
+height = 0.92
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+[[box]] # gilded keystone cartouche
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 5.9, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [0.9, 1.3, 0.4]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+[[box]] # gilded band at the gallery floor
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 7.1, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [7.0, 0.2, 0.2]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+# endif
+# endfor
+
+[[box]] # the tall arch into the choir
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, 'R + 0.05']
+anchor = [0.5, 0, 0]
+size = [7.8, 15, 1.1]
+[[box.hole]]
+pos = [-3.3, -1, 13]
+size = [6.6, 14.4, 4]
+# for j in range(11)
+# let t = (j + 0.5) * 180 / 11
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['cos(t) * 3.62', '10.1 + sin(t) * 3.62', 'R + 0.6']
+size = [0.64, 1.14, 1.3]
+rotate_z = 't'
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+center = ['cos(t) * 4.4', '10.1 + sin(t) * 4.4', 'R + 0.6']
+size = [1.0, 1.36, 1.12]
+rotate_z = 't'
+collision = false
+# endfor
+
+# ====================================================== THE GREAT CORNICE ====
+
+# for i in range(16)
+# let a = i * 22.5
+[[box]] # architrave
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 14.6, '-R - 1.2']
+anchor = [0.5, 0, 0]
+size = ['sw + 0.3', 0.5, 1.75]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]] # frieze
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+rough = 0.1
+pos = [0, 15.1, '-R - 1.2']
+anchor = [0.5, 0, 0]
+size = ['sw + 0.3', 1.5, 1.5]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]] # cornice, broad enough to walk
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 16.6, '-R - 1.2']
+anchor = [0.5, 0, 0]
+size = ['sw + 0.3', 0.9, 2.7]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]] # its gilded lip
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 17.05, '-R + 1.45']
+anchor = [0.5, 0, 0]
+size = [5.2, 0.32, 0.14]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]] # a low iron rail along the drop
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 18.25, '-R + 1.4']
+anchor = [0.5, 0, 0]
+size = [5.1, 0.05, 0.05]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# for k in range(3)
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = ['(k - 1) * 1.65', 17.4, '-R + 1.4']
+anchor = [0.5, 0, 0]
+size = [0.05, 0.9, 0.05]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+# for k in range(5)
+[[box]] # gilded brackets under it
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['(k - 2) * 1.08', 16.1, '-R + 0.25']
+anchor = [0.5, 0, 0]
+size = [0.34, 0.5, 0.85]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+# endfor
+# endfor
+
+# =============================================================== THE DRUM ====
+
+# for i in range(16)
+# let a = i * 22.5
+# let odd = i - 2 * floor(i / 2)
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 17.4, '-R - 1.0']
+anchor = [0.5, 0, 0]
+size = ['sw + 0.3', 13, 1.0]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# if odd == 0
+[[box.hole]] # tall windows, open to the storm
+pos = [-1.3, 20.5, '-R - 2']
+size = [2.6, 7.6, 3]
+# endif
+# if i == 5
+[[box.hole]] # little doors from the attic stairs onto the ledge
+pos = [-0.65, 17.5, '-R - 2']
+size = [1.3, 2.2, 3]
+# endif
+# if i == 11
+[[box.hole]]
+pos = [-0.65, 17.5, '-R - 2']
+size = [1.3, 2.2, 3]
+# endif
+# if odd == 0
+# for k in range(2)
+[[box]] # gilded window frame
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['(k * 2 - 1) * 1.45', 20.3, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [0.3, 8.0, 0.25]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+[[box]] # window bars
+material = "diffuse"
+albedo = 'iron'
+pos = ['(k * 2 - 1) * 0.45', 20.5, '-R - 0.55']
+anchor = [0.5, 0, 0]
+size = [0.1, 7.6, 0.1]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+# for k in range(4)
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = [0, '21.9 + k * 1.5', '-R - 0.55']
+anchor = [0.5, 0, 0]
+size = [2.6, 0.1, 0.1]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 28.1, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [3.6, 0.5, 0.4]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+# endif
+# if odd == 1
+# for k in range(2)
+[[box]] # drum pilasters
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+rough = 0.1
+pos = ['(k * 2 - 1) * 1.5', 17.5, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [0.8, 10.6, 0.3]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['(k * 2 - 1) * 1.5', 28.1, '-R - 0.1']
+anchor = [0.5, 0, 0]
+size = [1.05, 1.0, 0.45]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+# endif
+[[box]] # upper cornice
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 29.3, '-R - 0.6']
+anchor = [0.5, 0, 0]
+size = ['sw + 0.1', 0.7, 1.3]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+
+# =============================================================== THE DOME ====
+
+# painted sky, warm at the foot and blue toward the lantern
+# for i in range(11)
+# let t0 = i * 7.1
+# let t1 = (i + 1) * 7.1
+[[cylinder]]
+material = "diffuse"
+albedo = 'i < 2 ? vec3_scale(rose, 1.2) : (i < 5 ? vec3_scale(stucco, 1.15 - i * 0.05) : vec3_scale(sky, 1.2 - i * 0.05))'
+texture = "marble"
+pos = [0, '30 + 12.5 * sin(t0)', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = '28.4 * cos(t0)'
+width_top = '28.4 * cos(t1)'
+height = '12.5 * (sin(t1) - sin(t0))'
+open_min = true
+open_max = true
+# endfor
+# gilded ribs
+# for k in range(16)
+# for i in range(6)
+# let t0 = i * 13
+# let t1 = (i + 1) * 13
+[[include]]
+file = "objects/dome-rib.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+rotate_y = 'k * 22.5 + 11.25'
+props = { ra = '13.95 * cos(t0)', rb = '13.95 * cos(t1)', ya = '30 + 12.4 * sin(t0)', yb = '30 + 12.4 * sin(t1)' }
+# endfor
+# endfor
+[[torus]] # ring of the lantern
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 42.3, 0]
+major = 2.9
+minor = 0.3
+[[cylinder]]
+material = "diffuse"
+albedo = 'stucco'
+pos = [0, 42.0, 0]
+anchor = [0.5, 0, 0.5]
+width = 6.0
+height = 5
+open_min = true
+open_max = true
+
+# ================================================= AMBULATORY AND GALLERY ====
+
+# for i in range(16)
+# let a = i * 22.5
+[[box]] # outer wall, right up to the attic
+material = "diffuse"
+albedo = 'dark'
+texture = "cement"
+pos = [0, 0, '-Ro - 0.8']
+anchor = [0.5, 0, 0]
+size = [8.2, 21, 0.8]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# if i == 0
+[[box.hole]] # from the vestibule
+pos = [-2.2, -1, -22]
+size = [4.4, 6.6, 4]
+# endif
+# if i == 8
+[[box.hole]] # into the choir
+pos = [-3.6, -1, -22]
+size = [7.2, 14.4, 4]
+# endif
+# if i != 8
+[[box]] # gallery floor
+material = "diffuse"
+albedo = 'dark'
+texture = "marble"
+reflect = 0.03
+reflect_blur = 0.1
+rough = 0.1
+pos = [0, 7.0, -19.6]
+anchor = [0.5, 0, 0]
+size = [7.9, 0.5, 4.9]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# if i == 5
+[[box.hole]] # stairwells
+pos = [-1.75, 6, -19.05]
+size = [3.5, 3, 3.5]
+# endif
+# if i == 11
+[[box.hole]]
+pos = [-1.75, 6, -19.05]
+size = [3.5, 3, 3.5]
+# endif
+# endif
+[[box]] # gallery ceiling: the attic's floor
+material = "diffuse"
+albedo = 'dark'
+texture = "wood"
+pos = [0, 17.0, -19.6]
+anchor = [0.5, 0, 0]
+size = [7.9, 0.5, 5.2]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# if i == 5
+[[box.hole]]
+pos = [-1.75, 16, -19.05]
+size = [3.5, 3, 3.5]
+# endif
+# if i == 11
+[[box.hole]]
+pos = [-1.75, 16, -19.05]
+size = [3.5, 3, 3.5]
+# endif
+[[box]] # roof over the attic
+material = "diffuse"
+albedo = 'dark'
+texture = "wood"
+pos = [0, 20.8, -20.3]
+anchor = [0.5, 0, 0]
+size = [8.2, 0.3, 6.2]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+# endfor
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[include]] # spiral stairs: floor, gallery, attic
+file = "objects/spiral-stair.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 15.99', 0, 6.62]
+props = { steps = 70, hand = 'sx', start = 's == 0 ? 180 : 0' }
+[[box]] # rail where the gallery breaks off at the choir
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 8.4, -17.2]
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.06, 4.4]
+rotate_y = '180 - sx * 13.4'
+transform_origin = [0, 0, 0]
+# for k in range(4)
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 7.5, '-15.2 - k * 1.35']
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.9, 0.06]
+rotate_y = '180 - sx * 13.4'
+transform_origin = [0, 0, 0]
+# endfor
+
+[[include]] # side altars, across the nave from each other
+file = "objects/side-altar.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * (Ro - 0.05)', 0, 0]
+rotate_y = 'sx * 90'
+props = { lit = 'sx < 0' }
+[[include]] # confessionals, a place to hide
+file = "objects/confessional.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 0.7071 * (Ro - 0.1)', 0, '-0.7071 * (Ro - 0.1)']
+rotate_y = '180 - sx * 45'
+[[include]] # saints with votive candles
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 0.7071 * (Ro - 1)', 1.2, '0.7071 * (Ro - 1)']
+rotate_y = 'sx * 45'
+props = { scale = 1.3, staff = 's + 1', hat = '2 * s', albedo = 'stucco' }
+[[box]]
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+pos = ['sx * 0.7071 * (Ro - 1)', 0, '0.7071 * (Ro - 1)']
+anchor = [0.5, 0, 0.5]
+size = [1.6, 1.2, 1.6]
+rotate_y = 45
+[[include]]
+file = "objects/votive-rack.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 0.7071 * (Ro - 2.6)', 0, '0.7071 * (Ro - 2.6)']
+rotate_y = 'sx * 45'
+props = { lit = 'sx > 0' }
+
+# ================================================================== PEWS ====
+# for i in range(5)
+[[include]]
+file = "objects/pew.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 4.1', 0, '-6.5 + i * 2.3']
+props = { length = 4.6 }
+# endfor
+# endfor
+
+[[include]]
+file = "objects/chandelier.toml"
+transform_origin = [0, 0, 0]
+at = [0, 10.4, 0]
+props = { chain = 32 }

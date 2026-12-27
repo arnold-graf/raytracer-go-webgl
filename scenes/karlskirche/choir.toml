@@ -1,0 +1,408 @@
+# The Karlskirche's choir and high altar (index.toml): St Charles rising into
+# a burst of gilded rays and stucco clouds, lit from behind. Behind the altar
+# a narrow stair goes down to the crypt (crypt.toml).
+#
+# Origin (0,0,0): floor level where the choir leaves the rotunda's outer wall;
+# it runs back to z = 16.5 and is 9 m wide.
+
+[const]
+stucco = [0.46, 0.41, 0.33]
+dark = [0.22, 0.19, 0.16]
+rose = [0.46, 0.17, 0.12]
+gold = [0.84, 0.52, 0.13]
+zg = 12.6           # plane of the glory
+yg = 9.2            # its centre
+
+[[box]] # floor, with the crypt stair's well behind the altar
+material = "diffuse"
+albedo = 'dark'
+texture = "marble"
+reflect = 0.07
+reflect_blur = 0.06
+rough = 0.06
+pos = [0, -0.4, -0.5]
+anchor = [0.5, 0, 0]
+size = [10.6, 0.4, 17.8]
+[[box.hole]]
+pos = [-1.4, -1, 14.7]
+size = [5.6, 2, 1.5]
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # side walls
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = ['sx * 4.95', 0, -0.4]
+anchor = [0.5, 0, 0]
+size = [0.9, 15, 17.8]
+# for i in range(4)
+[[box]] # red pilasters
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.08
+reflect_blur = 0.08
+rough = 0.08
+pos = ['sx * 4.4', 1.4, '1.2 + i * 3.4']
+anchor = [0.5, 0, 0.5]
+size = [0.4, 10.8, 1.0]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 4.36', 12.2, '1.2 + i * 3.4']
+anchor = [0.5, 0, 0.5]
+size = [0.7, 1.4, 1.35]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 4.38', 1.1, '1.2 + i * 3.4']
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.34, 1.15]
+# endfor
+[[box]] # choir stalls
+material = "diffuse"
+albedo = [0.22, 0.12, 0.065]
+texture = "wood"
+pos = ['sx * 4.1', 0, 4.6]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.5, 5.6]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.13, 0.07]
+texture = "wood"
+pos = ['sx * 4.42', 0, 4.6]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 2.3, 5.8]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 4.4', 2.3, 4.6]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 0.16, 5.9]
+[[box]] # cornice
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 4.35', 13.6, -0.4]
+anchor = [0.5, 0, 0]
+size = [0.8, 0.5, 17.8]
+# endfor
+
+[[box]] # end wall
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, -0.4, 16.5]
+anchor = [0.5, 0, 0]
+size = [10.8, 15.4, 0.8]
+[[box]] # ceiling
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 14.4, -0.4]
+anchor = [0.5, 0, 0]
+size = [10.8, 0.6, 17.8]
+# for i in range(5)
+[[box]] # gilded ribs across it
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 14.15, '1.2 + i * 3.4']
+anchor = [0.5, 0, 0.5]
+size = [8.8, 0.3, 0.4]
+# endfor
+
+# ======================================================== THE HIGH ALTAR ====
+
+# for i in range(4)
+[[box]] # steps
+material = "diffuse"
+albedo = 'i == 3 ? dark : rose'
+texture = "marble"
+reflect = 0.06
+reflect_blur = 0.08
+rough = 0.08
+pos = [0, 0, '8.0 + i * 0.45']
+anchor = [0.5, 0, 0]
+size = ['7.0 - i * 0.5', '(i + 1) * 0.18', '4.6 - i * 0.45']
+# endfor
+[[box]] # table
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.1
+reflect_blur = 0.06
+rough = 0.06
+pos = [0, 0.72, 10.6]
+anchor = [0.5, 0, 0]
+size = [3.6, 1.05, 1.1]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 0.95, 10.54]
+anchor = [0.5, 0, 0]
+size = [2.6, 0.6, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.85, 0.82, 0.74]
+pos = [0, 1.77, 10.5]
+anchor = [0.5, 0, 0]
+size = [3.8, 0.07, 1.25]
+[[box]] # tabernacle
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 1.84, 11.1]
+anchor = [0.5, 0, 0]
+size = [1.1, 1.5, 0.7]
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 3.34, 11.45]
+anchor = [0.5, 0, 0.5]
+width_bottom = 1.1
+width_top = 0.3
+height = 0.6
+[[box]] # its door
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.1
+reflect_blur = 0.05
+pos = [0, 2.05, 11.06]
+anchor = [0.5, 0, 0]
+size = [0.6, 0.95, 0.06]
+# for i in range(6)
+# let x = (i < 3 ? -1.75 + i * 0.45 : 0.85 + (i - 3) * 0.45)
+[[cylinder]] # candlesticks
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['x', 1.84, 11.2]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.24
+width_top = 0.08
+height = 0.85
+[[cylinder]]
+material = "diffuse"
+albedo = [0.88, 0.82, 0.66]
+pos = ['x', 2.69, 11.2]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.6
+shadow = false
+[[cone]]
+material = "emit"
+albedo = [9.0, 5.0, 1.7]
+pos = ['x', 3.3, 11.2]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.18
+shadow = false
+collision = false
+# endfor
+
+[[box]] # the reredos: high stone base, open above
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.06
+reflect_blur = 0.08
+rough = 0.08
+pos = [0, 0, 11.9]
+anchor = [0.5, 0, 0]
+size = [6.4, 3.4, 1.5]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 3.4, 11.8]
+anchor = [0.5, 0, 0]
+size = [6.7, 0.25, 1.7]
+# for s in range(2)
+# let sx = s * 2 - 1
+# for i in range(2)
+[[cylinder]] # great columns
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+reflect = 0.12
+reflect_blur = 0.06
+rough = 0.06
+pos = ['sx * (2.35 + i * 0.95)', 3.65, '12.6 - i * 0.5']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.72
+width_top = 0.6
+height = 7.2
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['sx * (2.35 + i * 0.95)', 3.85, '12.6 - i * 0.5']
+major = 0.38
+minor = 0.14
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * (2.35 + i * 0.95)', 10.85, '12.6 - i * 0.5']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.62
+width_top = 1.05
+height = 0.85
+# endfor
+[[box]] # broken entablature
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 2.9', 11.7, 12.4]
+anchor = [0.5, 0, 0.5]
+size = [2.3, 0.7, 1.9]
+[[include]] # kneeling-height angels either side
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 2.75', 12.4, 12.3]
+rotate_y = 'sx * 25'
+props = { scale = 0.85, lean = 'sx * 8', albedo = 'gold' }
+# endfor
+
+# ---- the glory ----
+# for i in range(36)
+# let t = i * 10
+# let len = 2.0 + 2.1 * hash01(2, i)
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['cos(t) * (1.0 + len / 2)', 'yg + sin(t) * (1.0 + len / 2)', 'zg + 0.25 - 0.3 * hash01(6, i)']
+size = ['len', '0.13 + 0.1 * hash01(4, i)', 0.07]
+rotate_z = 't'
+collision = false
+# endfor
+[[sphere]] # the light the rays come from
+material = "emit"
+albedo = [7.0, 4.4, 1.5]
+center = [0, 'yg', 'zg + 0.5']
+radius = 0.72
+shadow = false
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 'yg', 'zg']
+major = 0.98
+minor = 0.12
+rotate_x = 90
+# for i in range(44)
+# let t = i * 360 / 44
+# let r = 1.75 + 0.75 * hash01(11, i)
+[[sphere]] # a wreath of stucco clouds, every third one gilded
+material = "diffuse"
+albedo = 'i == 3 * floor(i / 3) ? gold : vec3_scale(stucco, 1.25)'
+center = ['cos(t) * r * 1.1', 'yg + sin(t) * r', 'zg - 0.05 - 0.3 * hash01(13, i)']
+radius = '0.16 + 0.24 * hash01(12, i)'
+collision = false
+# endfor
+# for i in range(26)
+# let x = (hash01(21, i) - 0.5) * 4.0
+[[sphere]] # the bank the saint is borne up on
+material = "diffuse"
+albedo = 'i == 4 * floor(i / 4) ? gold : vec3_scale(stucco, 1.25)'
+center = ['x', '3.75 + 1.15 * hash01(22, i) * (1 - (x < 0 ? -x : x) / 2.6)', '12.5 - 0.7 * hash01(23, i)']
+radius = '0.22 + 0.3 * hash01(24, i)'
+# endfor
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [0, 4.9, 11.8]
+props = { scale = 1.15, lean = 4, albedo = [0.78, 0.70, 0.56] }
+
+# ---- lamps ----
+[[light]] # hidden behind the glory
+pos = [0, 'yg', 14.0]
+color = [2.0, 1.2, 0.42]
+brightness = 3
+range = 26
+radius = 0.5
+[[light]] # and before it, from the candles
+pos = [0, 4.2, 10.2]
+color = [2.0, 1.15, 0.46]
+brightness = 1.6
+range = 20
+radius = 0.45
+[[sphere]] # the sanctuary lamp, always burning
+material = "emit"
+albedo = [3.4, 0.35, 0.12]
+center = [-2.9, 4.6, 6.2]
+radius = 0.11
+shadow = false
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [-2.9, 4.56, 6.2]
+major = 0.2
+minor = 0.045
+[[cylinder]]
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = [-2.9, 4.8, 6.2]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 9.4
+collision = false
+
+# ---- stair to the crypt, descending toward -X ----
+# for i in range(18)
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.27, 0.23]
+texture = "cement"
+pos = ['4.2 - i * 0.33', -5.3, 14.7]
+anchor = [1, 0, 0]
+size = [0.34, '5.05 - i * 0.25', 1.5]
+# endfor
+[[box]] # low wall along the well
+material = "diffuse"
+albedo = 'rose'
+texture = "marble"
+pos = [-1.5, 0, 14.5]
+size = [4.9, 0.95, 0.18]

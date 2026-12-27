@@ -2167,8 +2167,11 @@ attenuate_lights = true   # default; see the truncations below
 ```
 
 It is **opt-in**: a scene renders it only when it writes `[fog]` with a positive
-`density`. Nothing that ships does (2026-11-05, on request);
-`scenes/test/fog-shafts.toml` is the test scene kept for looking at it.
+`density`. `scenes/karlskirche/index.toml` does; `scenes/test/fog-shafts.toml` is
+the test scene kept for looking at it. Levels joined by portals each keep their
+own medium (`Scene.Cells[i].Fog`): `fogAt` picks the camera's level, and
+`fogAir.step` fades the density over 45 frames on a crossing. The fade is left
+out of the history key, so it does not reset the accumulation (2026-12-27).
 `RT_FOG=1` turns it on for a scene without the table, with a neutral medium
 (`RT_FOG_DENSITY` sets the thickness), and `RT_FOG=0` forces it off either way,
 for A/B.
@@ -2186,7 +2189,7 @@ depth the medium has accumulated there is what lets the three truncations below
 be exact rather than a look change.
 
 **Which lights.** The fog shadows `Scene.fog_light_n` lights per texel (2 by
-default, `RT_FOG_LIGHTS`, up to `FOG_MAX_LIGHTS` = 4) and lights the medium by
+default, `lights` in `[fog]`, `RT_FOG_LIGHTS` over both, up to `FOG_MAX_LIGHTS` = 4) and lights the medium by
 *those only*, each with one shadow ray per `fog_vis_every` steps (3),
 interpolated between them. Which they are is decided by unshadowed in-scatter at
 three points along the ray (`FOG_PICK_PROBES`), so a light the camera is outside

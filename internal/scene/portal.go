@@ -134,6 +134,7 @@ type Cell struct {
 	Offset   vec.V  // where the cell's origin sits in the merged scene
 	Min, Max vec.V  // the cell's bounds, for telling which cell a point is in
 	Env      Environment
+	Fog      *Fog // the level's own [fog]; nil: clear air
 }
 
 // CellAt returns the index of the cell whose bounds contain p, or 0 (the

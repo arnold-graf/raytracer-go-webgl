@@ -170,6 +170,7 @@ struct MTLBackend {
     id<MTLBuffer> fog_hist;  // Scene.fog_hist: two parity sets of fog texels
     int fog_w, fog_h;
     int fog_on, fog_attenuate;
+    int fog_lights;  // lights the fog shadows per texel; 0: the default
     int fog_reset;  // one-shot: the fog history is invalid this frame
     int fog_res;
     uint32_t fog_frame;  // Scene.fog_frame: frames since the history reset
@@ -1599,7 +1600,7 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             // another shadow ray per march segment (measured, office server
             // room: 1 -> 9.57 ms, 2 -> 10.1, 3 -> 10.54, 4 -> 11.10, fog off
             // 9.06).
-            uint32_t fog_light_n = 2u;
+            uint32_t fog_light_n = b->fog_lights >= 1 && b->fog_lights <= 4 ? (uint32_t)b->fog_lights : 2u;
             const char *fln = getenv("RT_FOG_LIGHTS");
             if (fln) {
                 int v = atoi(fln);
@@ -1974,12 +1975,13 @@ void mtl_fx_mov_frame(MTLBackend *b, int moving) {
 // have a frame in flight (Render waits first).
 // The volumetric medium's authored parameters (scene [fog]); mtl_pure_frame
 // reads them per frame, with the RT_FOG* overrides applied there.
-void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int reset) {
+void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int lights, int reset) {
     b->fog_on = on ? 1 : 0;
     b->fog_density = density;
     for (int i = 0; i < 3; i++) b->fog_albedo[i] = albedo ? albedo[i] : 1.0f;
     b->fog_g = g;
     b->fog_attenuate = attenuate ? 1 : 0;
+    b->fog_lights = lights;
     if (reset) b->fog_reset = 1;
 }
 

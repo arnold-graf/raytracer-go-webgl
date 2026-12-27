@@ -60,6 +60,7 @@ density = 0.02
 albedo = [0.9, 0.95, 1.0]
 anisotropy = 0.5
 attenuate_lights = false
+lights = 4
 `)
 	got, err := Decode(data)
 	if err != nil {
@@ -74,6 +75,9 @@ attenuate_lights = false
 	}
 	if f.Albedo != vec.New(0.9, 0.95, 1.0) {
 		t.Fatalf("albedo = %v", f.Albedo)
+	}
+	if f.Lights != 4 {
+		t.Fatalf("lights = %d, want 4", f.Lights)
 	}
 	if f.AttenuateLights {
 		t.Fatal("attenuate_lights = false was ignored")

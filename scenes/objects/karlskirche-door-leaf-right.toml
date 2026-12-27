@@ -1,0 +1,31 @@
+# Right leaf of the Karlskirche's main door (karlskirche.toml): oak panels
+# with a bronze knob. Church coordinates; it hinges at x = 1.45.
+[const]
+x = 0.725
+
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.15]
+texture = "wood"
+pos = ['x', 2.02, 6.65]
+anchor = [0.5, 0, 0]
+size = [1.41, 5.34, 0.12]
+# for f in range(2)
+# for j in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.50, 0.31, 0.18]
+texture = "wood"
+pos = ['x', '2.35 + j * 1.65', 'f == 0 ? 6.6 : 6.77']
+anchor = [0.5, 0, 0]
+size = [0.95, 1.35, 0.05]
+# endfor
+[[sphere]]
+material = "diffuse"
+albedo = [0.62, 0.42, 0.18]
+reflect = 0.3
+reflect_blur = 0.07
+rough = 0.07
+center = ['x * 0.18', 3.25, 'f == 0 ? 6.55 : 6.87']
+radius = 0.075
+# endfor
