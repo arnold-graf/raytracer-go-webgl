@@ -219,6 +219,9 @@ albedo = [0.5, 0.47, 0.4]
 texture = "cement"
 pos = [-6.1, 17.638, 0.5]
 size = [6, 0.012, 7.1]
+[[box.hole]]
+pos = [-4.55, 17, 6.35]
+size = [0.5, 2, 0.35]
 collision = false
 shadow = false
 
@@ -650,6 +653,9 @@ albedo = [0.5, 0.47, 0.4]
 texture = "cement"
 pos = [-6.1, 17.638, 7.9]
 size = [4.6, 0.012, 2.2]
+[[box.hole]]
+pos = [-3.6, 17, 9.15]
+size = [1.9, 2, 0.95]
 collision = false
 shadow = false
 
@@ -2284,12 +2290,12 @@ props = { len = 1.2, rows = 5, seed = 72 }
 material = "diffuse"
 albedo = [0.24, 0.15, 0.085]
 texture = "wood"
-pos = [-4.25, 13.6, 9.45]
+pos = [-2.85, 13.6, 7.98]
 size = [1.3, 0.75, 0.5]
 [[include]]
 file = "../freihaus/objects/candle.toml"
 transform_origin = [0, 0, 0]
-at = [-3.3, 14.35, 9.7]
+at = [-1.95, 14.35, 8.2]
 props = { brightness = 0.22, range = 5 }
 
 # =========================================================== HALL: FURNITURE ===
@@ -2581,6 +2587,66 @@ transform_origin = [0, 0, 0]
 at = [-6.07, 15.9, 24.9]
 rotate_y = -90
 props = { w = 0.7, h = 0.9, kind = 1 }
+
+# ====================================== SCORE CLOSET: THE FOOT OF THE LADDER ===
+
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-2.2, 14.35, 8.15]
+props = { brightness = 0.42, range = 6 }
+
+# ========================================= MUSIC ROOM: SOMEBODY ELSE AT WORK ===
+
+[[include]] # over the proofs: the house, floor by floor, down to the cellar
+file = "../hochschule/objects/plan.toml"
+transform_origin = [0, 0, 0]
+at = [-3.75, 14.368, 6.12]
+props = { w = 0.8, d = 0.5, seed = 9, red = true }
+[[box]] # his bag
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [-5.77, 13.6, 4.25]
+size = [0.34, 0.34, 0.6]
+[[torus]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.04]
+center = [-5.6, 13.98, 4.55]
+major = 0.1
+minor = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.15, 0.08]
+center = [-1.65, 14.2, 1.52]
+size = [0.045, 1.25, 0.045]
+rotate_z = 0
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.15, 0.08]
+center = [-1.841, 14.2, 1.19]
+size = [0.045, 1.25, 0.045]
+rotate_z = -17.321
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.15, 0.08]
+center = [-1.459, 14.2, 1.19]
+size = [0.045, 1.25, 0.045]
+rotate_z = 17.321
+collision = false
+[[cylinder]] # a telescope at the window, on the church door
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-1.65, 14.9, 1.2]
+width = 0.11
+height = 0.8
+rotate_x = 84
+collision = false
 
 # ===================================================================== DOORS ===
 

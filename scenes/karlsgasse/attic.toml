@@ -1,9 +1,11 @@
-# Karlsgasse 4 (karlsgasse.toml, same origin): the attic, reached by the servants'
-# stair, the ladder to the leads, and the plank from the Technische Hochschule,
-# which comes in through the slates at x -6.5, z 5..6.2.
-
-
-# =============================================== BOX ROOMS UNDER THE MANSARD ===
+# Karlsgasse 4 (karlsgasse.toml, same origin): the attic. Ways in: the servants'
+# stair at the back; the ladder to the leads; the plank from the Technische
+# Hochschule, through the slates at x -6.5, z 5..6.2.
+#
+# A partition cuts off the front box room, where the plank ends. Its door is
+# bolted on the far side; the wardrobe at x 3.75 has no back. Behind it, by the
+# skylight, a ladder goes down into Brahms's score closet. A lifted board at
+# x -4.3, z 6.5 looks into his music room.
 
 [[box]] # floorboards
 material = "diffuse"
@@ -17,6 +19,12 @@ size = [3.3, 2, 3.3]
 [[box.hole]]
 pos = [-4.95, 17, 11.8]
 size = [2.3, 2, 4.25]
+[[box.hole]]
+pos = [-3.6, 17, 9.15]
+size = [1.9, 2, 0.95]
+[[box.hole]]
+pos = [-4.55, 17, 6.35]
+size = [0.5, 2, 0.35]
 [[box]] # posts and beams
 material = "diffuse"
 albedo = [0.2, 0.15, 0.1]
@@ -35,11 +43,11 @@ albedo = [0.2, 0.15, 0.1]
 texture = "wood"
 pos = [-6, 20.32, 4.4]
 size = [11.2, 0.24, 0.2]
-[[box]] # posts and beams
+[[box]]
 material = "diffuse"
 albedo = [0.2, 0.15, 0.1]
 texture = "wood"
-pos = [-3.81, 18, 9.39]
+pos = [-3.86, 18, 9.39]
 size = [0.22, 2.6, 0.22]
 [[box]]
 material = "diffuse"
@@ -53,7 +61,7 @@ albedo = [0.2, 0.15, 0.1]
 texture = "wood"
 pos = [-6, 20.32, 9.4]
 size = [11.2, 0.24, 0.2]
-[[box]] # posts and beams
+[[box]]
 material = "diffuse"
 albedo = [0.2, 0.15, 0.1]
 texture = "wood"
@@ -71,7 +79,7 @@ albedo = [0.2, 0.15, 0.1]
 texture = "wood"
 pos = [-6, 20.32, 17.4]
 size = [11.2, 0.24, 0.2]
-[[box]] # posts and beams
+[[box]]
 material = "diffuse"
 albedo = [0.2, 0.15, 0.1]
 texture = "wood"
@@ -89,6 +97,359 @@ albedo = [0.2, 0.15, 0.1]
 texture = "wood"
 pos = [-6, 20.32, 22.9]
 size = [11.2, 0.24, 0.2]
+
+# ================================== FRONT BOX ROOM: WHERE THE PLANK COMES IN ===
+
+[[box]] # sill of the hole in the slates, where the plank lies
+material = "diffuse"
+albedo = [0.22, 0.17, 0.12]
+texture = "wood"
+pos = [-6.6, 18, 5]
+size = [0.75, 0.12, 1.2]
+[[box]] # slates knocked in from outside
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-5.6, 18.01, 5.09]
+size = [0.3, 0.02, 0.22]
+rotate_y = 25
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-5.3, 18.01, 5.74]
+size = [0.3, 0.02, 0.22]
+rotate_y = -50
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-5.75, 18.01, 6.39]
+size = [0.3, 0.02, 0.22]
+rotate_y = 70
+collision = false
+[[include]]
+file = "../objects/chesterfield-sofa.toml"
+transform_origin = [0, 0, 0]
+at = [-4.4, 18, 3]
+rotate_y = 110
+props = { albedo = [0.2, 0.12, 0.07] }
+[[include]]
+file = "../objects/library-globe.toml"
+transform_origin = [0, 0, 0]
+at = [1.6, 18, 3.2]
+[[include]] # turned to the wall
+file = "objects/picture.toml"
+transform_origin = [0, 0, 0]
+at = [-2.4, 18.55, 4.75]
+rotate_y = 20
+[[include]]
+file = "objects/picture.toml"
+transform_origin = [0, 0, 0]
+at = [-1.9, 18.5, 4.95]
+rotate_y = 28
+props = { w = 0.9, h = 0.9, kind = 1 }
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [0.2, 18, 2.2]
+rotate_y = 10
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [0.9, 18, 1.6]
+rotate_y = -15
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-1.6, 18, 1.7]
+rotate_y = 80
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [4.6, 18, 3]
+rotate_y = 15
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [4.5, 18, 4.2]
+rotate_y = -8
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [4.55, 18.5, 3.1]
+rotate_y = 30
+[[box]] # crates
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [2.35, 18, 1.2]
+size = [1.1, 1, 1]
+rotate_y = 12
+
+# ======================================= A BOARD LIFTED OVER THE BRIGHT ROOM ===
+
+[[box]] # the board
+material = "diffuse"
+albedo = [0.27, 0.21, 0.145]
+texture = "wood"
+pos = [-4, 18.012, 6.3]
+size = [0.15, 0.028, 1]
+collision = false
+[[cylinder]] # a stool beside it
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.95, 18, 7]
+anchor = [0.5, 0, 0.5]
+width = 0.36
+height = 0.42
+[[cylinder]] # opera glass
+material = "diffuse"
+albedo = [0.6, 0.42, 0.16]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-4.75, 18.02, 6.95]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.24
+collision = false
+[[box]] # cigar ends
+material = "diffuse"
+albedo = [0.4, 0.33, 0.22]
+pos = [-3.575, 18.013, 6.49]
+size = [0.05, 0.03, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.33, 0.22]
+pos = [-3.475, 18.013, 6.62]
+size = [0.05, 0.03, 0.02]
+rotate_y = 40
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.33, 0.22]
+pos = [-3.375, 18.013, 6.49]
+size = [0.05, 0.03, 0.02]
+rotate_y = 80
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.33, 0.22]
+pos = [-3.275, 18.013, 6.62]
+size = [0.05, 0.03, 0.02]
+rotate_y = 120
+collision = false
+
+# ================================================================= PARTITION ===
+
+[[box]] # boards from wall to wall
+material = "diffuse"
+albedo = [0.25, 0.19, 0.13]
+texture = "wood"
+pos = [-6.1, 18, 7.85]
+size = [5.025, 2.62, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.19, 0.13]
+texture = "wood"
+pos = [-1.075, 20, 7.85]
+size = [0.95, 0.62, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.19, 0.13]
+texture = "wood"
+pos = [-1.075, 20.02, 7.85]
+size = [0.95, 0.6, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.19, 0.13]
+texture = "wood"
+pos = [-0.125, 18, 7.85]
+size = [3.25, 2.62, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.19, 0.13]
+texture = "wood"
+pos = [3.125, 20.05, 7.85]
+size = [1.25, 0.57, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.19, 0.13]
+texture = "wood"
+pos = [4.375, 18, 7.85]
+size = [1.575, 2.62, 0.1]
+[[box]] # a wardrobe with no back
+material = "diffuse"
+albedo = [0.15, 0.08, 0.045]
+texture = "wood"
+pos = [3.025, 18, 7.525]
+size = [0.07, 2.15, 0.75]
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.08, 0.045]
+texture = "wood"
+pos = [4.405, 18, 7.525]
+size = [0.07, 2.15, 0.75]
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.08, 0.045]
+texture = "wood"
+pos = [2.98, 20.05, 7.5]
+size = [1.54, 0.2, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.4, 0.17]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [3.1, 19.8, 7.88]
+size = [1.3, 0.03, 0.03]
+collision = false
+[[box]] # coats
+material = "diffuse"
+albedo = [0.09, 0.07, 0.07]
+pos = [3.215, 18.6, 7.65]
+size = [0.17, 1.18, 0.5]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.06, 0.05]
+pos = [3.465, 18.68, 7.65]
+size = [0.17, 1.1, 0.5]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.08, 0.11, 0.09]
+pos = [3.715, 18.6, 7.65]
+size = [0.17, 1.18, 0.5]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.2, 0.14]
+pos = [3.965, 18.68, 7.65]
+size = [0.17, 1.1, 0.5]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.1]
+pos = [4.165, 18.6, 7.65]
+size = [0.17, 1.18, 0.5]
+collision = false
+[[box]] # its door
+material = "diffuse"
+albedo = [0.15, 0.08, 0.045]
+texture = "wood"
+center = [2.72, 19.03, 7.2]
+size = [0.05, 2, 0.66]
+rotate_y = 62
+collision = false
+
+# ========================================= LADDER DOWN INTO THE SCORE CLOSET ===
+
+[[box]] # rungs
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-2.01, 17.636, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-2.22, 17.321, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-2.43, 17.007, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-2.64, 16.693, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-2.85, 16.379, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-3.06, 16.064, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-3.27, 15.75, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-3.48, 15.436, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-3.69, 15.121, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-3.9, 14.807, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-4.11, 14.493, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-4.32, 14.179, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+pos = [-4.53, 13.864, 9.22]
+size = [0.26, 0.05, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+center = [-3.15, 15.85, 9.2]
+size = [5, 0.12, 0.05]
+rotate_z = 56.149
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.17, 0.11]
+texture = "wood"
+center = [-3.15, 15.85, 10.04]
+size = [5, 0.12, 0.05]
+rotate_z = 56.149
+collision = false
+[[box]] # its trap, thrown back
+material = "diffuse"
+albedo = [0.27, 0.21, 0.145]
+texture = "wood"
+pos = [-3.6, 18.012, 10.12]
+size = [1.9, 0.038, 0.93]
+collision = false
+
+# =============================================================== DRYING LOFT ===
+
 [[box]] # slatted partition
 material = "diffuse"
 albedo = [0.26, 0.2, 0.14]
@@ -98,95 +459,372 @@ size = [0.05, 2, 6]
 [[box.hole]]
 pos = [1, 17, 13]
 size = [0.4, 2.95, 1]
-[[include]] # what the flats have no room for
-file = "../objects/villa-wardrobe.toml"
-transform_origin = [0, 0, 0]
-at = [3.8, 18, 5.4]
-rotate_y = 40
-props = { width = 1.5, crest = false }
 [[include]]
-file = "../objects/chesterfield-sofa.toml"
+file = "../freihaus/objects/washing.toml"
 transform_origin = [0, 0, 0]
-at = [-4.4, 18, 4]
-rotate_y = 110
-props = { albedo = [0.2, 0.12, 0.07] }
+at = [3.5, 20.05, 10.6]
 [[include]]
-file = "../objects/library-globe.toml"
+file = "../freihaus/objects/washing.toml"
 transform_origin = [0, 0, 0]
-at = [1.6, 18, 3.4]
+at = [3.5, 20.05, 13.6]
+[[box]] # basket
+material = "diffuse"
+albedo = [0.33, 0.26, 0.15]
+texture = "wood"
+pos = [4.5, 18, 12.025]
+size = [0.8, 0.35, 0.55]
 [[include]]
 file = "../objects/grandfather-clock.toml"
 transform_origin = [0, 0, 0]
-at = [2.6, 18, 12.2]
+at = [5, 18, 16.4]
 rotate_y = 200
 props = { hour = 0, minute = 0 }
-[[include]]
-file = "../freihaus/objects/trunk.toml"
-transform_origin = [0, 0, 0]
-at = [-5.2, 18, 2.4]
-rotate_y = 10
-[[include]]
-file = "../freihaus/objects/trunk.toml"
-transform_origin = [0, 0, 0]
-at = [-4, 18, 8.1]
-rotate_y = -20
-[[include]]
-file = "../freihaus/objects/trunk.toml"
-transform_origin = [0, 0, 0]
-at = [4.4, 18, 11.2]
-rotate_y = 80
-[[include]]
-file = "../freihaus/objects/trunk.toml"
-transform_origin = [0, 0, 0]
-at = [4.2, 18, 15.2]
-rotate_y = 15
-[[include]]
-file = "../freihaus/objects/trunk.toml"
-transform_origin = [0, 0, 0]
-at = [-4.9, 18, 18.2]
-rotate_y = 95
-[[include]]
-file = "../freihaus/objects/trunk.toml"
-transform_origin = [0, 0, 0]
-at = [2.2, 18, 19.2]
-rotate_y = -30
-[[include]] # turned to the wall
-file = "objects/picture.toml"
-transform_origin = [0, 0, 0]
-at = [-2.4, 18.55, 4.75]
-rotate_y = 20
-[[include]]
-file = "../objects/stone-figure.toml"
-transform_origin = [0, 0, 0]
-at = [-0.8, 18, 20]
-rotate_y = 140
-[[include]]
-file = "objects/folding-screen.toml"
-transform_origin = [0, 0, 0]
-at = [-1.6, 18, 26.8]
-rotate_y = 30
+
+# ====================================================== THE LAUNDRESS'S ROOM ===
+
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.26, 0.19]
+texture = "wood"
+pos = [1.2, 18, 17.7]
+size = [0.1, 2.62, 1.85]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.26, 0.19]
+texture = "wood"
+pos = [1.2, 19.98, 19.55]
+size = [0.1, 0.64, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.26, 0.19]
+texture = "wood"
+pos = [1.2, 20, 19.55]
+size = [0.1, 0.62, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.26, 0.19]
+texture = "wood"
+pos = [1.2, 18, 20.45]
+size = [0.1, 2.62, 2.15]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.26, 0.19]
+texture = "wood"
+pos = [1.2, 18, 17.7]
+size = [4.75, 2.62, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.26, 0.19]
+texture = "wood"
+pos = [1.2, 18, 22.5]
+size = [4.75, 2.62, 0.1]
 [[include]]
 file = "../freihaus/objects/cot.toml"
 transform_origin = [0, 0, 0]
-at = [-0.3, 18, 27.9]
-rotate_y = 90
-props = { blanket = [0.2, 0.17, 0.12] }
-[[box]] # someone sleeps here
+at = [4.6, 18, 21.2]
+[[include]]
+file = "../freihaus/objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [2, 18, 18.3]
+rotate_y = 180
+[[box]] # table
 material = "diffuse"
-albedo = [0.24, 0.15, 0.085]
+albedo = [0.2, 0.15, 0.1]
 texture = "wood"
-pos = [-1.85, 18, 27.7]
-size = [0.5, 0.5, 0.4]
+pos = [3.95, 18, 18.1]
+size = [1.3, 0.75, 0.6]
 [[include]]
 file = "../freihaus/objects/candle.toml"
 transform_origin = [0, 0, 0]
-at = [-1.6, 18.5, 27.9]
-props = { brightness = 0.24, range = 6.5 }
+at = [4.4, 18.75, 18.4]
+props = { brightness = 0.26, range = 6 }
 [[include]]
-file = "../freihaus/objects/candle.toml"
+file = "../objects/simple-chair.toml"
 transform_origin = [0, 0, 0]
-at = [1.9, 18.02, 14.2]
-props = { brightness = 0.16, range = 5 }
+at = [4.5, 18, 19.2]
+props = { albedo = [0.2, 0.15, 0.1] }
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [2, 18, 22.05]
+[[box]] # a letter
+material = "diffuse"
+albedo = [0.42, 0.1, 0.09]
+pos = [4.85, 18.76, 18.23]
+size = [0.3, 0.02, 0.24]
+collision = false
+[[include]]
+file = "../objects/rug.toml"
+transform_origin = [0, 0, 0]
+at = [3.2, 18.013, 20.2]
+props = { width = 1.7, depth = 1.2, field = [0.16, 0.07, 0.06], border = [0.09, 0.1, 0.09], medallion = [0.2, 0.16, 0.1] }
+
+# =================================================================== PIGEONS ===
+
+[[box]] # laths
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.92, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.59, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.26, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.93, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.6, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.27, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-3.94, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-3.61, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-3.28, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-2.95, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-2.62, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-2.29, 18, 16.38]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.92, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.59, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.26, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.93, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.6, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-4.27, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-3.94, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-3.61, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-3.28, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-2.95, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-2.62, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-2.29, 18, 18.58]
+size = [0.04, 2.1, 0.04]
+[[box]] # nests
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.95, 18.6, 16.6]
+size = [0.5, 0.04, 1.8]
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.65, 18.75, 17.35]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.55, 18.88, 17.41]
+radius = 0.055
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.65, 18.75, 17.8]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.55, 18.88, 17.86]
+radius = 0.055
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.95, 19.1, 16.6]
+size = [0.5, 0.04, 1.8]
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.65, 19.25, 16.9]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.55, 19.38, 16.96]
+radius = 0.055
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.42, 0.41, 0.38]
+center = [-5.65, 19.25, 17.35]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.42, 0.41, 0.38]
+center = [-5.55, 19.38, 17.41]
+radius = 0.055
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.42, 0.41, 0.38]
+center = [-5.65, 19.25, 18.25]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.42, 0.41, 0.38]
+center = [-5.55, 19.38, 18.31]
+radius = 0.055
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.15, 0.1]
+texture = "wood"
+pos = [-5.95, 19.6, 16.6]
+size = [0.5, 0.04, 1.8]
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.65, 19.75, 16.9]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.55, 19.88, 16.96]
+radius = 0.055
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.65, 19.75, 17.8]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.55, 19.88, 17.86]
+radius = 0.055
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.65, 19.75, 18.25]
+radius = 0.11
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.3, 0.32, 0.36]
+center = [-5.55, 19.88, 18.31]
+radius = 0.055
+collision = false
+[[light]] # a slate missing over them
+pos = [-3.9, 20, 17.5]
+color = [0.5, 0.65, 1]
+brightness = 0.3
+range = 5
+radius = 0.3
 
 # ======================================================= LADDER TO THE LEADS ===
 
@@ -289,23 +927,62 @@ material = "diffuse"
 albedo = [0.17, 0.18, 0.19]
 pos = [-5.1, 20.95, 23.42]
 size = [1.3, 0.06, 1.28]
-[[box]] # sill of the hole in the slates, where the plank lies
-material = "diffuse"
-albedo = [0.22, 0.17, 0.12]
-texture = "wood"
-pos = [-6.6, 18, 5]
-size = [0.75, 0.12, 1.2]
-[[box]] # slates knocked in from outside
-material = "diffuse"
-albedo = [0.17, 0.18, 0.19]
-pos = [-5.6, 18.01, 5.1]
-size = [0.3, 0.02, 0.22]
-rotate_y = 25
-collision = false
+
+# ======================================================= SOMEONE SLEEPS HERE ===
+
+[[include]]
+file = "objects/folding-screen.toml"
+transform_origin = [0, 0, 0]
+at = [-1.6, 18, 26]
+rotate_y = 30
+[[include]]
+file = "../freihaus/objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-0.3, 18, 27.9]
+rotate_y = 90
+props = { blanket = [0.2, 0.17, 0.12] }
 [[box]]
 material = "diffuse"
-albedo = [0.17, 0.18, 0.19]
-pos = [-5.3, 18.01, 5.7]
-size = [0.3, 0.02, 0.22]
-rotate_y = -50
-collision = false
+albedo = [0.24, 0.15, 0.085]
+texture = "wood"
+pos = [-1.85, 18, 27.7]
+size = [0.5, 0.5, 0.4]
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-1.6, 18.5, 27.9]
+props = { brightness = 0.24, range = 6.5 }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [-3.6, 18, 26.6]
+rotate_y = 140
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-4.6, 18, 28.4]
+rotate_y = 15
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-0.6, 20.3, 12.6]
+props = { drop = 0.45, brightness = 0.3, range = 8 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [0.2, 20.3, 4.5]
+props = { drop = 0.5, brightness = 0.26, range = 7 }
+
+# ===================================================================== DOORS ===
+
+[[include]] # bolted on the far side
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-0.6, 18, 7.9]
+props = { id = "karlsgasse_attic_door", width = 0.95, height = 2, wall = 0.12, trim = [0.17, 0.13, 0.09], leaf = [0.21, 0.16, 0.1], hint = "DOOR", open_sign = -1, bolt = 1 }
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [1.25, 18, 20]
+rotate_y = 90
+props = { id = "karlsgasse_attic_maid", width = 0.9, height = 1.98, wall = 0.1, trim = [0.17, 0.13, 0.09], leaf = [0.21, 0.16, 0.1], hint = "DOOR", open_sign = 1 }

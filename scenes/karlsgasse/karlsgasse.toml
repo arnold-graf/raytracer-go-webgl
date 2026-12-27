@@ -3,22 +3,32 @@
 # third floor, from 1872 until his death. The plan is invented, and larger than
 # the real house.
 #
+#   cellar   wine, ice, coal, the flats' lockers, and a vault older than the house
 #   ground   entrance passage, caretaker, a coffeehouse on the corner with its
 #            billiard room, laundry, winter garden towards the yard
 #   first    a Commercial Councillor's flat: red damask, gilding, heavy oak
 #   second   a young couple's, newly done in the Secession taste
 #   third    Brahms's rooms, his landlady's behind them
-#   attic    box rooms, and a ladder to the leads; a plank from the Technische
-#            Hochschule comes in through the slates
+#   attic    box rooms, drying loft, a ladder to the leads; a plank from the
+#            Technische Hochschule comes in through the slates
 #
 # Two stairs: the marble one round the open well, and the servants' stair by the
 # kitchens, which runs from the laundry to the attic. Each flat also has a
 # papered door from its cabinet to the landing, and one behind the library.
+# The cellar stair is in the storeroom; a ladder joins attic and score closet.
+#
+# Props:
+#   crypt   "level.toml#portal" the old vault opens onto, as seen from this
+#           folder; "" leaves a dark hole  ("")
 #
 # Origin (0,0,0) is the middle of the street front at grade; it faces -Z. The
-# Karlsgasse side is +X. 13 m wide, 30 m deep.
+# Karlsgasse side is +X. 13 m wide, 30 m deep. The cellar needs a
+# [[terrain.pad]] at -3.5.
 #
 #   go run ./cmd/preview -scene scenes/preview/karlsgasse.toml -views 1
+[props]
+crypt = ""
+
 [[include]]
 file = "shell.toml"
 transform_origin = [0, 0, 0]
@@ -27,6 +37,11 @@ at = [0, 0, 0]
 file = "windows.toml"
 transform_origin = [0, 0, 0]
 at = [0, 0, 0]
+[[include]]
+file = "cellar.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { crypt = 'crypt' }
 [[include]]
 file = "ground.toml"
 transform_origin = [0, 0, 0]

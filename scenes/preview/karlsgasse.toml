@@ -11,6 +11,9 @@ material = "diffuse"
 albedo = [0.4, 0.4, 0.38]
 pos = [-60, -1, -60]
 size = [120, 1, 130]
+[[box.hole]] # the cellar
+pos = [-6.2, -2, 0.3]
+size = [12.4, 4, 29.4]
 [[include]]
 file = "../karlsgasse/karlsgasse.toml"
 at = [0, 0, 0]

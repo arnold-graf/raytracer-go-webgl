@@ -40,6 +40,9 @@ size = [0.8, 4.7, 20.5]
 [[box.hole]]
 pos = [-6, -4.9, 2]
 size = [3, 2.3, 2]
+[[box.hole]] # the panel to Karlsgasse 4
+pos = [-6, -4.92, 11.4]
+size = [3, 2.07, 1]
 [[box]] # south wall
 material = "diffuse"
 albedo = 'stone'
@@ -184,6 +187,66 @@ rough = 0.02
 pos = [-15.3, -4.89, 2.75]
 size = [11, 0.01, 0.5]
 collision = false
+
+# ---- the way from the cellar of Karlsgasse 4 ----
+[[box]] # sides, roof, and behind the portal
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.4
+pos = [-9.7, -5, 10.6]
+size = [4.5, 2.8, 0.6]
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.4
+pos = [-9.7, -5, 12.6]
+size = [4.5, 2.8, 0.6]
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.4
+pos = [-9.7, -2.6, 10.6]
+size = [4.5, 0.5, 2.6]
+[[box]]
+material = "diffuse"
+albedo = 'wet'
+texture = "stone_wall"
+texture_scale = 0.4
+pos = [-10.1, -5, 10.6]
+size = [0.5, 2.9, 2.6]
+[[light]] # a candle end left on the passage floor, to be seen from the vault
+pos = [-6.3, -4.5, 12.35]
+color = [2.0, 1.1, 0.42]
+brightness = 0.22
+range = 7
+radius = 0.08
+[[cylinder]]
+material = "diffuse"
+albedo = [0.85, 0.80, 0.66]
+pos = [-6.3, -4.9, 12.45]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.16
+shadow = false
+collision = false
+[[cone]]
+material = "emit"
+albedo = [9.0, 5.0, 1.7]
+pos = [-6.3, -4.73, 12.45]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.12
+shadow = false
+collision = false
+[[include]] # looks like the wall from the crypt; the bolt is on the passage's side
+file = "../freihaus/objects/panel-door.toml"
+transform_origin = [0, 0, 0]
+at = [-4.8, -4.9, 11.9]
+rotate_y = 90
+props = { id = "crypt_vault_panel", width = 1.0, height = 2.05, wall = 0.8, albedo = [0.30, 0.28, 0.25], tex = "stone_wall", bolt = -1 }
 
 [[light]] # a candle left burning on the middle tomb
 pos = [2.9, -3.1, 5.3]

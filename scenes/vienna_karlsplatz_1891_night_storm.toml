@@ -18,7 +18,8 @@
 # The apartment block and the villa are inventions. Johannes Brahms lived at
 # Karlsgasse 4, third floor; the whole house is open (karlsgasse/), and so are the
 # Freihaus (freihaus/) and the school (hochschule/). They join up below the street
-# and over the roofs: Freihaus cellar, tunnel, school, plank, Karlsgasse attic.
+# and over the roofs: Freihaus cellar, tunnel, school, plank, Karlsgasse attic;
+# and from the Karlsgasse cellar into the crypt of the church.
 # Both levels are loaded together, each with its own sky.
 #
 # Run with:
@@ -122,6 +123,14 @@ snow_hi = 50.0
   absolute = true
   margin = 0.3
 
+  # and for Karlsgasse 4's (karlsgasse/cellar.toml): world = (20.6 - x, -92 - z)
+  [[terrain.pad]]
+  center = [20.5, -107]
+  half = [6.0, 14.5]
+  level = -3.5
+  absolute = true
+  margin = 0.3
+
   # the stream, winding from bank to bank
   # for i in range(26)
   [[terrain.pad]]
@@ -195,6 +204,7 @@ file = "karlsgasse/karlsgasse.toml"
 at = [20.6, 0.0, -92.0]
 rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
+props = { crypt = "../karlskirche/index.toml#crypt_vault" }
 
 [[include]]
 file = "hochschule/hochschule.toml"

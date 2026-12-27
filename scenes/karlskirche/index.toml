@@ -1,7 +1,8 @@
-# Inside the Karlskirche, the same stormy night in 1894. Two ways in, both live
+# Inside the Karlskirche, the same stormy night in 1894. Three ways in, all live
 # portals from Karlsplatz (scenes/vienna_karlsplatz_1891_night_storm.toml): the
-# main door under the portico, and a culvert in the quay wall that comes up
-# through the crypt behind the high altar.
+# main door under the portico, a culvert in the quay wall that comes up through
+# the crypt behind the high altar, and a hole from the cellar of Karlsgasse 4
+# into the same crypt (its panel is bolted on the cellar's side).
 #
 #   attic, y 17.5   spiral stairs' top; little doors onto the ledge round the
 #                   dome's foot, 17 m over the nave
@@ -100,6 +101,15 @@ pos = [-14.6, -4.9, 48.8]
 anchor = [0.5, 0, 0.5]
 width = 2.0
 height = 2.3
+rotate_y = 270
+
+[[portal]] # the old vault under Karlsgasse 4
+id = "crypt_vault"
+link = "../vienna_karlsplatz_1891_night_storm.toml#karlsgasse_vault"
+pos = [-9, -4.9, 57.7]
+anchor = [0.5, 0, 0.5]
+width = 1.4
+height = 2.2
 rotate_y = 270
 
 [[box]] # floor
