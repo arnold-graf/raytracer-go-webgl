@@ -38,7 +38,12 @@ float3 brick_palette(int i) {
     return pal[idx];
 }
 
-float3 tex_brick(float3 p, float3 tint) {
+// Courses run along the wall whichever way it faces; on a floor they lie flat.
+float3 tex_brick(float3 q, float3 n, float3 tint) {
+    const auto an = abs(n);
+    auto p = q;
+    if (an.x > an.y && an.x > an.z) { p = float3(q.z, q.y, q.x); }
+    else if (an.y > an.x && an.y > an.z) { p = float3(q.x, q.z, q.y); }
     const auto brick_w = 0.5;
     const auto brick_h = 0.22;
     const auto mortar = 0.05;
@@ -758,7 +763,7 @@ float3 texture_eval_surface(Prim p, float3 lp, float3 ln, float3 tint) {
 float3 texture_eval(uint tex, float3 p, float3 n, float3 tint) {
     if (tex == TEX_NONE) { return tint; }
     if (tex == TEX_WOOD) { return tex_wood(p, tint); }
-    if (tex == TEX_BRICK) { return tex_brick(p, tint); }
+    if (tex == TEX_BRICK) { return tex_brick(p, n, tint); }
     if (tex == TEX_STONE) { return tex_stone(p, tint); }
     if (tex == TEX_CEMENT) { return tex_cement(p, tint); }
     if (tex == TEX_MARBLE) { return tex_marble(p, tint); }
