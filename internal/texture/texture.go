@@ -33,6 +33,9 @@ const (
 	Tiles
 	Marble2
 	ParquetFloor
+	FloralNavy
+	FloralGreen
+	FloralRose
 )
 
 var byName = map[string]int{
@@ -53,11 +56,17 @@ var byName = map[string]int{
 	"tiles":           Tiles,
 	"marble_2":        Marble2,
 	"parquet_floor":   ParquetFloor,
+	"floral_navy":     FloralNavy,
+	"floral_green":    FloralGreen,
+	"floral_rose":     FloralRose,
 }
 
 // ID resolves a texture name to its id. Ok is false for unknown names.
 func ID(name string) (int, bool) {
 	id, ok := byName[name]
+	if id >= FloralNavy && id <= FloralRose {
+		floralWanted.Store(true)
+	}
 	return id, ok
 }
 
@@ -92,6 +101,8 @@ func EvalWithNormal(id int, p, n, base vec.V) vec.V {
 		return snow(p, base)
 	case WallpaperNavy, WallpaperGreen, WallpaperRose:
 		return wallpaper(p, base, id)
+	case FloralNavy, FloralGreen, FloralRose:
+		return floral(p, base, id)
 	case StoneWall:
 		return stoneWall(p, n, base)
 	case Paper:

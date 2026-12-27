@@ -65,6 +65,7 @@ float thin_glass_ghost_surface_shift(float cosi) {
 // one more place for a surface type to go quietly missing. There is one
 // implementation and both callers use it.
 Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
+    tex_px = pixel_world_size(hp);
     auto mat = MAT_DIFFUSE;
     auto surf = float4(0.0, 1.5, 0.0, 0.0);
     // reflect_blur, transmit_blur. Zero on both is every scene that has not

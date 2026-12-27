@@ -128,6 +128,7 @@ struct MTLBackend {
     // sq_px pixels, and one counter per recent frame, so the CPU never zeroes
     // one a frame in flight still counts in.
     id<MTLBuffer> sq, sq_n;
+    id<MTLTexture> floral; // mtl_floral
     size_t sq_px;
     uint32_t sq_frame;
     size_t sv_px;
@@ -380,6 +381,7 @@ void mtl_free(MTLBackend *b) {
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
+        if (b->floral) CFRelease((__bridge CFTypeRef)b->floral);
         if (b->sq) CFRelease((__bridge CFTypeRef)b->sq);
         if (b->sq_n) CFRelease((__bridge CFTypeRef)b->sq_n);
         if (b->sv_slot) CFRelease((__bridge CFTypeRef)b->sv_slot);
@@ -896,6 +898,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
         if (b->sf[i]) [enc useResource:b->sf[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->floral) [enc useResource:b->floral usage:MTLResourceUsageRead];
     if (b->sq) [enc useResource:b->sq usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sq_n) [enc useResource:b->sq_n usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sv_slot) [enc useResource:b->sv_slot usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -1353,7 +1356,8 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 // sizeof(Scene), asserted in msl/scene.h.
 #define SCENE_ACCEL_ROT 7072
 #define SCENE_SQ 7120
-#define SCENE_BYTES 7168
+#define SCENE_FLORAL 7168
+#define SCENE_BYTES 7184
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1574,6 +1578,10 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             }
         }
         {
+            if (b->floral) {
+                MTLResourceID fl = [b->floral gpuResourceID];
+                memcpy(sc + SCENE_FLORAL, &fl, 8);
+            }
             // Postponed shadow rays: rays, lights, own-hit records, list heads.
             const size_t px = (size_t)gx * 8 * (size_t)gy * 8;
             const size_t cap = px * SQ_RAYS_PER_PX;
@@ -2268,6 +2276,21 @@ void mtl_clay(MTLBackend *b, const void *data, int n) {
         return;
     }
     memcpy(b->clay, data, CLAY_BYTES);
+}
+
+int mtl_floral(MTLBackend *b, int size, int level, const void *rgba) {
+    @autoreleasepool {
+        if (level == 0 && !b->floral) {
+            MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                          width:size height:size mipmapped:YES];
+            td.usage = MTLTextureUsageShaderRead;
+            b->floral = keep([b->dev newTextureWithDescriptor:td]);
+        }
+        if (!b->floral || level >= (int)b->floral.mipmapLevelCount) return 0;
+        const NSUInteger n = MAX(size >> level, 1);
+        [b->floral replaceRegion:MTLRegionMake2D(0, 0, n, n) mipmapLevel:level withBytes:rgba bytesPerRow:4 * n];
+        return 1;
+    }
 }
 
 int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy) {

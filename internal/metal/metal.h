@@ -42,6 +42,9 @@ void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g,
 // The clay face (msl/clay_decl.h ClayFace, 368 bytes), copied into the scene
 // buffer from the next frame on. NULL, or any other size, turns it off.
 void mtl_clay(MTLBackend *b, const void *data, int n);
+// One mip level of the floral wallpaper's tile, whose level 0 is size x size
+// RGBA8. Level 0 first: it makes the texture.
+int mtl_floral(MTLBackend *b, int size, int level, const void *rgba);
 void mtl_portals(MTLBackend *b, const void *data, int n);
 // Whether anything moved this frame: the moving bodies' denoiser runs only then.
 void mtl_fx_mov_frame(MTLBackend *b, int moving);

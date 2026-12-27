@@ -238,6 +238,31 @@ float3 tex_wallpaper(float3 p, float3 tint, uint tex) {
     return mix3(bgm, inkm, g) * tint;
 }
 
+// The floral wallpaper (internal/texture/floral.go, which draws the tile and
+// mirrors the palettes), hung like tex_wallpaper: across x + z, up y.
+float3 tex_floral(float3 p, float3 tint, uint tex) {
+    auto bg = float3(0.050, 0.071, 0.142);
+    auto vine = float3(0.47, 0.37, 0.18);
+    auto leaf = float3(0.20, 0.30, 0.25);
+    auto petal = float3(0.45, 0.21, 0.17);
+    if (tex == TEX_FLORAL_GREEN) {
+        bg = float3(0.048, 0.095, 0.072);
+        vine = float3(0.47, 0.39, 0.20);
+        leaf = float3(0.24, 0.36, 0.20);
+        petal = float3(0.62, 0.50, 0.34);
+    } else if (tex == TEX_FLORAL_ROSE) {
+        bg = float3(0.145, 0.052, 0.068);
+        vine = float3(0.50, 0.37, 0.19);
+        leaf = float3(0.30, 0.31, 0.19);
+        petal = float3(0.62, 0.38, 0.34);
+    }
+    constexpr sampler smp(address::repeat, filter::linear, mip_filter::linear);
+    const auto lod = log2(max(tex_px * (FLORAL_SIZE / FLORAL_TILE), 1.0));
+    const auto c = S.floral.sample(smp, float2(p.x + p.z, -p.y) / FLORAL_TILE, level(lod));
+    const auto tone = 0.55 + 0.45 * c.w;
+    return (bg * (1.0 - c.x - c.y - c.z) + vine * c.x + (leaf * c.y + petal * c.z) * tone) * tint;
+}
+
 float3 stone_wall_palette(int i) {
     auto pal = array<float3, 6>{
         float3(0.80, 0.79, 0.76),
@@ -706,6 +731,7 @@ float3 texture_eval(uint tex, float3 p, float3 n, float3 tint) {
     if (tex == TEX_PARQUET_FLOOR) { return tex_parquet_floor(p, n, tint, PARQUET_PLANK_LEN); }
     if (tex == TEX_TILES) { return tex_tiles_2d(float2(1.0, 1.0), p.x, p.y) * tint; }
     if (tex == TEX_PAPER) { return tex_paper(p, tint); }
+    if (tex >= TEX_FLORAL_NAVY && tex <= TEX_FLORAL_ROSE) { return tex_floral(p, tint, tex); }
     return tex_wallpaper(p, tint, tex);
 }
 

@@ -1568,6 +1568,23 @@ each other: office, villa, flat, through the gate, walking, a sliding chair,
 and without MetalFX. When comparing in Karlsplatz, alternate the order: the
 scene keeps brightening for a while, which reads as a bias.
 
+**The same for reflections: tried 2026-12-27, not kept.** `trace_main` followed
+only the pixel's own surface and listed every other segment for a packed pass
+(pictures matched). Slower in every office view tried, whether each listed
+segment was followed to its end or every step was listed anew, in four rounds:
+
+| GPU ms | `trace_main` alone | list, to the end | list, four rounds |
+|---|---|---|---|
+| boardroom | 15.8-16.1 | 16.7 | 16.2 |
+| out of the skyway | 13.0-13.2 | 15.4 | 15.2 |
+| atrium | 12.2-12.3 | 12.8 | 13.2 |
+
+(From `-passes` runs, one per build.) Refilling the lanes gained nothing, so
+idle lanes are not what reflections cost: it is the number of segments, 5.0 a
+pixel looking out of the skyway against 1.8-1.9 in the other two. Dropping
+faint ones does not help much either: `SEG_MIN_CONTRIB` at 0.015 instead of
+0.001 saves about 0.3-0.6 ms in the skyway and nothing clear elsewhere.
+
 ### The boardroom: shadows seen in faint reflections (2026-12-26)
 
 Office boardroom, `36.0, 210.2, 93.8`, yaw 53.1, pitch 9.28: 21.7 ms, against

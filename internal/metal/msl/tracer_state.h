@@ -159,6 +159,8 @@
     uint q_head = 0xffffffffu;
     float3 q_w = float3(1.0);
     uint q_chan = 0u;
+    // How wide a pixel is at the surface being textured, in world units.
+    float tex_px = 0.0;
     // Where sv_shadow wants a postponed ray's answer kept.
     uint q_slot = 0xffffffffu;
     uint q_key = 0u;

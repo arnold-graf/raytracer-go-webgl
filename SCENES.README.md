@@ -755,7 +755,14 @@ rebuilds the scene live when any of them changes:
 Press `0` in-app to hide/show the dev HUD (fps, backend, timings); the reload
 toast still appears so you get confirmation while iterating.
 `wood`, `brick`, `stone`, `stone_wall`, `cement`, `marble`, `grass`, `dirt`,
-`snow`, `wallpaper_navy`, `wallpaper_green`, `wallpaper_rose` (and `none`).
+`snow`, `wallpaper_navy`, `wallpaper_green`, `wallpaper_rose`, `floral_navy`,
+`floral_green`, `floral_rose` (and `none`).
+
+`floral_*` is a wallpaper of vines, leaves, buds and peonies that never overlap,
+after Lingdong Huang (see the credits in `README.md`). It is drawn once, as a
+seamless 2.4 m tile, when a scene first names it; like `wallpaper_*` it hangs
+across x + z and up y, so it suits upright walls. Metal renderer only: the
+WebGPU one, and so `cmd/preview`, shows `wallpaper_navy` instead.
 
 `stone_wall` is a natural rubble-stone masonry (irregular rounded stones in
 greys/beiges with sandy mortar gaps). It uses triplanar projection, so it keeps
@@ -777,7 +784,8 @@ generated on the CPU (`internal/texture`) and ported to the WebGPU shader.
 
 ### Textures
 `wood`, `brick`, `stone`, `cement`, `marble`, `grass`, `dirt`, `snow`,
-`wallpaper_navy`, `wallpaper_green`, `wallpaper_rose` (and `none`).
+`wallpaper_navy`, `wallpaper_green`, `wallpaper_rose`, `floral_navy`,
+`floral_green`, `floral_rose` (and `none`).
 
 All are procedural (world-space Perlin/fBm), so there are no image files — they
 tint by `albedo` and cost nothing to "store". They're CPU/GPU bit-parity

@@ -775,6 +775,17 @@ constant uint TEX_MARBLE_2 = 15u;
 
 constant uint TEX_PARQUET_FLOOR = 16u;
 
+constant uint TEX_FLORAL_NAVY = 17u;
+
+constant uint TEX_FLORAL_GREEN = 18u;
+
+constant uint TEX_FLORAL_ROSE = 19u;
+
+// internal/texture FloralSize and FloralTile.
+constant float FLORAL_SIZE = 1024.0;
+
+constant float FLORAL_TILE = 2.4;
+
 constant uint TEX_CAPTURE_BASE = 50u;
 
 constant uint TEX_CAPTURE_COUNT = 6u;

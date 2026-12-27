@@ -122,6 +122,14 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 - `cmd/gpuprof` — GPU timing. It does not start with the app's settings: pass `-puremetal -bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa` (512×320 is its default size). `-passes`, `-trace` and `-heat` give per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
 - `cmd/clayface`, `cmd/claytool` — the live clay face and the tools for its recorded takes
 
+## Credits
+
+- The floral wallpaper (`floral_navy`, `floral_green`, `floral_rose`;
+  `internal/texture/floral.go`) follows the method of **Lingdong Huang**'s
+  [Filling Arbitrary Shapes with Non-Overlapping Procedural Floral Patterns](https://www.media.mit.edu/projects/non-overlapping-floral-patterns/overview/)
+  (MIT Media Lab, 2026), and its look is modelled on the examples there. The
+  implementation here is our own.
+
 ## License
 
 Apache License 2.0. See `LICENSE` and `NOTICE`.

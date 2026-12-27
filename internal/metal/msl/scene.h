@@ -513,6 +513,10 @@ struct Scene {
     device ShadowRayOwn* sq_own;
     uint sq_cap;
     uint sq_pad;
+    // The floral wallpaper's tile (internal/texture/floral.go), if a scene
+    // names it: coverage of vine, leaf and petal, and a tone.
+    texture2d<float, access::sample> floral;                   // offset 7168
+    ulong floral_pad;
 };
 // What a nearest-hit ray may meet (NearPayload.mask): the dynamic bodies are
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -663,4 +667,5 @@ static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_l
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
 static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_rot at 7072");
 static_assert(__builtin_offsetof(Scene, sq_ray) == 7120, "sq_ray");
-static_assert(sizeof(Scene) == 7168, "host allocates 7168 bytes");
+static_assert(__builtin_offsetof(Scene, floral) == 7168, "host writes floral at 7168");
+static_assert(sizeof(Scene) == 7184, "host allocates 7184 bytes");

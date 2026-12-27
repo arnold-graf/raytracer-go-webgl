@@ -91,63 +91,63 @@ albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-4.5, 0.4, -5.5]
 size = [9, 5.5, 0.08]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # west wall lining (split around the window)
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-4.5, 0.4, -5.42]
 size = [0.08, 5.5, 4.37]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # west wall lining below window
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-4.5, 0.4, -0.95]
 size = [0.08, 1.05, 2]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # west wall lining above window
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-4.5, 3.55, -0.95]
 size = [0.08, 2.35, 2]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # west wall lining, south of window
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-4.5, 0.4, 1.05]
 size = [0.08, 5.5, 4.37]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # east wall lining
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [4.42, 0.4, -5.42]
 size = [0.08, 5.5, 10.84]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # south wall lining, left of door
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-4.5, 0.4, 5.42]
 size = [3, 5.5, 0.08]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # south wall lining, right of door
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [1.5, 0.4, 5.42]
 size = [3, 5.5, 0.08]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 [[box]] # door lintel lining (above the opening)
 albedo = [1.0, 1.0, 1.0]
 material = "diffuse"
 pos = [-1.5, 3, 5.42]
 size = [3, 2.9, 0.08]
-texture = "wallpaper_navy"
+texture = "floral_navy"
 
 # ====================================================== INTERIOR SHOWCASE ====
 # Furniture and props that live inside the building; see interior-showcase.toml.
