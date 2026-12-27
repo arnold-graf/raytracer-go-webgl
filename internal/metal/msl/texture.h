@@ -7,10 +7,16 @@
 // Procedural materials (wood, brick, wallpaper, grass, …), portal capture
 // textures, and in-world document images. texture_eval() is the main entry.
 
-float3 tex_wood(float3 p, float3 tint) {
+// wood_rings: 1 on the light early wood, 0 on the dark late wood. The colour
+// and the relief (wood_height) both read it, so they stay lined up.
+float wood_rings(float3 p) {
     const auto dist = length(float2(p.y, p.z));
     const auto g = dist * 2.2 + 0.6 * turbulence(p.x * 0.6, p.y * 1.5, p.z * 1.5, 4u);
-    const auto rings = 0.5 + 0.5 * sin(g * 2.0 * TEX_PI * TEX_PI);
+    return 0.5 + 0.5 * sin(g * 2.0 * TEX_PI * TEX_PI);
+}
+
+float3 tex_wood(float3 p, float3 tint) {
+    const auto rings = wood_rings(p);
     const auto light = float3(0.58, 0.38, 0.19);
     const auto dark = float3(0.33, 0.19, 0.09);
     const auto streak = 0.85 + 0.15 * perlin(p.x * 12.0, p.y * 2.0, p.z * 2.0);
@@ -607,6 +613,36 @@ float prim_texture_normal_bump(Prim p) {
     return b;
 }
 
+// wood_height is the relief of worn boards: the dark late wood is harder and
+// stands proud, and fine fibres run along the grain (X). fibre_w fades the
+// fibres out before they get smaller than a pixel.
+float wood_height(float3 p, float fibre_w) {
+    auto h = 1.0 - wood_rings(p);
+    if (fibre_w > 0.0) {
+        h = h + fibre_w * WOOD_FIBRE_DEPTH * perlin(p.x * 6.0, p.y * WOOD_FIBRE_FREQ, p.z * WOOD_FIBRE_FREQ);
+    }
+    return h;
+}
+
+// wood_bump_normal tilts n by the relief's slope along the surface. Wood is a
+// solid texture, so unlike the 2D patterns below this works on any shape.
+// (An exact slope from Perlin derivatives was no faster than these samples.)
+float3 wood_bump_normal(Prim p, float3 hp, float3 n, float grazing_w) {
+    const auto ring_w = 1.0 - smoothstepf(0.02, 0.06, tex_px);
+    if (ring_w <= 0.0) {
+        return n;
+    }
+    const auto depth = select(WOOD_BUMP_DEFAULT, p.albedo2.z, p.albedo2.z > 0.0) * grazing_w * ring_w;
+    const auto fibre_w = 1.0 - smoothstepf(0.002, 0.006, tex_px);
+    const auto t = normalize(cross(n, select(float3(1.0, 0.0, 0.0), float3(0.0, 1.0, 0.0), abs(n.x) > 0.7)));
+    const auto b = cross(n, t);
+    const auto eps = max(0.002, 0.5 * tex_px);
+    const auto h = wood_height(hp, fibre_w);
+    const auto dt = (wood_height(hp + t * eps, fibre_w) - h) / eps;
+    const auto db = (wood_height(hp + b * eps, fibre_w) - h) / eps;
+    return normalize(n - (t * dt + b * db) * depth);
+}
+
 float prim_texture_height(Prim p, float u, float v) {
     if (p.info.z == TEX_STONE_WALL) {
         const auto cell = prim_pattern_scale(p, PRIM_COBBLE_CELL_DEFAULT);
@@ -624,18 +660,21 @@ float prim_texture_height(Prim p, float u, float v) {
 }
 
 // prim_texture_bump_normal perturbs base_n from the procedural texture height field
-// (flat cobble for stone_wall, tile relief for tiles). Opt in via PRIM_FLAG_TEXTURE_NORMAL_MAP.
+// (flat cobble for stone_wall, tile relief for tiles, grain for wood). Opt in via PRIM_FLAG_TEXTURE_NORMAL_MAP.
 // grazing_w fades bump at shallow view angles (see surface_grazing_weight in math.h).
 float3 prim_texture_bump_normal(Prim p, float3 hp, float3 base_n, float grazing_w) {
     if ((p.info.w & PRIM_FLAG_TEXTURE_NORMAL_MAP) == 0u) {
         return base_n;
     }
     const auto tex = p.info.z;
-    if (tex != TEX_STONE_WALL && tex != TEX_TILES && tex != TEX_PARQUET_FLOOR) {
+    if (tex != TEX_STONE_WALL && tex != TEX_TILES && tex != TEX_PARQUET_FLOOR && tex != TEX_WOOD) {
         return base_n;
     }
     if (grazing_w <= 1e-5) {
         return base_n;
+    }
+    if (tex == TEX_WOOD) {
+        return wood_bump_normal(p, hp, base_n, grazing_w);
     }
     auto bump = prim_texture_normal_bump(p) * grazing_w;
     auto eps = 0.006;

@@ -762,6 +762,13 @@ after Lingdong Huang (see the credits in `README.md`). It is drawn once, as a
 seamless 2.4 m tile, when a scene first names it; like `wallpaper_*` it hangs
 across x + z and up y, so it suits upright walls.
 
+`texture_normal_map = true` gives `stone_wall`, `tiles`, `parquet_floor` and
+`wood` a relief that catches the light; the other textures ignore it. The shape
+stays flat. `texture_normal_bump` sets the depth, and good values are around
+0.01 (left out, `wood` uses 0.01 and the others a very strong 1.0). On wood the
+dark rings stand proud and fine fibres run along the grain;
+`scenes/preview/wood-bump.toml` shows four depths side by side.
+
 `stone_wall` is a natural rubble-stone masonry (irregular rounded stones in
 greys/beiges with sandy mortar gaps). It uses triplanar projection, so it keeps
 the stone pattern on walls facing any axis and blends smoothly on slanted or

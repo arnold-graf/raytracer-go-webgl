@@ -13,5 +13,8 @@ constant float PARQUET_MORTAR = 0.004;
 constant float PARQUET_SQRT2_HALF = 0.7071067811865476;
 
 constant float PRIM_TEXTURE_BUMP_DEFAULT = 1.0;
+constant float WOOD_BUMP_DEFAULT = 0.01;  // metres from late wood to early wood
+constant float WOOD_FIBRE_DEPTH = 0.12;   // of that
+constant float WOOD_FIBRE_FREQ = 90.0;    // per metre across the grain
 
 constant float PRIM_COBBLE_CELL_DEFAULT = 0.34;

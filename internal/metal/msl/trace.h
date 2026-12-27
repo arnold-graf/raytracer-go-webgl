@@ -141,8 +141,14 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             }
         }
         if (dot(n, rd) > 0.0) {
-            n = -n;
-            tex_n = -tex_n;
+            if (p.info.z == TEX_WOOD && dot(surf_geo_n, rd) < 0.0) {
+                // The grain tilted n past the viewer, on a surface that faces
+                // them. Flipping would light it from below: black specks.
+                n = normalize(n - rd * (dot(n, rd) + 0.01));
+            } else {
+                n = -n;
+                tex_n = -tex_n;
+            }
         }
         if (p.info.x == PRIM_BOX) {
             alb = texture_eval_box(hit.idx, tex_p, tex_n, p.geo_a.xyz, p.geo_b.xyz, p.info.z, plane_albedo(p, hp));

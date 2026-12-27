@@ -1,0 +1,68 @@
+# The wood texture's normal map, side by side: off, then texture_normal_bump
+# 0.005, 0.01 (the default) and 0.02. A cylinder shows it on a curved surface.
+[environment]
+sky = "sunset"
+ambient_sky = [0.22, 0.18, 0.14]
+
+[[light]]
+pos = [-1.5, 2.6, -2.2]
+color = [1.1, 1.0, 0.92]
+brightness = 10
+range = 18
+
+[[box]]
+pos = [-2.45, 0, -1.2]
+size = [1.2, 0.06, 2.4]
+material = "diffuse"
+albedo = [1.0, 1.0, 1.0]
+texture = "wood"
+specular = 0.2
+shininess = 25
+
+[[box]]
+pos = [-1.22, 0, -1.2]
+size = [1.2, 0.06, 2.4]
+material = "diffuse"
+albedo = [1.0, 1.0, 1.0]
+texture = "wood"
+texture_normal_map = true
+texture_normal_bump = 0.005
+specular = 0.2
+shininess = 25
+
+[[box]]
+pos = [0.01, 0, -1.2]
+size = [1.2, 0.06, 2.4]
+material = "diffuse"
+albedo = [1.0, 1.0, 1.0]
+texture = "wood"
+texture_normal_map = true
+specular = 0.2
+shininess = 25
+
+[[box]]
+pos = [1.24, 0, -1.2]
+size = [1.2, 0.06, 2.4]
+material = "diffuse"
+albedo = [1.0, 1.0, 1.0]
+texture = "wood"
+texture_normal_map = true
+texture_normal_bump = 0.02
+specular = 0.2
+shininess = 25
+
+[[cylinder]]
+pos = [0.36, 0.06, -0.95]
+width = 0.5
+height = 0.8
+material = "diffuse"
+albedo = [1.0, 1.0, 1.0]
+texture = "wood"
+texture_normal_map = true
+specular = 0.2
+shininess = 25
+
+[camera]
+pos = [0, 2.0, 2.4]
+yaw = 180
+pitch = -38
