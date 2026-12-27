@@ -27,9 +27,10 @@ const (
 )
 
 // maxPrims caps the GPU primitive storage buffer. Large scenes (tiled floors,
-// grid walls) can exceed the old 4096 cap; anything beyond this is dropped
-// (and logged) rather than silently corrupting the buffer.
-const maxPrims = 32768
+// grid walls, levels joined by portals, which load together) run to tens of
+// thousands; anything beyond this is dropped (and logged) rather than silently
+// corrupting the buffer.
+const maxPrims = 65536
 
 const maxLights = 1024
 
@@ -120,8 +121,10 @@ func surfaceFlags(s scene.Surface) uint32 {
 	return f
 }
 
-// maxHoles caps the shared box-hole CSG buffer.
-const maxHoles = 1024
+// maxHoles caps the shared box-hole CSG buffer. A hole beyond it is not cut: its
+// doorway renders as solid wall though the player can walk through, so PackHoles
+// logs it. Levels joined by portals share the buffer.
+const maxHoles = 16384
 
 // GPUHole is one axis-aligned subtracted region in a box's local space
 // (std430, 32-byte stride), mirrored by struct Hole in internal/metal/msl.
@@ -421,10 +424,11 @@ func PackHoles(s *scene.Scene) []GPUHole {
 				Min: [4]float32{f(h.Min.X), f(h.Min.Y), f(h.Min.Z), 0},
 				Max: [4]float32{f(h.Max.X), f(h.Max.Y), f(h.Max.Z), 0},
 			})
-			if len(out) >= maxHoles {
-				return out
-			}
 		}
+	}
+	if len(out) > maxHoles {
+		log.Printf("scene: box hole count %d exceeds maxHoles %d; the last openings will render as solid wall", len(out), maxHoles)
+		out = out[:maxHoles]
 	}
 	return out
 }
