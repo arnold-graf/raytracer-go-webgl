@@ -103,7 +103,7 @@ The docs linked hold the measurements and the history.
 | `scenes/manhattan_city_block.toml` | Glass towers, stress test |
 | `scenes/npc-test.toml` | Patrolling ragdoll NPC, stairs, a chair to throw at it |
 | `scenes/nyc-apartment/` | An old man's walk-up apartment in New York, a night in 1985 (`index.toml`; a file per room, props in `objects/`) |
-| `scenes/vienna_karlsplatz_1891_night_storm.toml` | Karlsplatz, Vienna, a stormy night in 1891: where the NYC apartment's bathtub tunnel comes out (light the oven, get in the tub) |
+| `scenes/vienna_karlsplatz_1891_night_storm.toml` | Karlsplatz, Vienna, a stormy night in 1894, with the open river Wien, the Elisabethbrücke, the Karlskirche and the Technische Hochschule: where the NYC apartment's bathtub tunnel comes out (light the oven, get in the tub) |
 | `scenes/office-sunset/` | Submodule — private repo [metamorphosis-3d](https://github.com/arnold-graf/metamorphosis-3d). Clone with `git submodule update --init`. |
 
 ## Docs and tools

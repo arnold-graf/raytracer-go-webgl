@@ -1,0 +1,201 @@
+# The Elisabethbruecke over the river Wien (Ludwig Foerster, 1854; pulled down
+# in 1897 when the river was vaulted over): three flat stone arches, a pierced
+# parapet and eight marble statues on tall pedestals, after photographs of the
+# 1870s and 1895.
+#
+# Origin (0,0,0) is the centre of the roadway at street level; the road runs
+# along Z and the river along X. The arches span z = -14.1..14.1.
+#
+# Props:
+#   width   parapet to parapet               (14)
+#   bed     how far the river bed lies below (6)
+
+[props]
+width = 14.0
+bed = 6.0
+stone = [0.72, 0.68, 0.59]
+marble = [0.80, 0.78, 0.73]
+
+[const]
+hw = 'width / 2'
+span = 8.2
+pier = 1.8
+pitch = 'span + pier'
+rise = 2.0
+R = '(span * span / 4 + rise * rise) / (2 * rise)'
+crown = -1.15
+cy = 'crown - R'
+sweep = 'asin(span / 2 / R)'
+end = 'pitch + span / 2'
+
+[[box]] # roadway
+material = "diffuse"
+albedo = [0.60, 0.57, 0.52]
+texture = "stone_wall"
+texture_scale = 0.3
+pos = [0, -0.5, 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.4', 0.53, 'end * 2 + 3']
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # footway
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * (hw - 1.4)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [2.4, 0.16, 'end * 2 + 3']
+[[box]] # cornice under the parapet
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', -0.35, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.7, 0.4, 'end * 2 + 5.8']
+[[box]] # parapet foot
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', 0.05, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.28, 'end * 2 + 5.8']
+[[box]] # and its rail
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', 1.02, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.46, 0.18, 'end * 2 + 5.8']
+# for i in range(21)
+[[box]] # posts
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', 0.3, '(i - 10) * 1.65']
+anchor = [0.5, 0, 0.5]
+size = [0.36, 0.74, 0.3]
+# endfor
+# for i in range(20)
+# for k in range(2)
+[[box]] # pierced panels: crossed bars
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+center = ['sx * hw', 0.675, '(i - 9.5) * 1.65']
+size = [0.2, 0.13, 1.42]
+rotate_x = '(k * 2 - 1) * 27'
+# endfor
+# endfor
+
+# statues: two on the piers, two at the banks, each side
+# for i in range(4)
+# let z = (i < 2 ? -1 : 1) * (i == 0 ? end + 0.9 : (i == 3 ? end + 0.9 : pitch / 2))
+# let n = i + s * 4
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', -0.4, 'z']
+anchor = [0.5, 0, 0.5]
+size = [1.7, 1.75, 1.7]
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', 1.35, 'z']
+anchor = [0.5, 0, 0.5]
+size = [1.25, 1.75, 1.25]
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * hw', 3.1, 'z']
+anchor = [0.5, 0, 0.5]
+size = [1.55, 0.22, 1.55]
+[[include]]
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * hw', 3.3, 'z']
+rotate_y = 'sx * 90'
+props = { scale = 1.1, hat = 'n - 4 * floor(n / 4)', staff = 'n - 3 * floor(n / 3)', lean = '(hash01(4, n) - 0.5) * 6', albedo = 'marble' }
+# endfor
+# endfor
+
+# gas lanterns on the footways
+# for i in range(4)
+[[include]]
+file = "gas-lantern.toml"
+transform_origin = [0, 0, 0]
+at = ['(i < 2 ? -1 : 1) * (hw - 1.0)', 0.16, '(i - 2 * floor(i / 2)) == 0 ? -pitch : pitch']
+# endfor
+
+# ---- arches ----
+# for j in range(3)
+# let zc = (j - 1) * pitch
+# for i in range(11)
+# let a = 90 - sweep + (i + 0.5) * sweep * 2 / 11
+[[box]] # wedge stones, right through under the road
+material = "diffuse"
+albedo = 'vec3_scale(stone, 0.94 + 0.1 * hash01(j, i))'
+texture = "cement"
+center = [0, 'cy + sin(a) * (R + 0.36)', 'zc + cos(a) * (R + 0.36)']
+size = ['width', 0.72, '(R + 0.72) * sweep * 2 / 11 * 0.01745 + 0.03']
+rotate_x = '90 - a'
+collision = false
+# endfor
+# for i in range(12)
+# let dz = (i - 5.5) * span / 12
+[[box]] # the wall above them
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0, 'cy + sqrt((R + 0.4) * (R + 0.4) - dz * dz)', 'zc + dz']
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.3', '-0.3 - cy - sqrt((R + 0.4) * (R + 0.4) - dz * dz)', 'span / 12 + 0.01']
+# endfor
+# endfor
+
+# ---- piers and abutments ----
+# for s in range(2)
+# let sz = s * 2 - 1
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0, '-bed - 2', 'sz * pitch / 2']
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.5', 'bed + 1.7', 'pier']
+[[box]] # abutment
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0, '-bed - 2', 'sz * (end + 1.5)']
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.5', 'bed + 1.7', 3]
+# for k in range(2)
+# let sx = k * 2 - 1
+[[box]] # buttress carrying the statue
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * (hw + 0.3)', '-bed - 2', 'sz * pitch / 2']
+anchor = [0.5, 0, 0.5]
+size = [1.5, 'bed + 1.65', 1.5]
+[[cylinder]] # rounded cutwater
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * (hw + 0.7)', '-bed - 2', 'sz * pitch / 2']
+anchor = [0.5, 0, 0.5]
+width = 2.5
+height = '2 + bed * 0.42'
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * (hw + 0.3)', '-bed - 2', 'sz * (end + 0.9)']
+anchor = [0.5, 0, 0.5]
+size = [1.5, 'bed + 1.65', 1.8]
+# endfor
+# endfor

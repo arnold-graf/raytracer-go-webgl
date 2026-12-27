@@ -1,0 +1,299 @@
+# One of the two low bell pavilions at the ends of the Karlskirche's front
+# (karlskirche.toml): a gateway you can walk through, a windowed storey under a
+# segmental gable with a clock, a scrolled attic and a sagging copper roof.
+#
+# Origin (0,0,0) is the centre of the front at grade; the front faces -Z and
+# the pavilion reaches back to z = depth.
+#
+# Props:
+#   lit   a lamp in the passage and a light in the window   (true)
+
+[props]
+lit = true
+depth = 10.0
+stucco = [0.86, 0.84, 0.77]
+trim = [0.93, 0.91, 0.85]
+copper = [0.30, 0.52, 0.44]
+
+[const]
+w = 11.6
+zc = 'depth / 2'
+pane = [1.9, 1.2, 0.6]
+aw = 2.45           # half width of the archway
+ay = 6.2            # its springing line
+gy = 20.0           # springing of the segmental gable
+
+[[box]] # gateway storey
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['w', 13, 'depth']
+[[box.hole]]
+pos = ['-aw', -1, -1]
+size = ['aw * 2', 'ay + 1 + aw', 'depth + 2']
+
+# the arch: wedges deep enough to fill the corners of the square hole
+# for i in range(9)
+# let a = (i + 0.5) * 20
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['cos(a) * (aw + 0.55)', 'ay + sin(a) * (aw + 0.55)', 'zc']
+size = [1.1, 1.26, 'depth + 0.3']
+rotate_z = 'a'
+collision = false
+# endfor
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # impost blocks
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sx * (aw + 0.55)', 'ay - 0.5', -0.2]
+anchor = [0.5, 0, 0]
+size = [1.1, 0.5, 'depth + 0.4']
+
+# for i in range(2)
+[[box]] # paired pilasters
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sx * (4.2 + i * 1.2)', 0, -0.25]
+anchor = [0.5, 0, 0]
+size = [0.75, 11.4, 0.25]
+
+[[box]] # their capitals
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sx * (4.2 + i * 1.2)', 10.5, -0.4]
+anchor = [0.5, 0, 0]
+size = [1.0, 0.9, 0.4]
+# endfor
+# endfor
+
+[[box]] # architrave
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 11.4, 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['w + 0.7', 0.5, 'depth + 0.7']
+
+[[box]] # main cornice
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 13, 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['w + 1.6', 0.8, 'depth + 1.6']
+
+[[box]] # window storey
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 13.8, 'zc']
+anchor = [0.5, 0, 0.5]
+size = [10.6, 7.0, 'depth - 1']
+
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(s * 2 - 1) * 4.6', 13.8, 0.2]
+anchor = [0.5, 0, 0]
+size = [1.1, 6.0, 0.4]
+# endfor
+
+[[box]] # window surround
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 14.8, 0.25]
+anchor = [0.5, 0, 0]
+size = [3.4, 4.2, 0.4]
+
+[[box]] # window
+material = "emit"
+albedo = 'vec3_scale(pane, lit ? 1.0 : 0.03)'
+pos = [0, 15.4, 0.18]
+anchor = [0.5, 0, 0]
+size = [2.3, 3.0, 0.2]
+collision = false
+# for i in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.22, 0.18]
+pos = ['(i - 1) * 0.58', 15.4, 0.12]
+anchor = [0.5, 0, 0]
+size = [0.08, 3.0, 0.1]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.22, 0.18]
+pos = [0, '16.1 + i * 0.75', 0.12]
+anchor = [0.5, 0, 0]
+size = [2.3, 0.08, 0.1]
+collision = false
+# endfor
+
+[[box]] # cornice the gable springs from
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'gy - 0.2', 'zc']
+anchor = [0.5, 0, 0.5]
+size = [11.6, 0.5, 'depth + 0.2']
+
+# segmental gable: a slice of a big drum, its rim in wedges (radius 8, rise 2.6)
+# for i in range(9)
+# let a = 90 + (i - 4) * 9.6
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['cos(a) * 8.0', 'gy - 5.4 + sin(a) * 8.0', 'zc']
+size = [0.5, 1.42, 'depth + 0.2']
+rotate_z = 'a'
+collision = false
+# endfor
+# for i in range(5)
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 'gy + i * 0.5', 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['2 * sqrt(64 - (5.7 + i * 0.5) * (5.7 + i * 0.5)) - 0.3', 0.5, 'depth - 0.8']
+# endfor
+
+[[cylinder]] # clock
+material = "diffuse"
+albedo = [0.92, 0.90, 0.82]
+center = [0, 'gy + 1.1', 0.3]
+width = 1.7
+height = 0.3
+rotate_x = 90
+[[torus]]
+material = "diffuse"
+albedo = 'trim'
+center = [0, 'gy + 1.1', 0.15]
+major = 0.9
+minor = 0.12
+rotate_x = 90
+[[box]]
+material = "diffuse"
+albedo = [0.04, 0.04, 0.05]
+pos = [0, 'gy + 1.05', 0.1]
+anchor = [0.5, 0, 0]
+size = [0.09, 0.7, 0.06]
+[[box]]
+material = "diffuse"
+albedo = [0.04, 0.04, 0.05]
+pos = [0, 'gy + 1.05', 0.1]
+anchor = [0, 0, 0]
+size = [0.48, 0.09, 0.06]
+
+[[box]] # attic
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 21.5, 'zc']
+anchor = [0.5, 0, 0.5]
+size = [6.4, 6.4, 6.4]
+
+[[box]] # attic opening
+material = "diffuse"
+albedo = [0.05, 0.05, 0.06]
+pos = [0, 23.8, 'zc - 3.3']
+anchor = [0.5, 0, 0]
+size = [1.7, 1.6, 0.2]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.05, 0.05, 0.06]
+center = [0, 25.4, 'zc - 3.2']
+width = 1.7
+height = 0.2
+rotate_x = 90
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[cylinder]] # big scrolls leaning on the attic
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * 4.0', 23.3, 'zc']
+width = 2.8
+height = 5.6
+rotate_x = 90
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * 3.5', 25.6, 'zc']
+width = 1.6
+height = 5.6
+rotate_x = 90
+[[cylinder]] # urns on them
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sx * 4.2', 24.6, 'zc - 2']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.4
+width_top = 1.1
+height = 1.2
+[[sphere]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * 4.2', 25.9, 'zc - 2']
+radius = 0.5
+# endfor
+
+[[box]] # attic cornice
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 27.6, 'zc']
+anchor = [0.5, 0, 0.5]
+size = [7.6, 0.6, 7.6]
+
+# sagging copper roof, in courses
+# for i in range(8)
+# let f = 1 - i / 8
+[[box]]
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+pos = [0, '28.2 + i * 0.34', 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['3.4 + 4.0 * f * f', 0.34, '3.4 + 4.0 * f * f']
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+pos = [0, 30.9, 'zc']
+anchor = [0.5, 0, 0.5]
+size = [4.2, 0.35, 4.2]
+
+[[include]]
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [0, 31.2, 'zc']
+props = { scale = 1.35, albedo = 'trim' }
+
+# if lit
+[[light]] # lantern in the passage
+pos = [0, 7.2, 'zc']
+color = [2.0, 1.25, 0.65]
+brightness = 5
+range = 22
+radius = 0.3
+# endif

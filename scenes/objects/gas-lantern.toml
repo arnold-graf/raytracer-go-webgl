@@ -1,0 +1,112 @@
+# Viennese gas street lantern of the 1890s: a slim cast-iron post and a
+# four-sided glass lantern, wider at the top, with a vented lid.
+#
+# Origin (0,0,0) is the foot of the post at grade.
+#
+# Props:
+#   height       ground to the foot of the lantern   (3.2)
+#   brightness   of the flame's light                (0.5)
+#   range        its reach                           (17)
+
+[props]
+height = 3.2
+brightness = 0.5
+range = 17.0
+iron = [0.05, 0.10, 0.09]
+
+[[cylinder]] # foot
+material = "diffuse"
+albedo = 'iron'
+specular = 0.4
+shininess = 60
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.46
+width_top = 0.3
+height = 0.7
+[[cylinder]] # post
+material = "diffuse"
+albedo = 'iron'
+specular = 0.4
+shininess = 60
+pos = [0, 0.6, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.17
+width_top = 0.1
+height = 'height - 0.6'
+[[torus]]
+material = "diffuse"
+albedo = 'iron'
+center = [0, 1.25, 0]
+major = 0.09
+minor = 0.05
+[[box]] # ladder bar
+material = "diffuse"
+albedo = 'iron'
+center = [0, 'height - 0.35', 0]
+size = [0.75, 0.05, 0.05]
+collision = false
+[[cylinder]] # cup under the lantern
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 'height - 0.12', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.1
+width_top = 0.34
+height = 0.16
+# for i in range(4)
+[[cylinder]] # corner bars, leaning out
+material = "diffuse"
+albedo = 'iron'
+center = ['cos(i * 90 + 45) * 0.265', 'height + 0.33', 'sin(i * 90 + 45) * 0.265']
+width = 0.035
+height = 0.66
+rotate_z = '-(cos(i * 90 + 45)) * 13'
+rotate_x = 'sin(i * 90 + 45) * 13'
+collision = false
+shadow = false
+[[box]] # lid frame
+material = "diffuse"
+albedo = 'iron'
+center = [0, 'height + 0.66', -0.25]
+size = [0.56, 0.05, 0.05]
+rotate_y = 'i * 90'
+transform_origin = [0, 0, 0]
+collision = false
+shadow = false
+# endfor
+[[cone]] # lid
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 'height + 0.68', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.74
+height = 0.3
+[[cylinder]]
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 'height + 0.84', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.18
+[[sphere]]
+material = "diffuse"
+albedo = 'iron'
+center = [0, 'height + 1.08', 0]
+radius = 0.07
+[[cylinder]] # the flame
+material = "emit"
+albedo = [9.0, 6.0, 2.6]
+pos = [0, 'height + 0.16', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.14
+width_top = 0.08
+height = 0.26
+shadow = false
+collision = false
+[[light]]
+pos = [0, 'height + 0.32', 0]
+color = [2.0, 1.32, 0.62]
+brightness = 'brightness'
+range = 'range'
+radius = 0.12

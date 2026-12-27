@@ -1,0 +1,531 @@
+# The Karlskirche in Vienna (J. B. Fischer von Erlach, 1716-1739), outside
+# only, at its real size: 60 m wide, 72 m to the cross. From the front: a
+# temple portico at the head of a broad stair, a green copper dome on a tall
+# drum behind it, a triumphal column either side and a low bell pavilion with
+# an open gateway at each end.
+#
+# Origin (0,0,0) is the middle of the front at grade, in the line of the
+# portico's columns; the church faces -Z and reaches back to z = 66. The stair
+# comes forward to z = -6.5.
+#
+#   [[include]]
+#   file = "objects/karlskirche.toml"
+#   at = [-20, 0, -100]
+#   rotate_y = 180
+#   transform_origin = [0, 0, 0]
+#
+# Parts: karlskirche-column, -pavilion, -drum-bay, -rib; stone-figure.
+#
+# Props:
+#   lit    lamps in the portico and gateways   (true)
+#   glow   brightness of the drum's windows    (0.5)
+
+[props]
+lit = true
+glow = 0.5
+
+[const]
+stucco = [0.86, 0.84, 0.77]
+trim = [0.93, 0.91, 0.85]
+stone = [0.66, 0.63, 0.56]
+copper = [0.30, 0.52, 0.44]
+gold = [0.95, 0.68, 0.22]
+ph = 2.0            # floor of the portico
+steps = 10
+zd = 33.0           # the dome's axis
+ye = 12.6           # top of the portico's columns
+yp = 15.4           # foot of the pediment
+rise = 4.3
+half = 10.9
+ang = 'atan(rise / half)'
+
+# ============================================================== THE STAIR ====
+
+# for i in range(steps)
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0, 0, '-6.5 + i * 0.46']
+anchor = [0.5, 0, 0]
+size = [18.4, '(i + 1) * ph / steps', '8 - i * 0.46']
+# endfor
+
+[[box]] # floor of the portico
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = [0, 0, -1.6]
+anchor = [0.5, 0, 0]
+size = [23, 'ph', 12]
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # the angels' pedestals either side of the stair
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['sx * 10.4', 0, -5.2]
+anchor = [0.5, 0, 0.5]
+size = [2.4, 3.2, 2.4]
+[[include]]
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 10.4', 3.2, -5.2]
+props = { scale = 1.7, staff = 1, lean = 'sx * 3', albedo = 'trim' }
+[[box]] # their wings
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * 10.4 - 0.75', 6.9, -4.7]
+size = [0.9, 2.6, 0.2]
+rotate_z = 24
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * 10.4 + 0.75', 6.9, -4.7]
+size = [0.9, 2.6, 0.2]
+rotate_z = -24
+# endfor
+
+# ============================================================ THE PORTICO ====
+
+# for i in range(6)
+[[include]]
+file = "classical-column.toml"
+transform_origin = [0, 0, 0]
+at = ['-9.25 + i * 3.7', 'ph', 0]
+props = { height = 'ye - ph', diameter = 1.3, stucco_albedo = 'trim' }
+# endfor
+# for s in range(2)
+[[include]]
+file = "classical-column.toml"
+transform_origin = [0, 0, 0]
+at = ['(s * 2 - 1) * 9.25', 'ph', 4]
+props = { height = 'ye - ph', diameter = 1.3, stucco_albedo = 'trim' }
+# endfor
+
+[[box]] # architrave and frieze
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'ye', -0.8]
+anchor = [0.5, 0, 0]
+size = [20.4, 2.2, 8.2]
+[[box]] # band where the inscription runs
+material = "diffuse"
+albedo = [0.62, 0.56, 0.42]
+pos = [0, 'ye + 1.1', -0.9]
+anchor = [0.5, 0, 0]
+size = [18.6, 0.5, 0.12]
+[[box]] # cornice
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'ye + 2.2', -1.7]
+anchor = [0.5, 0, 0]
+size = [21.8, 0.6, 9.1]
+# for i in range(24)
+[[box]] # dentils
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['-10.12 + i * 0.88', 'ye + 1.85', -1.25]
+anchor = [0.5, 0, 0]
+size = [0.42, 0.35, 0.6]
+# endfor
+
+# pediment: courses, hidden at the ends by the raking cornices
+# for i in range(16)
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 'yp + i * rise / 16', -0.7]
+anchor = [0.5, 0, 0]
+size = ['half * 2 * (1 - (i + 0.5) / 16)', 'rise / 16', 8]
+# endfor
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # raking cornices
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * (half / 2 + sin(ang) * 0.2)', 'yp + rise / 2 + cos(ang) * 0.2', 2.9]
+size = ['hypot(half, rise) + 0.1', 0.6, 9.2]
+rotate_z = '-sx * ang'
+# endfor
+# for i in range(9)
+# let rx = i - 4
+# let ax = rx < 0 ? -rx : rx
+[[include]] # the plague relief
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['rx * 1.45', 'yp + 0.1', -0.75]
+rotate_y = 'rx * 14'
+props = { scale = '1.35 - ax * 0.24', lean = 'rx * 4', albedo = 'trim' }
+# endfor
+
+[[include]] # St Charles Borromeo on the gable
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'yp + rise + 0.3', 0]
+props = { scale = 1.5, staff = 1, albedo = 'trim' }
+# for i in range(4)
+[[include]] # the virtues on the attic
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['(i < 2 ? -1 : 1) * (i == 0 ? 10.4 : (i == 3 ? 10.4 : 5.6))', 21.4, 7.0]
+props = { scale = 1.2, staff = 'i - 2 * floor(i / 2)', albedo = 'trim' }
+# endfor
+
+# ---- the wall behind the columns ----
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, 7]
+anchor = [0.5, 0, 0]
+size = [25.6, 20.4, 10]
+# for i in range(4)
+[[box]] # pilasters
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i - 1.5) * 5.55', 'ph', 6.7]
+anchor = [0.5, 0, 0]
+size = [1.1, 'ye - ph', 0.4]
+# endfor
+[[box]] # door case
+material = "diffuse"
+albedo = [0.52, 0.34, 0.26]
+texture = "marble"
+pos = [0, 'ph', 6.6]
+anchor = [0.5, 0, 0]
+size = [4.0, 6.4, 0.5]
+# for s in range(2)
+[[box]] # door leaves
+material = "diffuse"
+albedo = [0.42, 0.26, 0.15]
+texture = "wood"
+pos = ['(s * 2 - 1) * 0.72', 'ph', 6.5]
+anchor = [0.5, 0, 0]
+size = [1.38, 5.4, 0.15]
+# for j in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.50, 0.31, 0.18]
+texture = "wood"
+pos = ['(s * 2 - 1) * 0.72', 'ph + 0.4 + j * 1.65', 6.42]
+anchor = [0.5, 0, 0]
+size = [0.95, 1.35, 0.1]
+# endfor
+# endfor
+[[box]] # tablet over the door
+material = "diffuse"
+albedo = [0.50, 0.26, 0.20]
+texture = "marble"
+pos = [0, 9.3, 6.7]
+anchor = [0.5, 0, 0]
+size = [2.6, 2.2, 0.35]
+
+# if lit
+# for s in range(2)
+[[light]] # lanterns under the portico ceiling
+pos = ['(s * 2 - 1) * 5', 10.6, 3.4]
+color = [2.0, 1.3, 0.7]
+brightness = 5
+range = 28
+radius = 0.35
+[[sphere]]
+material = "emit"
+albedo = [5.0, 3.2, 1.6]
+center = ['(s * 2 - 1) * 5', 11.2, 3.4]
+radius = 0.24
+shadow = false
+# endfor
+# endif
+
+# ========================================================= THE CURVED WINGS ====
+# From the portico the front swings back and out to the pavilions.
+
+# for s in range(2)
+# let sx = s * 2 - 1
+# for i in range(5)
+# let a = 12 + i * 15
+[[box]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+center = ['sx * (12.6 + sin(a) * 6.8)', 9.6, '12.2 - cos(a) * 4.6']
+size = [2.6, 19.2, 1.6]
+rotate_y = '-sx * a * 0.72'
+[[box]] # main cornice, carried round
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * (12.6 + sin(a) * 6.8)', 13.4, '12.2 - cos(a) * 4.6']
+size = [2.8, 0.8, 2.6]
+rotate_y = '-sx * a * 0.72'
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['sx * (12.6 + sin(a) * 6.8)', 19.4, '12.2 - cos(a) * 4.6']
+size = [2.8, 0.6, 2.4]
+rotate_y = '-sx * a * 0.72'
+# endfor
+[[box]] # window in the wing
+material = "emit"
+albedo = 'vec3_scale(trim, glow)'
+pos = ['sx * 13.6', 4.6, 6.7]
+anchor = [0.5, 0, 0]
+size = [1.5, 5.0, 0.3]
+collision = false
+
+[[include]]
+file = "karlskirche-column.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 16.8', 0, 2.2]
+props = { hand = '-sx' }
+
+[[include]]
+file = "karlskirche-pavilion.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 24.4', 0, 3.5]
+props = { lit = 'lit' }
+# endfor
+
+# ---- balustrade over the front ----
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 19.8, 6.2]
+anchor = [0.5, 0, 0]
+size = [27, 0.7, 2]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 21.5, 6.6]
+anchor = [0.5, 0, 0]
+size = [27, 0.3, 0.7]
+# for i in range(37)
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['-12.96 + i * 0.72', 20.5, 6.95]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.42
+width_top = 0.24
+height = 1.0
+collision = false
+# endfor
+
+# ============================================================= THE NAVE ====
+
+[[cylinder]] # the oval body under the dome
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 33
+height = 20
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 19.6, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 34.4
+height = 0.9
+[[box]] # transept
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, 'zd']
+anchor = [0.5, 0, 0.5]
+size = [42, 19, 13]
+[[box]] # choir
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 0, 'zd']
+anchor = [0.5, 0, 0]
+size = [18, 21, 33]
+[[cylinder]] # the low roof the drum rises from
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+pos = [0, 20.5, 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = 33
+width_top = 27
+height = 2.2
+[[box]]
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+pos = [0, 19, 'zd']
+anchor = [0.5, 0, 0.5]
+size = [42.6, 0.7, 13.6]
+
+# ==================================================== THE DRUM AND THE DOME ====
+
+[[cylinder]] # foot of the drum
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 21, 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = 29.4
+width_top = 28.6
+height = 5
+[[cylinder]] # drum
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 25, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 26.4
+height = 17.4
+[[cylinder]] # its cornice
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 42, 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = 28.4
+width_top = 30.4
+height = 1.6
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 43.6, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 29.4
+height = 0.8
+[[cylinder]] # attic
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 44.4, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 26.4
+height = 2.2
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 46.4, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 27.2
+height = 0.6
+
+# the dome, an upright oval in rings
+# for i in range(14)
+# let t0 = i * 5.5
+# let t1 = (i + 1) * 5.5
+[[cylinder]]
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+pos = [0, '47 + 13.6 * sin(t0)', 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = '26 * cos(t0)'
+width_top = '26 * cos(t1)'
+height = '13.6 * (sin(t1) - sin(t0))'
+# endfor
+
+# for i in range(8)
+[[include]]
+file = "karlskirche-drum-bay.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 'zd']
+rotate_y = 'i * 45'
+props = { glow = 'glow' }
+# endfor
+
+# ------------------------------------------------------------- the lantern ----
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 60, 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = 6.8
+width_top = 5.8
+height = 0.9
+[[cylinder]]
+material = "diffuse"
+albedo = 'stucco'
+texture = "cement"
+pos = [0, 60.9, 'zd']
+anchor = [0.5, 0, 0.5]
+width = 4.2
+height = 4.8
+# for i in range(8)
+[[box]] # openings
+material = "emit"
+albedo = 'vec3_scale(trim, glow)'
+center = [0, 63.1, 'zd - 2.05']
+size = [0.9, 3.0, 0.2]
+rotate_y = 'i * 45'
+transform_origin = [0, 0, 'zd']
+[[cylinder]] # buttresses
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sin(i * 45 + 22.5) * 2.35', 60.9, 'zd - cos(i * 45 + 22.5) * 2.35']
+anchor = [0.5, 0, 0.5]
+width = 0.62
+height = 4.8
+# endfor
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 65.6, 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = 5.0
+width_top = 5.9
+height = 0.5
+[[cylinder]] # copper hood
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+pos = [0, 66.1, 'zd']
+anchor = [0.5, 0, 0.5]
+width_bottom = 5.0
+width_top = 1.8
+height = 1.8
+[[sphere]]
+material = "diffuse"
+albedo = 'copper'
+texture = "cement"
+center = [0, 68.3, 'zd']
+radius = 1.1
+[[sphere]] # gilded ball and cross
+material = "metal"
+albedo = 'gold'
+rough = 0.3
+center = [0, 69.8, 'zd']
+radius = 0.6
+[[box]]
+material = "metal"
+albedo = 'gold'
+rough = 0.3
+pos = [0, 70.2, 'zd']
+anchor = [0.5, 0, 0.5]
+size = [0.22, 2.2, 0.22]
+[[box]]
+material = "metal"
+albedo = 'gold'
+rough = 0.3
+center = [0, 71.5, 'zd']
+size = [1.2, 0.22, 0.22]

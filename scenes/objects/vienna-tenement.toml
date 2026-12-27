@@ -1,0 +1,130 @@
+# A plain Viennese apartment house of the Vormaerz: flat plastered front, rows
+# of windows on thin string courses, steep dark roof with chimneys. For the
+# far sides of a square.
+#
+# Origin (0,0,0) is the centre of the front at grade; the front faces -Z.
+#
+# Props:
+#   width, depth, floors, bays, storey   size
+#   seed, lit      which windows are lit, and what share of them (0.1)
+#   window         one window lit whatever the seed says: bay + bays * floor
+#                  (-1 = none)
+
+[props]
+width = 14.0
+depth = 12.0
+floors = 4
+bays = 5
+storey = 3.9
+seed = 1
+lit = 0.1
+window = -1
+plaster = [0.70, 0.62, 0.48]
+trim = [0.82, 0.77, 0.66]
+roof = [0.30, 0.18, 0.14]
+
+[const]
+h = 'floors * storey + 0.6'
+bw = 'width / bays'
+
+[[box]]
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['width', 'h', 'depth']
+[[box]] # base
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 0.75)'
+texture = "cement"
+pos = [0, 0, -0.12]
+anchor = [0.5, 0, 0]
+size = ['width + 0.1', 1.0, 'depth + 0.2']
+[[box]] # eaves
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'h - 0.1', -0.6]
+anchor = [0.5, 0, 0]
+size = ['width + 0.8', 0.5, 'depth + 1.2']
+
+# for f in range(floors)
+[[box]] # string course
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, '(f + 1) * storey - 0.05', -0.14]
+anchor = [0.5, 0, 0]
+size = ['width + 0.1', 0.22, 0.2]
+# for b in range(bays)
+# let n = b + bays * f
+# let x = (b + 0.5) * bw - width / 2
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', 'f * storey + 1.25', -0.1]
+anchor = [0.5, 0, 0]
+size = [1.6, 2.35, 0.2]
+# if n == window
+[[box]]
+material = "emit"
+albedo = [2.6, 1.6, 0.7]
+pos = ['x', 'f * storey + 1.4', -0.14]
+anchor = [0.5, 0, 0]
+size = [1.15, 2.0, 0.1]
+# endif
+# if n != window
+# if hash01(seed, n) < lit
+[[box]]
+material = "emit"
+albedo = [1.1, 0.68, 0.30]
+pos = ['x', 'f * storey + 1.4', -0.14]
+anchor = [0.5, 0, 0]
+size = [1.15, 2.0, 0.1]
+# endif
+# if hash01(seed, n) >= lit
+[[box]]
+material = "diffuse"
+albedo = [0.04, 0.05, 0.06]
+reflect = 0.12
+pos = ['x', 'f * storey + 1.4', -0.14]
+anchor = [0.5, 0, 0]
+size = [1.15, 2.0, 0.1]
+# endif
+# endif
+[[box]] # glazing bars
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'f * storey + 1.4', -0.2]
+anchor = [0.5, 0, 0]
+size = [0.09, 2.0, 0.1]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'f * storey + 2.65', -0.2]
+anchor = [0.5, 0, 0]
+size = [1.15, 0.09, 0.1]
+# endfor
+# endfor
+
+# roof, in courses of tile
+# for i in range(12)
+[[box]]
+material = "diffuse"
+albedo = 'roof'
+texture = "cement"
+pos = [0, 'h + 0.4 + i * 0.36', 'depth / 2']
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.5 - i * 0.3', 0.36, '(depth + 0.9) * (1 - i / 13)']
+# endfor
+# for i in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.20]
+texture = "brick"
+pos = ['(i - 1) * width * 0.3', 'h + 2.5', 'depth * 0.55']
+anchor = [0.5, 0, 0]
+size = [1.7, 3.2, 0.9]
+# endfor

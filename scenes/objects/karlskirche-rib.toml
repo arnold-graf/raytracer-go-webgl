@@ -1,0 +1,18 @@
+# One straight piece of a dome rib (karlskirche-drum-bay.toml), from radius ra
+# at height ya to radius rb at height yb, on the -Z side of the axis.
+
+[props]
+ra = 13.0
+rb = 12.0
+ya = 0.0
+yb = 2.0
+albedo = [0.30, 0.52, 0.44]
+
+[[box]]
+material = "diffuse"
+albedo = 'albedo'
+texture = "cement"
+center = [0, '(ya + yb) / 2', '-(ra + rb) / 2']
+size = [0.42, 'hypot(ra - rb, yb - ya) + 0.2', 0.5]
+rotate_x = 'atan((ra - rb) / (yb - ya))'
+collision = false

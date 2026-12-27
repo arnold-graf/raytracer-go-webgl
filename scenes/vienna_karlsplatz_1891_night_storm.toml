@@ -1,10 +1,22 @@
-# Vienna, Karlsplatz, a stormy night in 1891 — where the bathtub tunnel under
-# the New York apartment (scenes/nyc-apartment/) comes out. A free-standing
-# stone gate on a cobbled square is a live portal (plans/portals.md): step out
-# of it and the Jugendstil apartment block (objects/vienna-apartment.toml)
-# is across the square, the historicist villa on its west side, art-deco
-# street lights and trees round it; look back through the gate and the
-# tunnel is still there.
+# Vienna, Karlsplatz, a stormy night in 1894 — where the bathtub tunnel under
+# the New York apartment (scenes/nyc-apartment/) comes out.
+#
+# The river Wien still runs open across the square; it is vaulted over from
+# 1895 on. +Z is north here, the city side: the free-standing stone gate, a
+# live portal (plans/portals.md), stands there with the Jugendstil apartment
+# block (objects/vienna-apartment.toml) and the historicist villa. Turn round
+# and look south (-Z) across the river:
+#
+#   +X = west     Technische Hochschule  |  Karlsgasse 4  |  Karlskirche    -X = east
+#                 Elisabethbruecke
+#   ---------------------------- river Wien ------------------------------
+#                                the gate      the villa
+#                                the apartment block
+#
+# The church is at its real size; the distances between the buildings are
+# shortened (church to Technische Hochschule: 157 m in truth, 98 m here).
+# The apartment block and the villa are inventions. Johannes Brahms lived at
+# Karlsgasse 4, third floor: his is the bright window.
 # Both levels are loaded together, each with its own sky.
 #
 # Run with:
@@ -12,12 +24,13 @@
 # or walk through the portal at the end of the tunnel.
 
 # ---------------------------------------------------------------- camera ----
-# Same as the arrival point: just out of the gate, looking at the building.
+# Same as the arrival point: just out of the gate, looking across the river at
+# the Karlskirche.
 
 [camera]
-pos = [0.0, 1.3, -17.0]
-yaw = 3.14159
-pitch = 0.08
+pos = [-0.33, 1.3, -19.35]
+yaw = 0.28
+pitch = 0.2
 
 [environment]
 sky = "night_storm"
@@ -28,69 +41,217 @@ sun_color = [0.16, 0.19, 0.27]
 
 [[point]] # where the portal from the New York tunnel sets you down
 id = "karlsplatz_arrival"
-pos = [0.0, 0.0, -17.0]
+pos = [-0.33, 0.0, -19.35]
 floor_y = 0.0
-yaw = 3.14159
-pitch = 0.08
+yaw = 0.28
+pitch = 0.2
 
 # --------------------------------------------------------------- terrain ----
-# A wide, nearly flat ground with a little relief off toward the edges, a
-# cobbled square in front of the building, and the ground levelled under the
-# building and the square.
+# Level ground with the bed of the Wien cut through it, 6 m deep: a grass bank
+# on the north side, a stone quay wall on the south, and a thin stream winding
+# through grass and gravel.
 
 [[terrain]]
-origin = [-70.0, 0.0, -70.0]
-size = [140.0, 140.0]
+origin = [-120.0, 0.0, -170.0]
+size = [270.0, 215.0]
 base = 0.0
-detail = 0.25
+detail = 0.2
 detail_scale = 0.1
-step = 0.28
+grid_cell = 0.5
 grass = "grass"
-rock = "stone"
+rock = "grass"
 snow = "snow"
-slope_lo = 0.32
-slope_hi = 0.68
+slope_lo = 0.6
+slope_hi = 0.95
 snow_lo = 40.0
 snow_hi = 50.0
 
-  [[terrain.feature]]   # a low rise off to the west, under the storm
-  kind = "peak"
-  pos = [-45.0, 10.0]
-  height = 4.0
-  width = 22.0
-  steepness = 2.0
-
-  [[terrain.feature]]   # and to the east
-  kind = "peak"
-  pos = [48.0, -15.0]
-  height = 3.0
-  width = 20.0
-  steepness = 2.0
-
-  [[terrain.pad]]       # the building and the square in front of it
-  center = [0.0, -8.0]
-  half = [14.0, 13.0]
+  [[terrain.pad]]       # the city side
+  center = [0.0, 0.0]
+  half = [160.0, 26.0]
   level = 0.0
   absolute = true
-  margin = 6.0
+  margin = 3.0
 
-  [[terrain.pad]]       # the villa on the west side, stair and forecourt
-  center = [-25.0, -12.0]
-  half = [12.0, 13.0]
+  [[terrain.pad]]       # church, school and the street before them
+  center = [0.0, -115.0]
+  half = [160.0, 54.0]
   level = 0.0
   absolute = true
-  margin = 6.0
+  margin = 3.0
 
-  [[terrain.zone]]      # cobbles: the square, fading into the grass
+  [[terrain.pad]]       # the river bed
+  center = [0.0, -47.0]
+  half = [200.0, 10.5]
+  level = -6.0
+  absolute = true
+  margin = 5.5
+
+  # the stream, winding from bank to bank
+  # for i in range(26)
+  [[terrain.pad]]
+  center = ['-125 + i * 11', '-45 + 5.5 * sin(i * 37)']
+  half = [5.2, 1.4]
+  level = -6.75
+  absolute = true
+  margin = 2.4
+  # endfor
+
+  [[terrain.zone]]      # gravel along the stream
+  path = [[-120.0, -45.0], [-80.0, -48.0], [-40.0, -43.0], [0.0, -47.0], [40.0, -44.0], [80.0, -47.0], [150.0, -45.0]]
+  width = 9.0
+  texture = "stone_wall"
+  texture_scale = 0.16
+  albedo = [0.75, 0.68, 0.56]
+  bump = 0.05
+  fade_to = "grass"
+  fade_width = 3.0
+
+  [[terrain.zone]]      # cobbles on the city side
   texture = "stone_wall"
   fade_to = "grass"
   fade_width = 3.0
   texture_scale = 0.35
   bump = 0.1
-  center = [-6.0, -11.0]
-  half = [17.0, 10.0]
+  center = [8.0, -15.0]
+  half = [44.0, 13.0]
 
-# ============================================================== BUILDING ====
+  [[terrain.zone]]      # and before the church and the school
+  texture = "stone_wall"
+  fade_to = "grass"
+  fade_width = 3.0
+  texture_scale = 0.35
+  bump = 0.1
+  center = [35.0, -76.0]
+  half = [110.0, 13.0]
+
+[[water]] # the Wien; the dry land masks the rest of the disc
+pos = [15.0, -46.0]
+radius = 170
+level = -6.4
+mask = true
+material = "glass"
+transmit = 0.4
+ior = 1.33
+albedo = [0.30, 0.33, 0.34]
+ripple = 0.06
+ripple_animation_speed = 0.7
+ripple_direction = [-1.0, 0.1]
+
+# ============================================================ THE SOUTH SIDE ====
+
+[[light]] # the lit city at your back, faint on the fronts across the river
+pos = [10.0, 24.0, -46.0]
+color = [0.62, 0.72, 1.0]
+brightness = 14
+range = 150
+radius = 2.5
+specular = false
+
+[[include]]
+file = "objects/karlskirche.toml"
+at = [-20.0, 0.0, -86.0]
+rotate_y = 180
+transform_origin = [0.0, 0.0, 0.0]
+props = { glow = 0.1 }
+
+[[include]] # Karlsgasse 4, Brahms's window lit on the third floor
+file = "objects/vienna-tenement.toml"
+at = [19.5, 0.0, -92.0]
+rotate_y = 180
+transform_origin = [0.0, 0.0, 0.0]
+props = { width = 12, bays = 4, floors = 4, lit = 0, window = 14 }
+
+[[include]]
+file = "objects/technische-hochschule.toml"
+at = [78.0, 0.0, -88.0]
+rotate_y = 180
+transform_origin = [0.0, 0.0, 0.0]
+
+# houses closing the square to the east
+# for i in range(3)
+[[include]]
+file = "objects/vienna-tenement.toml"
+at = ['-64 - i * 17', 0, '-90 + i * 5']
+rotate_y = 180
+transform_origin = [0, 0, 0]
+[include.props]
+width = 16
+bays = 5
+floors = 'i == 1 ? 5 : 4'
+seed = '20 + i'
+lit = 0.12
+plaster = [0.62, 0.56, 0.46]
+# endfor
+
+# ================================================================= THE RIVER ====
+
+[[include]]
+file = "objects/elisabethbruecke.toml"
+at = [45.0, 6.0, -43.6]        # y counts from the ground below: the river bed
+transform_origin = [0.0, 0.0, 0.0]
+
+# for s in range(2)
+# let x0 = s == 0 ? -120 : 52
+# let x1 = s == 0 ? 38 : 150
+[[box]] # quay wall and promenade on the south bank
+material = "diffuse"
+albedo = [0.60, 0.56, 0.48]
+texture = "stone_wall"
+texture_scale = 0.7
+pos = ['x0', -8, -63.5]
+size = ['x1 - x0', 7.9, 6]
+[[box]]
+material = "diffuse"
+albedo = [0.66, 0.63, 0.55]
+texture = "cement"
+pos = ['x0', -0.12, -63.7]
+size = ['x1 - x0', 0.16, 6.4]
+# endfor
+
+[[box]] # the street carried on from the bridge's south end
+material = "diffuse"
+albedo = [0.60, 0.57, 0.52]
+texture = "stone_wall"
+texture_scale = 0.3
+pos = [38, -8, -64.5]
+size = [14, 8.03, 5.6]
+
+# railings along both banks, with a gap at the steps down to the river
+# for k in range(4)
+# let x0 = k == 0 ? -70 : (k == 1 ? 52.5 : (k == 2 ? -70 : 24.4))
+# let x1 = k == 0 ? 37.5 : (k == 1 ? 118 : (k == 2 ? 21.4 : 37.5))
+# let z = k < 2 ? -57.8 : -30.2
+# for j in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.09, 0.08]
+pos = ['x0', '0.5 + j * 0.45', 'z']
+anchor = [0, 0, 0.5]
+size = ['x1 - x0', 0.06, 0.06]
+# endfor
+# for i in range(floor((x1 - x0) / 3.2) + 1)
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.09, 0.08]
+pos = ['x0 + 0.05 + i * 3.2', -0.3, 'z']
+anchor = [0.5, 0, 0.5]
+size = [0.1, 1.35, 0.1]
+# endfor
+# endfor
+
+# steps from the city side down to the river bed
+# for i in range(35)
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.59, 0.51]
+texture = "cement"
+pos = [22.9, -8, '-31.1 - i * 0.32']
+anchor = [0.5, 0, 1]
+size = [2.6, '8 - i * 0.2', 0.34]
+# endfor
+
+# ============================================================= THE CITY SIDE ====
 
 [[include]]
 file = "objects/vienna-apartment.toml"
@@ -98,15 +259,15 @@ at = [0.0, 0.0, 0.0]
 transform_origin = [0.0, 0.0, 0.0]
 
 # ======================================================== THE ARRIVAL GATE ====
-# The other end of the tunnel's portal, standing free on the square and
-# facing the building: through it, the tunnel's gate room; walk back through
-# it and you are in the tunnel again.
+# The other end of the tunnel's portal, standing free on the square and facing
+# the river: the first thing seen through it from the tunnel is the
+# Karlskirche. Walk back through it and you are in the tunnel again.
 
 [[include]]
 file = "objects/portal-gate.toml"
 at = [0.0, 0.0, -18.2]
 transform_origin = [0.0, 0.0, 0.0]
-rotate_y = 180
+rotate_y = 16                  # squarely at the portico
 # link is relative to portal-gate.toml: scenes/nyc-apartment/index.toml.
 props = { id = "karlsplatz_gate", link = "../nyc-apartment/index.toml#tunnel_gate", range = 10 }
 
@@ -121,48 +282,47 @@ at = [-26.0, 0.0, -12.0]
 rotate_y = 90.0
 transform_origin = [0.0, 0.0, 0.0]
 
-# ========================================================== STREET LIGHTS ====
-# objects/art-deco-street-light.toml: either side of the way to the apartment
-# door, one at the villa's forecourt and one by the gate.
+# ============================================================= GAS LANTERNS ====
+# objects/gas-lantern.toml. On the city side: either side of the way to the
+# apartment door, by the villa's forecourt and by the gate; then the street before the
+# church and the school. The bridge brings its own.
 
 # for i in range(4)
 # let lx = i == 0 ? -4.2 : (i == 1 ? 4.2 : (i == 2 ? -14.5 : 4.5))
-# let lz = i < 2 ? -9.0 : (i == 2 ? -4.5 : -19.5)
+# let lz = i < 2 ? -9.0 : (i == 2 ? -4.5 : -20.5)
 [[include]]
-file = "objects/art-deco-street-light.toml"
+file = "objects/gas-lantern.toml"
 at = ['lx', 0, 'lz']
-follow_terrain = true
 transform_origin = [0, 0, 0]
-[include.props]
-height = 4.5
-brightness = 0.12
-range = 16
+# endfor
+
+# for i in range(6)
+[[include]]
+file = "objects/gas-lantern.toml"
+at = ['i == 0 ? -52 : (i == 1 ? -33 : (i == 2 ? -7 : (i == 3 ? 14 : (i == 4 ? 66 : 92))))', 0, -66]
+transform_origin = [0, 0, 0]
 # endfor
 
 # ================================================================= TREES ====
-# Broad street trees round the square, and pines further out under the storm.
-# Instanced, as in outdoors-night-villa.toml: their crowns are many spheres.
+# Poplars along the river, broad street trees round the square. Instanced:
+# their crowns are many spheres.
 
-# for i in range(4)
-# let tx = i == 0 ? 13.0 : (i == 1 ? 14.0 : (i == 2 ? -12.0 : -8.0))
-# let tz = i == 0 ? -9.0 : (i == 1 ? -26.0 : (i == 2 ? -30.0 : 9.0))
+# for i in range(7)
 [[include]]
-file = "objects/bigtree.toml"
-at = ['tx', 0, 'tz']
-rotate_y = 'i * 97.0 + 20.0'
-follow_terrain = true
+file = "objects/poplar.toml"
+at = ['i == 0 ? 30 : (i == 1 ? 33.5 : (i == 2 ? 58 : (i == 3 ? 62 : (i == 4 ? -58 : (i == 5 ? -63 : 106)))))', 0, 'i < 2 ? -27 : -65.5']
+rotate_y = 'i * 71'
 instance = true
 transform_origin = [0, 0, 0]
 # endfor
 
 # for i in range(5)
-# let px = i == 0 ? 28.0 : (i == 1 ? 31.0 : (i == 2 ? -44.0 : (i == 3 ? -40.0 : 22.0)))
-# let pz = i == 0 ? 6.0 : (i == 1 ? -20.0 : (i == 2 ? 10.0 : (i == 3 ? -34.0 : -38.0)))
+# let tx = i == 0 ? 13.0 : (i == 1 ? 24.0 : (i == 2 ? -47.0 : (i == 3 ? -8.0 : 104.0)))
+# let tz = i == 0 ? -9.0 : (i == 1 ? -18.0 : (i == 2 ? -26.0 : (i == 3 ? 9.0 : -76.0)))
 [[include]]
-file = "objects/pine-tree.toml"
-at = ['px', 0, 'pz']
-rotate_y = 'i * 53.0'
-follow_terrain = true
+file = "objects/bigtree.toml"
+at = ['tx', 0, 'tz']
+rotate_y = 'i * 97.0 + 20.0'
 instance = true
 transform_origin = [0, 0, 0]
 # endfor

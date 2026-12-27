@@ -1,0 +1,368 @@
+# The k. k. Technische Hochschule on Karlsplatz (today's TU Wien) as it stood
+# in 1894: the late-classicist building of 1816-1818, before the extra storey
+# of 1897/98. A rusticated ground floor with arched windows, two tall storeys,
+# mansard roofs; eight Ionic columns across the middle, pilastered pavilions at
+# the ends. After a watercolour of 1823 and today's front.
+#
+# Origin (0,0,0) is the middle of the front at grade; it faces -Z. 100 m wide,
+# 18 m deep; the middle stands 2.4 m forward.
+#
+# Props:
+#   seed, lit   which windows are lit, and what share of them   (0.1)
+
+[props]
+seed = 5
+lit = 0.12
+plaster = [0.84, 0.78, 0.60]
+trim = [0.92, 0.89, 0.79]
+roof = [0.24, 0.24, 0.29]
+
+[const]
+g = 5.6             # top of the ground floor
+c = 14.2            # underside of the main cornice
+
+# ---- wings and end pavilions ----
+[[box]]
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = [100, 'c + 0.4', 18]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'g', -0.25]
+anchor = [0.5, 0, 0]
+size = [100.4, 0.45, 18.5]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'c', -0.7]
+anchor = [0.5, 0, 0]
+size = [101.4, 0.8, 19.4]
+# for i in range(5)
+[[box]] # rustication
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 0.92)'
+texture = "cement"
+pos = [0, '0.15 + i * 1.08', -0.12]
+anchor = [0.5, 0, 0]
+size = [100.2, 0.92, 0.3]
+# endfor
+# for i in range(9)
+[[box]]
+material = "diffuse"
+albedo = 'roof'
+texture = "cement"
+pos = [0, 'c + 0.8 + i * 0.42', 9]
+anchor = [0.5, 0, 0.5]
+size = ['100 - i * 0.6', 0.42, '18.4 - i * 1.5']
+# endfor
+
+# for s in range(2)
+# let sx = s * 2 - 1
+[[box]] # end pavilion
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['sx * 44', 'g', -0.8]
+anchor = [0.5, 0, 0]
+size = [12, 'c + 0.8 - g', 18]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 0.92)'
+texture = "cement"
+pos = ['sx * 44', 0, -0.9]
+anchor = [0.5, 0, 0]
+size = [12.2, 'g + 0.3', 18]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sx * 44', 'c + 0.8', -1.5]
+anchor = [0.5, 0, 0]
+size = [13.4, 0.8, 20]
+# for i in range(4)
+[[box]] # giant pilasters
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['sx * 44 + (i - 1.5) * 3.7', 'g + 0.4', -1.1]
+anchor = [0.5, 0, 0]
+size = [0.8, 'c - g - 0.4', 0.35]
+# endfor
+# for i in range(10)
+[[box]] # pavilion roof
+material = "diffuse"
+albedo = 'roof'
+texture = "cement"
+pos = ['sx * 44', 'c + 1.6 + i * 0.46', 8.2]
+anchor = [0.5, 0, 0.5]
+size = ['12.6 - i * 0.55 - i * i * 0.05', 0.46, '18 - i * 0.55 - i * i * 0.08']
+# endfor
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['sx * 44', 'c + 6.1', 8.2]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.5
+width_top = 1.1
+height = 1.4
+# endfor
+
+# ---- windows: 9 bays each wing, 3 in each pavilion ----
+# for s in range(2)
+# let sx = s * 2 - 1
+# for b in range(11)
+# let x = sx * (b < 8 ? 14.2 + b * 3.35 : 40.3 + (b - 8) * 3.7)
+# let z = b < 8 ? 0 : -0.8
+# for f in range(3)
+# let y = f == 0 ? 1.7 : (f == 1 ? 6.9 : 11.2)
+# let hh = f == 0 ? 2.4 : (f == 1 ? 3.3 : 2.1)
+# let n = f + 3 * b + 33 * s
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', 'y - 0.2', 'z - 0.24']
+anchor = [0.5, 0, 0]
+size = [1.75, 'hh + 0.4', 0.3]
+# if hash01(seed, n) < lit
+[[box]]
+material = "emit"
+albedo = [1.3, 0.82, 0.36]
+pos = ['x', 'y', 'z - 0.28']
+anchor = [0.5, 0, 0]
+size = [1.25, 'hh', 0.2]
+# endif
+# if hash01(seed, n) >= lit
+[[box]]
+material = "diffuse"
+albedo = [0.04, 0.05, 0.06]
+reflect = 0.12
+pos = ['x', 'y', 'z - 0.28']
+anchor = [0.5, 0, 0]
+size = [1.25, 'hh', 0.2]
+# endif
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'y', 'z - 0.33']
+anchor = [0.5, 0, 0]
+size = [0.09, 'hh', 0.1]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'y + hh * 0.62', 'z - 0.33']
+anchor = [0.5, 0, 0]
+size = [1.25, 0.09, 0.1]
+# if f == 0
+[[cylinder]] # round heads on the ground floor
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['x', 'y + hh', 'z - 0.09']
+width = 1.75
+height = 0.3
+rotate_x = 90
+# endif
+# if f == 1
+[[box]] # hoods on the main floor
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', 'y + hh + 0.3', 'z - 0.5']
+anchor = [0.5, 0, 0]
+size = [2.1, 0.22, 0.6]
+# endif
+# endfor
+# endfor
+# endfor
+
+# ============================================================== THE MIDDLE ====
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 0.94)'
+texture = "cement"
+pos = [0, 0, -2.4]
+anchor = [0.5, 0, 0]
+size = [23, 'g', 6]
+# for i in range(5)
+[[box]]
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = [0, '0.15 + i * 1.08', -2.52]
+anchor = [0.5, 0, 0]
+size = [23.2, 0.92, 0.3]
+# endfor
+[[box]] # wall behind the columns
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = [0, 'g', -0.6]
+anchor = [0.5, 0, 0]
+size = [23, 10.4, 12]
+[[box]] # balcony floor
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'g', -2.8]
+anchor = [0.5, 0, 0]
+size = [23.6, 0.4, 3]
+# for i in range(6)
+[[box]] # column pedestals
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i - 2.5) * 4.2', 'g + 0.4', -1.85]
+anchor = [0.5, 0, 0.5]
+size = [1.4, 1.0, 1.4]
+[[cylinder]] # shafts
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i - 2.5) * 4.2', 'g + 1.4', -1.85]
+anchor = [0.5, 0, 0.5]
+width_bottom = 1.05
+width_top = 0.9
+height = 6.6
+# for k in range(2)
+[[cylinder]] # Ionic scrolls
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = ['(i - 2.5) * 4.2 + (k * 2 - 1) * 0.5', 13.45, -1.85]
+width = 0.55
+height = 1.15
+rotate_x = 90
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i - 2.5) * 4.2', 13.6, -1.85]
+anchor = [0.5, 0, 0.5]
+size = [1.4, 0.35, 1.3]
+# endfor
+# for i in range(5)
+[[box]] # balustrade
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i - 2) * 4.2', 'g + 1.2', -2.1]
+anchor = [0.5, 0, 0]
+size = [2.9, 0.2, 0.4]
+# for k in range(6)
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['(i - 2) * 4.2 + (k - 2.5) * 0.46', 'g + 0.4', -1.9]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.28
+width_top = 0.16
+height = 0.8
+# endfor
+# for f in range(2)
+[[box]] # windows between the columns
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i - 2) * 4.2', 'f == 0 ? 6.3 : 11.0', -0.8]
+anchor = [0.5, 0, 0]
+size = [2.0, 'f == 0 ? 3.9 : 2.5', 0.3]
+[[box]]
+material = "emit"
+albedo = 'vec3_scale(trim, f == 0 ? 1.1 : 0.05)'
+pos = ['(i - 2) * 4.2', 'f == 0 ? 6.4 : 11.2', -0.86]
+anchor = [0.5, 0, 0]
+size = [1.45, 'f == 0 ? 3.5 : 2.1', 0.2]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['(i - 2) * 4.2', 'f == 0 ? 6.4 : 11.2', -0.94]
+anchor = [0.5, 0, 0]
+size = [0.1, 'f == 0 ? 3.5 : 2.1', 0.1]
+# endfor
+# if i > 0
+# if i < 4
+[[box]] # three doors
+material = "diffuse"
+albedo = [0.40, 0.24, 0.13]
+texture = "wood"
+pos = ['(i - 2) * 4.2', 0, -2.78]
+anchor = [0.5, 0, 0]
+size = [2.2, 3.2, 0.5]
+[[cylinder]] # fanlight
+material = "emit"
+albedo = [1.7, 1.05, 0.45]
+center = ['(i - 2) * 4.2', 3.2, -2.5]
+width = 2.2
+height = 0.24
+rotate_x = 90
+# endif
+# endif
+# endfor
+[[box]] # entablature
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 13.95, -2.6]
+anchor = [0.5, 0, 0]
+size = [23.4, 1.7, 14]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 15.65, -3.2]
+anchor = [0.5, 0, 0]
+size = [24.6, 0.55, 15]
+[[box]] # attic
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = [0, 16.2, -2.2]
+anchor = [0.5, 0, 0]
+size = [22.4, 2.0, 13]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 18.2, -2.6]
+anchor = [0.5, 0, 0]
+size = [23.2, 0.4, 14]
+# for i in range(10)
+[[box]] # mansard
+material = "diffuse"
+albedo = 'roof'
+texture = "cement"
+pos = [0, '18.6 + i * 0.5', 4.8]
+anchor = [0.5, 0, 0.5]
+size = ['22 - i * 0.6 - i * i * 0.05', 0.5, '13 - i * 0.6 - i * i * 0.05']
+# endfor
+# for i in range(7)
+# let rx = i - 3
+# let ax = rx < 0 ? -rx : rx
+[[include]] # the group on the attic
+file = "stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = ['rx * 1.15', 18.6, -1.8]
+rotate_y = 'rx * 12'
+props = { scale = '1.3 - ax * 0.2', lean = 'rx * 5', albedo = 'trim' }
+# endfor
+
+[[light]] # lamp over the doors
+pos = [0, 5.0, -4.2]
+color = [2.0, 1.3, 0.62]
+brightness = 2.2
+range = 24
+radius = 0.25
+[[sphere]]
+material = "emit"
+albedo = [6.0, 4.0, 1.9]
+center = [0, 5.0, -3.3]
+radius = 0.2
+shadow = false
