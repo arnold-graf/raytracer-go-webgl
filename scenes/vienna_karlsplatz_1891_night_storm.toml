@@ -7,7 +7,7 @@
 # block (objects/vienna-apartment.toml) and the historicist villa. Turn round
 # and look south (-Z) across the river:
 #
-#   +X = west     Technische Hochschule  |  Karlsgasse 4  |  Karlskirche    -X = east
+#   +X = west     Freihaus | Technische Hochschule  |  Karlsgasse 4  |  Karlskirche    -X = east
 #                 Elisabethbruecke
 #   ---------------------------- river Wien ------------------------------
 #                                the gate      the villa
@@ -53,7 +53,7 @@ pitch = 0.2
 
 [[terrain]]
 origin = [-120.0, 0.0, -170.0]
-size = [270.0, 215.0]
+size = [300.0, 215.0]
 base = 0.0
 detail = 0.2
 detail_scale = 0.1
@@ -74,8 +74,8 @@ snow_hi = 50.0
   margin = 3.0
 
   [[terrain.pad]]       # church, school and the street before them
-  center = [0.0, -115.0]
-  half = [160.0, 54.0]
+  center = [15.0, -115.0]
+  half = [180.0, 54.0]
   level = 0.0
   absolute = true
   margin = 3.0
@@ -122,8 +122,8 @@ snow_hi = 50.0
   fade_width = 3.0
   texture_scale = 0.35
   bump = 0.1
-  center = [35.0, -76.0]
-  half = [110.0, 13.0]
+  center = [50.0, -76.0]
+  half = [125.0, 13.0]
 
 [[water]] # the Wien; the dry land masks the rest of the disc
 pos = [15.0, -46.0]
@@ -168,6 +168,22 @@ at = [78.0, 0.0, -88.0]
 rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
 
+# A corner of the Freihaus, west of the school: Gasthaus, courtyard, lodgings.
+# The street and the lane end at the hoardings of the river and railway works.
+[[include]]
+file = "freihaus/freihaus.toml"
+at = [153.0, 0.0, -80.0]
+rotate_y = 180
+transform_origin = [0.0, 0.0, 0.0]
+# for i in range(2)
+[[include]]
+file = "freihaus/objects/hoarding.toml"
+at = ['i == 0 ? 171.5 : 132', 0, 'i == 0 ? -71.2 : -112']
+rotate_y = 'i == 0 ? 90 : 180'
+transform_origin = [0, 0, 0]
+props = { len = 'i == 0 ? 17.6 : 8', seed = '3 + i' }
+# endfor
+
 # houses closing the square to the east
 # for i in range(3)
 [[include]]
@@ -193,7 +209,7 @@ transform_origin = [0.0, 0.0, 0.0]
 
 # for s in range(2)
 # let x0 = s == 0 ? -120 : 52
-# let x1 = s == 0 ? 38 : 150
+# let x1 = s == 0 ? 38 : 178
 [[box]] # quay wall and promenade on the south bank
 material = "diffuse"
 albedo = [0.60, 0.56, 0.48]
@@ -257,7 +273,7 @@ rotate_z = 'i * 9'
 # railings along both banks, with a gap at the steps down to the river
 # for k in range(4)
 # let x0 = k == 0 ? -70 : (k == 1 ? 52.5 : (k == 2 ? -70 : 24.4))
-# let x1 = k == 0 ? 37.5 : (k == 1 ? 118 : (k == 2 ? 21.4 : 37.5))
+# let x1 = k == 0 ? 37.5 : (k == 1 ? 172 : (k == 2 ? 21.4 : 37.5))
 # let z = k < 2 ? -57.8 : -30.2
 # for j in range(2)
 [[box]]
@@ -333,10 +349,10 @@ at = ['lx', 0, 'lz']
 transform_origin = [0, 0, 0]
 # endfor
 
-# for i in range(6)
+# for i in range(8)
 [[include]]
 file = "objects/gas-lantern.toml"
-at = ['i == 0 ? -52 : (i == 1 ? -33 : (i == 2 ? -7 : (i == 3 ? 14 : (i == 4 ? 66 : 92))))', 0, -66]
+at = ['i == 0 ? -52 : (i == 1 ? -33 : (i == 2 ? -7 : (i == 3 ? 14 : (i == 4 ? 66 : (i == 5 ? 92 : (i == 6 ? 121 : 158))))))', 0, -66]
 transform_origin = [0, 0, 0]
 # endfor
 

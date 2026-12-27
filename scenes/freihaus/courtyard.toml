@@ -1,0 +1,423 @@
+# The Freihaus's courtyard (freihaus.toml, same origin): x -9..9, z 9..24.
+# Two storeys of Pawlatschen, open timber galleries, run all the way round.
+#
+#   stair 1   ground to 4.4, along the -X side, z 13..18.6
+#   stair 2   4.4 to 8.0, along the +X side, z 12..16.5
+#   the washhouse's roof is a jump down from the back gallery
+
+[const]
+wood = [0.227, 0.2, 0.177]
+grey = [0.271, 0.256, 0.238]
+wall = [0.36, 0.31, 0.22]
+
+[[box]] # worn paving
+material = "diffuse"
+albedo = [0.30, 0.28, 0.24]
+texture = "stone_wall"
+texture_scale = 0.45
+texture_normal_map = true
+texture_normal_bump = 0.02
+pos = [-8.98, -0.3, 0.05]
+size = [17.96, 0.32, 23.9]
+[[box.hole]] # the Gasthaus has its own floor
+pos = [-3.4, -1, -1]
+size = [20, 2, 10]
+[[box]] # through the side passage
+material = "diffuse"
+albedo = [0.28, 0.26, 0.23]
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [8.9, -0.3, 17.8]
+size = [8.3, 0.32, 2.4]
+# for i in range(5)
+[[cylinder]] # puddles
+material = "diffuse"
+albedo = [0.035, 0.04, 0.045]
+reflect = 0.4
+rough = 0.01
+pos = ['i == 0 ? 0.9 : (i == 1 ? -4.4 : (i == 2 ? 4.3 : (i == 3 ? 1.6 : -5.1)))', 0.02, 'i == 0 ? 13.4 : (i == 1 ? 11.2 : (i == 2 ? 16.6 : (i == 3 ? 14.1 : 5.6)))']
+anchor = [0.5, 0, 0.5]
+width = '0.9 + 1.3 * hash01(4, i)'
+height = 0.004
+collision = false
+shadow = false
+# endfor
+
+# =============================================================== GALLERIES ====
+
+# for k in range(2)
+# let y = k == 0 ? 4.4 : 8.0
+# for r in range(4)
+[[box]] # planks: back, left, right, front
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.85 + 0.1 * r)'
+texture = "wood"
+pos = ['r == 0 ? -9 : (r == 1 ? -9 : (r == 2 ? 7.6 : -7.6))', 'y - 0.14', 'r == 0 ? 22.6 : 9']
+size = ['r == 0 ? 18 : (r == 3 ? 15.2 : 1.4)', 0.14, 'r == 0 ? 1.4 : (r == 3 ? 1.4 : 13.6)']
+# endfor
+# joists sticking out of the wall
+# for i in range(9)
+[[box]]
+material = "diffuse"
+albedo = [0.151, 0.132, 0.119]
+texture = "wood"
+pos = ['-8 + i * 2', 'y - 0.32', 22.5]
+anchor = [0.5, 0, 0]
+size = [0.14, 0.18, 1.5]
+[[box]]
+material = "diffuse"
+albedo = [0.151, 0.132, 0.119]
+texture = "wood"
+pos = ['-8 + i * 2', 'y - 0.32', 9]
+anchor = [0.5, 0, 0]
+size = [0.14, 0.18, 1.5]
+# endfor
+# railings: x-runs front and back
+# for r in range(2)
+# let z = r == 0 ? 10.36 : 22.64
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = [-7.6, 'y + 0.92', 'z']
+anchor = [0, 0, 0.5]
+size = [15.2, 0.08, 0.09]
+# for i in range(30)
+# if hash01(80 + k * 2 + r, i) > 0.08
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(grey, 0.7 + 0.5 * hash01(81 + r, i))'
+texture = "wood"
+pos = ['-7.4 + i * 0.51', 'y - 0.1', 'z']
+anchor = [0.5, 0, 0.5]
+size = [0.2, 1.02, 0.03]
+rotate_z = '(hash01(84 + k, i) - 0.5) * 5'
+# endif
+# endfor
+# endfor
+# side runs, with gaps where the stairs come up
+# for r in range(2)
+# let x = r == 0 ? -7.64 : 7.64
+# for g in range(2)
+# let ga = r == 0 ? (k == 0 ? 18.5 : 16.5) : (k == 0 ? 10.9 : 16.4)
+# let gb = r == 0 ? (k == 0 ? 19.8 : 16.5) : (k == 0 ? 12.1 : 17.7)
+# let za = g == 0 ? 10.4 : gb
+# let zb = g == 0 ? ga : 22.6
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = ['x', 'y + 0.92', 'za']
+anchor = [0.5, 0, 0]
+size = [0.09, 0.08, 'zb - za']
+# for i in range(floor((zb - za) / 0.51))
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(grey, 0.7 + 0.5 * hash01(86 + r, i + 40 * g))'
+texture = "wood"
+pos = ['x', 'y - 0.1', 'za + 0.25 + i * 0.51']
+anchor = [0.5, 0, 0.5]
+size = [0.03, 1.02, 0.2]
+rotate_x = '(hash01(88 + k, i + 40 * g) - 0.5) * 5'
+# endfor
+# endfor
+# endfor
+# endfor
+
+# posts, and a pent roof over the upper gallery
+# for i in range(8)
+# let px = i < 4 ? (i == 0 ? -7.6 : (i == 1 ? -2.6 : (i == 2 ? 2.6 : 7.6))) : (i < 6 ? -7.6 : 7.6)
+# let pz = i < 4 ? 22.6 : (i == 4 ? 10.4 : (i == 5 ? 20.4 : (i == 6 ? 10.4 : 20.6)))
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = ['px', 0, 'pz']
+anchor = [0.5, 0, 0.5]
+size = [0.2, 10.5, 0.2]
+rotate_z = '(hash01(91, i) - 0.5) * 0.8'
+# endfor
+# for r in range(4)
+[[box]]
+material = "diffuse"
+albedo = [0.141, 0.118, 0.113]
+texture = "wood"
+center = ['r < 2 ? 0 : (r == 2 ? -8.15 : 8.15)', 10.72, 'r == 0 ? 9.85 : (r == 1 ? 23.15 : 16.5)']
+size = ['r < 2 ? 18 : 1.9', 0.1, 'r < 2 ? 1.9 : 13']
+rotate_x = 'r == 0 ? 16 : (r == 1 ? -16 : 0)'
+rotate_z = 'r == 2 ? -16 : (r == 3 ? 16 : 0)'
+# endfor
+
+# ================================================================== STAIRS ====
+
+# for i in range(20)
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8 + 0.35 * hash01(95, i))'
+texture = "wood"
+pos = [-7.55, 'i * 0.22 + 0.1', '13 + i * 0.28']
+size = [1.1, 0.12, 0.32]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-7.6, 4.26, 18.6]
+size = [1.15, 0.14, 1.15]
+# for i in range(16)
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8 + 0.35 * hash01(96, i))'
+texture = "wood"
+pos = [6.45, '4.505 + i * 0.225', '12 + i * 0.28']
+size = [1.1, 0.12, 0.32]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [6.45, 4.26, 10.95]
+size = [1.15, 0.14, 1.1]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [6.45, 7.86, 16.48]
+size = [1.15, 0.14, 1.15]
+# strings and handrails
+# for s in range(2)
+# for j in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.169, 0.15, 0.134]
+texture = "wood"
+center = ['s == 0 ? -6.42 : 6.42', '(s == 0 ? 2.2 : 6.2) + j * 0.95', 's == 0 ? 15.8 : 14.24']
+size = [0.06, 'j == 0 ? 0.24 : 0.08', 's == 0 ? 7.1 : 5.75']
+rotate_x = 's == 0 ? -38.2 : -38.8'
+# endfor
+# for i in range(4)
+[[box]]
+material = "diffuse"
+albedo = [0.169, 0.15, 0.134]
+texture = "wood"
+pos = ['s == 0 ? -6.42 : 6.42', 's == 0 ? 0.55 + i * 1.18 : 4.75 + i * 0.95', 's == 0 ? 13.6 + i * 1.5 : 12.4 + i * 1.18']
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.95, 0.06]
+# endfor
+# endfor
+# for i in range(5)
+[[box]] # posts and rails: landings
+material = "diffuse"
+albedo = [0.169, 0.15, 0.134]
+texture = "wood"
+pos = ['i == 0 ? -6.5 : (i == 1 ? 6.5 : (i == 2 ? 6.5 : (i == 3 ? 6.5 : -6.5)))', 'i == 2 ? 0 : (i == 3 ? 0 : (i == 4 ? 0 : 0))', 'i == 0 ? 18.7 : (i == 1 ? 11.0 : (i == 2 ? 12.0 : (i == 3 ? 17.5 : 19.65)))']
+anchor = [0.5, 0, 0.5]
+size = [0.13, 'i == 0 ? 5.35 : (i == 3 ? 8.95 : (i == 4 ? 5.35 : (i == 1 ? 5.35 : 4.3)))', 0.13]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = [-6.5, 5.3, 18.65]
+anchor = [0.5, 0, 0]
+size = [0.08, 0.08, 1.05]
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = [6.5, 8.9, 16.6]
+anchor = [0.5, 0, 0]
+size = [0.08, 0.08, 1.0]
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = [-7.6, 5.3, 19.68]
+size = [1.15, 0.08, 0.08]
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = [6.45, 8.9, 17.55]
+size = [1.15, 0.08, 0.08]
+[[box]]
+material = "diffuse"
+albedo = 'grey'
+texture = "wood"
+pos = [6.45, 5.3, 10.98]
+size = [1.15, 0.08, 0.08]
+
+# for i in range(8)
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = ['i < 4 ? -7.5 + i * 4.4 : (i < 6 ? -9 : 9)', '3.1 + 0.3 * hash01(150, i) + (i == 2 ? 4.0 : 0)', 'i < 4 ? 24 : 12.4 + 2.9 * (i - 4)']
+rotate_y = 'i < 4 ? 0 : (i < 6 ? -90 : 90)'
+props = { seed = '155 + i', size = 1.2 }
+# endfor
+
+# ================================================================= WASHING ====
+# for i in range(4)
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'i < 2 ? 6.5 : 10.0', 'i == 0 ? 12.9 : (i == 1 ? 19.6 : (i == 2 ? 14.8 : 20.9))']
+rotate_y = '(hash01(160, i) - 0.5) * 8'
+props = { len = 13.0, seed = '165 + i * 9', n = 'i == 3 ? 4 : 6' }
+# endfor
+
+# ============================================================== THE GROUND ====
+
+# pump and trough
+[[box]]
+material = "diffuse"
+albedo = [0.10, 0.12, 0.10]
+pos = [-0.6, 0, 17.0]
+anchor = [0.5, 0, 0.5]
+size = [0.3, 1.35, 0.3]
+[[sphere]]
+material = "diffuse"
+albedo = [0.10, 0.12, 0.10]
+center = [-0.6, 1.42, 17.0]
+radius = 0.17
+[[cylinder]]
+material = "diffuse"
+albedo = [0.09, 0.10, 0.09]
+center = [-0.6, 0.95, 16.75]
+width = 0.08
+height = 0.45
+rotate_x = 90
+[[box]] # handle
+material = "diffuse"
+albedo = [0.09, 0.10, 0.09]
+center = [-0.36, 1.0, 17.0]
+size = [0.04, 0.9, 0.06]
+rotate_z = 14
+[[box]]
+material = "diffuse"
+albedo = [0.32, 0.30, 0.26]
+texture = "cement"
+pos = [-0.6, 0, 16.25]
+anchor = [0.5, 0, 0.5]
+size = [1.5, 0.48, 0.75]
+[[box]]
+material = "diffuse"
+albedo = [0.03, 0.035, 0.04]
+reflect = 0.4
+rough = 0.01
+pos = [-0.6, 0.48, 16.25]
+anchor = [0.5, 0, 0.5]
+size = [1.3, 0.004, 0.55]
+collision = false
+
+# washhouse with a felt roof
+[[box]]
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [1.6, 0, 20.0]
+size = [4.2, 2.3, 2.5]
+[[box]]
+material = "diffuse"
+albedo = [0.10, 0.10, 0.10]
+texture = "cement"
+pos = [1.4, 2.3, 19.8]
+size = [4.6, 0.12, 2.9]
+[[box]]
+material = "diffuse"
+albedo = [0.157, 0.146, 0.129]
+texture = "wood"
+pos = [2.3, 0, 19.94]
+size = [0.85, 1.9, 0.08]
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [4.5, 1.0, 20.0]
+props = { w = 0.8, h = 0.8, state = 4 }
+
+# privies
+# for i in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8 + 0.2 * i)'
+texture = "wood"
+pos = ['-5.9 + i * 1.25', 0, 21.4]
+size = [1.15, 2.1, 1.15]
+rotate_z = 'i * 1.5'
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(grey, 0.6)'
+texture = "wood"
+pos = ['-5.7 + i * 1.25', 0.05, 21.34]
+size = [0.75, 1.8, 0.06]
+collision = false
+# endfor
+
+# barrels, crates, firewood, a broken chair
+# for i in range(5)
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = ['i == 0 ? 3.2 : (i == 1 ? 3.95 : (i == 2 ? 3.6 : (i == 3 ? -8.3 : 8.2)))', 'i == 2 ? 0.92 : 0.02', 'i < 3 ? 9.6 : (i == 3 ? 12.0 : 21.8)']
+rotate_y = 'i * 50'
+# endfor
+# for i in range(4)
+[[box]]
+material = "diffuse"
+albedo = ['0.282 * (0.7 + 0.4 * hash01(171, i))', '0.256 * (0.7 + 0.4 * hash01(171, i))', '0.226 * (0.7 + 0.4 * hash01(171, i))']
+texture = "wood"
+pos = ['i == 0 ? 5.6 : (i == 1 ? 6.5 : (i == 2 ? 6.0 : 7.0))', 'i == 2 ? 0.72 : 0.02', 'i == 3 ? 21.4 : 9.7']
+anchor = [0.5, 0, 0.5]
+size = [0.8, 0.7, 0.75]
+rotate_y = '(hash01(172, i) - 0.5) * 24'
+# endfor
+# for i in range(24)
+[[cylinder]]
+material = "diffuse"
+albedo = ['0.308 * (0.6 + 0.6 * hash01(175, i))', '0.278 * (0.6 + 0.6 * hash01(175, i))', '0.249 * (0.6 + 0.6 * hash01(175, i))']
+texture = "wood"
+center = [-8.55, '0.13 + floor(i / 8) * 0.2', '14.0 + (i - 8 * floor(i / 8)) * 0.21 + 0.1 * (floor(i / 8) == 1 ? 1 : 0)']
+width = 0.2
+height = 0.75
+rotate_z = 90
+# endfor
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-3.0, 0.25, 9.7]
+rotate_x = 78
+rotate_y = 200
+props = { albedo = [0.201, 0.178, 0.154] }
+# the washtub on its stool
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [0.6, 0.02, 21.3]
+props = { len = 1.1 }
+[[cylinder]]
+material = "diffuse"
+albedo = [0.30, 0.31, 0.31]
+pos = [0.6, 0.49, 21.3]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.6
+width_top = 0.76
+height = 0.32
+
+# ================================================================== LIGHTS ====
+[[include]] # by the Gasthaus's back door
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [2.35, 3.2, 9.3]
+props = { drop = 0.4, brightness = 0.55, range = 13 }
+[[include]] # and one somebody left on the upper gallery
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-4.0, 10.6, 23.2]
+props = { drop = 0.5, brightness = 0.3, range = 10 }
+[[light]] # night sky into the well of the court
+pos = [0, 15, 16.5]
+color = [0.62, 0.74, 1.0]
+brightness = 4.0
+range = 30
+radius = 1.6
+specular = false

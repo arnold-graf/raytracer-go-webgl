@@ -1,0 +1,308 @@
+# Builders' scaffolding on the lane wall (freihaus.toml, same origin). Deck 1
+# at 5.0 joins the tailor's window (z 10.8) to the office (z 3.6); a stair goes
+# on to deck 2 at 8.6 and the drying loft's window (z 1.75).
+[[box]] # deck 1
+material = "diffuse"
+albedo = [0.212, 0.187, 0.162]
+texture = "wood"
+pos = [17.32, 4.93, 7.3]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.07, 9.4]
+[[box]]
+material = "diffuse"
+albedo = [0.242, 0.213, 0.184]
+texture = "wood"
+pos = [17.72, 4.93, 7.3]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.07, 9.4]
+[[box]]
+material = "diffuse"
+albedo = [0.272, 0.24, 0.207]
+texture = "wood"
+pos = [18.12, 4.93, 7.3]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.07, 9.4]
+[[box]] # deck 2
+material = "diffuse"
+albedo = [0.212, 0.187, 0.162]
+texture = "wood"
+pos = [17.32, 8.53, 4.8]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.07, 8.4]
+[[box]]
+material = "diffuse"
+albedo = [0.242, 0.213, 0.184]
+texture = "wood"
+pos = [17.72, 8.53, 4.8]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.07, 8.4]
+[[box]]
+material = "diffuse"
+albedo = [0.272, 0.24, 0.207]
+texture = "wood"
+pos = [18.12, 8.53, 4.8]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.07, 8.4]
+[[box]] # landings of the stair
+material = "diffuse"
+albedo = [0.25, 0.22, 0.19]
+texture = "wood"
+pos = [18.75, 4.93, 3.7]
+anchor = [0.5, 0, 0.5]
+size = [0.92, 0.07, 1.5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.22, 0.19]
+texture = "wood"
+pos = [18.75, 8.53, 8.45]
+anchor = [0.5, 0, 0.5]
+size = [0.92, 0.07, 1.1]
+[[box]] # treads
+material = "diffuse"
+albedo = [0.212, 0.187, 0.162]
+texture = "wood"
+pos = [18.75, 5.2, 4.47]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.194, 0.167]
+texture = "wood"
+pos = [18.75, 5.56, 4.83]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.173]
+texture = "wood"
+pos = [18.75, 5.92, 5.19]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.235, 0.207, 0.179]
+texture = "wood"
+pos = [18.75, 6.28, 5.55]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.242, 0.213, 0.184]
+texture = "wood"
+pos = [18.75, 6.64, 5.91]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.22, 0.19]
+texture = "wood"
+pos = [18.75, 7, 6.27]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.258, 0.227, 0.196]
+texture = "wood"
+pos = [18.75, 7.36, 6.63]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.265, 0.233, 0.201]
+texture = "wood"
+pos = [18.75, 7.72, 6.99]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.272, 0.24, 0.207]
+texture = "wood"
+pos = [18.75, 8.08, 7.35]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]]
+material = "diffuse"
+albedo = [0.28, 0.246, 0.213]
+texture = "wood"
+pos = [18.75, 8.44, 7.71]
+anchor = [0.5, 0, 0.5]
+size = [0.86, 0.16, 0.42]
+[[box]] # poles
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 0, 0.8]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 9.7, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 0, 3]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 9.7, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 0, 5.9]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 9.7, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 0, 9]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 9.7, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 0, 11.8]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 6.1, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [19.28, 0, 3]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 6.1, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [19.28, 0, 6]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 9.7, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [19.28, 0, 9]
+anchor = [0.5, 0, 0.5]
+size = [0.13, 9.7, 0.13]
+[[box]] # guard rails
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 5.95, 10.525]
+anchor = [0.5, 0, 0.5]
+size = [0.07, 0.09, 2.95]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.28, 9.55, 4.225]
+anchor = [0.5, 0, 0.5]
+size = [0.07, 0.09, 7.05]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [19.28, 5.95, 3.6]
+anchor = [0.5, 0, 0.5]
+size = [0.07, 0.09, 1.4]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [19.28, 9.55, 8.4]
+anchor = [0.5, 0, 0.5]
+size = [0.07, 0.09, 1.2]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [18.75, 9.55, 9]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.09, 0.07]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.145]
+texture = "wood"
+pos = [17.7, 5.95, 12.02]
+anchor = [0.5, 0, 0.5]
+size = [1.1, 0.09, 0.07]
+[[box]] # braces
+material = "diffuse"
+albedo = [0.18, 0.155, 0.13]
+texture = "wood"
+pos = [18.28, 2.4, 1.9]
+anchor = [0.5, 0, 0.5]
+size = [0.08, 0.1, 5.2]
+rotate_x = 38
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.18, 0.155, 0.13]
+texture = "wood"
+pos = [18.28, 2.4, 7.4]
+anchor = [0.5, 0, 0.5]
+size = [0.08, 0.1, 5.2]
+rotate_x = -40
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.18, 0.155, 0.13]
+texture = "wood"
+pos = [18.28, 2.4, 10.4]
+anchor = [0.5, 0, 0.5]
+size = [0.08, 0.1, 5.2]
+rotate_x = 42
+collision = false
+[[cylinder]] # mortar bucket
+material = "diffuse"
+albedo = [0.24, 0.23, 0.22]
+pos = [17.4, 5, 8.2]
+anchor = [0.5, 0, 0.5]
+width = 0.34
+height = 0.32
+[[box]] # bricks
+material = "diffuse"
+albedo = [0.3, 0.17, 0.12]
+texture = "brick"
+pos = [17.35, 5, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.09, 0.25]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.17, 0.12]
+texture = "brick"
+pos = [17.48, 5, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.09, 0.25]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.17, 0.12]
+texture = "brick"
+pos = [17.35, 5.1, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.09, 0.25]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.17, 0.12]
+texture = "brick"
+pos = [17.48, 5.1, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.09, 0.25]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.17, 0.12]
+texture = "brick"
+pos = [17.35, 5.2, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.09, 0.25]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.17, 0.12]
+texture = "brick"
+pos = [17.48, 5.2, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.09, 0.25]
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [18.28, 9.4, 5.2]
+props = { brightness = 0.18, range = 8, drop = 0.3 }

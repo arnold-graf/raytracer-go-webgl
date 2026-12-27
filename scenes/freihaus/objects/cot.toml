@@ -1,0 +1,42 @@
+# Lodger's cot: iron frame, straw mattress, a grey blanket. Origin: centre of
+# its footprint; the head is toward +Z.
+[props]
+blanket = [0.22, 0.21, 0.20]
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.38, 0.27]
+texture = "cement"
+pos = [0, 0.28, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.78, 0.16, 1.85]
+[[box]]
+material = "diffuse"
+albedo = 'blanket'
+texture = "cement"
+pos = [0.03, 0.30, -0.32]
+anchor = [0.5, 0, 0.5]
+size = [0.88, 0.18, 1.15]
+rotate_y = 3
+[[box]] # pillow
+material = "diffuse"
+albedo = [0.48, 0.45, 0.37]
+pos = [0, 0.43, 0.70]
+anchor = [0.5, 0, 0.5]
+size = [0.55, 0.12, 0.34]
+# for s in range(2)
+# let z = s == 0 ? -0.95 : 0.95
+[[box]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.07]
+pos = [0, 'z < 0 ? 0.5 : 0.8', 'z']
+anchor = [0.5, 0, 0.5]
+size = [0.8, 0.04, 0.04]
+# for k in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.07]
+pos = ['(k - 1) * 0.38', 0, 'z']
+anchor = [0.5, 0, 0.5]
+size = [0.035, 'z < 0 ? 0.52 : 0.82', 0.035]
+# endfor
+# endfor

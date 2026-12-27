@@ -1,0 +1,868 @@
+# Walls and floors of the Freihaus (freihaus.toml, same origin). Every block is
+# hollow: 9 rooms on the ground, 13 at 4.4, 12 at 8.0, and the attic at 11.6 under the ring of the roof (objects/roof.toml). Openings line up with
+# the casements in windows.toml and the doors in lodgings.toml.
+#
+# Outer walls 0.5 to 0.6, party walls 0.3. East end (x -17) and rear (z 32) are
+# blind fire walls.
+
+[const]
+wall = [0.36, 0.31, 0.22]
+in = [0.31, 0.27, 0.2]
+wood = [0.217, 0.19, 0.167]
+stone = [0.27, 0.25, 0.22]
+
+# =============================================================== OUTER WALLS ===
+
+[[box]] # east end
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-17, 0, 0]
+size = [0.5, 11.6, 32]
+[[box]] # rear
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 0, 31.5]
+size = [33, 11.6, 0.5]
+[[box]] # lane side, ground: inn storeroom
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.5, 0, 9]
+size = [0.5, 4.4, 8.8]
+[[box.hole]] # window
+pos = [16, 1.4, 10.3]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 1.4, 13.9]
+size = [1.5, 1.5, 1]
+[[box]] # over the side passage
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.5, 2.9, 17.8]
+size = [0.5, 1.5, 2.4]
+[[box]] # stable
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.5, 0, 20.2]
+size = [0.5, 4.4, 11.8]
+[[box.hole]] # window
+pos = [16, 1.4, 21.9]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 1.4, 25.5]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 1.4, 29.1]
+size = [1.5, 1.5, 1]
+[[box]] # lane side, first floor
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.5, 4.4, 0.6]
+size = [0.5, 3.6, 8.4]
+[[box.hole]] # window
+pos = [16, 5.4, 3.1]
+size = [1.5, 1.7, 1]
+[[box.hole]] # window
+pos = [16, 5.4, 6.7]
+size = [1.5, 1.5, 1]
+[[box]]
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.5, 4.4, 9]
+size = [0.5, 3.6, 23]
+[[box.hole]] # window
+pos = [16, 5.4, 10.3]
+size = [1.5, 1.7, 1]
+[[box.hole]] # window
+pos = [16, 5.4, 13.9]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 5.4, 17.5]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 5.4, 21.1]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 5.4, 28.3]
+size = [1.5, 1.5, 1]
+[[box]] # lane side, second floor
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.5, 8, 9]
+size = [0.5, 3.6, 23]
+[[box.hole]] # window
+pos = [16, 9, 10.3]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 9, 13.9]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 9, 17.5]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 9, 21.1]
+size = [1.5, 1.5, 1]
+[[box.hole]] # window
+pos = [16, 9, 28.3]
+size = [1.5, 1.5, 1]
+
+# ============================================================== STREET RANGE ===
+
+[[box]] # shut shop, front
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 0, 0]
+size = [9.5, 4.4, 0.5]
+[[box]] # shop to gate passage
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-7.5, 0, 0.5]
+size = [0.5, 4.4, 8]
+[[box]] # shop to workshop
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 0, 8.5]
+size = [9.5, 4.4, 0.5]
+[[box.hole]] # knocked through
+pos = [-13.6, -0.1, 8]
+size = [1.2, 2.05, 1.5]
+[[box]] # first floor, street
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 4.4, 0]
+size = [9.35, 3.6, 0.6]
+[[box.hole]] # window
+pos = [-15.05, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-12.15, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-9.25, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box]]
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-7.15, 4.4, 0]
+size = [10.15, 3.6, 0.6]
+[[box.hole]] # window
+pos = [-6.35, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-3.45, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-0.55, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box]] # dormitory, office
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [3, 4.4, 0]
+size = [14, 3.6, 0.6]
+[[box.hole]] # window
+pos = [5.25, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [8.15, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [11.05, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [13.95, 5.4, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box]] # second floor, street
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 8, 0]
+size = [9.35, 3.6, 0.6]
+[[box.hole]] # window
+pos = [-15.05, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-12.15, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-9.25, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box]]
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-7.15, 8, 0]
+size = [13.75, 3.6, 0.6]
+[[box.hole]] # window
+pos = [-6.35, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-3.45, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [-0.55, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [2.35, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [5.25, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box]] # drying loft
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [6.6, 8, 0]
+size = [9.8, 3.6, 0.6]
+[[box.hole]] # window
+pos = [8.15, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [11.05, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box.hole]] # window
+pos = [13.95, 9, -0.5]
+size = [1.1, 1.7, 1.6]
+[[box]] # loft, lane side
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [16.4, 8, 0]
+size = [0.6, 3.6, 9]
+[[box.hole]] # window
+pos = [15.9, 9, 1.2]
+size = [1.6, 1.7, 1.1]
+[[box]] # first floor, to the gallery
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 4.4, 8.4]
+size = [33.5, 3.6, 0.6]
+[[box.hole]] # knocked through
+pos = [-13.6, 4.3, 7.9]
+size = [1.2, 2.05, 1.6]
+[[box.hole]] # door
+pos = [-2.47, 4.3, 7.9]
+size = [0.94, 2.2, 1.6]
+[[box.hole]] # door
+pos = [5.03, 4.3, 7.9]
+size = [0.94, 2.2, 1.6]
+[[box]] # second floor, to the gallery
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-16.5, 8, 8.4]
+size = [32.9, 3.6, 0.6]
+[[box.hole]] # door
+pos = [-2.47, 7.9, 7.9]
+size = [0.94, 2.2, 1.6]
+[[box.hole]] # door
+pos = [7.23, 7.9, 7.9]
+size = [0.94, 2.2, 1.6]
+[[box]] # party walls
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-7.3, 4.4, 0.6]
+size = [0.3, 3.2, 7.8]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [2.7, 4.4, 0.6]
+size = [0.3, 3.2, 7.8]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [13, 4.4, 0.6]
+size = [0.2, 3.2, 7.8]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-7.3, 8, 0.6]
+size = [0.3, 3.2, 7.8]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [6.36, 8, 0.6]
+size = [0.24, 3.2, 7.8]
+
+# ====================================================== WINGS AND BACK RANGE ===
+
+[[box]] # east wing to the court, floor 0
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-9.5, 0, 9]
+size = [0.5, 4.4, 15]
+[[box.hole]] # door
+pos = [-10, -0.1, 20.23]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # window
+pos = [-10, 1.1, 10.45]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 1.1, 13.25]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 1.1, 16.05]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 1.1, 18.85]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 1.1, 21.65]
+size = [1.5, 1.3, 0.9]
+[[box]] # back range to the court, floor 0
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-9, 0, 24]
+size = [18, 4.4, 0.5]
+[[box.hole]] # open doorway
+pos = [-5.7, -0.1, 23.5]
+size = [1.2, 2.3, 1.5]
+[[box.hole]] # door
+pos = [4.63, -0.1, 23.5]
+size = [0.94, 2.2, 1.5]
+[[box.hole]] # window
+pos = [-7.25, 1.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [-3.85, 1.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [-0.45, 1.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [2.95, 1.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [6.35, 1.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box]] # lane wing to the court
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [9, 0, 9]
+size = [0.5, 4.4, 8.8]
+[[box]]
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [9, 2.9, 17.8]
+size = [0.5, 1.5, 2.4]
+[[box]]
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [9, 0, 20.2]
+size = [0.5, 4.4, 3.8]
+[[box]] # east wing to the court, floor 1
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-9.5, 4.4, 9]
+size = [0.5, 3.6, 15]
+[[box.hole]] # door
+pos = [-10, 4.3, 20.23]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # door
+pos = [-10, 4.3, 11.83]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # window
+pos = [-10, 5.5, 10.45]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 5.5, 13.25]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 5.5, 16.05]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 5.5, 18.85]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 5.5, 21.65]
+size = [1.5, 1.3, 0.9]
+[[box]] # back range to the court, floor 1
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-9, 4.4, 24]
+size = [18, 3.6, 0.5]
+[[box.hole]] # door
+pos = [-5.57, 4.3, 23.5]
+size = [0.94, 2.2, 1.5]
+[[box.hole]] # door
+pos = [4.63, 4.3, 23.5]
+size = [0.94, 2.2, 1.5]
+[[box.hole]] # window
+pos = [-7.25, 5.5, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [-3.85, 5.5, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [-0.45, 5.24, 23.5]
+size = [0.9, 1.75, 1.5]
+[[box.hole]] # window
+pos = [2.95, 5.5, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [6.35, 5.5, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box]] # lane wing to the court, floor 1
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [9, 4.4, 9]
+size = [0.5, 3.6, 15]
+[[box.hole]] # door
+pos = [8.5, 4.3, 10.53]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # door
+pos = [8.5, 4.3, 21.13]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # window
+pos = [8.5, 5.5, 13.55]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [8.5, 5.5, 18.15]
+size = [1.5, 1.3, 0.9]
+[[box]] # east wing to the court, floor 2
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-9.5, 8, 9]
+size = [0.5, 3.6, 15]
+[[box.hole]] # door
+pos = [-10, 7.9, 20.23]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # window
+pos = [-10, 9.1, 10.45]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 8.84, 13.25]
+size = [1.5, 1.75, 0.9]
+[[box.hole]] # window
+pos = [-10, 9.1, 16.05]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 9.1, 18.85]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [-10, 9.1, 21.65]
+size = [1.5, 1.3, 0.9]
+[[box]] # back range to the court, floor 2
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [-9, 8, 24]
+size = [18, 3.6, 0.5]
+[[box.hole]] # door
+pos = [-5.57, 7.9, 23.5]
+size = [0.94, 2.2, 1.5]
+[[box.hole]] # door
+pos = [1.23, 7.9, 23.5]
+size = [0.94, 2.2, 1.5]
+[[box.hole]] # window
+pos = [-7.25, 9.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [-3.85, 9.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [-0.45, 9.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [2.95, 9.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box.hole]] # window
+pos = [6.35, 9.1, 23.5]
+size = [0.9, 1.3, 1.5]
+[[box]] # lane wing to the court, floor 2
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [9, 8, 9]
+size = [0.5, 3.6, 15]
+[[box.hole]] # door
+pos = [8.5, 7.9, 10.53]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # door
+pos = [8.5, 7.9, 21.13]
+size = [1.5, 2.2, 0.94]
+[[box.hole]] # window
+pos = [8.5, 9.1, 13.55]
+size = [1.5, 1.3, 0.9]
+[[box.hole]] # window
+pos = [8.5, 9.1, 18.15]
+size = [1.5, 1.3, 0.9]
+[[box]] # party walls, ground
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-9.3, 0, 24]
+size = [0.3, 4, 7.5]
+[[box.hole]] # open doorway
+pos = [-9.8, -0.1, 27.4]
+size = [1.3, 2.3, 1.2]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9, 0, 24]
+size = [0.3, 4, 7.5]
+[[box.hole]] # open doorway
+pos = [8.5, -0.1, 27.4]
+size = [1.3, 2.3, 1.2]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-16.5, 0, 24.1]
+size = [7.2, 4, 0.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-2.65, 0, 24.5]
+size = [0.3, 4, 7]
+[[box.hole]] # knocked through
+pos = [-3.15, -0.1, 27.4]
+size = [1.3, 2.05, 1.2]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [2.35, 0, 24.5]
+size = [0.3, 4, 7]
+[[box]] # storeroom to side passage
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9.5, 0, 17.5]
+size = [7, 4, 0.3]
+[[box.hole]] # door
+pos = [12.53, -0.1, 17]
+size = [0.94, 2.2, 1.3]
+[[box]] # stable to side passage
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9.5, 0, 20.2]
+size = [7, 4, 0.3]
+[[box.hole]] # open doorway
+pos = [12.4, -0.1, 19.7]
+size = [1.2, 2.3, 1.3]
+[[box]] # party walls, floor 1
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-16.5, 4.4, 15.1]
+size = [7, 3.2, 0.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-16.5, 4.4, 24.1]
+size = [7.2, 3.2, 0.3]
+[[box.hole]] # knocked through
+pos = [-13.6, 4.3, 23.6]
+size = [1.2, 2.05, 1.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9.5, 4.4, 15.1]
+size = [7, 3.2, 0.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9.3, 4.4, 24.1]
+size = [7.2, 3.2, 0.3]
+[[box.hole]] # knocked through
+pos = [12.4, 4.3, 23.6]
+size = [1.2, 2.05, 1.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-9.3, 4.4, 24]
+size = [0.3, 3.2, 7.5]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9, 4.4, 24]
+size = [0.3, 3.2, 7.5]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-2.65, 4.4, 24.5]
+size = [0.3, 3.2, 7]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [2.35, 4.4, 24.5]
+size = [0.3, 3.2, 7]
+[[box]] # party walls, floor 2
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-16.5, 8, 15.1]
+size = [7, 3.2, 0.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-16.5, 8, 24.1]
+size = [7.2, 3.2, 0.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9.5, 8, 15.1]
+size = [7, 3.2, 0.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9.3, 8, 24.1]
+size = [7.2, 3.2, 0.3]
+[[box.hole]] # knocked through
+pos = [12.4, 7.9, 23.6]
+size = [1.2, 2.05, 1.3]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-9.3, 8, 24]
+size = [0.3, 3.2, 7.5]
+[[box.hole]] # knocked through
+pos = [-9.8, 7.9, 27.4]
+size = [1.3, 2.05, 1.2]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [9, 8, 24]
+size = [0.3, 3.2, 7.5]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [-2.65, 8, 24.5]
+size = [0.3, 3.2, 7]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+texture = "cement"
+pos = [2.35, 8, 24.5]
+size = [0.3, 3.2, 7]
+[[box.hole]] # knocked through
+pos = [1.85, 7.9, 27.4]
+size = [1.3, 2.05, 1.2]
+
+# ==================================================================== FLOORS ===
+
+[[box]] # shop
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [-16.5, -0.3, 0.5]
+size = [9, 0.33, 8.1]
+[[box]] # workshop
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [-16.5, -0.3, 8.6]
+size = [7.5, 0.33, 15.45]
+[[box]] # shrine room
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [-16.5, -0.3, 24.05]
+size = [7.45, 0.33, 7.45]
+[[box]] # back range
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [-9.05, -0.3, 23.95]
+size = [18.1, 0.33, 7.55]
+[[box]] # storeroom
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [9.05, -0.3, 8.7]
+size = [7.45, 0.33, 9.05]
+[[box]] # stable
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [9.05, -0.3, 20.25]
+size = [7.45, 0.33, 11.25]
+[[box]] # sill between the passage doors
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [12.4, -0.3, 17.7]
+size = [1.2, 0.325, 2.6]
+[[box]] # ceiling of the side passage
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+pos = [9.5, 2.9, 17.8]
+size = [7, 1.1, 2.4]
+[[box]] # first floor: gate, inn
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-7, 4, 0.02]
+size = [23.98, 0.4, 8.96]
+[[box.hole]] # boards missing over the card table
+pos = [9, 3, 3.5]
+size = [1, 2.4, 1]
+[[box]] # over the shop
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 4, 0.5]
+size = [9.5, 0.4, 8]
+[[box.hole]] # stair up from the shop
+pos = [-16.5, 3, 2.4]
+size = [1.1, 2.4, 3.65]
+[[box]] # second floor, street
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 7.6, 0.6]
+size = [33, 0.4, 7.8]
+[[box]] # attic, street
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 11.2, 0.6]
+size = [32.9, 0.4, 7.8]
+[[box.hole]] # burnt through
+pos = [-13.1, 10.2, 3]
+size = [2.8, 2.4, 2]
+[[box]] # east wing
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 4, 9]
+size = [7, 0.4, 15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 4, 24]
+size = [7.5, 0.4, 7.5]
+[[box]] # back range
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-9, 4, 24.5]
+size = [18, 0.4, 7]
+[[box]] # lane wing
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9.5, 4, 9]
+size = [7, 0.4, 15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9, 4, 24]
+size = [7.5, 0.4, 7.5]
+[[box]] # east wing
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 7.6, 9]
+size = [7, 0.4, 15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 7.6, 24]
+size = [7.5, 0.4, 7.5]
+[[box]] # back range
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-9, 7.6, 24.5]
+size = [18, 0.4, 7]
+[[box]] # lane wing
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9.5, 7.6, 9]
+size = [7, 0.4, 15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9, 7.6, 24]
+size = [7.5, 0.4, 7.5]
+[[box]] # east wing
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 11.2, 9]
+size = [7, 0.4, 15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-16.5, 11.2, 24]
+size = [7.5, 0.4, 7.5]
+[[box]] # back range
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-9, 11.2, 24.5]
+size = [18, 0.4, 7]
+[[box]] # lane wing
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9.5, 11.2, 9]
+size = [7, 0.4, 15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9, 11.2, 24]
+size = [7.5, 0.4, 7.5]
+[[box.hole]] # attic stair
+pos = [10.9, 10.2, 26.7]
+size = [1.2, 2.4, 2.65]

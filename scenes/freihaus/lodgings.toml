@@ -1,0 +1,4100 @@
+# The rooms of the Freihaus (freihaus.toml, same origin), wing by wing.
+# How to get into each one:
+#
+#   ground  shop        hole in the wall from the workshop, x -13
+#           workshop    door from the court, z 20.7
+#           kitchen     open doorway from the court, x -5.1
+#           shrine room from the kitchen, z 28
+#           rag store   hole in the kitchen wall, z 28
+#           carter      door from the court, x 5.1
+#           stable      from the carter's, z 28, or from the side passage, x 13
+#           storeroom   door from the side passage, or behind the inn's bar
+#   4.4     musician    stair from the shop, or hole from the joiner's room
+#           family, joiner, sickroom (through the joiners' second room),
+#           kitchen lodgers, porter, tailor, washerwoman: doors off the gallery
+#           children    hole in the washerwoman's wall, x 13
+#           sealed room only by its window on the gallery, x 0
+#           office      only by its window on the lane, off the scaffold
+#   8.0     burnt room  only from the attic, down the fallen ceiling
+#           thief       only by the broken window on the gallery, z 13.7
+#           painter, weaver, seamstress (through the lodgers'), lodgers,
+#           clockmaker, drying rooms: doors off the gallery
+#           leaking room  hole in the clockmaker's wall, z 28
+#           lumber room   hole in the laundry's wall; stair to the attic
+
+# ================================================= GROUND: SHOP, JUNK DEALER ===
+
+[[box]] # steep stair to the first floor
+material = "diffuse"
+albedo = [0.216, 0.186, 0.156]
+texture = "wood"
+pos = [-15.95, 0.03, 1.9]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.224, 0.193, 0.162]
+texture = "wood"
+pos = [-15.95, 0.367, 2.26]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.232, 0.2, 0.168]
+texture = "wood"
+pos = [-15.95, 0.733, 2.62]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.206, 0.174]
+texture = "wood"
+pos = [-15.95, 1.1, 2.98]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.248, 0.213, 0.179]
+texture = "wood"
+pos = [-15.95, 1.467, 3.34]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.257, 0.22, 0.185]
+texture = "wood"
+pos = [-15.95, 1.833, 3.7]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.265, 0.227, 0.191]
+texture = "wood"
+pos = [-15.95, 2.2, 4.06]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.273, 0.234, 0.197]
+texture = "wood"
+pos = [-15.95, 2.567, 4.42]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.281, 0.241, 0.203]
+texture = "wood"
+pos = [-15.95, 2.933, 4.78]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.289, 0.248, 0.209]
+texture = "wood"
+pos = [-15.95, 3.3, 5.14]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.297, 0.255, 0.215]
+texture = "wood"
+pos = [-15.95, 3.667, 5.5]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.305, 0.262, 0.22]
+texture = "wood"
+pos = [-15.95, 4.033, 5.86]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.367, 0.4]
+[[box]] # rail
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-15.42, 1.9, 3.7]
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.08, 4.9]
+rotate_x = -45.5
+collision = false
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [-11.2, 0.03, 0.72]
+rotate_y = 180
+props = { len = 2.8, rows = 4, seed = 301 }
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [-7.75, 0.03, 4.4]
+rotate_y = 90
+props = { len = 3, rows = 4, seed = 311 }
+[[box]] # counter
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-10.6, 0.03, 5.2]
+anchor = [0.5, 0, 0.5]
+size = [2.6, 0.95, 0.6]
+[[cylinder]] # a brass urn, unsold
+material = "diffuse"
+albedo = [0.5, 0.36, 0.1]
+reflect = 0.25
+reflect_blur = 0.1
+rough = 0.1
+pos = [-11.3, 0.98, 5.2]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.32
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-10.1, 0.98, 5.25]
+props = { brightness = 0.435, range = 10 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-8.4, 0.03, 1.3]
+rotate_y = 8
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-8.3, 0.53, 1.3]
+rotate_y = -6
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [-8.2, 0.03, 7.6]
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [-9.1, 0.03, 7.9]
+props = { s = 0.8 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-8.4, 0.03, 6.7]
+rotate_y = 150
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]] # chairs stacked
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-8.4, 0.5, 6.7]
+rotate_y = 170
+props = { albedo = [0.2, 0.172, 0.148] }
+[[cylinder]] # a clock case without its clock
+material = "diffuse"
+albedo = [0.3, 0.24, 0.14]
+texture = "wood"
+pos = [-14.4, 0.03, 7.7]
+anchor = [0.5, 0, 0.5]
+width = 0.5
+height = 1.9
+
+# ====================================== GROUND: WORKSHOP, COFFINS AND CHAIRS ===
+
+[[include]]
+file = "objects/coffin.toml"
+transform_origin = [0, 0, 0]
+at = [-14.9, 0.03, 11.6]
+rotate_y = 90
+props = { open = 1 }
+[[include]]
+file = "objects/coffin.toml"
+transform_origin = [0, 0, 0]
+at = [-14.9, 0.03, 14.6]
+rotate_y = 90
+[[include]]
+file = "objects/coffin.toml"
+transform_origin = [0, 0, 0]
+at = [-12.4, 0.03, 13.1]
+rotate_y = 90
+props = { lift = 0 }
+[[include]]
+file = "objects/coffin.toml"
+transform_origin = [0, 0, 0]
+at = [-12.4, 0.5, 13.1]
+rotate_y = 90
+props = { lift = 0 }
+[[box]] # workbench
+material = "diffuse"
+albedo = [0.25, 0.21, 0.17]
+texture = "wood"
+pos = [-11, 0.03, 22.9]
+anchor = [0.5, 0, 0.5]
+size = [2.8, 0.85, 0.75]
+[[box]] # plane
+material = "diffuse"
+albedo = [0.12, 0.12, 0.12]
+pos = [-11.8, 0.88, 22.9]
+anchor = [0.5, 0, 0.5]
+size = [0.35, 0.1, 0.2]
+[[box]] # planks against the wall
+material = "diffuse"
+albedo = [0.28, 0.232, 0.176]
+texture = "wood"
+pos = [-16.2, 0.03, 17.4]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 3.2, 0.2]
+rotate_z = 3.5
+[[box]]
+material = "diffuse"
+albedo = [0.301, 0.249, 0.189]
+texture = "wood"
+pos = [-16.11, 0.03, 17.62]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 3.2, 0.2]
+rotate_z = 3.5
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.322, 0.267, 0.202]
+texture = "wood"
+pos = [-16.02, 0.03, 17.84]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 3.2, 0.2]
+rotate_z = 3.5
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.343, 0.284, 0.216]
+texture = "wood"
+pos = [-15.93, 0.03, 18.06]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 3.2, 0.2]
+rotate_z = 3.5
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.364, 0.302, 0.229]
+texture = "wood"
+pos = [-15.84, 0.03, 18.28]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 3.2, 0.2]
+rotate_z = 3.5
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.385, 0.319, 0.242]
+texture = "wood"
+pos = [-15.75, 0.03, 18.5]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 3.2, 0.2]
+rotate_z = 3.5
+collision = false
+[[box]] # shavings
+material = "diffuse"
+albedo = [0.42, 0.35, 0.25]
+texture = "wood"
+pos = [-12.8, 0.03, 17.6]
+anchor = [0.5, 0, 0.5]
+size = [0.22, 0.015, 0.12]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.35, 0.25]
+texture = "wood"
+pos = [-12.1, 0.03, 18.15]
+anchor = [0.5, 0, 0.5]
+size = [0.26, 0.015, 0.12]
+rotate_y = 37
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.35, 0.25]
+texture = "wood"
+pos = [-11.4, 0.03, 18.7]
+anchor = [0.5, 0, 0.5]
+size = [0.3, 0.015, 0.12]
+rotate_y = 74
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.35, 0.25]
+texture = "wood"
+pos = [-12.8, 0.03, 19.25]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.015, 0.12]
+rotate_y = 111
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.35, 0.25]
+texture = "wood"
+pos = [-12.1, 0.03, 19.8]
+anchor = [0.5, 0, 0.5]
+size = [0.38, 0.015, 0.12]
+rotate_y = 148
+collision = false
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-11.6, 4, 20.6]
+props = { drop = 1.2, brightness = 0.5, range = 11 }
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-13.3, 4, 12.6]
+props = { drop = 1.2, brightness = 0.32, range = 9 }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [-15.9, 0.03, 22.9]
+rotate_y = -90
+props = { h = 3.95 }
+
+# ======================================= GROUND: KITCHEN FOR THE WHOLE HOUSE ===
+
+[[box]] # brick range
+material = "diffuse"
+albedo = [0.3, 0.18, 0.13]
+texture = "brick"
+pos = [-5.8, 0.03, 31.05]
+anchor = [0.5, 0, 0.5]
+size = [2.8, 0.9, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.06, 0.06]
+pos = [-5.8, 0.93, 31.05]
+anchor = [0.5, 0, 0.5]
+size = [2.8, 0.05, 0.9]
+[[box]] # fire
+material = "emit"
+albedo = [2.6, 0.7, 0.12]
+pos = [-5.2, 0.4, 30.58]
+anchor = [0.5, 0, 0.5]
+size = [0.4, 0.16, 0.03]
+collision = false
+[[light]]
+pos = [-5.2, 0.6, 30.3]
+color = [2.0, 0.62, 0.14]
+brightness = 0.35
+range = 8
+radius = 0.12
+[[box]] # flue
+material = "diffuse"
+albedo = [0.27, 0.16, 0.12]
+texture = "brick"
+pos = [-6.8, 0.98, 31.2]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 3.02, 0.6]
+[[cylinder]] # pot
+material = "diffuse"
+albedo = [0.1, 0.1, 0.1]
+pos = [-5.2, 0.98, 31.05]
+anchor = [0.5, 0, 0.5]
+width = 0.5
+height = 0.36
+[[cylinder]]
+material = "diffuse"
+albedo = [0.42, 0.22, 0.12]
+reflect = 0.15
+reflect_blur = 0.1
+rough = 0.1
+pos = [-4.7, 0.98, 31.2]
+anchor = [0.5, 0, 0.5]
+width = 0.26
+height = 0.2
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 0.03, 28.1]
+props = { width = 2, depth = 0.8, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 0.03, 27.35]
+props = { len = 1.8 }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 0.03, 28.85]
+props = { len = 1.8 }
+[[include]]
+file = "objects/mug.toml"
+transform_origin = [0, 0, 0]
+at = [-5.2, 0.77, 28.1]
+[[include]]
+file = "objects/mug.toml"
+transform_origin = [0, 0, 0]
+at = [-6.1, 0.77, 28.2]
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 4, 27.6]
+props = { drop = 1.3, brightness = 0.45, range = 10 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [-5.8, 3, 25.6]
+props = { len = 6, seed = 320, n = 5 }
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [-3.2, 0.03, 25]
+
+# ======================================================= GROUND: SHRINE ROOM ===
+
+[[box]] # altar out of a chest of drawers
+material = "diffuse"
+albedo = [0.3, 0.26, 0.2]
+texture = "wood"
+pos = [-13, 0.03, 31.05]
+anchor = [0.5, 0, 0.5]
+size = [1.8, 0.9, 0.7]
+[[box]]
+material = "diffuse"
+albedo = [0.48, 0.45, 0.38]
+pos = [-13, 0.93, 31]
+anchor = [0.5, 0, 0.5]
+size = [2, 0.03, 0.8]
+[[box]] # gilt frame
+material = "diffuse"
+albedo = [0.45, 0.33, 0.08]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13, 0.96, 31.3]
+anchor = [0.5, 0, 0.5]
+size = [0.75, 1.15, 0.05]
+[[box]]
+material = "diffuse"
+albedo = [0.08, 0.12, 0.2]
+pos = [-13, 1.05, 31.26]
+anchor = [0.5, 0, 0.5]
+size = [0.58, 0.95, 0.03]
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.5, 0.36, 0.09]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+center = [-13, 1.68, 31.25]
+radius = 0.12
+collision = false
+[[box]] # Our Lady, cut from a calendar
+material = "diffuse"
+albedo = [0.3, 0.1, 0.1]
+pos = [-13, 1.08, 31.24]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.5, 0.03]
+collision = false
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-13.8, 0.96, 30.82]
+props = { brightness = 0.12, range = 7 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-13.4, 0.96, 30.82]
+props = { brightness = 0.05, range = 7 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 0.96, 30.82]
+props = { brightness = 0.05, range = 7 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-12.6, 0.96, 30.82]
+props = { brightness = 0.05, range = 7 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-12.2, 0.96, 30.82]
+props = { brightness = 0.12, range = 7 }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 0.03, 29.4]
+props = { len = 2.6 }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 0.03, 28.3]
+props = { len = 2.6 }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 0.03, 27.2]
+props = { len = 2.6 }
+[[box]] # strip of carpet
+material = "diffuse"
+albedo = [0.2, 0.06, 0.06]
+texture = "cement"
+pos = [-13, 0.03, 28.4]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.02, 5.6]
+collision = false
+
+# ========================================================= GROUND: RAG STORE ===
+
+[[box]] # bales of rags
+material = "diffuse"
+albedo = [0.1, 0.09, 0.09]
+texture = "cement"
+pos = [1.6, 0.03, 30.7]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = -15
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.105, 0.102]
+texture = "cement"
+pos = [1.15, 0.03, 30.2]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = 8
+[[box]]
+material = "diffuse"
+albedo = [0.14, 0.12, 0.114]
+texture = "cement"
+pos = [0.7, 0.03, 30.7]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = 1
+[[box]]
+material = "diffuse"
+albedo = [0.16, 0.135, 0.09]
+texture = "cement"
+pos = [1.6, 0.41, 30]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = -6
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.15, 0.102]
+texture = "cement"
+pos = [1.15, 0.41, 30.5]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = -13
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.09, 0.114]
+texture = "cement"
+pos = [0.7, 0.41, 30]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = 10
+[[box]]
+material = "diffuse"
+albedo = [0.14, 0.105, 0.09]
+texture = "cement"
+pos = [1.6, 0.79, 30.3]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = 3
+[[box]]
+material = "diffuse"
+albedo = [0.16, 0.12, 0.102]
+texture = "cement"
+pos = [1.15, 0.79, 29.8]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = -4
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.135, 0.114]
+texture = "cement"
+pos = [0.7, 0.79, 30.3]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.4, 0.8]
+rotate_y = -11
+[[box]] # sorting bench
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-0.9, 0.03, 25.2]
+anchor = [0.5, 0, 0.5]
+size = [1.4, 0.8, 0.6]
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-1.2, 0.83, 25.2]
+props = { brightness = 0.319, range = 8 }
+[[cylinder]] # tub
+material = "diffuse"
+albedo = [0.28, 0.28, 0.27]
+pos = [0.9, 0.03, 26]
+anchor = [0.5, 0, 0.5]
+width = 0.7
+height = 0.5
+
+# ============================================================ GROUND: CARTER ===
+
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [3.3, 0.03, 30.3]
+props = { blanket = [0.17, 0.156, 0.136] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [8.4, 0.03, 30.3]
+props = { blanket = [0.22, 0.202, 0.176] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [4, 0.03, 26.6]
+rotate_y = 90
+props = { width = 1.1, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [3.5, 0.03, 25.7]
+rotate_y = 30
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [4, 0.8, 26.8]
+props = { brightness = 0.435, range = 10 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [4.5, 0.03, 31.1]
+[[include]]
+file = "objects/clothes.toml"
+transform_origin = [0, 0, 0]
+at = [6.4, 0.03, 31.46]
+props = { n = 4, seed = 330 }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [8.4, 0.03, 25.1]
+props = { h = 3.95 }
+
+# ============================================================ GROUND: STABLE ===
+
+[[box]] # stalls
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [14.9, 0.03, 23.6]
+anchor = [0.5, 0, 0.5]
+size = [3.2, 1.3, 0.08]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [14.9, 0.03, 26.2]
+anchor = [0.5, 0, 0.5]
+size = [3.2, 1.3, 0.08]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [14.9, 0.03, 28.8]
+anchor = [0.5, 0, 0.5]
+size = [3.2, 1.3, 0.08]
+[[box]] # straw bales
+material = "diffuse"
+albedo = [0.357, 0.289, 0.128]
+texture = "cement"
+pos = [11, 0.03, 30.8]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.6, 0.6]
+rotate_y = 4
+[[box]]
+material = "diffuse"
+albedo = [0.378, 0.306, 0.135]
+texture = "cement"
+pos = [12, 0.03, 30.9]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.6, 0.6]
+rotate_y = -6
+[[box]]
+material = "diffuse"
+albedo = [0.399, 0.323, 0.142]
+texture = "cement"
+pos = [10.2, 0.03, 30.7]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.6, 0.6]
+rotate_y = 9
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.34, 0.15]
+texture = "cement"
+pos = [11.1, 0.63, 30.8]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.6, 0.6]
+rotate_y = -3
+[[box]]
+material = "diffuse"
+albedo = [0.441, 0.357, 0.158]
+texture = "cement"
+pos = [15.8, 0.03, 30.9]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.6, 0.6]
+rotate_y = 2
+[[box]]
+material = "diffuse"
+albedo = [0.462, 0.374, 0.165]
+texture = "cement"
+pos = [15.2, 0.03, 22.3]
+anchor = [0.5, 0, 0.5]
+size = [0.95, 0.6, 0.6]
+rotate_y = 20
+[[box]] # straw
+material = "diffuse"
+albedo = [0.38, 0.31, 0.14]
+texture = "cement"
+pos = [14.8, 0.03, 26]
+anchor = [0.5, 0, 0.5]
+size = [3.2, 0.03, 8]
+collision = false
+[[box]] # manger
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [16.2, 0.03, 27.6]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.75, 2.2]
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [12, 4, 25.6]
+props = { drop = 1.3, brightness = 0.4, range = 11 }
+[[torus]] # cart wheel
+material = "diffuse"
+albedo = [0.17, 0.14, 0.11]
+center = [9.75, 0.6, 21.2]
+major = 0.52
+minor = 0.06
+rotate_z = 78
+collision = false
+[[torus]] # cart wheel
+material = "diffuse"
+albedo = [0.17, 0.14, 0.11]
+center = [9.95, 0.6, 21.2]
+major = 0.52
+minor = 0.06
+rotate_z = 78
+collision = false
+
+# =============================================== GROUND: THE INN'S STOREROOM ===
+
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [15.9, 0.03, 10]
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [15.1, 0.03, 10.85]
+rotate_y = 40
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [15.9, 0.03, 11.7]
+rotate_y = 80
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [15.1, 0.03, 12.55]
+rotate_y = 120
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [15.9, 0.03, 13.4]
+rotate_y = 160
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [9.72, 0.03, 14.6]
+rotate_y = -90
+props = { len = 3, rows = 4, seed = 340 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [12.6, 0.03, 9.35]
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [12.3, 0.53, 9.35]
+props = { brightness = 0.362, range = 9 }
+[[box]] # potatoes in a crate
+material = "diffuse"
+albedo = [0.33, 0.29, 0.22]
+texture = "wood"
+pos = [10.3, 0.03, 16.9]
+anchor = [0.5, 0, 0.5]
+size = [1.2, 0.5, 0.8]
+[[cylinder]] # sausages, counted
+material = "diffuse"
+albedo = [0.36, 0.17, 0.12]
+pos = [11.6, 2.9, 12.6]
+anchor = [0.5, 0, 0.5]
+width = 0.12
+height = 0.55
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.17, 0.12]
+pos = [12.3, 2.9, 12.6]
+anchor = [0.5, 0, 0.5]
+width = 0.12
+height = 0.55
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.17, 0.12]
+pos = [13, 2.9, 12.6]
+anchor = [0.5, 0, 0.5]
+width = 0.12
+height = 0.55
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.17, 0.12]
+pos = [13.7, 2.9, 12.6]
+anchor = [0.5, 0, 0.5]
+width = 0.12
+height = 0.55
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.7, 3.42, 12.6]
+anchor = [0.5, 0, 0.5]
+size = [3.4, 0.06, 0.06]
+collision = false
+
+# ============================================================= 4.4: MUSICIAN ===
+
+[[box]] # rail round the stair
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-15.36, 4.4, 4.1]
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.95, 3.3]
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_navy"
+pos = [-7.33, 4.42, 3.4]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 2.3, 5.2]
+collision = false
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-7.95, 4.4, 2.1]
+props = { blanket = [0.19, 0.175, 0.152] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-11, 4.4, 1.4]
+props = { width = 1.3, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-11.1, 4.4, 2.2]
+rotate_y = 190
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-10.6, 5.14, 1.35]
+props = { brightness = 0.493, range = 11 }
+[[box]] # the same eight bars, over and over
+material = "diffuse"
+albedo = [0.42, 0.4, 0.33]
+pos = [-11.3, 5.145, 1.4]
+anchor = [0.5, 0, 0.5]
+size = [0.3, 0.012, 0.4]
+rotate_y = 8
+collision = false
+[[box]] # violin case
+material = "diffuse"
+albedo = [0.05, 0.04, 0.035]
+pos = [-9.4, 4.4, 7.9]
+anchor = [0.5, 0, 0.5]
+size = [1.3, 0.22, 0.42]
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-8, 4.4, 5.2]
+rotate_y = 90
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [-7.95, 4.4, 7.6]
+rotate_y = 90
+props = { h = 3.15 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-11.2, 4.4, 5]
+rotate_y = 20
+props = { albedo = [0.2, 0.172, 0.148] }
+[[box]] # music stand
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-10.2, 4.4, 5]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 1.3, 0.05]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [-10.2, 5.6, 5]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.36, 0.03]
+rotate_x = -20
+collision = false
+
+# ====================================================== 4.4: FAMILY OF SEVEN ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-2, 4.4, 8.7]
+props = { id = "freihaus_family_door", width = 0.92, height = 2.08, wall = 0.6, trim = [0.2, 0.17, 0.11], leaf = [0.21, 0.16, 0.11], hint = "DOOR", open_sign = 1 }
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_rose"
+pos = [-1.9, 4.42, 0.62]
+anchor = [0.5, 0, 0.5]
+size = [2, 2.3, 0.02]
+collision = false
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-6.4, 4.4, 3.4]
+props = { blanket = [0.23, 0.212, 0.184] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-6.4, 4.4, 5.6]
+props = { blanket = [0.16, 0.147, 0.128] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [2.1, 4.4, 1.9]
+props = { blanket = [0.2, 0.184, 0.16] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [2.1, 4.4, 4.1]
+props = { blanket = [0.24, 0.221, 0.192] }
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [0.5, 4.4, 1.8]
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-2.4, 4.4, 3.6]
+props = { width = 1.7, depth = 0.85, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-2.4, 4.4, 2.8]
+props = { len = 1.5 }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-2.4, 4.4, 4.4]
+props = { len = 1.5 }
+[[include]]
+file = "objects/mug.toml"
+transform_origin = [0, 0, 0]
+at = [-2.9, 5.14, 3.6]
+[[include]]
+file = "objects/mug.toml"
+transform_origin = [0, 0, 0]
+at = [-1.9, 5.14, 3.8]
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-2.3, 5.14, 3.55]
+props = { brightness = 0.493, range = 11 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 4.4, 7.9]
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [2.1, 4.4, 7.6]
+rotate_y = 180
+props = { h = 3.15, fire = 0.22 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [-2.2, 7.2, 6.3]
+props = { len = 8.6, seed = 350, n = 6 }
+[[include]]
+file = "objects/clothes.toml"
+transform_origin = [0, 0, 0]
+at = [-6.98, 4.4, 1.6]
+rotate_y = -90
+props = { n = 3, seed = 353 }
+
+# ============================================== 4.4: RENT COLLECTOR'S OFFICE ===
+
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_green"
+pos = [13.23, 4.42, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 2.3, 7.4]
+collision = false
+[[box]] # steps to the scaffold
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [16.29, 4.4, 3.6]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.7, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [15.88, 4.4, 3.6]
+anchor = [0.5, 0, 0.5]
+size = [0.4, 0.36, 0.9]
+[[box]] # desk, the only polished thing in the house
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+reflect = 0.06
+reflect_blur = 0.1
+rough = 0.1
+pos = [14.9, 4.4, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [1.6, 0.78, 0.8]
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [14.9, 4.4, 7.4]
+rotate_y = 180
+props = { albedo = [0.2, 0.172, 0.148] }
+[[box]] # ledger
+material = "diffuse"
+albedo = [0.14, 0.05, 0.04]
+pos = [14.6, 5.18, 6.5]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.07, 0.3]
+rotate_y = 9
+collision = false
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [15.5, 5.18, 6.7]
+props = { brightness = 0.435, range = 9 }
+[[box]] # strongbox
+material = "diffuse"
+albedo = [0.08, 0.09, 0.09]
+reflect = 0.08
+reflect_blur = 0.1
+rough = 0.1
+pos = [13.7, 4.4, 7.9]
+anchor = [0.5, 0, 0.5]
+size = [0.75, 0.85, 0.65]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.5, 0.36, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [13.9, 4.75, 7.54]
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 0.12
+collision = false
+[[cylinder]] # coins
+material = "diffuse"
+albedo = [0.55, 0.4, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [15.05, 5.18, 6.45]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.012
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.4, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [15.12, 5.18, 6.45]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.012
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.4, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [15.19, 5.18, 6.45]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.012
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.4, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [15.05, 5.192, 6.5]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.012
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.4, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [15.12, 5.192, 6.5]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.012
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.4, 0.1]
+reflect = 0.2
+reflect_blur = 0.1
+rough = 0.1
+pos = [15.19, 5.192, 6.5]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.012
+collision = false
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [14.2, 4.4, 0.86]
+rotate_y = 180
+props = { len = 1.7, rows = 4, seed = 360 }
+
+# =============================================================== 4.4: JOINER ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-9.25, 4.4, 12.3]
+rotate_y = 90
+props = { id = "freihaus_joiner_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.15, 0.19, 0.17], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-15.95, 4.4, 11.4]
+props = { blanket = [0.18, 0.166, 0.144] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-15.95, 4.4, 13.8]
+props = { blanket = [0.22, 0.202, 0.176] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-12.4, 4.4, 14.5]
+props = { width = 1.2, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-12.3, 4.4, 13.7]
+rotate_y = 10
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-12.1, 5.14, 14.5]
+props = { brightness = 0.435, range = 10 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-10.2, 4.4, 14.6]
+[[include]]
+file = "objects/clothes.toml"
+transform_origin = [0, 0, 0]
+at = [-14.8, 4.4, 9.02]
+rotate_y = 180
+props = { n = 3, seed = 365 }
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-13.9, 6, 9]
+rotate_y = 180
+props = { seed = 366 }
+
+# ================================================= 4.4: JOINERS, SECOND ROOM ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-9.25, 4.4, 20.7]
+rotate_y = 90
+props = { id = "freihaus_joiners_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.22, 0.17, 0.12], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-15.95, 4.4, 17.2]
+props = { blanket = [0.2, 0.184, 0.16] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-15.95, 4.4, 19.5]
+props = { blanket = [0.15, 0.138, 0.12] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-14.6, 4.4, 17]
+rotate_y = 4
+props = { blanket = [0.24, 0.221, 0.192] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-11.4, 4.4, 17.6]
+props = { width = 1.4, depth = 0.8, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-11.4, 4.4, 18.35]
+props = { len = 1.4 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-11.1, 5.14, 17.6]
+props = { brightness = 0.406, range = 10 }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [-10.2, 4.4, 16]
+rotate_y = 90
+props = { h = 3.15 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [-12.8, 7.1, 21.9]
+props = { len = 6.4, seed = 370, n = 4 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-16, 4.4, 22.4]
+rotate_y = 90
+
+# ============================================================= 4.4: SICKROOM ===
+
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-12.2, 4.4, 30.3]
+props = { blanket = [0.3, 0.276, 0.24] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-11.2, 4.4, 29.6]
+rotate_y = -70
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-13.4, 4.4, 30.9]
+props = { width = 0.7, depth = 0.5, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-13.5, 5.14, 30.9]
+props = { brightness = 0.319, range = 9 }
+[[cylinder]] # basin
+material = "diffuse"
+albedo = [0.5, 0.5, 0.47]
+pos = [-13.2, 5.14, 30.85]
+anchor = [0.5, 0, 0.5]
+width = 0.26
+height = 0.1
+collision = false
+[[cylinder]] # medicine
+material = "diffuse"
+albedo = [0.13, 0.2, 0.13]
+reflect = 0.1
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13.75, 5.14, 31.1]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.16
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.13, 0.2, 0.13]
+reflect = 0.1
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13.63, 5.14, 31.1]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.21
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.13, 0.2, 0.13]
+reflect = 0.1
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13.51, 5.14, 31.1]
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.26
+collision = false
+[[box]] # sheet hung for quiet
+material = "diffuse"
+albedo = [0.4, 0.38, 0.33]
+texture = "cement"
+pos = [-10.9, 4.9, 28.4]
+anchor = [0.5, 0, 0.5]
+size = [3, 1.7, 0.03]
+collision = false
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_rose"
+pos = [-12.6, 4.42, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [4, 2.3, 0.02]
+collision = false
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-15.6, 4.4, 26]
+rotate_y = 140
+props = { albedo = [0.2, 0.172, 0.148] }
+
+# ========================================================== 4.4: COOKS' ROOM ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-5.1, 4.4, 24.25]
+props = { id = "freihaus_cook_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.24, 0.19, 0.1], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-8.4, 4.4, 30.3]
+props = { blanket = [0.21, 0.193, 0.168] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-3.3, 4.4, 30.3]
+props = { blanket = [0.18, 0.166, 0.144] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-7.2, 4.4, 30.3]
+rotate_y = 3
+props = { blanket = [0.24, 0.221, 0.192] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-5.2, 4.4, 28.2]
+props = { width = 1.2, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-5.2, 4.4, 29]
+rotate_y = 170
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-5.4, 5.14, 28.2]
+props = { brightness = 0.406, range = 10 }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [-8.4, 4.4, 25.2]
+props = { h = 3.15 }
+[[include]]
+file = "objects/clothes.toml"
+transform_origin = [0, 0, 0]
+at = [-8.98, 4.4, 27.6]
+rotate_y = -90
+props = { n = 4, seed = 380 }
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_green"
+pos = [-5.4, 4.42, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [3.2, 2.3, 0.02]
+collision = false
+
+# ========================================================== 4.4: SEALED ROOM ===
+
+[[box]] # under the window
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [0, 4.4, 24.75]
+anchor = [0.5, 0, 0.5]
+size = [0.8, 0.42, 0.42]
+[[box]] # and a crate outside it
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [0, 4.4, 23.77]
+anchor = [0.5, 0, 0.5]
+size = [0.8, 0.42, 0.42]
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_navy"
+pos = [-2.33, 4.42, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 2.3, 6.8]
+collision = false
+[[include]] # everyone's comings and goings, written down
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [0.4, 4.4, 30.9]
+props = { width = 2, depth = 0.8, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [0.3, 4.4, 30]
+rotate_y = 10
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [1.1, 5.14, 30.9]
+props = { brightness = 0.464, range = 10 }
+[[box]] # notes pinned up
+material = "diffuse"
+albedo = [0.3, 0.1, 0.08]
+pos = [-1.5, 5.45, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [-1.03, 5.51, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [-0.56, 5.57, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [-0.24, 5.63, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [0.23, 5.45, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.1, 0.08]
+pos = [0.7, 5.51, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [1.02, 5.57, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [-1.45, 6.15, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [-0.98, 5.97, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [-0.66, 6.03, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.1, 0.08]
+pos = [-0.19, 6.09, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [0.28, 6.15, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [0.6, 5.97, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+pos = [1.07, 6.03, 31.48]
+anchor = [0.5, 0, 0.5]
+size = [0.27, 0.36, 0.012]
+collision = false
+[[box]] # papers
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [-0.6, 5.15, 30.8]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.02, 0.32]
+rotate_y = -60
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [-0.25, 5.15, 30.86]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.05, 0.32]
+rotate_y = -29
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [0.1, 5.15, 30.8]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.08, 0.32]
+rotate_y = 2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [0.45, 5.15, 30.86]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.02, 0.32]
+rotate_y = 33
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [0.8, 5.15, 30.8]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.05, 0.32]
+rotate_y = 64
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.31]
+pos = [1.15, 5.15, 30.86]
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.08, 0.32]
+rotate_y = 95
+collision = false
+[[box]] # boxes of them
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [1.95, 4.4, 27.5]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 1.6, 1.6]
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [-1.8, 4.4, 29.6]
+
+# =============================================================== 4.4: PORTER ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [5.1, 4.4, 24.25]
+props = { id = "freihaus_porter_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.16, 0.2, 0.18], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [8.4, 4.4, 30.3]
+props = { blanket = [0.19, 0.175, 0.152] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [3.3, 4.4, 30.3]
+props = { blanket = [0.23, 0.212, 0.184] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [5.8, 4.4, 28.6]
+rotate_y = 90
+props = { width = 1.2, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [6.5, 4.4, 28.5]
+rotate_y = -90
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [5.8, 5.14, 28.9]
+props = { brightness = 0.435, range = 10 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [5.8, 4.4, 31.1]
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [8.75, 4.4, 26.6]
+rotate_y = 90
+props = { len = 1.8, rows = 3, seed = 390 }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [3.2, 4.4, 25.2]
+props = { h = 3.15 }
+
+# =============================================================== 4.4: TAILOR ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [9.25, 4.4, 11]
+rotate_y = -90
+props = { id = "freihaus_tailor_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.13, 0.17, 0.21], hint = "DOOR", open_sign = 1 }
+[[box]] # steps to the scaffold
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [16.29, 4.4, 10.8]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.7, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [15.88, 4.4, 10.8]
+anchor = [0.5, 0, 0.5]
+size = [0.4, 0.36, 0.9]
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [12.8, 4.4, 13.7]
+props = { width = 2.6, depth = 0.95, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[box]] # a coat cut out
+material = "diffuse"
+albedo = [0.1, 0.11, 0.17]
+texture = "cement"
+pos = [12.4, 5.145, 13.7]
+anchor = [0.5, 0, 0.5]
+size = [1.3, 0.06, 0.8]
+rotate_y = 5
+collision = false
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [12.8, 4.4, 14.55]
+props = { len = 2.2 }
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [12.8, 7.6, 13.2]
+props = { drop = 1.1, brightness = 0.5, range = 10 }
+[[box]] # bolts of cloth
+material = "diffuse"
+albedo = [0.09, 0.09, 0.1]
+texture = "cement"
+pos = [10.4, 4.4, 9.35]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 1, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.12, 0.13]
+texture = "cement"
+pos = [10.82, 4.4, 9.35]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 1.14, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.15, 0.1]
+texture = "cement"
+pos = [11.24, 4.4, 9.35]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 1.28, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.18, 0.13]
+texture = "cement"
+pos = [11.66, 4.4, 9.35]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 1, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.09, 0.1]
+texture = "cement"
+pos = [12.08, 4.4, 9.35]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 1.14, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.12, 0.13]
+texture = "cement"
+pos = [12.5, 4.4, 9.35]
+anchor = [0.5, 0, 0.5]
+size = [0.36, 1.28, 0.3]
+[[include]]
+file = "objects/clothes.toml"
+transform_origin = [0, 0, 0]
+at = [14.9, 4.4, 15.08]
+props = { n = 4, seed = 400 }
+[[cylinder]] # tailor's dummy
+material = "diffuse"
+albedo = [0.3, 0.26, 0.2]
+texture = "cement"
+pos = [15.7, 4.4, 13.6]
+anchor = [0.5, 0, 0.5]
+width = 0.42
+height = 1.45
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [10.2, 4.4, 13.8]
+
+# ========================================================== 4.4: WASHERWOMAN ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [9.25, 4.4, 21.6]
+rotate_y = -90
+props = { id = "freihaus_washer_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.24, 0.17, 0.11], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [16, 4.4, 16.8]
+props = { blanket = [0.2, 0.184, 0.16] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [16, 4.4, 19.4]
+props = { blanket = [0.25, 0.23, 0.2] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [12.2, 4.4, 16.6]
+props = { width = 1.3, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [12.3, 4.4, 17.4]
+rotate_y = 185
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [12.5, 5.14, 16.6]
+props = { brightness = 0.435, range = 10 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [10, 4.4, 16.2]
+rotate_y = 90
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [14.2, 4.4, 16]
+rotate_y = 180
+props = { h = 3.15, fire = 0.18 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [13, 7.2, 19.4]
+props = { len = 6.6, seed = 410, n = 5 }
+[[cylinder]] # tub
+material = "diffuse"
+albedo = [0.3, 0.31, 0.31]
+pos = [15.8, 4.4, 22.6]
+anchor = [0.5, 0, 0.5]
+width = 0.9
+height = 0.55
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_rose"
+pos = [16.48, 4.42, 19.8]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 2.3, 2.2]
+collision = false
+
+# ============================================================= 4.4: CHILDREN ===
+
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [10.1, 4.4, 30.3]
+rotate_y = 6
+props = { blanket = [0.14, 0.13, 0.13] }
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [11.3, 4.4, 30.3]
+rotate_y = -1
+props = { blanket = [0.19, 0.16, 0.15] }
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [12.5, 4.4, 30.3]
+rotate_y = -8
+props = { blanket = [0.24, 0.19, 0.13] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [15.8, 4.4, 27]
+rotate_y = 90
+props = { width = 1, depth = 0.6, height = 0.5, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [15.8, 4.9, 27]
+props = { brightness = 0.348, range = 9 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [15.6, 4.4, 31]
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [12.8, 7.1, 29]
+props = { len = 6, seed = 420, n = 3 }
+[[box]] # blocks, stacked into a tower
+material = "diffuse"
+albedo = [0.35, 0.1, 0.07]
+pos = [13.6, 4.4, 28.2]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.18, 0.3]
+pos = [13.77, 4.4, 28.25]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+rotate_y = 23
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.3, 0.1]
+pos = [13.94, 4.4, 28.3]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+rotate_y = 46
+[[box]]
+material = "diffuse"
+albedo = [0.35, 0.1, 0.07]
+pos = [14.11, 4.4, 28.2]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+rotate_y = 69
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.18, 0.3]
+pos = [13.6, 4.55, 28.25]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+rotate_y = 92
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.3, 0.1]
+pos = [13.77, 4.55, 28.3]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+rotate_y = 115
+[[box]]
+material = "diffuse"
+albedo = [0.35, 0.1, 0.07]
+pos = [13.94, 4.55, 28.2]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.15, 0.15]
+rotate_y = 138
+
+# =========================================================== 8.0: BURNT ROOM ===
+
+[[box]] # the ceiling, come down in a heap
+material = "diffuse"
+albedo = [0.075, 0.062, 0.055]
+texture = "wood"
+pos = [-14, 8, 3.88]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 0.36, 1.7]
+rotate_y = -3.2
+[[box]]
+material = "diffuse"
+albedo = [0.083, 0.069, 0.061]
+texture = "wood"
+pos = [-13.61, 8, 4]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 0.72, 1.6]
+rotate_y = -2.4
+[[box]]
+material = "diffuse"
+albedo = [0.091, 0.076, 0.067]
+texture = "wood"
+pos = [-13.22, 8, 4.12]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 1.08, 1.5]
+rotate_y = -1.6
+[[box]]
+material = "diffuse"
+albedo = [0.099, 0.083, 0.073]
+texture = "wood"
+pos = [-12.83, 8, 3.88]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 1.44, 1.7]
+rotate_y = -0.8
+[[box]]
+material = "diffuse"
+albedo = [0.075, 0.062, 0.055]
+texture = "wood"
+pos = [-12.44, 8, 4]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 1.8, 1.6]
+[[box]]
+material = "diffuse"
+albedo = [0.083, 0.069, 0.061]
+texture = "wood"
+pos = [-12.05, 8, 4.12]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 2.16, 1.5]
+rotate_y = 0.8
+[[box]]
+material = "diffuse"
+albedo = [0.091, 0.076, 0.067]
+texture = "wood"
+pos = [-11.66, 8, 3.88]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 2.52, 1.7]
+rotate_y = 1.6
+[[box]]
+material = "diffuse"
+albedo = [0.099, 0.083, 0.073]
+texture = "wood"
+pos = [-11.27, 8, 4]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 2.88, 1.6]
+rotate_y = 2.4
+[[box]]
+material = "diffuse"
+albedo = [0.075, 0.062, 0.055]
+texture = "wood"
+pos = [-10.88, 8, 4.12]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 3.24, 1.5]
+rotate_y = 3.2
+[[box]]
+material = "diffuse"
+albedo = [0.083, 0.069, 0.061]
+texture = "wood"
+pos = [-10.49, 8, 3.88]
+anchor = [0.5, 0, 0.5]
+size = [0.44, 3.6, 1.7]
+rotate_y = -3.2
+[[box]] # charred posts
+material = "diffuse"
+albedo = [0.05, 0.043, 0.04]
+texture = "wood"
+pos = [-9, 8, 7.4]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 2.9, 0.2]
+rotate_z = 6
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.043, 0.04]
+texture = "wood"
+pos = [-10.2, 8, 1.3]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 1.2, 0.2]
+rotate_z = -14
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.043, 0.04]
+texture = "wood"
+pos = [-11.4, 8, 7.7]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 2.2, 0.2]
+rotate_z = 9
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.043, 0.04]
+texture = "wood"
+pos = [-12.6, 8, 1.2]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 0.9, 0.2]
+rotate_z = 20
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.043, 0.04]
+texture = "wood"
+pos = [-13.8, 8, 6.7]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 1.8, 0.2]
+rotate_z = -11
+[[box]] # soot
+material = "diffuse"
+albedo = [0.05, 0.047, 0.045]
+texture = "cement"
+pos = [-15.2, 8.003, 6.5]
+anchor = [0.5, 0, 0.5]
+size = [2.3, 0.012, 1.9]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.047, 0.045]
+texture = "cement"
+pos = [-12.6, 8.003, 4.9]
+anchor = [0.5, 0, 0.5]
+size = [2.3, 0.012, 1.9]
+rotate_y = 40
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.047, 0.045]
+texture = "cement"
+pos = [-10, 8.003, 6.5]
+anchor = [0.5, 0, 0.5]
+size = [2.3, 0.012, 1.9]
+rotate_y = 80
+collision = false
+[[light]] # what night there is, through the empty window and the roof
+pos = [-13.6, 10.7, 1.5]
+color = [0.62, 0.74, 1.0]
+brightness = 1.0
+range = 9
+radius = 0.4
+specular = false
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-15.6, 8, 7.6]
+props = { brightness = 0.232, range = 8 }
+[[box]] # an iron bed
+material = "diffuse"
+albedo = [0.06, 0.055, 0.05]
+pos = [-8.1, 8, 2.2]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.45, 1.9]
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-8.6, 8, 6.2]
+rotate_y = 60
+props = { albedo = [0.2, 0.172, 0.148] }
+
+# ============================================================== 8.0: PAINTER ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-2, 8, 8.7]
+props = { id = "freihaus_painter_door", width = 0.92, height = 2.08, wall = 0.6, trim = [0.2, 0.17, 0.11], leaf = [0.19, 0.14, 0.17], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "objects/easel.toml"
+transform_origin = [0, 0, 0]
+at = [1.6, 8, 3.4]
+rotate_y = -150
+[[cylinder]] # stool
+material = "diffuse"
+albedo = [0.24, 0.2, 0.16]
+texture = "wood"
+pos = [0.9, 8, 4.5]
+anchor = [0.5, 0, 0.5]
+width = 0.4
+height = 0.5
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [-6.3, 8, 6.6]
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [3.8, 8, 2.4]
+props = { width = 1.4, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [0.6, 11.2, 4.6]
+props = { drop = 1, brightness = 0.6, range = 11 }
+[[box]] # canvases, faces to the light
+material = "diffuse"
+albedo = [0.3, 0.12, 0.07]
+pos = [-5.5, 8, 1]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.75, 0.05]
+rotate_x = -12
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.14, 0.2]
+pos = [-4.6, 8, 0.95]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.85, 0.05]
+rotate_x = -10
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.28, 0.12]
+pos = [4.4, 8, 8.1]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.95, 0.05]
+rotate_x = 12
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.17, 0.1]
+pos = [5.4, 8, 8.1]
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.75, 0.05]
+rotate_x = 14
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.2, 0.17]
+pos = [5.9, 8, 6.6]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.85, 1]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.08, 0.1]
+pos = [5.95, 8, 5.2]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.95, 1]
+[[cylinder]] # pots of colour
+material = "diffuse"
+albedo = [0.35, 0.1, 0.06]
+pos = [3.4, 8.74, 2.4]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.15, 0.3]
+pos = [3.53, 8.74, 2.5]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.4, 0.32, 0.08]
+pos = [3.66, 8.74, 2.4]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.35, 0.1, 0.06]
+pos = [3.79, 8.74, 2.5]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.15, 0.3]
+pos = [3.92, 8.74, 2.4]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.4, 0.32, 0.08]
+pos = [4.05, 8.74, 2.5]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.35, 0.1, 0.06]
+pos = [4.18, 8.74, 2.4]
+anchor = [0.5, 0, 0.5]
+width = 0.08
+height = 0.1
+collision = false
+[[box]] # model stand, a chair on it
+material = "diffuse"
+albedo = [0.36, 0.34, 0.28]
+texture = "wood"
+pos = [-3.6, 8, 3.1]
+anchor = [0.5, 0, 0.5]
+size = [1.6, 0.42, 0.9]
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-3.6, 8.42, 3.1]
+rotate_y = 200
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [5.7, 8, 3.4]
+rotate_y = 90
+props = { h = 3.15 }
+
+# ================================================================ 8.0: THIEF ===
+
+[[box]] # under the broken window
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [-9.72, 8, 13.7]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.42, 0.8]
+[[box]] # and a crate outside it
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [-8.77, 8, 13.7]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.42, 0.8]
+[[box]] # steps in the drying loft, to the scaffold
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [16.18, 8, 1.75]
+anchor = [0.5, 0, 0.5]
+size = [0.42, 0.7, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [15.77, 8, 1.75]
+anchor = [0.5, 0, 0.5]
+size = [0.4, 0.36, 0.9]
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [-15.8, 8, 13.2]
+[[box]] # crate
+material = "diffuse"
+albedo = [0.23, 0.2, 0.17]
+texture = "wood"
+pos = [-14.6, 8, 13.9]
+anchor = [0.5, 0, 0.5]
+size = [0.6, 0.45, 0.5]
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-14.7, 8.45, 13.9]
+props = { brightness = 0.29, range = 9 }
+[[cylinder]] # church silver-gilt, on a blanket
+material = "diffuse"
+albedo = [0.52, 0.38, 0.1]
+reflect = 0.3
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13.9, 8, 12.3]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.4
+[[cylinder]]
+material = "diffuse"
+albedo = [0.52, 0.38, 0.1]
+reflect = 0.3
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13.54, 8, 12.55]
+anchor = [0.5, 0, 0.5]
+width = 0.19
+height = 0.32
+[[cylinder]]
+material = "diffuse"
+albedo = [0.52, 0.38, 0.1]
+reflect = 0.3
+reflect_blur = 0.1
+rough = 0.1
+pos = [-13.18, 8, 12.3]
+anchor = [0.5, 0, 0.5]
+width = 0.14
+height = 0.24
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.08, 0.12]
+texture = "cement"
+pos = [-13.5, 8, 12.4]
+anchor = [0.5, 0, 0.5]
+size = [1.7, 0.02, 1.1]
+collision = false
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-11, 8, 9.5]
+[[box]] # jemmy
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = [-12.6, 8, 14.9]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.06, 0.12]
+rotate_y = 20
+collision = false
+
+# =============================================================== 8.0: WEAVER ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-9.25, 8, 20.7]
+rotate_y = 90
+props = { id = "freihaus_weaver_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.17, 0.2, 0.12], hint = "DOOR", open_sign = 1 }
+[[box]] # loom
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-14.8, 8, 17.2]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 1.9, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-13.1, 8, 17.2]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 1.9, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-14.8, 8, 18.9]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 1.9, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-13.1, 8, 18.9]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 1.9, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-13.95, 8.8, 17.2]
+anchor = [0.5, 0, 0.5]
+size = [1.8, 0.1, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-13.95, 9.8, 17.2]
+anchor = [0.5, 0, 0.5]
+size = [1.8, 0.1, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-13.95, 8.8, 18.9]
+anchor = [0.5, 0, 0.5]
+size = [1.8, 0.1, 0.12]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.177]
+texture = "wood"
+pos = [-13.95, 9.8, 18.9]
+anchor = [0.5, 0, 0.5]
+size = [1.8, 0.1, 0.12]
+[[box]] # half a yard of ticking
+material = "diffuse"
+albedo = [0.3, 0.22, 0.17]
+texture = "cement"
+pos = [-13.95, 8.86, 18]
+anchor = [0.5, 0, 0.5]
+size = [1.4, 0.03, 1.6]
+collision = false
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-13.95, 8, 19.6]
+props = { len = 1.4 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-12.2, 8.42, 17]
+props = { brightness = 0.406, range = 10 }
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-12.2, 7.92, 17]
+rotate_y = 90
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-15.95, 8, 22.8]
+props = { blanket = [0.2, 0.184, 0.16] }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [-10.2, 8, 16]
+rotate_y = 90
+props = { h = 3.15 }
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [-10.5, 8, 23.9]
+props = { len = 1.8, rows = 3, seed = 430 }
+
+# ============================================================== 8.0: LODGERS ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [-5.1, 8, 24.25]
+props = { id = "freihaus_lodgers_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.21, 0.2, 0.17], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-3.3, 8, 30.3]
+props = { blanket = [0.2, 0.184, 0.16] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-4.7, 8, 30.3]
+rotate_y = -3
+props = { blanket = [0.16, 0.147, 0.128] }
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-6.1, 8, 30.3]
+rotate_y = 2
+props = { blanket = [0.23, 0.212, 0.184] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-7.9, 8, 25.7]
+props = { width = 1.3, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-7.7, 8.74, 25.7]
+props = { brightness = 0.377, range = 10 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-7.8, 8, 26.4]
+rotate_y = 170
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/clothes.toml"
+transform_origin = [0, 0, 0]
+at = [-2.67, 8, 27.4]
+rotate_y = 90
+props = { n = 3, seed = 440 }
+
+# =========================================================== 8.0: SEAMSTRESS ===
+
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-15.9, 8, 30.3]
+props = { blanket = [0.25, 0.23, 0.2] }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-12.4, 8, 30.9]
+props = { width = 1.5, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[box]] # sewing machine
+material = "diffuse"
+albedo = [0.04, 0.04, 0.045]
+pos = [-12.6, 8.74, 30.9]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.3, 0.2]
+collision = false
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-12.6, 8, 30.1]
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-11.9, 8.74, 30.9]
+props = { brightness = 0.464, range = 10 }
+[[box]] # wallpaper
+material = "diffuse"
+albedo = [0.5, 0.5, 0.5]
+texture = "floral_rose"
+pos = [-13, 8.02, 24.42]
+anchor = [0.5, 0, 0.5]
+size = [5.6, 2.3, 0.02]
+collision = false
+[[box]] # a white dress for somebody else
+material = "diffuse"
+albedo = [0.5, 0.48, 0.42]
+texture = "cement"
+pos = [-10.2, 8, 25.4]
+anchor = [0.5, 0, 0.5]
+size = [0.6, 1.5, 0.5]
+collision = false
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-15.8, 8, 25.6]
+rotate_y = 90
+
+# =========================================================== 8.0: CLOCKMAKER ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [1.7, 8, 24.25]
+props = { id = "freihaus_clock_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.18, 0.13, 0.09], hint = "DOOR", open_sign = -1 }
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-1.2, 8, 30.8]
+props = { width = 1.9, depth = 0.8, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-1.2, 8, 29.9]
+props = { albedo = [0.2, 0.172, 0.148] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-0.6, 8.74, 30.8]
+props = { brightness = 0.464, range = 10 }
+[[box]] # clocks, no two alike
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-1.9, 9.3, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.5, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [-1.9, 9.62, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-1.28, 9.4, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.8, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [-1.28, 10.02, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-0.66, 9.5, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.6, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [-0.66, 9.92, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-0.04, 9.3, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 1.1, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [-0.04, 10.22, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [0.58, 9.4, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.45, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [0.58, 9.67, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [1.2, 9.5, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.7, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [1.2, 10.02, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [1.82, 9.3, 31.42]
+anchor = [0.5, 0, 0.5]
+size = [0.34, 0.55, 0.14]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.55, 0.52, 0.42]
+center = [1.82, 9.67, 31.34]
+width = 0.24
+height = 0.02
+rotate_x = 90
+collision = false
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = [-1.9, 8, 26]
+props = { blanket = [0.18, 0.166, 0.144] }
+[[include]]
+file = "objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [1.95, 8, 30.9]
+props = { h = 3.15 }
+
+# ========================================================= 8.0: LEAKING ROOM ===
+
+[[cylinder]] # standing water
+material = "diffuse"
+albedo = [0.03, 0.035, 0.04]
+reflect = 0.4
+reflect_blur = 0.1
+rough = 0.1
+pos = [6.2, 8, 28.4]
+anchor = [0.5, 0, 0.5]
+width = 2.4
+height = 0.006
+collision = false
+[[cylinder]] # bucket, long since full
+material = "diffuse"
+albedo = [0.28, 0.28, 0.27]
+pos = [6.3, 8, 28.2]
+anchor = [0.5, 0, 0.5]
+width = 0.4
+height = 0.4
+[[box]] # a rotted mattress
+material = "diffuse"
+albedo = [0.13, 0.11, 0.09]
+texture = "cement"
+pos = [8, 8, 30.4]
+anchor = [0.5, 0, 0.5]
+size = [1.2, 0.12, 1.7]
+rotate_y = 12
+[[box]] # fallen lath
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [4.4, 8, 30.9]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 2.4, 0.1]
+rotate_z = 38
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [3.6, 8, 26.3]
+props = { brightness = 0.12, range = 8 }
+
+# ========================================================= 8.0: DRYING ROOMS ===
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [9.25, 8, 11]
+rotate_y = -90
+props = { id = "freihaus_drying_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.2, 0.18, 0.14], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [9.25, 8, 21.6]
+rotate_y = -90
+props = { id = "freihaus_laundry_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.2, 0.17, 0.11], leaf = [0.14, 0.18, 0.16], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [13, 10.6, 9.9]
+props = { len = 6.4, seed = 450, n = 5 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [13, 10.6, 12.4]
+props = { len = 6.4, seed = 455, n = 5 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [13, 10.6, 17.4]
+props = { len = 6.4, seed = 460, n = 5 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [13, 10.6, 19.4]
+props = { len = 6.4, seed = 465, n = 5 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [15.8, 8, 14.3]
+props = { brightness = 0.348, range = 10 }
+[[include]]
+file = "objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [10.3, 8, 14]
+[[cylinder]] # tub
+material = "diffuse"
+albedo = [0.3, 0.31, 0.31]
+pos = [15.6, 8, 23.2]
+anchor = [0.5, 0, 0.5]
+width = 0.9
+height = 0.55
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [15.6, 8, 16.2]
+props = { width = 1.2, depth = 0.7, height = 0.74, top = 0.05, leg_radius = 0.045, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [15.7, 8.74, 16.2]
+props = { brightness = 0.406, range = 10 }
+
+# ============================== 8.0: LUMBER ROOM, AND THE STAIR TO THE ATTIC ===
+
+[[box]] # open treads
+material = "diffuse"
+albedo = [0.212, 0.187, 0.162]
+texture = "wood"
+pos = [11.5, 8.2, 25.9]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.194, 0.167]
+texture = "wood"
+pos = [11.5, 8.56, 26.26]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.227, 0.2, 0.173]
+texture = "wood"
+pos = [11.5, 8.92, 26.62]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.235, 0.207, 0.179]
+texture = "wood"
+pos = [11.5, 9.28, 26.98]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.242, 0.213, 0.184]
+texture = "wood"
+pos = [11.5, 9.64, 27.34]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.22, 0.19]
+texture = "wood"
+pos = [11.5, 10, 27.7]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.258, 0.227, 0.196]
+texture = "wood"
+pos = [11.5, 10.36, 28.06]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.265, 0.233, 0.201]
+texture = "wood"
+pos = [11.5, 10.72, 28.42]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.272, 0.24, 0.207]
+texture = "wood"
+pos = [11.5, 11.08, 28.78]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.28, 0.246, 0.213]
+texture = "wood"
+pos = [11.5, 11.44, 29.14]
+anchor = [0.5, 0, 0.5]
+size = [1, 0.16, 0.4]
+[[box]] # string
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+center = [10.97, 9.85, 27.45]
+size = [0.06, 0.26, 5.0]
+rotate_x = -45
+collision = false
+[[box]] # string
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+center = [12.03, 9.85, 27.45]
+size = [0.06, 0.26, 5.0]
+rotate_x = -45
+collision = false
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [15.8, 8, 31]
+[[include]]
+file = "objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [14.7, 8, 31.05]
+rotate_y = 4
+[[include]]
+file = "objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [16, 8, 25.2]
+[[include]]
+file = "objects/shelf.toml"
+transform_origin = [0, 0, 0]
+at = [16.2, 8, 28]
+rotate_y = 90
+props = { len = 2.4, rows = 3, seed = 470 }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [14.7, 8.5, 31]
+props = { brightness = 0.319, range = 9 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [9.8, 8, 30.9]
+rotate_y = 130
+props = { albedo = [0.2, 0.172, 0.148] }
+
+# =============== WEAR: OIL PAINT WORN THROUGH, FALLEN PLASTER, CEILING BEAMS ===
+
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [-16.488, 0.03, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 1.63, 5.844]
+rotate_y = -90
+props = { seed = 602, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-16.488, 0.03, 16.55]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 15.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 1.03, 12.428]
+rotate_y = -90
+props = { seed = 603, size = 0.7 }
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 2.23, 16.339]
+rotate_y = -90
+props = { seed = 604, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-13, 0.03, 24.088]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-11.285, 1.63, 24.074]
+props = { seed = 605, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-16.488, 0.03, 27.95]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 1.03, 26.558]
+rotate_y = -90
+props = { seed = 606, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-12.9, 0.03, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-12.446, 2.23, 31.474]
+props = { seed = 607, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [-5.825, 0.03, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [6.35, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-3.78, 1.63, 31.474]
+props = { seed = 608, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [0, 0.03, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [4.7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-0.559, 1.03, 31.474]
+props = { seed = 609, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.095, 0.07]
+texture = "cement"
+pos = [5.825, 0.03, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [6.35, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [6.714, 2.23, 31.474]
+props = { seed = 610, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.095, 0.07]
+texture = "cement"
+pos = [2.662, 0.03, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [2.676, 1.63, 25.893]
+rotate_y = -90
+props = { seed = 611, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [12.9, 0.03, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [12.598, 1.03, 31.474]
+props = { seed = 612, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [9.512, 0.03, 13.25]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 8.5]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [9.526, 2.23, 15.094]
+rotate_y = -90
+props = { seed = 613, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [-16.488, 4.4, 12.05]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 6.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 6, 10.684]
+rotate_y = -90
+props = { seed = 614, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [-13, 4.4, 15.088]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-12.755, 5.4, 15.074]
+props = { seed = 615, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [-16.488, 4.4, 19.75]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 8.7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 6.6, 22.308]
+rotate_y = -90
+props = { seed = 616, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [-13, 4.4, 15.412]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-14.029, 6, 15.426]
+rotate_y = 180
+props = { seed = 617, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-16.488, 4.4, 27.95]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 5.4, 28.745]
+rotate_y = -90
+props = { seed = 618, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-9.9, 4.4, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [1.2, 1.15, 0.024]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-8.988, 4.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-8.974, 6.6, 25.697]
+rotate_y = -90
+props = { seed = 619, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.095, 0.07]
+texture = "cement"
+pos = [8.988, 4.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [8.974, 6, 27.51]
+rotate_y = 90
+props = { seed = 620, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-8.05, 4.4, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [1.9, 1.15, 0.024]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.095, 0.07]
+texture = "cement"
+pos = [5.825, 4.4, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [6.35, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [7.025, 5.4, 31.474]
+props = { seed = 621, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.095, 0.07]
+texture = "cement"
+pos = [2.662, 4.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [2.676, 6.6, 26.236]
+rotate_y = -90
+props = { seed = 622, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [13, 4.4, 15.088]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [13.049, 6, 15.074]
+props = { seed = 623, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [13, 4.4, 15.412]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [14.862, 5.4, 15.426]
+rotate_y = 180
+props = { seed = 624, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [12.9, 4.4, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [11.64, 6.6, 31.474]
+props = { seed = 625, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [9.312, 4.4, 27.95]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [9.326, 6, 28.546]
+rotate_y = -90
+props = { seed = 626, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 7.4, 10.525]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 7.4, 13.575]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 7.4, 16.85]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 7.4, 19.75]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 7.4, 22.65]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-12.9, 7.4, 26.175]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-12.9, 7.4, 29.725]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-7.412, 7.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-4.238, 7.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-1.175, 7.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [1.175, 7.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [4.237, 7.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [7.412, 7.4, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 7.4, 10.525]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 7.4, 13.575]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 7.4, 16.85]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 7.4, 19.75]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 7.4, 22.65]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.9, 7.4, 26.175]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.9, 7.4, 29.725]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-5.383, 7.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-2.15, 7.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [1.083, 7.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-16.488, 8, 12.05]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 6.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 9, 14.142]
+rotate_y = -90
+props = { seed = 627, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-13, 8, 15.088]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-13.686, 10.2, 15.074]
+props = { seed = 628, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [-16.488, 8, 19.75]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 8.7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 9.6, 21.151]
+rotate_y = -90
+props = { seed = 629, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [-13, 8, 15.412]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-14.96, 9, 15.426]
+rotate_y = 180
+props = { seed = 630, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-16.488, 8, 27.95]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 10.2, 27.801]
+rotate_y = -90
+props = { seed = 631, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-12.9, 8, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-11.186, 9.6, 31.474]
+props = { seed = 632, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [-5.825, 8, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [6.35, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-7.114, 9, 31.474]
+props = { seed = 633, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [5.825, 8, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [6.35, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [6.181, 10.2, 31.474]
+props = { seed = 634, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [8.988, 8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [8.974, 9.6, 30.205]
+rotate_y = 90
+props = { seed = 635, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.095, 0.07]
+texture = "cement"
+pos = [13, 8, 15.088]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [12.118, 9, 15.074]
+props = { seed = 636, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [13, 8, 15.412]
+anchor = [0.5, 0, 0.5]
+size = [7, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [13.931, 10.2, 15.426]
+rotate_y = 180
+props = { seed = 637, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [12.9, 8, 31.488]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 1.15, 0.024]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [10.682, 9.6, 31.474]
+props = { seed = 638, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.12, 0.08]
+texture = "cement"
+pos = [9.312, 8, 27.95]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.1]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [9.326, 9, 27.602]
+rotate_y = -90
+props = { seed = 639, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 11, 10.525]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 11, 13.575]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 11, 16.85]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 11, 19.75]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 11, 22.65]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-12.9, 11, 26.175]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-12.9, 11, 29.725]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-7.412, 11, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-4.238, 11, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-1.175, 11, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [1.175, 11, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [4.237, 11, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [7.412, 11, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 11, 10.525]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 11, 13.575]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 11, 16.85]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 11, 19.75]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 11, 22.65]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-5.33, 11, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-1.99, 11, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [1.35, 11, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [4.69, 11, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-14.967, 7.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-11.9, 7.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-8.833, 7.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 3.8, 10.5]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 3.8, 13.5]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 3.8, 16.5]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 3.8, 19.5]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-13, 3.8, 22.5]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-12.9, 3.8, 26.175]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-12.9, 3.8, 29.725]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-7.412, 3.8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-4.238, 3.8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-1.175, 3.8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [1.175, 3.8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [4.237, 3.8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [7.412, 3.8, 28]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 7]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.9, 3.8, 21.875]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.9, 3.8, 24.625]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.9, 3.8, 27.375]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [12.9, 3.8, 30.125]
+anchor = [0.5, 0, 0.5]
+size = [7.2, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 3.8, 10.417]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 3.8, 13.25]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [13, 3.8, 16.083]
+anchor = [0.5, 0, 0.5]
+size = [7, 0.2, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-14.083, 3.8, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-11.45, 3.8, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.13, 0.11]
+texture = "wood"
+pos = [-8.817, 3.8, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.18, 0.2, 8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [-6.988, 4.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-6.974, 6.6, 6.138]
+rotate_y = -90
+props = { seed = 640, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.12, 0.13, 0.085]
+texture = "cement"
+pos = [2.688, 4.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [2.674, 6, 2.698]
+rotate_y = 90
+props = { seed = 641, size = 1.3 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [-6.988, 8, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-6.974, 9, 4.718]
+rotate_y = -90
+props = { seed = 642, size = 0.7 }
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.145, 0.12]
+texture = "cement"
+pos = [6.348, 8, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [6.334, 10.2, 6.739]
+rotate_y = 90
+props = { seed = 643, size = 1 }
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.125, 0.13]
+texture = "cement"
+pos = [-16.488, 4.4, 4.5]
+anchor = [0.5, 0, 0.5]
+size = [0.024, 1.15, 7.8]
+collision = false
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = [-16.474, 6, 3.299]
+rotate_y = -90
+props = { seed = 644, size = 1.3 }

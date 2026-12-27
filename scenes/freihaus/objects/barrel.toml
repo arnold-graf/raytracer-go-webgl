@@ -1,0 +1,23 @@
+# Cask with iron hoops, standing. Origin: centre of its foot.
+[props]
+s = 1.0
+wood = [0.242, 0.204, 0.177]
+# for i in range(2)
+[[cylinder]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 'i * 0.45 * s', 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = '(i == 0 ? 0.56 : 0.68) * s'
+width_top = '(i == 0 ? 0.68 : 0.56) * s'
+height = '0.45 * s'
+[[cylinder]]
+material = "diffuse"
+albedo = [0.08, 0.07, 0.06]
+pos = [0, '(0.12 + i * 0.6) * s', 0]
+anchor = [0.5, 0, 0.5]
+width = '0.645 * s'
+height = '0.05 * s'
+collision = false
+# endfor

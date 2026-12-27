@@ -67,6 +67,17 @@ uint cell_of(float3 p) {
     return 0u;
 }
 
+// cell_reach is how far a ray may go before it leaves its own cell. The cells
+// stand 2 km apart along X in one scene, and from high up, over the edge of the
+// terrain, one can be seen from another; nothing past the slab's end counts.
+float cell_reach(float3 ro, float3 rd, float t_max) {
+    if (!FEAT_PORTAL || S.cell_n == 0u || abs(rd.x) < 1e-6f) {
+        return t_max;
+    }
+    const auto slab = S.cells[cell_of(ro)].slab;
+    return min(t_max, max(((rd.x > 0.0f ? slab.y : slab.x) - ro.x) / rd.x, 0.0f));
+}
+
 // portal_near maps a far-side point and normal back to the side the primary
 // ray started on, undoing the links in hops (RaySeg's portal path), latest
 // first. A link is rigid: its inverse is the transpose.
@@ -122,7 +133,8 @@ int portal_slot(Hit hit) {
 // shortens the accelerated traversal and the plane/terrain/water walks below.
 Hit nearest_hit_max(float3 ro, float3 rd, float t_max) {
     Hit h = {};
-    h.t = t_max;
+    const auto reach = cell_reach(ro, rd, t_max);
+    h.t = reach;
     h.idx = 0xffffffffu;
     h.kind = 0u;
     h.inst_idx = HIT_NO_INSTANCE;
@@ -167,6 +179,9 @@ Hit nearest_hit_max(float3 ro, float3 rd, float t_max) {
             h.kind = HIT_KIND_CLAY;
             h.inst_idx = HIT_NO_INSTANCE;
         }
+    }
+    if (h.idx == 0xffffffffu) {
+        h.t = t_max; // a miss reads the same wherever the ray was cut
     }
     return h;
 }

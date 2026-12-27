@@ -1,0 +1,48 @@
+# Washing line along X with patched sheets and shirts. Origin: middle of the
+# line.
+[props]
+len = 15.0
+seed = 1
+n = 6
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.27, 0.20]
+pos = [0, 0, 0]
+anchor = [0.5, 0.5, 0.5]
+size = ['len', 0.02, 0.02]
+collision = false
+shadow = false
+# for i in range(n)
+# let x = -len / 2 + (i + 0.5 + 0.5 * (hash01(seed, i) - 0.5)) * len / n
+# let sw = 0.55 + 1.0 * hash01(seed + 1, i)
+# let sh = 0.7 + 0.9 * hash01(seed + 2, i)
+# let g = 0.17 + 0.20 * hash01(seed + 3, i)
+[[box]]
+material = "diffuse"
+albedo = ['g', 'g * 0.94', 'g * 0.82']
+texture = "cement"
+pos = ['x', '-sh', 0]
+anchor = [0.5, 0, 0.5]
+size = ['sw', 'sh', 0.025]
+rotate_x = '(hash01(seed + 4, i) - 0.5) * 22'
+collision = false
+# if sw < 0.95
+# for a in range(2)
+[[box]] # sleeves
+material = "diffuse"
+albedo = ['g', 'g * 0.94', 'g * 0.82']
+center = ['x + (a * 2 - 1) * (sw / 2 + 0.09)', -0.34, 0]
+size = [0.16, 0.6, 0.03]
+rotate_z = '(a * 2 - 1) * 14'
+collision = false
+# endfor
+# endif
+# if sw >= 0.95
+[[box]] # a patch
+material = "diffuse"
+albedo = [0.20, 0.17, 0.20]
+center = ['x + 0.2', '-sh * 0.6', 0]
+size = [0.26, 0.24, 0.034]
+collision = false
+# endif
+# endfor

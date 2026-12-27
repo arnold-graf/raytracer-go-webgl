@@ -1,0 +1,158 @@
+# Upstairs in the street range (freihaus.toml, same origin), both reached from
+# the galleries: at 4.4 a dormitory where bed lodgers sleep in shifts, x 3..13,
+# with a hole in the boards over the Gasthaus's card table; at 8.0 a drying
+# loft, x 6.6..16.4, whose corner windows overlook the river and the lane.
+# Somebody has been sitting there, watching the square.
+
+[const]
+wood = [0.227, 0.2, 0.177]
+
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [5.5, 4.4, 8.7]
+props = { id = "freihaus_dormitory_door", width = 0.92, height = 2.08, wall = 0.6, trim = [0.20, 0.17, 0.11], leaf = [0.17, 0.20, 0.17], hint = "DOOR", open_sign = 1 }
+
+# for i in range(8)
+[[include]]
+file = "objects/cot.toml"
+transform_origin = [0, 0, 0]
+at = ['i < 4 ? 7.3 + i * 1.65 : (i < 6 ? 3.6 : 10.95 + (i - 6) * 1.45)', 4.4, 'i < 4 ? 7.25 : (i < 6 ? 1.8 + (i - 4) * 2.4 : 1.75)']
+rotate_y = '(hash01(182, i) - 0.5) * 7'
+props = { blanket = ['i == 1 ? 0.13 : (i == 3 ? 0.26 : 0.2)', '(i == 1 ? 0.13 : (i == 3 ? 0.26 : 0.2)) * 0.94', '(i == 1 ? 0.13 : (i == 3 ? 0.26 : 0.2)) * 0.82'] }
+[[box]] # what each of them owns
+material = "diffuse"
+albedo = ['0.208 * (0.7 + 0.5 * hash01(180, i))', '0.174 * (0.7 + 0.5 * hash01(180, i))', '0.15 * (0.7 + 0.5 * hash01(180, i))']
+texture = "wood"
+pos = ['i < 4 ? 8.12 + i * 1.65 : (i < 6 ? 4.35 : 11.68 + (i - 6) * 1.1)', 4.4, 'i < 4 ? 7.95 : (i < 6 ? 2.3 + (i - 4) * 2.4 : 2.9)']
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.26, 0.34]
+rotate_y = '(hash01(181, i) - 0.5) * 20'
+# endfor
+[[box]] # a blanket on a cord for a wall
+material = "diffuse"
+albedo = [0.25, 0.20, 0.17]
+texture = "cement"
+pos = [9.77, 4.75, 5.6]
+size = [0.03, 1.75, 2.3]
+rotate_z = 2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.27, 0.20]
+pos = [9.77, 6.5, 0.6]
+size = [0.02, 0.02, 7.8]
+collision = false
+shadow = false
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [7.2, 4.4, 1.3]
+props = { width = 0.9, depth = 0.6, height = 0.72, albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [7.0, 5.12, 1.3]
+props = { brightness = 0.32, range = 9 }
+[[cylinder]] # basin
+material = "diffuse"
+albedo = [0.48, 0.48, 0.45]
+pos = [7.4, 5.12, 1.35]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.18
+width_top = 0.32
+height = 0.1
+# for i in range(3)
+[[box]] # loose boards by the hole
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8 + 0.2 * i)'
+texture = "wood"
+pos = ['10.25 + i * 0.07', '4.4 + i * 0.04', '3.1 + i * 0.12']
+size = [0.24, 0.04, 1.5]
+rotate_y = '6 - i * 11'
+# endfor
+[[box]] # and one still across it
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [9.14, 4.36, 3.45]
+size = [0.2, 0.04, 1.1]
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [8.6, 4.4, 2.6]
+rotate_y = 215
+props = { albedo = [0.207, 0.18, 0.156] }
+
+# for i in range(9)
+[[box]] # everything else hangs on nails
+material = "diffuse"
+albedo = ['0.05 + 0.13 * hash01(185, i)', '0.05 + 0.11 * hash01(185, i)', '0.05 + 0.09 * hash01(185, i)']
+texture = "cement"
+pos = ['i < 5 ? 3.1 : 12.9', '5.3 + 0.2 * hash01(186, i)', 'i < 5 ? 5.4 + i * 0.5 : 2.9 + (i - 5) * 0.7']
+anchor = [0.5, 0, 0.5]
+size = [0.14, '0.7 + 0.35 * hash01(187, i)', 0.32]
+collision = false
+# endfor
+# for i in range(8)
+[[box]] # boots
+material = "diffuse"
+albedo = [0.05, 0.04, 0.035]
+pos = ['i < 4 ? 7.0 + floor(i / 2) * 1.65 + (i - 2 * floor(i / 2)) * 0.13 : 4.25 + (i - 4) * 0.02', 4.4, 'i < 4 ? 6.05 : 1.0 + floor(i / 6) * 2.4 + (i - 2 * floor(i / 2)) * 0.13']
+size = ['i < 4 ? 0.1 : 0.26', 0.16, 'i < 4 ? 0.26 : 0.1']
+collision = false
+# endfor
+# for i in range(3)
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = ['4.0 + i * 4.1', '6.2 + 0.4 * hash01(188, i)', 8.4]
+props = { seed = '190 + i', size = 1.0 }
+# endfor
+
+# ---- the drying loft ----
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [6.6, 7.9, 0.6]
+size = [9.8, 0.115, 7.8]
+[[include]]
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [7.7, 8.0, 8.7]
+props = { id = "freihaus_loft_door", width = 0.92, height = 2.08, wall = 0.6, trim = [0.20, 0.17, 0.11], leaf = [0.24, 0.18, 0.11], hint = "DOOR", open_sign = 1 }
+[[include]]
+file = "objects/washing.toml"
+transform_origin = [0, 0, 0]
+at = [11.4, 10.4, 5.4]
+rotate_y = 90
+props = { len = 6, seed = 210, n = 4 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [14.5, 8.0, 1.9]
+rotate_y = -20
+props = { albedo = [0.207, 0.18, 0.156] }
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [15.6, 8.0, 3.2]
+props = { brightness = 0.12, range = 6 }
+[[box]] # blanket thrown down
+material = "diffuse"
+albedo = [0.19, 0.17, 0.16]
+texture = "cement"
+pos = [13.0, 8.0, 1.2]
+size = [0.9, 0.07, 1.3]
+rotate_y = 24
+# for i in range(4)
+[[box]] # stacked crates and lumber
+material = "diffuse"
+albedo = ['0.282 * (0.6 + 0.4 * hash01(191, i))', '0.256 * (0.6 + 0.4 * hash01(191, i))', '0.226 * (0.6 + 0.4 * hash01(191, i))']
+texture = "wood"
+pos = ['i < 2 ? 14.0 + i * 1.1 : 14.5 + (i - 2) * 0.9', 'i == 2 ? 8.7 : 8.0', 'i == 3 ? 6.6 : 7.7']
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.7, 0.8]
+rotate_y = '(hash01(192, i) - 0.5) * 20'
+# endfor

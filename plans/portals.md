@@ -13,6 +13,9 @@ and `scenes/vienna_karlsplatz_1891_night_storm.toml`, joined by
   (`Terrain.Translate`). The existing acceleration structures cover it; a cell
   is just an X slab (`Scene.Cells`). Lights reach no other cell because of the
   gap, so "each cell is self-lit" holds without per-cell light lists.
+- **Rays end at their cell's slab** (`cell_reach` in `bvh.h`). Without it a cell
+  shows as a speck in another's sky from anywhere that looks over the terrain's
+  edge, such as the Freihaus roof on Karlsplatz.
 - **A portal is a thin box primitive** (`[[portal]]` makes it), emissive in its
   fallback colour, no collision, no shadow, flagged `PRIM_FLAG_PORTAL` with its
   slot in bits 16-23. No new primitive kind.

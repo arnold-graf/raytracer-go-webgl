@@ -1,0 +1,20 @@
+# Plank bench along X. Origin: centre of its footprint.
+[props]
+len = 1.7
+wood = [0.218, 0.184, 0.161]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 0.42, 0]
+anchor = [0.5, 0, 0.5]
+size = ['len', 0.05, 0.27]
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = ['(s * 2 - 1) * (len / 2 - 0.2)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.42, 0.24]
+# endfor

@@ -1,0 +1,410 @@
+# Casements in the Freihaus's outer walls (openings are cut in shell.toml).
+# state: 0 dark, 2 boarded, 3 open to the room behind, 5 broken out, a way in.
+
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 1.4, 10.8]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 1.4, 14.4]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 1.4, 22.4]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 1.4, 26]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 1.4, 29.6]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]] # office, off the scaffold
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 3.6]
+rotate_y = -90
+props = { w = 1, h = 1.7, state = 5 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 7.2]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 2 }
+[[include]] # tailor, on to the scaffold
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 10.8]
+rotate_y = -90
+props = { w = 1, h = 1.7, state = 5 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 14.4]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 18]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 21.6]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 5.4, 28.8]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 9, 10.8]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 9, 14.4]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 9, 18]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 9, 21.6]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 9, 28.8]
+rotate_y = -90
+props = { w = 1, h = 1.5, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-14.5, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-11.6, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-8.7, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-5.8, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-2.9, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [0, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [5.8, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [8.7, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [11.6, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [14.5, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-14.5, 9, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-11.6, 9, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-8.7, 9, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-5.8, 9, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-2.9, 9, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [0, 9, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [2.9, 9, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [5.8, 9, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [8.7, 9, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [11.6, 9, 0]
+props = { w = 1.1, h = 1.7, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [14.5, 9, 0]
+props = { w = 1.1, h = 1.7, state = 3 }
+[[include]] # loft, off the scaffold
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [17, 9, 1.75]
+rotate_y = -90
+props = { w = 1.1, h = 1.7, state = 5 }
+[[include]] # blind, a party wall behind it
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [2.9, 5.4, 0]
+props = { w = 1.1, h = 1.7, state = 0 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 1.1, 10.9]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 1.1, 13.7]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 1.1, 16.5]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 1.1, 19.3]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 1.1, 22.1]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 0 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-6.8, 1.1, 24]
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-3.4, 1.1, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [0, 1.1, 24]
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [3.4, 1.1, 24]
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [6.8, 1.1, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 5.5, 10.9]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 5.5, 13.7]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 5.5, 16.5]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 5.5, 19.3]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 5.5, 22.1]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-6.8, 5.5, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-3.4, 5.5, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]] # the sealed room
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [0, 5.24, 24]
+props = { w = 0.9, h = 1.75, state = 5 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [3.4, 5.5, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [6.8, 5.5, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [9, 5.5, 14]
+rotate_y = 90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [9, 5.5, 18.6]
+rotate_y = 90
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 9.1, 10.9]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]] # broken in, the only way
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 8.84, 13.7]
+rotate_y = -90
+props = { w = 0.9, h = 1.75, state = 5 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 9.1, 16.5]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 9.1, 19.3]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 9.1, 22.1]
+rotate_y = -90
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-6.8, 9.1, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [-3.4, 9.1, 24]
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [0, 9.1, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [3.4, 9.1, 24]
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [6.8, 9.1, 24]
+props = { w = 0.9, h = 1.3, state = 2 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [9, 9.1, 14]
+rotate_y = 90
+props = { w = 0.9, h = 1.3, state = 3 }
+[[include]]
+file = "objects/casement.toml"
+transform_origin = [0, 0, 0]
+at = [9, 9.1, 18.6]
+rotate_y = 90
+props = { w = 0.9, h = 1.3, state = 3 }

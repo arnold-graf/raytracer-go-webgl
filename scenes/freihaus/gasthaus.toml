@@ -1,0 +1,453 @@
+# Taproom of "Zum goldenen Krug" (freihaus.toml, same origin): x -2.8..16.5,
+# z 0.5..8.5, 4 m high. A poor people's inn: bare boards, smoke-brown walls,
+# plank tables, an iron stove, a bucket under the leak. Above the middle table
+# boards are missing from the ceiling; the lodgers upstairs can listen in.
+
+[const]
+wood = [0.218, 0.184, 0.161]
+dark = [0.123, 0.104, 0.095]
+fy = 0.06
+
+[[box]] # floorboards
+material = "diffuse"
+albedo = [0.229, 0.202, 0.183]
+texture = "wood"
+pos = [-2.8, -0.3, 0.02]
+size = [19.3, 0.36, 8.96]
+# for i in range(23)
+[[box]] # gaps between them
+material = "diffuse"
+albedo = [0.06, 0.05, 0.04]
+pos = [-2.8, 'fy', '0.75 + i * 0.34']
+size = [19.3, 0.003, 0.018]
+collision = false
+shadow = false
+# endfor
+
+# smoke-stained plaster above, brown oil paint below
+# for i in range(4)
+[[box]]
+material = "diffuse"
+albedo = [0.16, 0.13, 0.08]
+texture = "cement"
+pos = ['i == 0 ? -2.8 : (i == 1 ? 2.05 : (i == 2 ? 2.7 : -2.8))', 0, 'i < 2 ? 8.46 : 0.5']
+size = ['i == 0 ? 3.75 : (i == 1 ? 14.45 : (i == 2 ? 13.8 : 4.15))', '1.1', 0.04]
+collision = false
+[[box.hole]] # storeroom door
+pos = [9.73, -1, 8]
+size = [0.94, 4, 2]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = [0.16, 0.13, 0.08]
+texture = "cement"
+pos = [-2.8, 0, 0.5]
+size = [0.04, 1.25, 8]
+collision = false
+
+# for i in range(3)
+[[box]] # soot and years of tobacco
+material = "diffuse"
+albedo = [0.20, 0.155, 0.09]
+texture = "cement"
+pos = ['i == 1 ? 2.05 : -2.8', 1.1, 'i < 2 ? 8.475 : 0.5']
+size = ['i == 0 ? 3.75 : (i == 1 ? 14.45 : 0.03)', 2.9, 'i < 2 ? 0.03 : 8']
+collision = false
+[[box.hole]]
+pos = [9.73, 0, 8]
+size = [0.94, 2.16, 2]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = [0.20, 0.155, 0.09]
+texture = "cement"
+pos = [2.7, 1.1, 0.5]
+size = [13.8, 2.9, 0.03]
+collision = false
+# for i in range(4)
+[[box.hole]]
+pos = ['4.85 + i * 3', 1.0, 0]
+size = [1.3, 1.8, 1]
+# endfor
+
+# ceiling joists, black with smoke, and a prop where one has cracked
+# for i in range(6)
+[[box]]
+material = "diffuse"
+albedo = 'dark'
+texture = "wood"
+pos = ['-0.6 + i * 3.1', 3.72, 0.5]
+anchor = [0.5, 0, 0]
+size = [0.22, 0.28, 8]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [2.5, 0, 6.2]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 3.72, 0.2]
+rotate_z = 1.5
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [2.5, 3.6, 6.2]
+anchor = [0.5, 0, 0.5]
+size = [1.1, 0.13, 0.24]
+
+# ---- doors ----
+[[include]] # street door, a step up
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [2, 0.06, 0.25]
+props = { id = "gasthaus_street_door", width = 1.08, height = 2.17, wall = 0.5, trim = [0.17, 0.15, 0.10], leaf = [0.19, 0.17, 0.11], hint = "GASTHAUS", open_sign = -1 }
+[[include]] # door to the court
+file = "../nyc-apartment/objects/door.toml"
+transform_origin = [0, 0, 0]
+at = [1.5, 0.06, 8.75]
+props = { id = "gasthaus_court_door", width = 0.92, height = 2.08, wall = 0.5, trim = [0.17, 0.15, 0.10], leaf = [0.22, 0.17, 0.11], hint = "DOOR", open_sign = 1 }
+
+# ---- tables, benches, what was left on them ----
+# for i in range(4)
+# let tx = i == 0 ? 5.6 : (i == 1 ? 6.2 : (i == 2 ? 9.5 : 13.6))
+# let tz = i == 0 ? 2.1 : (i == 1 ? 6.6 : (i == 2 ? 3.9 : 2.2))
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = ['tx', 'fy', 'tz']
+props = { width = 1.9, depth = 0.8, height = 0.76, top = 0.07, leg_radius = 0.06, albedo = [0.236, 0.202, 0.175] }
+# for s in range(2)
+[[include]]
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = ['tx + 0.05 * i', 'fy', 'tz + (s * 2 - 1) * 0.72']
+rotate_y = '(hash01(3 + s, i) - 0.5) * 9'
+# endfor
+# for m in range(2)
+[[include]] # mugs, to pick up
+file = "objects/mug.toml"
+transform_origin = [0, 0, 0]
+at = ['tx - 0.6 + m * 0.95 + 0.2 * hash01(15, i)', 'fy + 0.765', 'tz + (m * 2 - 1) * 0.2']
+rotate_y = 'i * 77 + m * 140'
+interact = "pickup"
+hint = "mug"
+[include.physics]
+mode = "compound"
+mass = 0.6
+sleep = true
+# endfor
+# endfor
+[[include]]
+file = "objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [5.7, 'fy + 0.76', 2.1]
+props = { brightness = 0.16 }
+# for i in range(7)
+[[box]] # a hand of cards left face down, one turned up
+material = "diffuse"
+albedo = ['i == 6 ? 0.62 : 0.34', '(i == 6 ? 0.62 : 0.34) * 0.94', '(i == 6 ? 0.62 : 0.34) * 0.82']
+pos = ['9.1 + 0.11 * i', 'fy + 0.762 + i * 0.001', '3.86 + 0.13 * hash01(41, i)']
+size = [0.07, 0.003, 0.11]
+rotate_y = '(hash01(42, i) - 0.5) * 60'
+collision = false
+shadow = false
+# endfor
+[[sphere]] # half a loaf
+material = "diffuse"
+albedo = [0.34, 0.20, 0.10]
+center = [13.3, 'fy + 0.80', 2.2]
+radius = 0.12
+[[box]] # newspaper on the bench
+material = "diffuse"
+albedo = [0.50, 0.47, 0.38]
+texture = "paper"
+pos = [6.0, 'fy + 0.765', 6.55]
+size = [0.42, 0.012, 0.3]
+rotate_y = 14
+collision = false
+[[include]] # one stool knocked over
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [11.5, 0.30, 3.7]
+rotate_x = 90
+rotate_y = 35
+props = { albedo = [0.202, 0.172, 0.148] }
+
+# ---- the bar ----
+[[box]]
+material = "diffuse"
+albedo = [0.165, 0.142, 0.126]
+texture = "wood"
+pos = [10.6, 0, 6.0]
+size = [4.8, 1.02, 0.55]
+[[box]] # zinc top, dented and dull
+material = "diffuse"
+albedo = [0.27, 0.28, 0.27]
+reflect = 0.12
+reflect_blur = 0.12
+rough = 0.12
+pos = [10.5, 1.02, 5.94]
+size = [5.0, 0.05, 0.68]
+# for i in range(8)
+[[box]] # boards
+material = "diffuse"
+albedo = ['0.189 * (0.75 + 0.45 * hash01(17, i))', '0.162 * (0.75 + 0.45 * hash01(17, i))', '0.142 * (0.75 + 0.45 * hash01(17, i))']
+texture = "wood"
+pos = ['10.62 + i * 0.6', 0.06, 5.97]
+size = [0.57, 0.9, 0.04]
+collision = false
+# endfor
+# for i in range(2)
+[[cylinder]] # casks lying on a rack behind it
+material = "diffuse"
+albedo = [0.232, 0.194, 0.167]
+texture = "wood"
+center = ['11.6 + i * 1.0', 0.86, 8.0]
+width = 0.8
+height = 0.85
+rotate_x = 90
+[[torus]]
+material = "diffuse"
+albedo = [0.07, 0.06, 0.05]
+center = ['11.6 + i * 1.0', 0.86, 7.7]
+major = 0.395
+minor = 0.02
+rotate_x = 90
+collision = false
+[[cylinder]] # tap
+material = "diffuse"
+albedo = [0.50, 0.36, 0.14]
+reflect = 0.15
+center = ['11.6 + i * 1.0', 0.62, 7.48]
+width = 0.05
+height = 0.2
+rotate_x = 90
+collision = false
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'dark'
+texture = "wood"
+pos = [11.0, 0, 7.65]
+size = [2.2, 0.44, 0.75]
+# for j in range(2)
+[[box]] # shelves
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [10.9, '1.75 + j * 0.55', 8.18]
+size = [4.6, 0.04, 0.3]
+# for i in range(11)
+# let bh = 0.2 + 0.12 * hash01(23 + j, i)
+# if hash01(27 + j, i) > 0.22
+[[cylinder]] # bottles and jars, most of them empty
+material = "diffuse"
+albedo = ['hash01(29 + j, i) < 0.5 ? 0.09 : (hash01(29 + j, i) < 0.75 ? 0.2 : 0.3)', '(hash01(29 + j, i) < 0.5 ? 0.09 : (hash01(29 + j, i) < 0.75 ? 0.2 : 0.3)) * 0.94', '(hash01(29 + j, i) < 0.5 ? 0.09 : (hash01(29 + j, i) < 0.75 ? 0.2 : 0.3)) * 0.82']
+reflect = 0.1
+pos = ['11.1 + i * 0.42', '1.79 + j * 0.55', 8.3]
+anchor = [0.5, 0, 0.5]
+width = 0.1
+height = 'bh'
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.10, 0.13, 0.08]
+pos = ['11.1 + i * 0.42', '1.79 + j * 0.55 + bh', 8.3]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.08
+width_top = 0.035
+height = 0.12
+collision = false
+# endif
+# endfor
+# endfor
+[[box]] # slate with what everybody owes
+material = "diffuse"
+albedo = [0.05, 0.055, 0.055]
+pos = [15.6, 1.45, 8.42]
+size = [0.75, 1.1, 0.04]
+collision = false
+# for i in range(5)
+# for k in range(3 + floor(4 * hash01(37, i)))
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.52, 0.48]
+pos = ['15.68 + k * 0.07', '1.55 + i * 0.19', 8.412]
+size = [0.012, 0.11, 0.01]
+rotate_z = 8
+collision = false
+shadow = false
+# endfor
+# endfor
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [12.6, 3.72, 6.6]
+props = { drop = 1.1, brightness = 0.7, range = 11 }
+[[include]]
+file = "objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [7.7, 3.72, 4.0]
+props = { drop = 1.2, brightness = 0.5, range = 10 }
+
+# ---- iron stove, its pipe wired to the ceiling ----
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.065, 0.06]
+specular = 0.3
+shininess = 30
+pos = [-1.7, 0.2, 7.3]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.72
+width_top = 0.6
+height = 1.05
+# for i in range(3)
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.06, 0.055]
+pos = ['-1.7 + cos(i * 120) * 0.26', 0, '7.3 + sin(i * 120) * 0.26']
+anchor = [0.5, 0, 0.5]
+size = [0.07, 0.22, 0.07]
+# endfor
+[[cylinder]]
+material = "diffuse"
+albedo = [0.09, 0.08, 0.07]
+pos = [-1.7, 1.25, 7.3]
+anchor = [0.5, 0, 0.5]
+width = 0.17
+height = 2.0
+[[cylinder]]
+material = "diffuse"
+albedo = [0.09, 0.08, 0.07]
+center = [-1.7, 3.2, 7.9]
+width = 0.17
+height = 1.3
+rotate_x = 90
+[[box]] # the grate
+material = "emit"
+albedo = [3.4, 0.95, 0.16]
+pos = [-1.36, 0.42, 7.3]
+anchor = [0.5, 0, 0.5]
+size = [0.03, 0.16, 0.24]
+collision = false
+shadow = false
+# for i in range(4)
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = [-1.34, 0.40, '7.2 + i * 0.066']
+anchor = [0.5, 0, 0.5]
+size = [0.03, 0.2, 0.015]
+collision = false
+shadow = false
+# endfor
+[[light]]
+pos = [-1.15, 0.5, 7.3]
+color = [2.0, 0.62, 0.14]
+brightness = 0.35
+range = 7
+radius = 0.12
+# for i in range(9)
+[[cylinder]] # firewood
+material = "diffuse"
+albedo = ['0.304 * (0.7 + 0.5 * hash01(47, i))', '0.27 * (0.7 + 0.5 * hash01(47, i))', '0.241 * (0.7 + 0.5 * hash01(47, i))']
+texture = "wood"
+center = [-2.45, '0.16 + floor(i / 3) * 0.17', '5.3 + (i - 3 * floor(i / 3)) * 0.18']
+width = 0.16
+height = 0.5
+rotate_z = 90
+# endfor
+[[include]] # a small table drawn up to the warmth
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-1.35, 'fy', 3.5]
+rotate_y = 90
+props = { width = 1.4, depth = 0.7, height = 0.74, top = 0.06, leg_radius = 0.05, albedo = [0.23, 0.18, 0.13] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-0.5, 'fy', 3.9]
+rotate_y = 70
+props = { albedo = [0.20, 0.16, 0.12] }
+[[include]] # bench by the stove
+file = "objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-2.4, 'fy', 3.4]
+rotate_y = 90
+props = { len = 2.2 }
+
+# ---- walls ----
+# for i in range(5)
+[[box]] # coats on their pegs
+material = "diffuse"
+albedo = ['0.15 * (0.6 + 0.7 * hash01(53, i))', '0.13 * (0.6 + 0.7 * hash01(53, i))', '0.12 * (0.6 + 0.7 * hash01(53, i))']
+texture = "cement"
+pos = [-2.66, '0.95 + 0.15 * hash01(54, i)', '1.4 + i * 0.36']
+anchor = [0.5, 0, 0.5]
+size = [0.16, 0.95, 0.3]
+rotate_x = '(hash01(55, i) - 0.5) * 8'
+collision = false
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [-2.76, 1.95, 1.1]
+size = [0.05, 0.1, 2.1]
+collision = false
+[[box]] # the crucifix in its corner
+material = "diffuse"
+albedo = 'dark'
+pos = [16.42, 2.35, 0.95]
+anchor = [0.5, 0, 0.5]
+size = [0.04, 0.62, 0.07]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'dark'
+pos = [16.42, 2.72, 0.95]
+anchor = [0.5, 0, 0.5]
+size = [0.04, 0.07, 0.36]
+collision = false
+# for i in range(3)
+[[include]]
+file = "objects/damage.toml"
+transform_origin = [0, 0, 0]
+at = ['i == 0 ? -0.6 : (i == 1 ? 4.6 : 8.7)', '1.9 + 0.5 * i', 8.47]
+props = { seed = '110 + i', size = 0.9 }
+# endfor
+
+# ---- the leak, and the bucket under it ----
+[[cylinder]]
+material = "diffuse"
+albedo = [0.24, 0.25, 0.25]
+pos = [8.3, 'fy', 7.6]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.26
+width_top = 0.36
+height = 0.32
+[[cylinder]]
+material = "diffuse"
+albedo = [0.03, 0.03, 0.03]
+reflect = 0.35
+pos = [8.3, 'fy + 0.32', 7.6]
+anchor = [0.5, 0, 0.5]
+width = 0.31
+height = 0.004
+collision = false
+[[box]] # stain on the ceiling
+material = "diffuse"
+albedo = [0.09, 0.07, 0.05]
+pos = [7.6, 3.99, 6.9]
+size = [1.5, 0.012, 1.3]
+rotate_y = 18
+collision = false
+shadow = false
+[[box]] # broom
+material = "diffuse"
+albedo = 'wood'
+center = [16.2, 0.85, 7.9]
+size = [0.035, 1.6, 0.035]
+rotate_z = -9
+collision = false

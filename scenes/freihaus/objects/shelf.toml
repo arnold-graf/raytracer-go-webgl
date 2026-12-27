@@ -1,0 +1,36 @@
+# Plank shelves with odds and ends, against a wall behind it (+Z). Origin:
+# centre of its foot.
+[props]
+len = 1.6
+rows = 3
+seed = 1
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.143, 0.126]
+texture = "wood"
+pos = ['(s * 2 - 1) * (len / 2 - 0.03)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.06, '0.3 + rows * 0.5', 0.34]
+# endfor
+# for j in range(rows)
+[[box]]
+material = "diffuse"
+albedo = [0.218, 0.184, 0.161]
+texture = "wood"
+pos = [0, '0.25 + j * 0.5', 0]
+anchor = [0.5, 0, 0.5]
+size = ['len - 0.1', 0.04, 0.32]
+# for i in range(floor(len / 0.32))
+# if hash01(seed + j, i) > 0.25
+[[box]]
+material = "diffuse"
+albedo = ['0.07 + 0.2 * hash01(seed + 3, i + 9 * j)', '0.05 + 0.17 * hash01(seed + 3, i + 9 * j) + 0.02 * hash01(seed + 4, i)', '0.04 + 0.13 * hash01(seed + 3, i + 9 * j) + 0.03 * hash01(seed + 5, i)']
+pos = ['-len / 2 + 0.22 + i * 0.32', '0.29 + j * 0.5', 0]
+anchor = [0.5, 0, 0.5]
+size = ['0.12 + 0.14 * hash01(seed + 6, i + 9 * j)', '0.12 + 0.24 * hash01(seed + 7, i + 9 * j)', 0.22]
+rotate_y = '(hash01(seed + 8, i + 9 * j) - 0.5) * 24'
+collision = false
+# endif
+# endfor
+# endfor

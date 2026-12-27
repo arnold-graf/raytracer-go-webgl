@@ -1,0 +1,112 @@
+# Old double casement on a wall. Origin: bottom centre of the opening, on the
+# wall's face; it faces -Z.
+#   state   0 dark, 1 dimly lit, 2 broken and boarded, 3 frame only, for a real
+#           opening, 4 lit behind a rag of curtain, 5 surround only: broken out,
+#           a way in
+[props]
+w = 1.1
+h = 1.7
+state = 0
+trim = [0.34, 0.30, 0.23]
+
+[[box]] # sill
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, -0.14, 0.02]
+anchor = [0.5, 0, 1]
+size = ['w + 0.36', 0.14, 0.2]
+collision = false
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(s * 2 - 1) * (w / 2 + 0.07)', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.14, 'h', 0.09]
+collision = false
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'h', 0.02]
+anchor = [0.5, 0, 1]
+size = ['w + 0.36', 0.16, 0.12]
+collision = false
+# if state == 1
+[[box]] # panes
+material = "emit"
+albedo = [0.55, 0.30, 0.11]
+reflect = 0
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 'h', 0.03]
+collision = false
+# endif
+# if state == 0
+[[box]] # panes
+material = "diffuse"
+albedo = [0.03, 0.035, 0.04]
+reflect = 0.10
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 'h', 0.03]
+collision = false
+# endif
+# if state == 2
+[[box]] # panes
+material = "diffuse"
+albedo = [0.02, 0.02, 0.02]
+reflect = 0
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 'h', 0.03]
+collision = false
+# endif
+# if state == 4
+[[box]] # panes
+material = "diffuse"
+albedo = [0.05, 0.04, 0.03]
+reflect = 0.06
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 'h', 0.03]
+collision = false
+# endif
+# if state < 5
+[[box]] # glazing bars
+material = "diffuse"
+albedo = [0.20, 0.17, 0.12]
+pos = [0, 0, -0.03]
+anchor = [0.5, 0, 0.5]
+size = [0.08, 'h', 0.05]
+[[box]]
+material = "diffuse"
+albedo = [0.20, 0.17, 0.12]
+pos = [0, 'h * 0.62', -0.03]
+anchor = [0.5, 0, 0.5]
+size = ['w', 0.06, 0.05]
+# endif
+# if state == 2
+# for i in range(3)
+[[box]] # boards nailed over it
+material = "diffuse"
+albedo = ['0.304 * (0.8 + 0.15 * i)', '0.27 * (0.8 + 0.15 * i)', '0.241 * (0.8 + 0.15 * i)']
+texture = "wood"
+center = ['0.05 * (i - 1)', 'h * (0.2 + 0.28 * i)', -0.075]
+size = ['w + 0.2', 0.21, 0.035]
+rotate_z = '(i - 1) * 7 + 3'
+collision = false
+# endfor
+# endif
+# if state == 4
+[[box]]
+material = "emit"
+albedo = [0.42, 0.19, 0.07]
+pos = [0, 0.02, -0.022]
+anchor = [0.5, 0, 0.5]
+size = ['w - 0.06', 'h * 0.55', 0.02]
+collision = false
+# endif

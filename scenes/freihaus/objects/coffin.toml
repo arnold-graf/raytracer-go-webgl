@@ -1,0 +1,30 @@
+# Plain deal coffin along X on two trestles. Origin: centre of its footprint.
+[props]
+lift = 0.6
+open = 0
+[[box]]
+material = "diffuse"
+albedo = [0.33, 0.27, 0.2]
+texture = "wood"
+pos = [0, 'lift', 0]
+anchor = [0.5, 0, 0.5]
+size = [1.95, 0.4, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.38, 0.31, 0.23]
+texture = "wood"
+pos = ['open * 0.15', 'lift + 0.4', 'open * 0.34']
+anchor = [0.5, 0, 0.5]
+size = [2.0, 0.07, 0.68]
+rotate_y = 'open * 9'
+# if lift > 0
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.17, 0.14]
+texture = "wood"
+pos = ['(s * 2 - 1) * 0.65', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 'lift', 0.6]
+# endfor
+# endif

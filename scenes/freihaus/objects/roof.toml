@@ -1,0 +1,78 @@
+# The Freihaus's tiled roof: one hipped ring round the court, hollow, with a
+# walkable attic inside (attic.toml). Laid in courses shallow enough to climb:
+# 0.42 up, 0.45 to 0.5 in. Origin: middle of the street front at the eaves; the
+# house is 34 x 32 m, the court x -9..9, z 9..24.
+#
+# Two ways out: courses 2..5 are missing at x -3..-1.8 on the street side, and
+# at x 4..5.2 on the court side of the back range. A sweep's plank runs all
+# round the ridge.
+# for i in range(9)
+# let y = i * 0.42
+# let c = 0.85 + 0.3 * hash01(5, i)
+# let f = -0.35 + i * 0.5
+# let e = -0.35 + i * 0.45
+# let gap = i > 1 ? (i < 6 ? 1 : 0) : 0
+# for k in range(8)
+[[box]] # 0 1 street, 2 rear, 3 4 ends, 5 6 back range to court, 7 front range to court
+material = "diffuse"
+albedo = ['0.22 * c', '0.13 * c', '0.10 * c']
+texture = "brick"
+pos = ['k == 0 ? -17 + e : (k == 1 ? (gap == 1 ? -1.8 : -3) : (k == 2 ? -17 + e : (k == 3 ? -17 + e : (k == 4 ? 16.25 - e : (k == 5 ? -9.75 - e : (k == 6 ? (gap == 1 ? 5.2 : 4) : -9.75 - e))))))', 'y', 'k < 2 ? f : (k == 2 ? 31.25 - e : (k < 5 ? f + 0.8 : (k < 7 ? 24 + e : 8.2 - f)))']
+size = ['k == 0 ? 14 - e : (k == 1 ? (gap == 1 ? 18.8 : 20) - e : (k == 2 ? 34 - 2 * e : (k < 5 ? 0.75 : (k == 5 ? 13.75 + e : (k == 6 ? (gap == 1 ? 4.55 : 5.75) + e : 19.5 + 2 * e)))))', 0.42, 'k < 2 ? 0.8 : (k == 2 ? 0.75 : (k < 5 ? 30.45 - e - f : (k < 7 ? 0.75 : 0.8)))']
+# endfor
+# for s in range(2)
+[[box]] # sides to the court
+material = "diffuse"
+albedo = ['0.22 * c', '0.13 * c', '0.10 * c']
+texture = "brick"
+pos = ['s == 0 ? -9.75 - e : 9 + e', 'y', '9 - f']
+size = [0.75, 0.42, '15 + f + e']
+# endfor
+# endfor
+# for k in range(4)
+[[box]] # the sweep's plank along the ridge: street, rear, ends
+material = "diffuse"
+albedo = [0.23, 0.205, 0.18]
+texture = "wood"
+pos = ['k < 2 ? 0 : (k == 2 ? -13 : 13)', 3.78, 'k == 0 ? 4.5 : (k == 1 ? 28 : 16.25)']
+anchor = [0.5, 0, 0.5]
+size = ['k < 2 ? 26.7 : 0.7', 0.06, 'k < 2 ? 0.7 : 22.8']
+# endfor
+# for i in range(7)
+# let cx = i < 3 ? -11.5 + i * 9.5 : (i < 5 ? -5 + (i - 3) * 13 : (i == 5 ? -15 : 15))
+# let cz = i < 3 ? 6.7 : (i < 5 ? 30 : 18)
+[[box]] # chimneys, down through the attic
+material = "diffuse"
+albedo = [0.28, 0.17, 0.12]
+texture = "brick"
+pos = ['cx', 0, 'cz']
+anchor = [0.5, 0, 0.5]
+size = ['i < 5 ? 1.3 : 0.8', '4.9 + 0.5 * hash01(9, i)', 'i < 5 ? 0.8 : 1.3']
+# for p in range(2)
+[[cylinder]] # pots
+material = "diffuse"
+albedo = [0.3, 0.16, 0.10]
+pos = ['cx + (i < 5 ? (p - 0.5) * 0.6 : 0)', '4.88 + 0.5 * hash01(9, i)', 'cz + (i < 5 ? 0 : (p - 0.5) * 0.6)']
+anchor = [0.5, 0, 0.5]
+width = 0.28
+height = '0.45 + 0.2 * p'
+# endfor
+# endfor
+# for h in range(2)
+# let hx = h == 0 ? -2.4 : 4.6
+[[box]] # a step inside each way out
+material = "diffuse"
+albedo = [0.25, 0.21, 0.17]
+texture = "wood"
+pos = ['hx', 0, 'h == 0 ? 1.22 : 25.12']
+anchor = [0.5, 0, 0.5]
+size = [1.1, 0.42, 0.55]
+[[box]] # the hatch, thrown open on the tiles
+material = "diffuse"
+albedo = [0.2, 0.17, 0.14]
+texture = "wood"
+center = ['hx + 1.35', 'h == 0 ? 1.98 : 2.0', 'h == 0 ? 1.45 : 25.3']
+size = [1.2, 0.07, 1.9]
+rotate_x = 'h == 0 ? -40 : -43'
+collision = false
+# endfor
