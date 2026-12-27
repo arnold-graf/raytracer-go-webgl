@@ -337,12 +337,15 @@ material = "diffuse"
 albedo = 'i == 3 * floor(i / 3) ? gold : vec3_scale(stucco, 1.25)'
 center = ['cos(t) * r * 1.1', 'yg + sin(t) * r', 'zg - 0.05 - 0.3 * hash01(13, i)']
 radius = '0.16 + 0.24 * hash01(12, i)'
+reflect = 1
 collision = false
 # endfor
 # for i in range(26)
 # let x = (hash01(21, i) - 0.5) * 4.0
 [[sphere]] # the bank the saint is borne up on
 material = "diffuse"
+reflect = 1
+rough = 0.2
 albedo = 'i == 4 * floor(i / 4) ? gold : vec3_scale(stucco, 1.25)'
 center = ['x', '3.75 + 1.15 * hash01(22, i) * (1 - (x < 0 ? -x : x) / 2.6)', '12.5 - 0.7 * hash01(23, i)']
 radius = '0.22 + 0.3 * hash01(24, i)'

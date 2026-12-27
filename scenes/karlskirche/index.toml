@@ -109,7 +109,7 @@ albedo = [0.20, 0.17, 0.15]
 texture = "marble"
 reflect = 0.07
 reflect_blur = 0.06
-rough = 0.06
+# rough = 0.06
 pos = [-3.2, -0.42, -1.2]
 size = [6.4, 0.42, 9]
 # for s in range(2)
@@ -126,7 +126,6 @@ material = "diffuse"
 albedo = [0.46, 0.17, 0.12]
 texture = "marble"
 reflect = 0.08
-reflect_blur = 0.08
 rough = 0.08
 pos = ['sx * 2.2', 0.5, 5.4]
 anchor = [0.5, 0, 0.5]
