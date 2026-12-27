@@ -1,9 +1,8 @@
-// tracer_state.h -- per-invocation state: WGSL's var<private> globals, which
-// MSL has no program-scope equivalent for, as members of struct Tracer.
-// Initialised per invocation, exactly as var<private> is.
+// tracer_state.h -- per-invocation state, as members of struct Tracer because
+// MSL has no program-scope variables. Initialised per invocation.
 
 
-    // --- from profile.wesl
+    // --- from profile.h
     // BVH traversal-quality accumulators (Representative-Ray-Set style): node visits
     // and leaf primitive intersection tests are summed per-invocation in private
     // memory to avoid per-node atomic contention, then flushed once per pixel in
@@ -21,7 +20,7 @@
     uint heat_rays = 0u;
     uint heat_shadow = 0u;
 
-    // --- from shade.wesl
+    // --- from shade.h
     // Per-pixel shadow accumulators, filled in while shading and consumed by the
     // shadow_soften pass. Nothing here traces anything.
     //
@@ -71,7 +70,7 @@
     // Russian-roulette state for shadow rays cast from bounce hits. sh_rr_on is set
     // only by shade_diffuse when its caller hands it a nonzero seed, which only
     // bounce_gather does; every other shading path leaves it false and traces every
-    // shadow ray exactly as before. See BOUNCE_SHADOW_RR_MIN_P in types.wesl.
+    // shadow ray exactly as before. See BOUNCE_SHADOW_RR_MIN_P in types.h.
     bool sh_rr_on = false;
     // Which caller a shadow ray is traced for: one of the SHR_* sources in
     // profile_decl.h. Read only by the profile counters.
@@ -84,10 +83,10 @@
     // it to take the constant back out when the traced diffuse bounce is on: the
     // two are the same quantity estimated two ways -- indirect light arriving from
     // the rest of the room -- so adding both counts it twice. See the bounce
-    // section in trace.wesl.
+    // section in trace.h.
     float3 sh_ambient = float3(0.0, 0.0, 0.0);
 
-    // --- light_sample.h (pure Metal only)
+    // --- light_sample.h
     // The bounce-hit light sampler's one-slot reservoir. ls_on: armed for this
     // hit's light loop. ls_wsum / ls_sum: the offered lights' weights and
     // unshadowed sum. ls_kept: the kept light's contribution over its weight;
@@ -99,7 +98,7 @@
     float3 ls_ln = float3(0.0, 1.0, 0.0);
     float ls_dist = 0.0;
 
-    // --- from trace.wesl
+    // --- from trace.h
     // The pixel this invocation is shading, for the screen-space half of the
     // low-discrepancy sampler. Set once in main(); never read on the AA path,
     // which does not gather a hemisphere at all.

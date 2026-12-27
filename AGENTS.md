@@ -34,15 +34,11 @@ go run ./cmd/preview -scene scenes/preview/my-object.toml -zoom 1.5 -w 1024 -h 6
 Preview auto-centers the subject and writes twelve orbit screenshots
 (`<name>-00.png` … `<name>-11.png`).
 
-### WebGPU
+### Renderer
 
-The WebGPU (WGSL) renderer is due to be removed; the game renders with pure
-Metal (`internal/metal/msl`), and new rendering work goes there only. Until it
-is gone, `cmd/preview` and `cmd/pathtrace` still render through WebGPU, so a
-preview shows the WGSL renderer's image, not the game's.
-
-While editing WGSL, don’t use reserved words for variable or function names. reserved :
-NULL, Self , abstract, active, alignas, alignof, as, asm, asm_fragment, async, attribute, auto, await, become, cast, catch, class, co_await, co_return, co_yield, coherent, column_major, common, compile, compile_fragment, concept, const_cast, consteval, constexpr, constinit, crate, debugger, decltype, delete, demote, demote_to_helper, do, dynamic_cast, enum, explicit, export, extends, extern, external, fallthrough, filter, final, finally, friend, from, fxgroup, get, goto, groupshared, highp, impl, implements, import, inline, instanceof, interface, layout, lowp, macro, macro_rules, match, mediump, meta, mod, module, move, mut, mutable, namespace, new, nil, noexcept, noinline, nointerpolation, non_coherent, noncoherent, noperspective, null, nullptr, of, operator, package, packoffset, partition, pass, patch, pixelfragment, precise, precision, premerge, priv, protected, pub, public, readonly, ref, regardless, register, reinterpret_cast, require, resource, restrict, self, set, shared, sizeof, smooth, snorm, static, static_assert, static_cast, std, subroutine, super, target, template, this, thread_local, throw, trait, try, type, typedef, typeid, typename, typeof, union, unless, unorm, unsafe, unsized, use, using, varying, virtual, volatile, wgsl, where, with, writeonly, yield
+There is one renderer, `internal/metal` (shaders in `internal/metal/msl`). The
+game, `cmd/preview` and `cmd/gpuprof` all use it. After editing a shader, run
+`sh internal/metal/genpure.sh` and rebuild.
 
 ### Scratch files and scripts
 

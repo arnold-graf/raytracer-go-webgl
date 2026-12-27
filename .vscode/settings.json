@@ -4,12 +4,6 @@
     "editor.formatOnSave": false,
     "editor.tabSize": 2
   },
-  "files.associations": {
-    "*.wesl": "wesl"
-  },
-  "[wesl]": {
-    "editor.defaultFormatter": "wgsl-analyzer.wgsl-analyzer"
-  },
   "makefile.configureOnOpen": true,
   "cmake.sourceDirectory": "/Users/arnoldgraf/dev/ray-tracer/third_party/JoltPhysics/Build"
 }

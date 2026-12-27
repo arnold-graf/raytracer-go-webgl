@@ -23,15 +23,13 @@ go run .                                    # built-in default scene
 go run . -scene scenes/indoor-outdoor.toml  # load a scene file
 ```
 
-The renderer is Metal: hand-written Metal shaders (`internal/metal/msl`) tracing Apple's ray-tracing acceleration structures, so it needs a Mac with Apple Silicon. `-backend puremetal` is the default. The original WGSL renderer (`-backend webgpu`, and `metal`, which runs the same WGSL translated to Metal) is still in the tree but **will be removed soon**: new rendering work goes into `internal/metal/msl` only, and several features (MetalFX AA and bounce denoising, frame interpolation, volumetric fog, the clay face) exist only there. Player movement uses [Jolt](https://github.com/jrouwe/JoltPhysics) for collision.
+The renderer is Metal: hand-written Metal shaders (`internal/metal/msl`) tracing Apple's ray-tracing acceleration structures, so it needs a Mac with Apple Silicon. Player movement uses [Jolt](https://github.com/jrouwe/JoltPhysics) for collision.
 
 Headless previews (orbit screenshots):
 
 ```bash
 go run ./cmd/preview -scene scenes/preview/island.toml -o tmp/island
 ```
-
-`cmd/preview` and `cmd/pathtrace` still render through the WebGPU renderer, so they move or go with it.
 
 ## Scene authoring in TOML
 
@@ -70,13 +68,13 @@ Audio uses a separate CPU probe that traces rays through the same scene geometry
 
 ## Optimizations worth knowing about
 
-These describe the default pure-Metal renderer; the docs linked hold the measurements and the history.
+The docs linked hold the measurements and the history.
 
-**Apple's ray-tracing intersector.** The analytic shapes go into Metal acceleration structures as bounding boxes with custom intersection functions, so traversal runs in Apple's intersector rather than a hand-written BVH walk; each primitive test is still our own analytic code. On an M2 there is no ray-tracing hardware, so the intersector itself runs on the GPU's ordinary cores. On an identical image the pure-Metal port is about 5% faster than the earlier naga-translated Metal backend (`docs/metal-pure.md`).
+**Apple's ray-tracing intersector.** The analytic shapes go into Metal acceleration structures as bounding boxes with custom intersection functions, so traversal runs in Apple's intersector rather than a hand-written BVH walk; each primitive test is still our own analytic code. On an M2 there is no ray-tracing hardware, so the intersector itself runs on the GPU's ordinary cores (`docs/metal-pure.md`).
 
 **Moving bodies get their own acceleration structure.** Anything that moves (a held bottle, a door, a pickup chair) lives in a small structure of its own, so a frame where only it moved re-bounds and refits just that structure, and only the moved primitives are uploaded. Before, holding a bottle refit and re-uploaded the whole scene every frame, several milliseconds of CPU while the GPU waited.
 
-**Per-scene shader specialization.** Features a scene never uses (terrain, water, …) are compiled out of the megakernel with Metal function constants. The specialized pipelines build on a background queue and swap in when ready, so a scene starts on the generic ones without freezing; `RAYTRACER_NO_SHADER_SPECIALIZE=1` turns it off. Worth about 5% on the office floor, nothing on scenes that use every feature (`docs/shader-specialization.md`).
+**Per-scene shader specialization.** Features a scene never uses (terrain, water, …) are compiled out of the megakernel with Metal function constants. The specialized pipelines build on a background queue and swap in when ready, so a scene starts on the generic ones without freezing; `RAYTRACER_NO_SHADER_SPECIALIZE=1` turns it off. Worth about 5% on the office floor, nothing on scenes that use every feature (`docs/metal-pure.md`).
 
 **Shadow visibility reuse.** A pixel's primary-hit shadow rays are carried to the next frame and reused wherever nothing they depend on moved; every tile re-traces every 8 frames regardless, which bounds how long a missed change can stay wrong. `RT_SHADOW_REUSE=0` turns it off.
 
@@ -114,12 +112,12 @@ These describe the default pure-Metal renderer; the docs linked hold the measure
 - `docs/lifecycle-of-a-ray.md` — how a frame comes to be, start to finish, for readers new to graphics
 - `docs/metal-pure.md` — the Metal renderer: what runs today, and the lab notebook of how it got there
 - `docs/profiling.md` — how to measure: per-pass times, frame traces, heatmaps, A/B runs
-- `docs/ray-tracing.md` — the audio engine's ray probes (its renderer half describes the WGSL renderer)
+- `docs/ray-tracing.md` — the audio engine's ray probes (its renderer half describes an earlier renderer)
 - `docs/lifecycle-of-an-npc.md` — how an NPC moves, start to finish, and what the full system will add
 - `docs/npc-animation.md` — NPC clips, skeletons and Jolt ragdolls with motors (engineering reference)
-- The other files in `docs/` record single investigations, many of them on the WGSL renderer; each says at the top what it covers and whether it still applies.
+- The other files in `docs/` record single investigations, many of them on an earlier renderer that is gone; each says at the top what it covers and whether it still applies.
 - `cmd/preview` — headless orbit renders
-- `cmd/gpuprof` — GPU timing. It does not start with the app's settings: pass `-puremetal -bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa` (512×320 is its default size). `-passes`, `-trace` and `-heat` give per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
+- `cmd/gpuprof` — GPU timing. It does not start with the app's settings: pass `-bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa` (512×320 is its default size). `-passes`, `-trace` and `-heat` give per-pass times, a frame timeline and a cost heatmap, see `docs/profiling.md`
 - `cmd/clayface`, `cmd/claytool` — the live clay face and the tools for its recorded takes
 
 ## Credits

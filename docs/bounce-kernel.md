@@ -3,7 +3,7 @@
 **Status:** closed. Both halves built, measured and reverted — glossy first,
 then glass. The switches named below (`RAYTRACER_BOUNCE_SPLIT`,
 `RAYTRACER_GLASS_SPLIT`, `RAYTRACER_BOUNCE_NOPASS`) went with them. Measured
-on the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed. Neither pays, and the two results together explain why no lobe can.
+on the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which was removed on 2026-12-27. Neither pays, and the two results together explain why no lobe can.
 **Audience:** whoever picks up the remaining reflection cost on office-sunset.
 **Constraint:** perceptual parity. Reflections must contain the same objects as
 the primary view, including instanced trees. Skipping geometry in a bounce is
@@ -379,7 +379,7 @@ In rough order of how directly the measurements support them:
    shadows. Same mechanism.
    The Metal backend makes this cheaper rather than structurally different: a
    ray costs roughly half what it does on the WGSL path
-   ([metal-backend.md](metal-backend.md#what-a-ray-costs-now)), so the point at
+   (`metal-backend.md` (removed)), so the point at
    which more rays per pixel is affordable arrives sooner. The queueing argument
    above is unchanged by it.
 3. **Much heavier per-hit shading** (many more lights per cluster, area lights,
@@ -488,6 +488,6 @@ not kept.
   occupancy lessons, why leaf widening failed, the reverted instance skip.
 - [reflection-optimization.md](reflection-optimization.md) — original Option A
   (full wavefront) vs Option B (cheaper bounce shadows; B1 shipped).
-- [shader-specialization.md](shader-specialization.md) — `FEAT_*` compile-out.
+- `shader-specialization.md` (removed) — `FEAT_*` compile-out.
 - [adaptive-aa.md](adaptive-aa.md) — the classify/resolve split this borrowed
   from, and the sparsity that made it work.

@@ -13,9 +13,9 @@
 // that went wrong with DDGI here went wrong because a software BVH cannot feed
 // a probe grid enough rays to resolve a room — leaking, diamonds, rosettes, pop.
 // A VPL has no resolution to run out of. It is a light, and the renderer's light
-// path is already clustered (internal/webgpu/lightgrid.go), cull-bounded,
+// path is already clustered (internal/scenepack/lightgrid.go), cull-bounded,
 // penumbra-filtered, and gated on whether a shadow ray would be visible at all
-// (SHADOW_SKIP_LEVELS in types.wesl). Generating VPLs adds scene data, not a
+// (SHADOW_SKIP_LEVELS in msl/types.h). Generating VPLs adds scene data, not a
 // subsystem, and the result is a [[light]] an author can move, retint or delete.
 //
 // Off unless RAYTRACER_VPL is set. With it unset Generate is never called and
@@ -38,7 +38,7 @@ import (
 	"raytracer/internal/vec"
 )
 
-// lightAttenKnee mirrors LIGHT_ATTEN_KNEE in shaders/modules/types.wesl. Keep in
+// lightAttenKnee mirrors LIGHT_ATTEN_KNEE in msl/types.h. Keep in
 // sync: a VPL's colour is only meaningful if the CPU that sizes it and the
 // shader that evaluates it agree on the falloff curve.
 const lightAttenKnee = 0.01
@@ -57,10 +57,10 @@ type Options struct {
 	Rays int
 
 	// Gain scales the whole bounce. It exists because the renderer's falloff is
-	// not inverse-square (see light_atten in shade.wesl: a bounded curve with a
+	// not inverse-square (see light_atten in msl/shade.h: a bounded curve with a
 	// knee, chosen to kill banding rather than to be physical), so there is no
 	// exact constant that converts emitted flux into a VPL intensity. Calibrate
-	// it against cmd/pathtrace -debug indirect.
+	// it against a path tracer.
 	Gain float64
 
 	// Radius is the emitter size each VPL declares, in metres, which is what the
@@ -133,7 +133,7 @@ type Options struct {
 // Gain is 2*pi, the solid angle a bounce leaves into. That is a plausible
 // constant rather than a derived one — the renderer's falloff is not
 // inverse-square, so there is no exact conversion — but it is the number the
-// measurement landed on: against cmd/pathtrace -debug indirect on the villa
+// measurement landed on: against a path tracer on the villa
 // hearth room, matching the reference's mean linear radiance wanted 6.61, and
 // 2*pi is 6.28. Recalibrate with that view if the falloff constants move.
 func DefaultOptions() Options {
@@ -834,7 +834,7 @@ func attenNorm(d2 float64) float64 {
 	return lightAtten(d2) * d2 * gpuscene.LightAttenQuadratic
 }
 
-// lightAtten mirrors light_atten() in shaders/modules/shade.wesl, knee included.
+// lightAtten mirrors light_atten() in msl/shade.h, knee included.
 func lightAtten(d2 float64) float64 {
 	u := gpuscene.LightAttenBase + d2*gpuscene.LightAttenQuadratic
 	e := u - 1
@@ -855,7 +855,7 @@ func rangeWindow(d2, invR2 float64) float64 {
 	return w * w
 }
 
-// lightCull mirrors webgpu.lightCull: the falloff window an authored light gets.
+// lightCull mirrors scenepack.lightCull: the falloff window an authored light gets.
 func lightCull(color vec.V, rng float64) (cullR2, invR2 float64) {
 	if rng > 0 {
 		r2 := rng * rng
@@ -872,7 +872,7 @@ func lightCull(color vec.V, rng float64) (cullR2, invR2 float64) {
 	return r2, 0
 }
 
-// campfireCull mirrors campfire_cull() in trace.wgsl and webgpu.campfireCull.
+// campfireCull mirrors campfire_cull() in internal/metal/msl and scenepack.campfireCull.
 func campfireCull(cf *scene.Campfire) (cullR2, invR2 float64) {
 	if cf.Range > 0 {
 		r2 := cf.Range * cf.Range
@@ -890,7 +890,7 @@ func campfireCull(cf *scene.Campfire) (cullR2, invR2 float64) {
 }
 
 // displayLevels maps one linear radiance channel to its 0..255 output level,
-// mirroring display_levels() in math.wesl. It is how MinLevels is judged: the
+// mirroring display_levels() in msl/math.h. It is how MinLevels is judged: the
 // question "can this VPL be seen" is a question about the tonemapped image.
 func displayLevels(x float64) float64 {
 	if x <= 0 {

@@ -137,8 +137,8 @@ func frac(x float64) float64 { return x - math.Floor(x) }
 // frac(sin(...)*43758) trick: that chaotic sine diverges wildly between Go's
 // float64 and the GPU's float32 (the argument is large, so a sub-ulp input
 // difference flips the result), which made brick walls impossible to match on
-// the GPU. Integer wrap-around arithmetic is identical on both, so the WGSL
-// port in trace.wgsl (cell_rand) reproduces this bit-for-bit. The cell
+// the GPU. Integer wrap-around arithmetic is identical on both, so the shader's
+// port in internal/metal/msl (cell_rand) reproduces this bit-for-bit. The cell
 // coordinates and seed are always small integers, passed as float64 for a
 // convenient call site.
 func cellRand(c, r, seed float64) float64 {

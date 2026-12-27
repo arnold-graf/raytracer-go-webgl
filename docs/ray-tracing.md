@@ -1,7 +1,7 @@
 Here’s a simplified walkthrough of both systems, framed for someone who knows software but not game engines.
 
 > **The renderer half (Part 1) describes the WGSL renderer** (`-backend webgpu`
-> and the naga `metal` backend), which is due to be removed. For the renderer the
+> and the naga `metal` backend), which was removed on 2026-12-27. For the renderer the
 > game runs, pure Metal, read [lifecycle-of-a-ray.md](lifecycle-of-a-ray.md);
 > [metal-pure.md](metal-pure.md) has the details. Part 2, audio, is
 > renderer-independent and current.
@@ -116,7 +116,7 @@ In practice:
 | Two bounces (mirror in mirror, glass then reflection, etc.) | 2 |
 | Glass can **fork** (reflect + refract), so the tree grows quickly; the stack caps it at 6 live segments |
 
-The reflection/refraction tree is **not** Monte Carlo path tracing: it’s a **deterministic, capped ray tree**, closer to a real-time ray tracer from the Quake-era / WebGL demo lineage than to offline path tracing. The optional diffuse bounce above is the sampled part beside it. A real path tracer exists as a separate reference binary, `cmd/pathtrace` ([path-tracer.md](path-tracer.md)).
+The reflection/refraction tree is **not** Monte Carlo path tracing: it’s a **deterministic, capped ray tree**, closer to a real-time ray tracer from the Quake-era / WebGL demo lineage than to offline path tracing. The optional diffuse bounce above is the sampled part beside it. A real path tracer exists as a separate reference binary, `cmd/pathtrace` (`path-tracer.md` (removed)).
 
 **Separate from bounces:** shadow rays and AO are extra geometry queries, but they don’t extend the reflection tree.
 

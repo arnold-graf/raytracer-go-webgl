@@ -1,4 +1,4 @@
-// trace.h -- ported from internal/webgpu/shaders/modules/trace.wesl.
+// trace.h -- trace functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
@@ -445,7 +445,7 @@ float3 bounce_gather(float3 hp, float3 ep, float3 n, float3 alb, float3 tw, uint
         sum = sum + bounce_ray_hit(ep, bounce_ray_dir(n, seed, i, rays), sub_tw, seed + i * 0x9e3779b9u).lo;
     }
     // Irradiance, with the primary albedo deliberately *not* applied: see
-    // bounce_alb in types.wesl. bounce_resolve multiplies it back in after the
+    // bounce_alb in types.h. bounce_resolve multiplies it back in after the
     // filters have run. The albedo is still in sub_tw above, which is the true
     // throughput the shadow gate needs.
     if ((params.bounce_flags & BOUNCE_FLAG_NO_DEMOD) != 0u) {
@@ -706,7 +706,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         const auto reflective = depth < max_depth && params.mirror != 0u;
         // Throughput this segment carries, and the albedo-weighted brightness a
         // child spawned here could still contribute. Child lobes below
-        // SEG_MIN_CONTRIB are dropped: see the constant in types.wesl.
+        // SEG_MIN_CONTRIB are dropped: see the constant in types.h.
         const auto twm = tw_peak(tw);
         const auto twm_alb = twm * tw_peak(alb);
 
@@ -1165,7 +1165,6 @@ float3 pt_grain(uint2 gid, float3 col) {
 
     const auto bm_r = sqrt(-2.0 * log(u_a));
     const auto bm_a = 6.2831853 * u_b;
-    // `common` is a WGSL reserved word.
     const auto base_n = bm_r * cos(bm_a);
     const auto chroma_a = bm_r * sin(bm_a);
 

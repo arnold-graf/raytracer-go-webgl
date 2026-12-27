@@ -10,7 +10,7 @@ code for those who want to go further.
 2026-11-16): 512×320 pixels, soft shadows, shadow reuse, the traced diffuse
 bounce denoised by MetalFX, light sampling at bounce hits, and MetalFX
 temporal anti-aliasing. Two things a scene can opt into, fog and the clay
-face, get a paragraph each. The WGSL renderer (due to be removed) and opt-in
+face, get a paragraph each. The WGSL renderer (removed 2026-12-27) and opt-in
 experiments are left out.
 
 ---
@@ -294,7 +294,7 @@ unless noted):
 
 | Stage | Where |
 |---|---|
-| Pass order and which passes run | `internal/metal/pure.go` (`chainPure`), `internal/metal/kernels.go` (`enabledChain`) |
+| Pass order and which passes run | `internal/metal/pure.go` (`chain`), `internal/metal/kernels.go` (`enabledChain`) |
 | Camera ray, per-pixel entry point | `trace.h`: `trace_main`, `pixel_ray_dir` |
 | Nearest hit and the hardware BVH | `bvh.h`: `rt_nearest`; shape tests in `intersect.h` |
 | The ray tree and materials | `trace.h`: `ray_color`; stack size `MAX_SEGS` in `trace_decl.h` |
@@ -312,5 +312,5 @@ unless noted):
 Related reading: [metal-pure.md](metal-pure.md) (what runs today, and how it
 got there), [restir-gi.md](restir-gi.md) (an opt-in alternative for the
 bounce), [soft-shadows.md](soft-shadows.md). [ray-tracing.md](ray-tracing.md),
-[bvh-traversal.md](bvh-traversal.md) and [light-culling.md](light-culling.md)
+`bvh-traversal.md` (removed) and [light-culling.md](light-culling.md)
 describe the WGSL renderer that came before.

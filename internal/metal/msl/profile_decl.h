@@ -1,10 +1,10 @@
-// profile_decl.h -- ported from internal/webgpu/shaders/modules/profile.wesl.
+// profile_decl.h -- declarations for profile.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 
 #pragma once
 
-// profile.wesl — Optional performance counters.
+// Optional performance counters.
 // Atomic counters read back by gpuprof and the in-game HUD (~once per second).
 // When params.profile_enabled is 0 the helpers compile to no-ops at runtime.
 
@@ -48,7 +48,7 @@ constant uint PROF_BVH_STEPS = 18u;
 
 constant uint PROF_PRIM_TESTS = 19u;
 // High-water mark of the ray-tree work stack, not a sum: written with atomicMax.
-// MAX_SEGS in trace.wesl is sized from this, so it can be justified by
+// MAX_SEGS in trace.h is sized from this, so it can be justified by
 // measurement instead of by counting worst cases on paper.
 constant uint PROF_MAX_SEGS = 20u;
 // Adaptive-AA classification, counted once per pixel in analyze_edge. TASKS is
@@ -71,8 +71,7 @@ constant uint PROF_BOUNCE_NOHIST = 25u;
 constant uint PROF_BOUNCE_REUSE = 26u;
 
 // Shadow rays traced, split by who asked: PROF_SHR_BASE + one of the SHR_*
-// sources (sh_src). They sum to PROF_SHADOW_RAYS. Metal only; the WGSL
-// counters stop at 27.
+// sources (sh_src). They sum to PROF_SHADOW_RAYS.
 constant uint PROF_SHR_BASE = 27u;
 constant uint SHR_PRIMARY = 0u;    // the pixel's own diffuse hit, trace_main
 constant uint SHR_AA = 1u;         // the own hit of an adaptive-AA tap

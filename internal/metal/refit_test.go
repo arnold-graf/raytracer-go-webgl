@@ -17,30 +17,14 @@ import (
 // rebuild them, and must keep rendering. A rebuild every frame would work and
 // be slow, so the assertion is on which path ran, not only on the pixels.
 func TestRefitAfterTransformChange(t *testing.T) {
-	// Both scene shapes, because they exercise different structures: a
-	// non-instanced scene refits one BLAS pair, an instanced one refits
-	// fifteen plus two top-level structures. The instanced case is the one
-	// that hung the GPU when the structures were not built with
-	// MTLAccelerationStructureUsageRefit.
+	// Both scene shapes: one without instances and one whose placements are
+	// flattened into the tree.
 	for _, scenePath := range []string{"default.toml", "office-sunset/index.toml"} {
-		for _, be := range backends {
-			t.Run(scenePath+"/"+be.name, func(t *testing.T) { refitOnce(t, scenePath, be.new) })
-		}
+		t.Run(scenePath, func(t *testing.T) { refitOnce(t, scenePath) })
 	}
 }
 
-// backends are the two shader libraries over the shared acceleration-structure
-// code. Both are run through the refit tests: the refit path is shared, and it
-// is the path that once hung the GPU.
-var backends = []struct {
-	name string
-	new  func(w, h int) (*Renderer, error)
-}{
-	{"naga", New},
-	{"pure", NewPure},
-}
-
-func refitOnce(t *testing.T, sceneName string, newR func(w, h int) (*Renderer, error)) {
+func refitOnce(t *testing.T, sceneName string) {
 	if !Supported() {
 		t.Skip("no ray-tracing capable Metal device")
 	}
@@ -68,7 +52,7 @@ func refitOnce(t *testing.T, sceneName string, newR func(w, h int) (*Renderer, e
 	body := sc.DynamicBodies[0]
 
 	const w, h = 128, 80
-	r, err := newR(w, h)
+	r, err := New(w, h)
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
@@ -127,17 +111,11 @@ func TestRefitMatchesRebuild(t *testing.T) {
 	if !Supported() {
 		t.Skip("no ray-tracing capable Metal device")
 	}
-	for _, be := range backends {
-		t.Run(be.name, func(t *testing.T) { refitMatchesRebuild(t, be.new) })
-	}
-}
-
-func refitMatchesRebuild(t *testing.T, newR func(w, h int) (*Renderer, error)) {
 	const w, h = 256, 160
 	render := func(refit bool) []byte {
 		t.Setenv("RT_METAL_REFIT", map[bool]string{true: "1", false: "0"}[refit])
 		sc, view, cam := loadRefitScene(t, "office-sunset/index.toml")
-		r, err := newR(w, h)
+		r, err := New(w, h)
 		if err != nil {
 			t.Fatalf("new: %v", err)
 		}

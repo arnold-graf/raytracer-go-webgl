@@ -216,7 +216,7 @@ the megakernel**. Ordered by complexity:
 | **D4. Panorama far field** | `plans/large-maps.md` Step 3 — after far-clip + hybrid stable | Kills km marches |
 | **D5. ReSTIR / reservoir DI** | Many lights, few shadow rays | Future; large shader refactor |
 
-Explicitly **not** in v1 per `webgpu-port.md`: temporal accumulation/TAA as a
+Explicitly **not** in v1 per `webgpu-port.md` (removed): temporal accumulation/TAA as a
 quality feature — but **temporal shadow reuse** (D2) is a perf-only mask cache,
 not accumulation.
 
@@ -268,7 +268,7 @@ ablation matrix with island-specific configs (campfire shadow rays, terrain marc
 | Plan | Relationship |
 | ---- | ------------ |
 | `large-maps.md` | Owns three-ring terrain strategy, panorama, streaming tiles, AO localization — this plan owns **per-frame GPU cost** within the near/mid bands |
-| `webgpu-port.md` | Parity gates still apply; perf tactics that skip work must be gated |
+| `webgpu-port.md` (removed) | Parity gates still apply; perf tactics that skip work must be gated |
 | `bvh-acceleration.md` | Instance LOD reduces BVH pressure cited for outdoor scenes |
 | `glass-gpu.optimization.md` | Mirror/glass bounce cost is secondary on island; watch `paths/px` |
 

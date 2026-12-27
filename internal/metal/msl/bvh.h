@@ -1,4 +1,4 @@
-// bvh.h -- ported from internal/webgpu/shaders/modules/bvh.wesl.
+// bvh.h -- bvh functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
@@ -6,13 +6,8 @@
 // rt_nearest is the finite-geometry half of nearest_hit: the static geometry
 // and the instances, both in the acceleration structures, and nothing else.
 // nearest_hit adds infinite planes, terrain and water, none of which live in
-// them -- the split that let the naga backend splice traversal without losing
-// those three, kept because it is still the right seam.
-//
-// In the WGSL this walks a software BVH. Here, as in the naga backend, it is
-// Apple's intersector; the per-primitive test is still intersect(), called from
-// prim_isect in tracer.metal, so both backends test primitives with one code
-// path.
+// them. The walk is Apple's intersector; the per-primitive test is our own
+// intersect(), called from prim_isect in tracer.metal.
 // accel_dir turns a world direction, or a point (the frame shares the world's
 // origin), into the frame the structures are built in; accel_world undoes it.
 float3 accel_dir(float3 v) {
@@ -30,7 +25,7 @@ float3 accel_world(float3 v) {
 
 NOINLINE Hit rt_nearest(float3 ro, float3 rd, Hit h_in) {
     // Apple's intersector over one structure holding the whole scene:
-    // placements flattened into it, moving bodies refit in it (webgpu
+    // placements flattened into it, moving bodies refit in it (scenepack
     // AccelPack). There is no top level. The result is folded into the
     // incoming hit rather than replacing it, as the software walk did.
     Hit out = h_in;

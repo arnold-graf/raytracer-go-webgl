@@ -1,4 +1,4 @@
-// shade_decl.h -- ported from internal/webgpu/shaders/modules/shade.wesl.
+// shade_decl.h -- declarations for shade.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 

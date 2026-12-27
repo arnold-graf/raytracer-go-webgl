@@ -3,20 +3,20 @@ package metal
 import (
 	"testing"
 
-	"raytracer/internal/webgpu"
+	"raytracer/internal/scenepack"
 )
 
 // TestSweptLeaves: a dynamic body that moved yields the box it swept (so shadow
 // reuse re-traces only there), one that did not yields nothing, and a primitive
 // without a leaf of its own asks for a rebuild.
 func TestSweptLeaves(t *testing.T) {
-	sphere := func(x float32) webgpu.GPUPrimitive {
-		return webgpu.GPUPrimitive{GeoA: [4]float32{x, 0, 0, 1}}
+	sphere := func(x float32) scenepack.GPUPrimitive {
+		return scenepack.GPUPrimitive{GeoA: [4]float32{x, 0, 0, 1}}
 	}
-	prims := []webgpu.GPUPrimitive{sphere(0), sphere(5), sphere(10)}
-	var bl webgpu.AccelBLAS
+	prims := []scenepack.GPUPrimitive{sphere(0), sphere(5), sphere(10)}
+	var bl scenepack.AccelBLAS
 	for i := range prims {
-		l, ok := webgpu.AccelLeafFor(prims, uint32(i))
+		l, ok := scenepack.AccelLeafFor(prims, uint32(i))
 		if !ok {
 			t.Fatal("a sphere has no bounds")
 		}

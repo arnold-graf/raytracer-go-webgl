@@ -2,7 +2,7 @@
 // nearest-surface ray cast and a baked ambient-occlusion volume.
 //
 // These are the parts of the old CPU ray tracer that survive the move to a
-// WebGPU-only renderer because they are not rendering. The ray cast drives the
+// renderer because they are not rendering. The ray cast drives the
 // audio engine's room acoustics (reverb and ambient-source occlusion), and the
 // AO volume is baked on the CPU once per scene and uploaded to the GPU, which
 // samples the exact same ambient cube the shader expects.

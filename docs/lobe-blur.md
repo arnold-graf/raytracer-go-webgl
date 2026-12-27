@@ -158,7 +158,7 @@ reflection belongs to the reflection. Each accumulation site adds its
 contribution to `accum` as before and, masked, to `gloss`; the returned colour is
 `accum - gloss`. That is one extra multiply-add per site and no branch — the
 trade this kernel rewards, on the evidence of
-[bvh-traversal.md](bvh-traversal.md).
+`bvh-traversal.md` (removed).
 
 ## The gate that had to come out
 
@@ -495,5 +495,5 @@ already uses, with the same cost — it welds the pass order in place.
   from, and the plane-prediction surface test it reuses.
 - [terrain-cost.md](terrain-cost.md) — the reduced-resolution pond experiment,
   and the ray-guided upsampling result this misread at first.
-- [bvh-traversal.md](bvh-traversal.md) — why the tag-and-subtract split is
+- `bvh-traversal.md` (removed) — why the tag-and-subtract split is
   branch-free arithmetic rather than a second traversal.

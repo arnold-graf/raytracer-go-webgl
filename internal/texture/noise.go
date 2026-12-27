@@ -32,7 +32,7 @@ func init() {
 }
 
 // PermTable returns a copy of Perlin's 512-entry permutation table so other
-// packages (e.g. the WebGPU packer) can upload the exact same gradients the CPU
+// packages (e.g. internal/scenepack) can upload the exact same gradients the CPU
 // noise uses, keeping GPU procedural textures bit-faithful to the CPU.
 func PermTable() [512]int { return perm }
 

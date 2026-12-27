@@ -293,7 +293,7 @@ the authoring.
 
 ## Related
 
-- [path-tracer.md](path-tracer.md) — the reference renderer this bakes from,
+- `path-tracer.md` (removed) — the reference renderer this bakes from,
   and the measurements motivating the feature.
 - [soft-shadows.md](soft-shadows.md) — the other place a screen-space stand-in
   beats the physically-derived alternative at this frame budget.

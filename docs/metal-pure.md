@@ -1,25 +1,27 @@
 # The pure-Metal backend
 
 **Status:** built, at parity with the naga Metal backend, **~5% faster** on an
-identical image, pipelined in the game. **The game's default backend since
-2026-10-03** (`-backend puremetal`; without a ray-tracing capable Mac, and with
-no `-backend` given, it falls back to `auto`). `-puremetal` in `gpuprof`.
+identical image, pipelined in the game. **The game's default since
+2026-10-03, and the only renderer since 2026-12-27.** It needs a Mac whose GPU
+supports Metal ray tracing.
 
-**The WGSL backends are due to be removed** (2026-11-16): WebGPU, and the naga
-Metal backend that runs the same WGSL. This backend is then the only renderer,
-and its comparisons below against "naga" or "WGSL" are history.
+**The WGSL backends were removed on 2026-12-27**: WebGPU, and the naga Metal
+backend that ran the same WGSL. Comparisons below against "naga" or "WGSL" are
+history, and so are the `-backend`, `-metal` and `-ablate` flags in old command
+lines (`gpuprof -puremetal` is still accepted and does nothing). The code last
+existed in commit `b5a11f7a`, together with `cmd/pathtrace`, `tools/metal-rt`,
+`tools/spills`, `tools/occupancy` and the documents about them:
+`metal-backend.md`, `metal-transition.md`, `path-tracer.md`,
+`bvh-traversal.md` and `shader-specialization.md`. `internal/webgpu`'s scene
+packer lives on as `internal/scenepack`.
 
 MetalFX on the whole frame **failed its gate** (below) and has been removed.
 MetalFX on the diffuse bounce alone, gathered at quarter resolution, is this
 backend's bounce denoiser (`RAYTRACER_METALFX=3`, the default; `=0` is SVGF).
 MetalFX temporal AA, as a separate pass, is the app's AA since 2026-10-26
 ([MetalFX AA](#metalfx-aa-2026-101314)).
-**Only this backend has them.** The naga Metal and WebGPU backends ignore
-`RAYTRACER_METALFX` and always run the full-resolution SVGF bounce, and so does
-the game under `-backend auto`, `metal` or `webgpu`. The same goes for frame
-interpolation, ReSTIR GI, volumetric fog and the clay face (hit kind 3, an
-SDF head sphere-traced beside the acceleration structure, compiled in only
-for scenes with a `[clay_face]` table; `msl/clay.h`).
+The clay face is hit kind 3, an SDF head sphere-traced beside the acceleration
+structure, compiled in only for scenes with a `[clay_face]` table (`msl/clay.h`).
 
 **Removed experiments.** Everything below still describes what was tried and
 measured, but the code is gone. `git show <commit>:<path>` brings back any file.
@@ -52,9 +54,9 @@ interpolation.
 The sections below are a lab notebook in date order, and several describe
 designs that were later removed. This is what runs now, per frame, in the
 app's startup state: bounce on at 1 ray (key 8; on at startup since
-2026-10-03), MetalFX AA (key 7; since 2026-10-26). Pass order is `chainPure`
-in `pure.go`. To time or dump this state with gpuprof, pass `-puremetal
--bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa`.
+2026-10-03), MetalFX AA (key 7; since 2026-10-26). Pass order is `chain`
+in `pure.go`. To time or dump this state with gpuprof, pass
+`-bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter -mfxaa`.
 
 | Pass | What it does | Settings (defaults) |
 |---|---|---|
@@ -84,7 +86,7 @@ default.
 
 ## What it is
 
-The same megakernel and filter chain as [metal-backend.md](metal-backend.md),
+The same megakernel and filter chain as `metal-backend.md` (removed),
 with the shader written in MSL instead of generated from WGSL:
 
 | | naga backend (`-metal`) | pure backend (`-puremetal`) |
@@ -99,7 +101,7 @@ with the shader written in MSL instead of generated from WGSL:
 Everything outside the shader is the same code: `webgpu.Packer`, `mtl_alloc`
 and `mtl_write`, the acceleration-structure build and refit in `metal.m`. The
 backend is a second mode of `internal/metal`, not a second package, so the refit
-lessons in [metal-backend.md](metal-backend.md) apply unchanged.
+lessons in `metal-backend.md` (removed) apply unchanged.
 
 **The msl/ files are the source now.** Editing a `.wesl` changes the WGSL and
 naga backends and not this one. Until the default flips, a shader change is made
@@ -226,7 +228,7 @@ the GPU. The naga backend keeps the old path.
 
 ## MetalFX denoising: built, measured, failed its gate
 
-[metal-transition.md](metal-transition.md) milestone 0: replace the bounce's
+`metal-transition.md` (removed) milestone 0: replace the bounce's
 temporal and a-trous filters and adaptive AA with `MTLFXTemporalDenoisedScaler`
 at 1:1, and keep it only if it beats them **in motion** at a cost worth paying.
 
@@ -496,7 +498,7 @@ per pipeline). Branching on `fx_on` alone removed the work but not the cost --
 the overlay accumulator and replacement state stayed live across `ray_color`'s
 segment loop and took the ordinary frame from 14.7 to 15.2 ms. This is Metal's
 native form of the `FEAT_*` compile-out in
-[shader-specialization.md](shader-specialization.md), done at pipeline creation
+`shader-specialization.md` (removed), done at pipeline creation
 from one source. Metal refuses to build a pipeline from any function that
 references a function constant without specializing it, so every kernel is
 created through `newFunctionWithName:constantValues:`.
@@ -2351,7 +2353,7 @@ ordered by evidence.
 
 The WGSL backend already compiles out features a scene does not use
 (`internal/webgpu/shaders/specialize.go`,
-[shader-specialization.md](shader-specialization.md): terrain, water and
+`shader-specialization.md` (removed): terrain, water and
 campfire −9%, unused primitive kinds −3%, "skyway views ~12% faster,
 bit-identical"). **Both Metal backends ship with every `FEAT_*` compiled in**,
 so they forgo that win. The naga backend cannot recover it -- its library is
@@ -2376,7 +2378,7 @@ sites, never inside the callee (+84% there, from register allocation).
 ### 2. SIMD-group intrinsics -- untried
 
 `simd_ballot`, `simd_shuffle`, `simd_prefix_exclusive_sum` (all compile; see
-[metal-transition.md](metal-transition.md)). The binding exposes no subgroup
+`metal-transition.md` (removed)). The binding exposes no subgroup
 feature, so WGSL cannot reach them here. The target with evidence behind it:
 an AA tap costs ~4x a primary ray, and ~3.5x of that is lanes in one SIMD group
 doing unequal work ([aa-tap-tuning.md](aa-tap-tuning.md)). Also: filter passes
@@ -2387,7 +2389,7 @@ exchanging neighbour taps through shuffles instead of memory.
 `[[max_total_threads_per_threadgroup(N)]]` lets the compiler be told to fit N
 threads, trading spills for occupancy per kernel. The megakernel is pinned at
 384 threads by a register peak nobody has located
-([metal-backend.md](metal-backend.md)); WGSL has no equivalent. Scratch, not
+(`metal-backend.md` (removed)); WGSL has no equivalent. Scratch, not
 registers, is what has moved this renderer before, so this can go either way.
 
 ### 4. The Xcode GPU shader profiler -- tooling
@@ -2503,7 +2505,7 @@ the structures). Tracing kernels also take `struct RTTables` at index 1: an
 intersection function table is valid only for the pipeline that made it.
 
 `aa_resolve` went from 31 bindings to 2. Adding a buffer is now a field, not a
-bind slot, which is what [metal-transition.md](metal-transition.md) milestone 2
+bind slot, which is what `metal-transition.md` (removed) milestone 2
 asked for.
 
 ## Rebuilding

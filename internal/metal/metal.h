@@ -7,12 +7,12 @@
 
 typedef struct MTLBackend MTLBackend;
 
-// The library is the embedded trace.metallib; see gen.sh.
+// The library is the embedded pure.metallib; see genpure.sh.
 MTLBackend *mtl_new(const void *lib, size_t lib_len, char *err, int errn);
 void mtl_free(MTLBackend *b);
 int mtl_supported(void);
 
-// Buffers are keyed by WGSL binding and allocated once. mtl_write copies a
+// Buffers are keyed by binding (struct Scene in msl/scene.h) and allocated once. mtl_write copies a
 // frame's bytes in; bindings the frame does not touch keep what they had,
 // which is what makes a static scene cost nothing to re-upload.
 int mtl_alloc(MTLBackend *b, int binding, size_t size);
@@ -23,13 +23,10 @@ int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_
 int mtl_zero(MTLBackend *b, int binding, size_t len);
 int mtl_read(MTLBackend *b, int binding, void *dst, size_t len);
 
-// Acceleration structures. begin/add_blas/add_instance/build replaces
-// everything; refit keeps the topology and updates bounds in place, which is
-// the analogue of bvh_refit.go and is what a moving scene uses.
-int mtl_accel_begin(MTLBackend *b, int n_geom, int n_blocker, int n_inst);
-int mtl_accel_blas(MTLBackend *b, int blocker, int slot, const float *bounds,
+// Acceleration structures: one for the geometry, one for the shadow blockers.
+// mtl_accel_blas hands over one structure's boxes, mtl_accel_build builds both.
+int mtl_accel_blas(MTLBackend *b, int blocker, const float *bounds,
                    const uint32_t *gidx, int count);
-int mtl_accel_instance(MTLBackend *b, const float *xf12, uint32_t blas, uint32_t mask);
 // Moving bodies for the next frame (Scene.dyn_fade, dyn_proxy); n = 0 turns
 // them off.
 int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy);
@@ -49,30 +46,17 @@ void mtl_portals(MTLBackend *b, const void *data, int n);
 // Whether anything moved this frame: the moving bodies' denoiser runs only then.
 void mtl_fx_mov_frame(MTLBackend *b, int moving);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
-int mtl_accel_refit(MTLBackend *b, char *err, int errn);
-// The pure backend's structures: one geometry and one blocker BLAS and no top
-// level (mtl_accel_begin with no instances). mtl_accel_move re-bounds one box
-// of slot 0 (6 floats); mtl_accel_update then refits both or, with rebuild
-// set, replaces them by freshly built ones. Neither waits for the GPU.
+// mtl_accel_move re-bounds one box (6 floats); mtl_accel_update then refits
+// both structures, keeping their topology, or, with rebuild set, replaces them
+// by freshly built ones. Neither waits for the GPU.
 void mtl_accel_move(MTLBackend *b, int blocker, int at, const float *box);
 int mtl_accel_update(MTLBackend *b, int rebuild, char *err, int errn);
 // The rotation the structures are built in, as 3 rows world -> structure; NULL
 // for the world's own frame.
 void mtl_accel_frame(MTLBackend *b, const float *rows9);
 
-// Kernels are added once, in dispatch order. map[i] is the WGSL binding for
-// Metal argument i; indirect is the binding holding dispatch arguments, or -1.
-int mtl_kernel(MTLBackend *b, const char *name, const int *map, int nmap,
-               int tx, int ty, int indirect, const int *tg_bytes, int n_tg,
-               int traces, int prims_b, int blockers_b, int holes_b,
-               int sizes_b, int rt_handle_idx, char *err, int errn);
-
-// Runs the whole chain once and blocks until it completes.
-// enabled[i] gates kernel i for this frame; NULL runs them all.
-int mtl_frame(MTLBackend *b, int gx, int gy, const int *enabled, int wait, char *err, int errn);
-
-// Bindless mode, for pure.metallib (see msl/scene.h). Kernels take the scene
-// argument buffer at index 0 and, when traces is set, their RTTables at 1.
+// Kernels are added once, in dispatch order. They take the scene argument
+// buffer (msl/scene.h) at index 0 and, when traces is set, their RTTables at 1.
 int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirect,
                     int traces, char *err, int errn);
 // wait=0 commits without waiting (pipelining); mtl_wait collects that frame
@@ -86,7 +70,7 @@ void mtl_fxq_res(uint32_t *kx, uint32_t *ky);
 // Lets kernel i's dispatch run alongside the next one: no barrier between them.
 // Only for kernels with no data dependency on each other.
 void mtl_kernel_overlap_next(MTLBackend *b, int i);
-// Asks for every pure pipeline to be rebuilt with the FEAT_* function
+// Asks for every pipeline to be rebuilt with the FEAT_* function
 // constants in mask (bit i is msl/types.h's constant i + 1). The build runs in
 // the background; the next mtl_pure_frame after it finishes swaps it in, and
 // until then frames render with the current pipelines. Returns 1 when a build
@@ -94,7 +78,7 @@ void mtl_kernel_overlap_next(MTLBackend *b, int i);
 int mtl_pure_set_features(MTLBackend *b, uint32_t mask);
 void mtl_pure_wait_features(MTLBackend *b);
 
-// The quarter-resolution MetalFX bounce (pure mode). fx_after is the kernel
+// The quarter-resolution MetalFX bounce. fx_after is the kernel
 // index after which the denoiser is encoded (mtl_fx_frame's `after` moves it
 // per frame). mtl_fx_frame sets the offset
 // MetalFX is told (pixels), the column-major world->view and view->clip
@@ -103,14 +87,14 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn);
 void mtl_fx_frame(MTLBackend *b, int on, float told_x, float told_y, const float *w2v, const float *v2c,
                   const float *prev, int after, int reset);
 
-// MetalFX frame interpolation (pure mode). mtl_fi_frame turns it on for the
+// MetalFX frame interpolation. mtl_fi_frame turns it on for the
 // next frame, with the time since the last one; mtl_fi_read copies out the
 // frame halfway between the last collected frame and the one before it, and
 // returns 0 when there is none (off, or the first frame after turning on).
 int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, float fov_deg, char *err, int errn);
 void mtl_fi_frame(MTLBackend *b, int on, float dt);
 int mtl_fi_read(MTLBackend *b, void *dst, size_t n);
-// MetalFX AA (pure mode, after mtl_fi_init: it shares fi_gbuffer's depth and
+// MetalFX AA (after mtl_fi_init: it shares fi_gbuffer's depth and
 // motion). A temporal scaler at 1:1 resolves the finished frame in place.
 // mtl_taa_frame arms it for the next frame with the primary rays' sub-pixel
 // jitter (pixels from the centre, y down); turning it on resets its history.
@@ -119,7 +103,7 @@ void mtl_taa_frame(MTLBackend *b, int on, float jx, float jy);
 // The G-buffer debug view (View.GBufferView, 0 off): kernel draws it over the
 // finished frame, after MetalFX AA's taa_post.
 void mtl_gbuf_view(MTLBackend *b, int kernel, int view);
-// Shadow visibility reuse (pure mode; plans/shadow-visibility-reuse.md), for
+// Shadow visibility reuse (plans/shadow-visibility-reuse.md), for
 // the next frame: on, reset (last frame's answers are not this scene's), the
 // previous camera (pos, fwd, right, up as float4s), the refresh period in
 // frames (0 never, at most 16), and up to SV_DYN_MAX boxes (min xyz, pad, max
@@ -131,7 +115,7 @@ void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t 
 // GPU time of the last completed frame, milliseconds.
 double mtl_gpu_ms(MTLBackend *b);
 
-// mtl_aa_frame tells the pure backend whether the frame about to be submitted
+// mtl_aa_frame tells the host whether the frame about to be submitted
 // changed nothing since the last one -- camera, render settings, scene data --
 // which is what lets AA taps be reused (msl/trace_decl.h AA_MODE_REUSE).
 void mtl_aa_frame(MTLBackend *b, int static_frame);

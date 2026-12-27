@@ -1,10 +1,10 @@
-// flame_decl.h -- ported from internal/webgpu/shaders/modules/flame.wesl.
+// flame_decl.h -- declarations for flame.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 
 #pragma once
 
-// flame.wesl — Procedural volumetric campfire flames and heat shimmer.
+// Procedural volumetric campfire flames and heat shimmer.
 
 constant float FLAME_BASE_Y = -0.40;
 

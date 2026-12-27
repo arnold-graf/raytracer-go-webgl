@@ -1,12 +1,10 @@
 // Package render defines the backend contract the app draws through. The only
-// implementation is the WebGPU renderer (internal/webgpu); this package holds
-// the renderer interface plus the small, backend-agnostic types it exchanges
+// implementation is internal/metal; this package holds the renderer interface plus the small, backend-agnostic types it exchanges
 // with the app (the per-frame View, profiling timings, and the backend name).
 package render
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"raytracer/internal/camera"
@@ -49,14 +47,13 @@ type View struct {
 	AdaptiveAA bool
 
 	// MetalFXAA resolves the frame with MetalFX's temporal scaler at 1:1
-	// instead: jittered primary rays, accumulated across frames. Pure Metal
-	// with frame interpolation support only; ignored elsewhere. Meant with
+	// instead: jittered primary rays, accumulated across frames. Needs
+	// frame interpolation support. Meant with
 	// AdaptiveAA off.
 	MetalFXAA bool
 
 	// GBufferView draws one channel of the primary hit over the finished
-	// frame (key 6): 0 off, 1 albedo, 2 normal, 3 depth, 4 motion. Pure Metal
-	// only; ignored elsewhere.
+	// frame (key 6): 0 off, 1 albedo, 2 normal, 3 depth, 4 motion.
 	GBufferView int
 
 	// ThinGlassGhost enables the second-pane reflection lobe on default thin
@@ -146,7 +143,6 @@ type View struct {
 	// the top-left pixel of each 2x2 block -- denoises it with MetalFX's
 	// denoised scaler in place of the bounce's temporal and a-trous filters,
 	// upsamples it per surface and remodulates it with full-resolution albedo.
-	// Pure-Metal backend only; the others ignore it.
 	MetalFXBounceQuarter bool
 
 	// BounceNoDemod folds the primary albedo back into the filtered term,
@@ -155,13 +151,13 @@ type View struct {
 
 	// BounceGlass gives the first diffuse surface behind clear glass the
 	// pixel's bounce, as if it were seen directly; without it that surface
-	// keeps the ambient constant. Pure Metal backend only.
+	// keeps the ambient constant.
 	BounceGlass bool
 
 	// BounceLightSample traces one shadow ray per bounce hit, for a light
 	// picked in proportion to its unshadowed contribution, instead of
 	// rouletting every light in reach. RT_BOUNCE_LS=0 forces it off, so
-	// gpuprof -ab-env can A/B it in one process. Pure Metal backend only.
+	// gpuprof -ab-env can A/B it in one process.
 	BounceLightSample bool
 
 	// BounceClamp is how many standard deviations of the current neighbourhood
@@ -261,27 +257,8 @@ type Renderer interface {
 	Render(buf []byte, cam *camera.Camera, v *View, pixSize int)
 }
 
-// DocumentTexturesInvalidator is optionally implemented by renderers that cache
-// uploaded document text textures and need a nudge after scene reload.
-type DocumentTexturesInvalidator interface {
-	InvalidateDocumentTextures()
-}
-
-// DocumentTexturesSyncer is optionally implemented by renderers that can push
-// document text textures to the GPU immediately (e.g. after scene reload).
-type DocumentTexturesSyncer interface {
-	DocumentTexturesInvalidator
-	SyncDocumentTextures()
-}
-
-// SquareCapturer is optionally implemented by a renderer that can render a
-// square (1:1 aspect) frame for portal capture textures.
-type SquareCapturer interface {
-	RenderSquare(buf []byte, size int, cam *camera.Camera, v *View)
-}
-
-// PhaseTimings breaks one WebGPU frame into pack/upload/shade/readback phases
-// (milliseconds). Only the WebGPU backend implements PhaseTimingsProvider.
+// PhaseTimings breaks one frame into pack/upload/shade/readback phases
+// (milliseconds).
 type PhaseTimings struct {
 	Pack, Upload, GPU, Readback, Total float64
 	// CPU time a pipelined Metal frame spends waiting for the previous frame
@@ -292,8 +269,7 @@ type PhaseTimings struct {
 }
 
 // FrameInterpolator is optionally implemented by a renderer that can build the
-// frame halfway between two it rendered (MetalFX frame interpolation; the
-// pure-Metal backend only).
+// frame halfway between two it rendered (MetalFX frame interpolation; ).
 type FrameInterpolator interface {
 	// SetFrameInterpolation turns it on or off for the frames rendered from
 	// now on, and reports whether it is available at all.
@@ -312,7 +288,7 @@ type PassTiming struct {
 }
 
 // PassTimer is optionally implemented by a renderer that can time each GPU
-// pass of a frame (the Metal backends, with timestamp counters).
+// pass of a frame (with timestamp counters).
 type PassTimer interface {
 	// SetPassTiming turns it on or off for the frames rendered from now on,
 	// and reports whether it is available. Timing splits the frame into one
@@ -337,7 +313,7 @@ type Heatmap struct {
 var HeatmapLayers = [2]string{"main", "aa"}
 
 // HeatMapper is optionally implemented by a renderer that can count each
-// pixel's ray casts (the pure-Metal backend).
+// pixel's ray casts .
 type HeatMapper interface {
 	// SetHeatmap arms counting for the frames rendered from now on and
 	// reports whether it is available.
@@ -350,76 +326,6 @@ type HeatMapper interface {
 // show a live per-phase breakdown without importing the backend package.
 type PhaseTimingsProvider interface {
 	LastPhaseTimings() PhaseTimings
-}
-
-// GPUWorkload holds smoothed per-frame shader workload rates for the in-game
-// HUD. These are sampled from GPU atomic counters (~once per second) and are a
-// better signal than raw FPS on fast GPUs: they scale predictably to slower
-// hardware and survive vsync caps.
-//
-// HUD maintenance: counters, cost weights (internal/webgpu/cost_model.go), and
-// which fields we surface should be revisited whenever perf work shifts — e.g.
-// panorama far-field, terrain mip pyramids, TLAS LOD, or CPU pack/upload if
-// streaming lands. The line-1 rates and line-2 ~time mix are tuned for the
-// current villa/lake bottleneck (terrain shadow march + BVH + mirrors/glass).
-type GPUWorkload struct {
-	Ready bool
-
-	// Line 1 — raw workload rates (per pixel, smoothed).
-	PathSegsPerPx       float64 // Ray-stack segments evaluated; >1 means bounces/reflections. Watch when toggling mirrors or glass.
-	ShadowRaysPerPx     float64 // Shadow tests toward point lights (zero when shadows off). High ⇒ many lights × shaded surfaces.
-	TerrainStepsPerTest float64 // Heightfield march steps per shadow ray or terrain hit. Dominant cost driver outdoors; spikes ⇒ terrain shadow march pain.
-	MirrorBouncePerPx   float64 // Mirror/metal reflection rays spawned per pixel.
-	GlassBouncePerPx    float64 // Glass reflection+refraction rays spawned per pixel (can fork the stack).
-
-	// Line 2 — estimated GPU time mix (% of shader work), not screen coverage.
-	// Derived from weighted counters (hits, terrain steps, shadow BVH tests, shading
-	// split across surface types). Not measured GPU timestamps — treat as a
-	// compass, not ground truth. Sky is omitted (procedural sky is negligible vs
-	// terrain/geometry). Percentages sum to ~100 across the four buckets below.
-	//
-	// TimeTerrainPct — terrain heightfield marching (mostly shadow rays walking
-	// the heightmap) plus terrain hits and their share of diffuse shading.
-	// TimeInstPct — TLAS/BLAS traversal and shading for instanced geometry
-	// (trees, etc.), plus a share of shadow-ray BVH cost attributed to instances.
-	// TimeWaterPct — water-surface hits and shading (usually small despite large
-	// screen area because the intersection is cheap).
-	// TimePrimPct — static (non-instanced) primitive BVH hits and shading, plus
-	// a share of shadow-ray BVH cost attributed to static blockers (villa mesh).
-	TimeTerrainPct float64
-	TimeInstPct    float64
-	TimeWaterPct   float64
-	TimePrimPct    float64
-
-	// ShadowOccPct is the fraction of shadow rays that hit an occluder (BVH
-	// blocker, plane, or terrain) before reaching the light — "shadow occlusion"
-	// in the HUD. High ⇒ many rays exit early (good). Low ⇒ most rays march the
-	// full distance (expensive, often open terrain or clear sightlines).
-	ShadowOccPct float64
-
-	// BVH quality (Representative-Ray-Set style), averaged over all rays cast
-	// (primary + bounce + shadow). BVHStepsPerRay is node visits per ray and
-	// PrimTestsPerRay is leaf primitive-intersection tests per ray. Lower is a
-	// better tree; this is the direct signal to watch when evaluating any BVH
-	// build change (bin count, spatial splits) — it moves independently of
-	// shading cost, unlike raw fps.
-	BVHStepsPerRay  float64
-	PrimTestsPerRay float64
-
-	// Intentionally not on the HUD today (add when they become hot paths):
-	// DiffuseRefl bounces (semi-glossy walls), AO volume sampling cost, CPU
-	// pack/upload/readback, instance/placement counts, glass vs mirror split
-	// beyond bounce/px.
-}
-
-// GPUWorkloadProvider is optionally implemented by the WebGPU backend.
-type GPUWorkloadProvider interface {
-	LastGPUWorkload() GPUWorkload
-}
-
-// LiveWorkloadController enables periodic in-game shader counter sampling.
-type LiveWorkloadController interface {
-	SetLiveWorkload(on bool)
 }
 
 // FormatFrameBudget renders the primary timing signal: the true GPU compute
@@ -443,44 +349,8 @@ func FormatFrameBudget(gpuMS, fps float64, capFPS int) string {
 	return out
 }
 
-// FormatWorkloadHUD renders a compact two-line workload summary for the HUD.
-// Both lines are adaptive: metrics that round to zero for the current scene
-// (terrain/water/inst indoors, reflections when mirrors are off) are dropped so
-// the overlay stays small and only shows what's actually costing time.
-func FormatWorkloadHUD(w GPUWorkload) (line1, line2 string) {
-	line1 = fmt.Sprintf(
-		"%.1f paths/px  %.1f shadows/px  bvh %.1f steps %.1f tests/ray",
-		w.PathSegsPerPx, w.ShadowRaysPerPx, w.BVHStepsPerRay, w.PrimTestsPerRay,
-	)
-	if w.MirrorBouncePerPx > 0.005 || w.GlassBouncePerPx > 0.005 {
-		line1 += fmt.Sprintf("  mir %.2f glass %.2f/px", w.MirrorBouncePerPx, w.GlassBouncePerPx)
-	}
-	if w.TerrainStepsPerTest > 0.05 {
-		line1 += fmt.Sprintf("  %.0f terrain steps", w.TerrainStepsPerTest)
-	}
-
-	var parts []string
-	if w.TimeTerrainPct >= 0.5 {
-		parts = append(parts, fmt.Sprintf("terr %.0f%%", w.TimeTerrainPct))
-	}
-	if w.TimeInstPct >= 0.5 {
-		parts = append(parts, fmt.Sprintf("inst %.0f%%", w.TimeInstPct))
-	}
-	if w.TimeWaterPct >= 0.5 {
-		parts = append(parts, fmt.Sprintf("water %.0f%%", w.TimeWaterPct))
-	}
-	if w.TimePrimPct >= 0.5 {
-		parts = append(parts, fmt.Sprintf("prim %.0f%%", w.TimePrimPct))
-	}
-	line2 = "~time " + strings.Join(parts, " ")
-	if w.ShadowRaysPerPx > 0.05 {
-		line2 += fmt.Sprintf("  sh occ %.0f%%", w.ShadowOccPct)
-	}
-	return line1, line2
-}
-
 // BackendNamer is optionally implemented by a renderer to report its backend
-// name for the HUD (e.g. "webgpu").
+// name for the HUD (e.g. "metal").
 type BackendNamer interface {
 	BackendName() string
 }

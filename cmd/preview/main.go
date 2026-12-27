@@ -1,7 +1,7 @@
 // Command preview renders a scene to PNG files without opening a window, using
-// the WebGPU renderer. It auto-frames the subject and writes twelve evenly
+// the Metal renderer. It auto-frames the subject and writes twelve evenly
 // spaced orbit screenshots. Useful for headless verification, screenshots, and
-// CI (requires a working WebGPU adapter).
+// CI (requires a Mac with Metal ray tracing).
 package main
 
 import (
@@ -19,13 +19,13 @@ import (
 	"raytracer/internal/camera"
 	"raytracer/internal/door"
 	"raytracer/internal/joltphys"
+	"raytracer/internal/metal"
 	"raytracer/internal/npc"
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
 	"raytracer/internal/scene"
 	"raytracer/internal/sceneio"
 	"raytracer/internal/vec"
-	"raytracer/internal/webgpu"
 )
 
 // Default render size matches main.go (512 wide, 5:8 aspect).
@@ -33,6 +33,9 @@ const (
 	defaultRenderW = 512
 	defaultRenderH = defaultRenderW * 625 / 1000 // 320
 )
+
+// settleFrames is how many frames each view renders; the last one is written.
+const settleFrames = 8
 
 func main() {
 	w := flag.Int("w", defaultRenderW, "render width")
@@ -104,9 +107,15 @@ func main() {
 		sc.Env.Sky = id
 	}
 
-	ren, err := webgpu.New(*w, *h)
+	// A few frames of a still scene are not worth compiling pipelines for the
+	// scene's own feature set, which takes seconds; the generic ones draw the
+	// same picture.
+	if os.Getenv("RAYTRACER_NO_SHADER_SPECIALIZE") == "" {
+		os.Setenv("RAYTRACER_NO_SHADER_SPECIALIZE", "1")
+	}
+	ren, err := metal.New(*w, *h)
 	if err != nil {
-		log.Fatalf("webgpu renderer unavailable: %v", err)
+		log.Fatalf("metal renderer unavailable: %v", err)
 	}
 	defer ren.Release()
 
@@ -147,7 +156,14 @@ func main() {
 			cam.Pos, cam.Yaw, cam.Pitch = sc.Start.Pos, sc.Start.Yaw, sc.Start.Pitch
 		}
 
-		ren.Render(buf, cam, view, *pix)
+		// Fog and moving-light shadows accumulate over frames, so the first one
+		// after a camera cut is the noisiest.
+		for f := 0; f < settleFrames; f++ {
+			ren.Render(buf, cam, view, *pix)
+		}
+		if err := ren.Err(); err != nil {
+			log.Fatal(err)
+		}
 
 		path := fmt.Sprintf("%s-%02d.png", prefix, i)
 		if len(dirs) == 1 {

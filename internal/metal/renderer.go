@@ -1,10 +1,6 @@
-// Package metal renders with Apple's ray-tracing acceleration structures in
-// place of the WGSL BVH traversal.
-//
-// It is a sibling of internal/webgpu, not a replacement: the same megakernel,
-// generated from the same WGSL (gen.sh), fed by the same packer
-// (webgpu.Packer). Traversal is the only thing that differs, which is what
-// keeps the two backends from drifting. See docs/metal-backend.md.
+// Package metal is the renderer: hand-written Metal shaders (msl/) tracing
+// Apple's ray-tracing acceleration structures, fed by scenepack.Packer. See
+// docs/metal-pure.md.
 package metal
 
 /*
@@ -23,7 +19,6 @@ import (
 	"os"
 	"reflect"
 	"strconv"
-	"strings"
 	"time"
 	"unsafe"
 
@@ -32,86 +27,25 @@ import (
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
 	"raytracer/internal/scene"
+	"raytracer/internal/scenepack"
 	"raytracer/internal/vec"
-	"raytracer/internal/webgpu"
-	"raytracer/internal/webgpu/shaders"
 )
 
-//go:embed trace.metallib
-var traceLib []byte
-
-//go:embed trace.metal.json
-var traceManifest []byte
-
-//go:embed trace.sha256
-var traceModulesSHA string
-
-// warnIfStale reports when the embedded Metal library was built from different
-// shader sources than the ones on disk.
-//
-// The two backends fail differently here and only one of them is loud. The
-// WebGPU path relinks itself -- shaders/resolve.go reruns link.sh whenever a
-// module is newer than trace_linked.wgsl -- so a .wesl edit is picked up by the
-// next `go run`. The Metal library is embedded, so the same edit changes
-// nothing at all until `sh internal/metal/gen.sh` is run *and* the binary is
-// rebuilt. Since -backend auto prefers Metal, the default experience of editing
-// a shader is that it silently does not take effect.
-//
-// That has cost real time more than once, so it is a warning rather than a
-// comment somewhere.
-func warnIfStale() {
-	dir, err := shaders.Dir()
-	if err != nil {
-		// No source tree next to the binary: a shipped build, where the
-		// embedded library is authoritative and there is nothing to compare.
-		return
-	}
-	live, err := shaders.ModulesSHA256(dir)
-	if err != nil {
-		return
-	}
-	if want := strings.TrimSpace(traceModulesSHA); want != "" && want != live {
-		log.Printf("metal: WARNING -- trace.metallib was built from different shader sources "+
-			"(embedded %s, on disk %s). Shader edits will NOT take effect on this backend. "+
-			"Run `sh internal/metal/gen.sh` and rebuild, or use -backend webgpu.",
-			want[:12], live[:12])
-	}
-}
-
 const (
-	// sizesBinding parks naga's runtime-array size table past the real
-	// bindings, which run 0..29. rtHandleBinding is where mslpatch puts the
-	// argument buffer holding the structures and function tables.
-	sizesBinding      = 31
-	rtHandleBinding   = 30
 	aaDispatchBinding = 29
 	aaListBinding     = 28
 	outputBinding     = 1
-	// bufferSizesFields is how many uints naga's size table holds. Most back
-	// bounds checks that never fire for a valid index; the one that is
-	// semantic is found and set explicitly. See sizeTable.
-	bufferSizesFields = 64
 )
 
 // Supported reports whether this machine can run the Metal backend at all.
 func Supported() bool { return C.mtl_supported() == 1 }
-
-type argBinding struct {
-	Index int    `json:"index"`
-	Name  string `json:"name"`
-}
-
-type tgBinding struct {
-	Index int `json:"index"`
-	Bytes int `json:"bytes"`
-}
 
 // Renderer implements render.Renderer.
 type Renderer struct {
 	b *C.MTLBackend
 	// phase is the CPU side of the last Render, for LastPhaseTimings.
 	phase  render.PhaseTimings
-	packer *webgpu.Packer
+	packer *scenepack.Packer
 	w, h   int
 	maxDim int
 
@@ -121,17 +55,13 @@ type Renderer struct {
 	accelRot float64
 	builds   int
 	refits   int
-	lastAcc  *webgpu.AccelPack
-	// The dynamic bodies' leaves in the pure backend's structures; frames
+	lastAcc  *scenepack.AccelPack
+	// The dynamic bodies' leaves in the structures; frames
 	// since those were last built, and whether a body has moved since.
 	dynGeom, dynBlk map[uint32]dynLeaf
 	accelAge        int
 	accelMoved      bool
 
-	// pure selects the hand-written MSL library and its bindless binding
-	// model (pure.go); chain is the dispatch order for whichever is loaded.
-	pure      bool
-	chain     []kernelSpec
 	aaListLen uint32
 
 	// Pipelining (SetPipelined): a frame is in flight between Render calls.
@@ -139,7 +69,7 @@ type Renderer struct {
 	inflight  bool
 	presented bool
 
-	// MetalFX state (pure only).
+	// MetalFX state.
 	fxOK       bool
 	fxWasOn    bool
 	fxPrevCam  [16]float32
@@ -147,7 +77,7 @@ type Renderer struct {
 	fxHavePrev bool
 	aaReset    []byte
 
-	// Frame interpolation (pure only; SetFrameInterpolation). fiBuf holds the
+	// Frame interpolation (SetFrameInterpolation). fiBuf holds the
 	// frame halfway between the one Render last returned and the one before;
 	// fiReady says it is current.
 	fiOK     bool
@@ -156,30 +86,30 @@ type Renderer struct {
 	fiBuf    []byte
 	fiLastAt time.Time
 
-	// MetalFX AA (pure only; View.MetalFXAA): available, and the frame
+	// MetalFX AA (View.MetalFXAA): available, and the frame
 	// count that walks the jitter sequence.
 	taaOK bool
 	taaN  int
 	// This frame's jitter in pixels, zero with MetalFX AA off.
 	taaJ [2]float32
 
-	// The FEAT_* set asked of the pure pipelines for featScene (pure only);
+	// The FEAT_* set asked of the pipelines for featScene;
 	// see syncFeatures.
 	featMask  uint32
 	featScene *scene.Scene
 
-	// Shadow visibility reuse (pure only; shadowreuse.go).
+	// Shadow visibility reuse (shadowreuse.go).
 	sv svState
 
-	// Moving bodies' fades and proxies (pure only; dynfade.go).
+	// Moving bodies' fades and proxies (dynfade.go).
 	dyn dynFade
 
-	// Volumetric fog (pure only; fog.go, msl/trace.h's fog_march): the last
+	// Volumetric fog (fog.go, msl/trace.h's fog_march): the last
 	// medium hash the fog history was built against. Only the medium and a
 	// scene rebuild reset it -- see fogFrame.
 	fogKey uint64
 
-	// The clay face (pure only; clay.go, msl/clay.h).
+	// The clay face (clay.go, msl/clay.h).
 	clay clayState
 	// The floral wallpaper's tile is on the GPU (floralFrame).
 	floralUp bool
@@ -189,7 +119,7 @@ type Renderer struct {
 	// collected frame's counts.
 	profiling    bool
 	profInflight bool
-	prof         webgpu.GPUProfileCounters
+	prof         scenepack.GPUProfileCounters
 	// heat arms the cost heatmap (SetHeatmap); heatInflight and lastHeat
 	// mirror profInflight and prof.
 	heat, heatInflight bool
@@ -202,53 +132,10 @@ type Renderer struct {
 	frameErr error
 }
 
-// New creates the backend and uploads nothing; the first Render packs the scene
-// and builds the acceleration structures.
-func New(w, h int) (*Renderer, error) {
-	if !Supported() {
-		return nil, fmt.Errorf("metal: no ray-tracing capable device")
-	}
-	warnIfStale()
-	maxDim := w
-	if h > maxDim {
-		maxDim = h
-	}
-	r := &Renderer{
-		packer: webgpu.NewPacker(maxDim),
-		w:      w, h: h, maxDim: maxDim,
-		errBuf: make([]byte, 1024),
-		chain:  chain,
-	}
-	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
-	r.b = C.mtl_new(unsafe.Pointer(&traceLib[0]), C.size_t(len(traceLib)),
-		errp, C.int(len(r.errBuf)))
-	if r.b == nil {
-		return nil, fmt.Errorf("metal: %s", cstr(r.errBuf))
-	}
-
-	sizes := webgpu.BindingSizes(maxDim)
-	for b, n := range sizes {
-		if C.mtl_alloc(r.b, C.int(b), C.size_t(n)) == 0 {
-			r.Release()
-			return nil, fmt.Errorf("metal: allocate binding %d (%d bytes)", b, n)
-		}
-	}
-	if err := r.allocSizeTable(); err != nil {
-		r.Release()
-		return nil, err
-	}
-	if err := r.addKernels(); err != nil {
-		r.Release()
-		return nil, err
-	}
-	r.aaReset = aaResetBytes(16)
-	return r, nil
-}
-
 // aaResetBytes is the indirect header aa_classify starts from each frame: zero
 // threadgroups, and y = z = 1. The task list must start empty or the previous
-// frame's work is redispatched. n is the header's size: 16, or for the pure
-// backend 16 more for the per-class task counts of the AA cost buckets.
+// frame's work is redispatched. n is the header's size: 16, or
+// 16 more with per-class task counts for the AA cost buckets.
 func aaResetBytes(n int) []byte {
 	b := make([]byte, n)
 	for h := 0; h+16 <= n; h += 16 {
@@ -299,21 +186,20 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	f := r.packer.Pack(cam, fv, r.w, r.h)
 	tPack := time.Now()
 	if r.profiling || r.heat {
-		// params.profile_enabled, which the packer only sets for the wgpu
-		// renderer's own sample frames: bit 0 the counters, bit 1 the heatmap
+		// params.profile_enabled: bit 0 the counters, bit 1 the heatmap
 		// (msl/profile_decl.h PROF_COUNTERS, PROF_HEAT).
 		var bits byte
 		zero := 0
 		if r.profiling {
 			bits |= 1
-			zero = webgpu.ProfileCounterBytes
+			zero = scenepack.ProfileCounterBytes
 		}
 		if r.heat {
 			bits |= 2
-			zero = webgpu.ProfileCounterBytes + heatPlanes*r.w*r.h*4
+			zero = scenepack.ProfileCounterBytes + heatPlanes*r.w*r.h*4
 		}
-		f.Bindings[0][webgpu.ProfileEnabledOffset] = bits
-		C.mtl_zero(r.b, C.int(webgpu.ProfileBinding), C.size_t(zero))
+		f.Bindings[0][scenepack.ProfileEnabledOffset] = bits
+		C.mtl_zero(r.b, C.int(scenepack.ProfileBinding), C.size_t(zero))
 	}
 	r.profInflight = r.profiling
 	r.heatInflight = r.heat
@@ -340,43 +226,31 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	tAccel := time.Now()
 	C.mtl_write(r.b, C.int(aaDispatchBinding), unsafe.Pointer(&r.aaReset[0]), C.size_t(len(r.aaReset)))
 
-	if r.pure {
-		r.syncFeatures(fv, f.Features)
-		r.floralFrame()
-		r.clayFrame(fv.Scene)
-		r.portalFrame(fv.Scene)
-	}
+	r.syncFeatures(fv, f.Features)
+	r.floralFrame()
+	r.clayFrame(fv.Scene)
+	r.portalFrame(fv.Scene)
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
-	enabled := enabledChain(r.chain, f)
+	enabled := enabledChain(chain, f)
 	// MetalFX AA's jitter first: the quarter bounce's denoiser is told it.
 	r.taaFrame(fv, enabled)
-	if r.pure {
-		C.mtl_gbuf_view(r.b, C.int(chainIndex(chainPure, "gbuf_show")), C.int(fv.GBufferView))
-	}
+	C.mtl_gbuf_view(r.b, C.int(chainIndex(chain, "gbuf_show")), C.int(fv.GBufferView))
 	r.fxFrame(cam, fv, enabled)
 	r.fiFrame(enabled)
-	if r.pure {
-		r.svFrame(cam, enabled)
-		r.dynFrame(f)
-		r.fogFrame(fv.Scene, enabled, f.StaticChanged)
-	}
+	r.svFrame(cam, enabled)
+	r.dynFrame(f)
+	r.fogFrame(fv.Scene, enabled, f.StaticChanged)
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)
 	if r.pipelined && r.presented {
 		wait = 0
 	}
-	var ok C.int
-	if r.pure {
-		c := C.int(0)
-		if r.aaStaticFrame(cam, fv, f) {
-			c = 1
-		}
-		C.mtl_aa_frame(r.b, c)
-		ok = C.mtl_pure_frame(r.b, gx, gy, &enabled[0], C.uint32_t(r.aaListLen), wait, errp, C.int(len(r.errBuf)))
-	} else {
-		ok = C.mtl_frame(r.b, gx, gy, &enabled[0], wait, errp, C.int(len(r.errBuf)))
+	static := C.int(0)
+	if r.aaStaticFrame(cam, fv, f) {
+		static = 1
 	}
-	if ok == 0 {
+	C.mtl_aa_frame(r.b, static)
+	if C.mtl_pure_frame(r.b, gx, gy, &enabled[0], C.uint32_t(r.aaListLen), wait, errp, C.int(len(r.errBuf))) == 0 {
 		r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
 		return
 	}
@@ -414,8 +288,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	r.frameErr = nil
 }
 
-// SetPipelined enables one-frame-deep CPU/GPU pipelining, as the WebGPU
-// backend's does: Render submits this frame and returns the previous one, so
+// SetPipelined enables one-frame-deep CPU/GPU pipelining: Render submits this frame and returns the previous one, so
 // the GPU renders while the game runs everything else. Off by default, so
 // single-shot callers -- tests, gpuprof, preview -- keep same-frame results.
 func (r *Renderer) SetPipelined(on bool) {
@@ -429,11 +302,11 @@ func (r *Renderer) SetPipelined(on bool) {
 }
 
 // SetFrameInterpolation turns MetalFX frame interpolation on or off for the
-// frames Render submits from now on. It reports whether it is available (pure
-// backend, MetalFX present).
+// frames Render submits from now on. It reports whether it is available
+// (MetalFX present).
 func (r *Renderer) SetFrameInterpolation(on bool) bool {
-	r.fiOn = on && r.fiOK && r.pure && r.fxOK
-	return r.fiOK && r.pure && r.fxOK
+	r.fiOn = on && r.fiOK && r.fxOK
+	return r.fiOK && r.fxOK
 }
 
 // InterpolatedFrame copies into buf the frame halfway between the one the last
@@ -453,7 +326,7 @@ func (r *Renderer) InterpolatedFrame(buf []byte) bool {
 func (r *Renderer) SetProfiling(on bool) { r.profiling = on }
 
 // LastGPUProfile returns the counters of the last collected profiled frame.
-func (r *Renderer) LastGPUProfile() webgpu.GPUProfileCounters { return r.prof }
+func (r *Renderer) LastGPUProfile() scenepack.GPUProfileCounters { return r.prof }
 
 // readProfile collects the counters of the frame just read back, if it was
 // profiled.
@@ -466,9 +339,9 @@ func (r *Renderer) readProfile() {
 		return
 	}
 	r.profInflight = false
-	raw := make([]byte, webgpu.ProfileCounterBytes)
-	C.mtl_read(r.b, C.int(webgpu.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw)))
-	r.prof = webgpu.DecodeProfileCounters(raw)
+	raw := make([]byte, scenepack.ProfileCounterBytes)
+	C.mtl_read(r.b, C.int(scenepack.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw)))
+	r.prof = scenepack.DecodeProfileCounters(raw)
 }
 
 // heatPlanes is the cost heatmap's per-pixel planes after the profile
@@ -479,9 +352,6 @@ const heatPlanes = 4
 // frames Render submits from now on. Each counts a few uint adds per ray and
 // reads 16 bytes per pixel back.
 func (r *Renderer) SetHeatmap(on bool) bool {
-	if !r.pure {
-		return false
-	}
 	r.heat = on
 	return true
 }
@@ -491,15 +361,15 @@ func (r *Renderer) LastHeatmap() render.Heatmap { return r.lastHeat }
 
 func (r *Renderer) readHeat() {
 	px := r.w * r.h
-	raw := make([]byte, webgpu.ProfileCounterBytes+heatPlanes*px*4)
-	if C.mtl_read(r.b, C.int(webgpu.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw))) == 0 {
+	raw := make([]byte, scenepack.ProfileCounterBytes+heatPlanes*px*4)
+	if C.mtl_read(r.b, C.int(scenepack.ProfileBinding), unsafe.Pointer(&raw[0]), C.size_t(len(raw))) == 0 {
 		// The profile binding is shorter than the planes: nothing to read.
 		r.lastHeat = render.Heatmap{}
 		return
 	}
 	plane := func(i int) []uint32 {
 		out := make([]uint32, px)
-		off := webgpu.ProfileCounterBytes + i*px*4
+		off := scenepack.ProfileCounterBytes + i*px*4
 		for j := range out {
 			out[j] = binary.LittleEndian.Uint32(raw[off+j*4:])
 		}
@@ -533,14 +403,8 @@ func (r *Renderer) traceGPU() {
 	frametrace.Counter("gpu ms", float64(C.mtl_gpu_ms(r.b)))
 }
 
-// BackendName implements render.BackendNamer: the -backend name, for the HUD
-// and trace metadata.
-func (r *Renderer) BackendName() string {
-	if r.pure {
-		return "puremetal"
-	}
-	return "metal"
-}
+// BackendName implements render.BackendNamer, for the HUD and trace metadata.
+func (r *Renderer) BackendName() string { return "metal" }
 
 // SetPassTiming implements render.PassTimer.
 func (r *Renderer) SetPassTiming(on bool) bool {
@@ -565,8 +429,8 @@ func (r *Renderer) LastPassTimings() ([]render.PassTiming, time.Time) {
 	n := int(C.mtl_pass_times(r.b, &k1[0], &k2[0], &start[0], &dur[0], max))
 	out := make([]render.PassTiming, 0, n)
 	name := func(k C.int) string {
-		if int(k) >= 0 && int(k) < len(r.chain) {
-			return r.chain[k].name
+		if int(k) >= 0 && int(k) < len(chain) {
+			return chain[k].name
 		}
 		return fmt.Sprintf("kernel%d", int(k))
 	}
@@ -635,7 +499,7 @@ func (r *Renderer) taaFrame(v *render.View, enabled []C.int) {
 	k := r.taaN%taaPhases + 1
 	r.taaN++
 	r.taaJ = [2]float32{taaHalton(k, 2) - 0.5, taaHalton(k, 3) - 0.5}
-	enabled[chainIndex(chainPure, "fi_gbuffer")] = 1
+	enabled[chainIndex(chain, "fi_gbuffer")] = 1
 	C.mtl_taa_frame(r.b, 1, C.float(r.taaJ[0]), C.float(r.taaJ[1]))
 }
 
@@ -654,65 +518,22 @@ func (r *Renderer) fiFrame(enabled []C.int) {
 	on := C.int(0)
 	if r.fiOn {
 		on = 1
-		enabled[chainIndex(chainPure, "fi_gbuffer")] = 1
+		enabled[chainIndex(chain, "fi_gbuffer")] = 1
 	}
 	C.mtl_fi_frame(r.b, on, C.float(dt))
 }
 
-// syncAccel builds the structures the first time and afterwards refits them
-// when only transforms moved. A refit keeps the topology, which is cheap and
-// degrades as geometry travels from where the tree was built -- the same trade
-// bvh_refit.go makes on the CPU side, and it is the CPU-side BVH refit that
-// decides when a rebuild is due, since these structures are derived from it.
-func (r *Renderer) syncAccel(f *webgpu.Frame) error {
-	if r.pure {
-		return r.syncAccelPure(f)
-	}
-	rebuild := !r.built || f.StaticChanged
-	if !refitEnabled() {
-		// Rebuilding on every transform change is slower but cannot wedge the
-		// device, so it is the default. See refitEnabled.
-		rebuild = rebuild || f.TransformsChanged
-	}
-	if !rebuild && !f.TransformsChanged {
-		return nil
-	}
-	pack := webgpu.AccelPackFrom(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart)
-	if r.built && !rebuild && !r.sameShape(pack) {
-		// A refit cannot change how many boxes a structure holds.
-		rebuild = true
-	}
-	if err := r.uploadAccel(pack, rebuild); err != nil {
-		return err
-	}
-	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
-	if rebuild {
-		if C.mtl_accel_build(r.b, errp, C.int(len(r.errBuf))) == 0 {
-			return fmt.Errorf("accel build: %s", cstr(r.errBuf))
-		}
-		r.built = true
-		r.builds++
-	} else {
-		if C.mtl_accel_refit(r.b, errp, C.int(len(r.errBuf))) == 0 {
-			return fmt.Errorf("accel refit: %s", cstr(r.errBuf))
-		}
-		r.refits++
-	}
-	r.lastAcc = pack
-	return nil
-}
-
-// syncAccelPure is syncAccel for the pure backend: one geometry and one blocker
-// structure hold the whole scene, with no top level, so a ray walks a single
-// tree. Placements are flattened into it (AccelPack.FlattenInstances) and so
-// are the dynamic bodies (MergeDynamic).
+// syncAccel brings the acceleration structures up to date with the frame: one
+// geometry and one blocker structure hold the whole scene, with no top level, so
+// a ray walks a single tree. Placements are flattened into it
+// (AccelPack.FlattenInstances) and so are the dynamic bodies (MergeDynamic).
 //
 // It is built once per scene change. A frame where bodies moved re-bounds just
 // their boxes in place and refits; the GPU does both without the CPU waiting.
 // A refit keeps the tree's topology, so boxes grow around bodies that travel;
 // a fresh build, also not waited for, replaces the tree every accelRebuildEvery
 // frames while something has moved.
-func (r *Renderer) syncAccelPure(f *webgpu.Frame) error {
+func (r *Renderer) syncAccel(f *scenepack.Frame) error {
 	full := !r.built || f.StaticChanged
 	if rot := accelRotMinSA(); rot != r.accelRot || !r.built {
 		// RT_ACCEL_ROT changed (an in-process A/B): rebuild to apply it.
@@ -739,7 +560,7 @@ func (r *Renderer) syncAccelPure(f *webgpu.Frame) error {
 		}
 		return nil
 	}
-	pack := webgpu.AccelPackSplit(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart,
+	pack := scenepack.AccelPackSplit(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart,
 		f.Prims, f.Blockers, f.DynPrims, f.DynBlockers)
 	pack.FlattenInstances(f.Prims, f.Blockers)
 	if r.accelRot > 0 {
@@ -747,7 +568,7 @@ func (r *Renderer) syncAccelPure(f *webgpu.Frame) error {
 	}
 	pack.MergeDynamic(f.Prims, f.Blockers)
 	r.sv.reset = true
-	if err := r.uploadAccel(pack, true); err != nil {
+	if err := r.uploadAccel(pack); err != nil {
 		return err
 	}
 	if g, rotated := pack.Frame(); rotated {
@@ -776,15 +597,15 @@ const accelRebuildEvery = 90
 // its bounds in the world (the structure may be built in a rotated frame).
 type dynLeaf struct {
 	at    int
-	world webgpu.AccelLeaf
+	world scenepack.AccelLeaf
 }
 
 // dynLeaves indexes the dynamic bodies' leaves of a structure just packed.
-func dynLeaves(bl webgpu.AccelBLAS, prims []webgpu.GPUPrimitive) map[uint32]dynLeaf {
+func dynLeaves(bl scenepack.AccelBLAS, prims []scenepack.GPUPrimitive) map[uint32]dynLeaf {
 	m := map[uint32]dynLeaf{}
 	for i, l := range bl.Leaves {
 		if l.Dyn {
-			w, _ := webgpu.AccelLeafFor(prims, l.Prim)
+			w, _ := scenepack.AccelLeafFor(prims, l.Prim)
 			m[l.Prim] = dynLeaf{at: i, world: w}
 		}
 	}
@@ -795,11 +616,11 @@ func dynLeaves(bl webgpu.AccelBLAS, prims []webgpu.GPUPrimitive) map[uint32]dynL
 // them in dyn, and returns the primitives whose bounds changed with the world
 // box each swept. ok is false when a primitive gained or lost its leaf, which
 // a refit cannot express.
-func sweptLeaves(dyn map[uint32]dynLeaf, prims []webgpu.GPUPrimitive, spans [][2]int) (moved []uint32, swept []svBox, ok bool) {
+func sweptLeaves(dyn map[uint32]dynLeaf, prims []scenepack.GPUPrimitive, spans [][2]int) (moved []uint32, swept []svBox, ok bool) {
 	for _, sp := range spans {
 		for i := sp[0]; i < sp[1]; i++ {
 			d, has := dyn[uint32(i)]
-			l, bounded := webgpu.AccelLeafFor(prims, uint32(i))
+			l, bounded := scenepack.AccelLeafFor(prims, uint32(i))
 			if has != bounded {
 				return nil, nil, false
 			}
@@ -820,7 +641,7 @@ func sweptLeaves(dyn map[uint32]dynLeaf, prims []webgpu.GPUPrimitive, spans [][2
 
 // moveBodies re-bounds the primitives the packer saw move and updates the
 // structures. False, with no error, when only a rebuild will do.
-func (r *Renderer) moveBodies(f *webgpu.Frame) (bool, error) {
+func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 	geom, _, ok := sweptLeaves(r.dynGeom, f.Prims, f.MovedPrims)
 	if !ok {
 		return false, nil
@@ -829,7 +650,7 @@ func (r *Renderer) moveBodies(f *webgpu.Frame) (bool, error) {
 	if !ok {
 		return false, nil
 	}
-	put := func(blocker C.int, dyn map[uint32]dynLeaf, prims []webgpu.GPUPrimitive, moved []uint32) {
+	put := func(blocker C.int, dyn map[uint32]dynLeaf, prims []scenepack.GPUPrimitive, moved []uint32) {
 		for _, i := range moved {
 			l, _ := r.lastAcc.LeafFor(prims, i)
 			box := [6]float32{l.Min[0], l.Min[1], l.Min[2], l.Max[0], l.Max[1], l.Max[2]}
@@ -866,64 +687,21 @@ func (r *Renderer) updateAccel(rebuild bool) error {
 	return nil
 }
 
-func (r *Renderer) sameShape(p *webgpu.AccelPack) bool {
-	o := r.lastAcc
-	if o == nil || len(o.Geom) != len(p.Geom) || len(o.Blockers) != len(p.Blockers) ||
-		len(o.Instances) != len(p.Instances) {
-		return false
+// uploadAccel hands both structures' leaves to the host. The pack holds one of
+// each: instances are flattened and dynamic bodies merged by now.
+func (r *Renderer) uploadAccel(p *scenepack.AccelPack) error {
+	if len(p.Geom) != 1 || len(p.Blockers) != 1 {
+		return fmt.Errorf("accel pack: %d geometry and %d blocker structures, want one each",
+			len(p.Geom), len(p.Blockers))
 	}
-	for i := range p.Geom {
-		if len(o.Geom[i].Leaves) != len(p.Geom[i].Leaves) {
-			return false
-		}
-	}
-	for i := range p.Blockers {
-		if len(o.Blockers[i].Leaves) != len(p.Blockers[i].Leaves) {
-			return false
-		}
-	}
-	return true
-}
-
-func (r *Renderer) uploadAccel(p *webgpu.AccelPack, rebuild bool) error {
-	instances := len(p.Instances)
-	if r.pure {
-		instances = 0 // one structure, traced without a top level
-	}
-	if rebuild {
-		if C.mtl_accel_begin(r.b, C.int(len(p.Geom)), C.int(len(p.Blockers)),
-			C.int(instances)) == 0 {
-			return fmt.Errorf("accel begin")
-		}
-	}
-	put := func(blocker int, sets []webgpu.AccelBLAS) error {
-		for slot, bl := range sets {
-			if err := r.putBLAS(blocker, slot, bl); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	if err := put(0, p.Geom); err != nil {
+	if err := r.putBLAS(0, p.Geom[0]); err != nil {
 		return err
 	}
-	if err := put(1, p.Blockers); err != nil {
-		return err
-	}
-	if rebuild {
-		for _, in := range p.Instances[:instances] {
-			xf := in.Xf
-			if C.mtl_accel_instance(r.b, (*C.float)(unsafe.Pointer(&xf[0])),
-				C.uint32_t(in.BLAS), 1) == 0 {
-				return fmt.Errorf("accel instance")
-			}
-		}
-	}
-	return nil
+	return r.putBLAS(1, p.Blockers[0])
 }
 
-// putBLAS hands one bottom-level structure's leaves to the harness.
-func (r *Renderer) putBLAS(blocker, slot int, bl webgpu.AccelBLAS) error {
+// putBLAS hands one structure's leaves to the host.
+func (r *Renderer) putBLAS(blocker int, bl scenepack.AccelBLAS) error {
 	bounds := make([]float32, len(bl.Leaves)*6)
 	gidx := make([]uint32, 2*len(bl.Leaves))
 	for i, l := range bl.Leaves {
@@ -942,8 +720,8 @@ func (r *Renderer) putBLAS(blocker, slot int, bl webgpu.AccelBLAS) error {
 		bp = (*C.float)(unsafe.Pointer(&bounds[0]))
 		gp = (*C.uint32_t)(unsafe.Pointer(&gidx[0]))
 	}
-	if C.mtl_accel_blas(r.b, C.int(blocker), C.int(slot), bp, gp, C.int(len(bl.Leaves))) == 0 {
-		return fmt.Errorf("accel blas %d", slot)
+	if C.mtl_accel_blas(r.b, C.int(blocker), bp, gp, C.int(len(bl.Leaves))) == 0 {
+		return fmt.Errorf("accel boxes (blocker=%d)", blocker)
 	}
 	return nil
 }
@@ -990,7 +768,7 @@ func accelRotMinSA() float64 {
 	if v, err := strconv.ParseFloat(os.Getenv("RT_ACCEL_ROT"), 64); err == nil && v >= 0 {
 		return v
 	}
-	return webgpu.RotGroupMinSavedSA
+	return scenepack.RotGroupMinSavedSA
 }
 
 func cstr(b []byte) string {
@@ -1004,26 +782,6 @@ func cstr(b []byte) string {
 
 var _ render.Renderer = (*Renderer)(nil)
 
-// allocSizeTable fills naga's runtime-array size table. Most fields back bounds
-// checks that never fire for a valid index, so they are set permissively. The
-// shader calls arrayLength() exactly once, in aa_classify's guard against the
-// task list, and that use is semantic: left permissive, threads past the list
-// read uninitialised entries and write them to the frame.
-func (r *Renderer) allocSizeTable() error {
-	if C.mtl_alloc(r.b, C.int(sizesBinding), C.size_t(bufferSizesFields*4)) == 0 {
-		return fmt.Errorf("metal: allocate size table")
-	}
-	sz := make([]byte, bufferSizesFields*4)
-	for i := 0; i < bufferSizesFields; i++ {
-		binary.LittleEndian.PutUint32(sz[i*4:], ^uint32(0)/4)
-	}
-	if slot, ok := aaListSizeSlot(); ok {
-		binary.LittleEndian.PutUint32(sz[slot*4:], uint32(webgpu.BindingSizes(r.maxDim)[aaListBinding]))
-	}
-	C.mtl_write(r.b, C.int(sizesBinding), unsafe.Pointer(&sz[0]), C.size_t(len(sz)))
-	return nil
-}
-
 // aaKey is what a frame's AA taps depend on besides the scene data: the
 // camera pose and every render setting (the animation clock aside, which the
 // taps' own tap_volatile covers, and the AO volume, which AOVersion does).
@@ -1034,10 +792,10 @@ type aaKey struct {
 }
 
 // aaStaticFrame reports whether this frame changed nothing an AA tap depends
-// on since the last one, so the pure backend may reuse last frame's taps
+// on since the last one, so the renderer may reuse last frame's taps
 // (msl/trace_decl.h AA_MODE_REUSE): the same camera pose and settings, and the
 // packer uploaded nothing but the per-frame parameters.
-func (r *Renderer) aaStaticFrame(cam *camera.Camera, v *render.View, f *webgpu.Frame) bool {
+func (r *Renderer) aaStaticFrame(cam *camera.Camera, v *render.View, f *scenepack.Frame) bool {
 	k := aaKey{pos: cam.Pos, yaw: cam.Yaw, pitch: cam.Pitch}
 	if v != nil {
 		k.view = *v

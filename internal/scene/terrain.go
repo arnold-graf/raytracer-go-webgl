@@ -84,7 +84,7 @@ type TerrainPad struct {
 }
 
 // MaxTerrainGridCells caps the baked height/normal grid uploaded to the GPU
-// (see webgpu.maxTerrainVals). When a footprint would exceed this at the authored
+// (see scenepack.maxTerrainVals). When a footprint would exceed this at the authored
 // grid_cell, Prepare coarsens the cell size automatically.
 const MaxTerrainGridCells = 1 << 22 // ~4M samples; 400×400 m at 0.25 m cells
 

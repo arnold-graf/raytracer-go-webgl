@@ -1,13 +1,11 @@
 // tracer.metal -- the megakernel and its filter passes, in Metal.
 //
-// Ported from internal/webgpu/shaders/modules/*.wesl. Each module is two
-// headers: <module>_decl.h (structs, constants; namespace scope) and <module>.h
-// (functions). The functions are included *inside* struct Tracer, which is how
-// this port handles the one thing WGSL has and MSL does not: program-scope
-// state. WGSL's 30 buffer globals are reached through the scene argument buffer
-// S, its var<private> globals are members (tracer_state.h), and every function
-// is a member, so bodies read almost exactly as they did in WGSL and call each
-// other in any order.
+// Each module is two headers: <module>_decl.h (structs, constants; namespace
+// scope) and <module>.h (functions). The functions are included *inside* struct
+// Tracer, because MSL has no program-scope state: the buffers are reached
+// through the scene argument buffer S, per-invocation state is members
+// (tracer_state.h), and every function is a member, so they call each other in
+// any order.
 //
 // Each kernel below constructs one Tracer and calls the member of the same
 // name. After inlining the Tracer is a set of locals; nothing about it lives in
@@ -55,7 +53,7 @@ struct Tracer {
 
 // --- kernels --------------------------------------------------------------------
 //
-// Dispatch order and gating live in internal/metal (chainPure); these are thin.
+// Dispatch order and gating live in internal/metal (chain); these are thin.
 
 #define KERNEL_8x8(name)                                                        \
     kernel void name(constant Scene& S [[buffer(0)]],                           \
@@ -158,7 +156,7 @@ KERNEL_8x8(shadow_soften_v)
 kernel void aa_classify(constant Scene& S [[buffer(0)]],
                         uint3 gid [[thread_position_in_grid]],
                         uint lidx [[thread_index_in_threadgroup]]) {
-    // WGSL's var<workgroup> pair. Declared here, where MSL allows threadgroup
+    // Threadgroup state. Declared here, where MSL allows threadgroup
     // storage, and handed to the Tracer by address.
     threadgroup atomic_uint aa_wg_count;
     threadgroup uint aa_wg_base;
@@ -232,11 +230,7 @@ PrimIsect prim_isect(float3 origin [[origin]],
 // shadow instead of filling it in; only an opaque blocker is accepted, which
 // with accept_any_intersection ends the walk.
 //
-// It keeps the *nearest* candidate distance, exactly as the naga backend's
-// blocker_isect does -- which is not what the WGSL walk does: with
-// SHADOW_WIDEST_BLOCKER it keeps the farthest, and returns the first opaque hit
-// in far-first order. Kept as-is for parity with the current Metal backend; see
-// docs/metal-pure.md.
+// It keeps the *nearest* candidate distance; see docs/metal-pure.md.
 [[intersection(bounding_box)]]
 PrimIsect blocker_isect(float3 origin [[origin]],
                         float3 direction [[direction]],

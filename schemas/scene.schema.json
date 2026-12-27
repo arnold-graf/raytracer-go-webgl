@@ -443,7 +443,7 @@
         },
         "shadow": {
           "type": "boolean",
-          "description": "Whether the primitive casts a shadow. Omitted, the material decides: glass casts none, every other material casts one. Set true on glass to make it cast, at half the darkness of a regular shadow (GLASS_SHADOW_TRANSMIT in types.wesl). That fraction is flat and ignores the pane's own transmit, tint and thickness; opaque geometry behind a pane still blocks fully. Instanced glass casts a solid shadow rather than a half one. Set false on any material to stop it casting."
+          "description": "Whether the primitive casts a shadow. Omitted, the material decides: glass casts none, every other material casts one. Set true on glass to make it cast, at half the darkness of a regular shadow (GLASS_SHADOW_TRANSMIT in internal/metal/msl/types.h). That fraction is flat and ignores the pane's own transmit, tint and thickness; opaque geometry behind a pane still blocks fully. Instanced glass casts a solid shadow rather than a half one. Set false on any material to stop it casting."
         },
         "texture_normal_map": {
           "type": ["boolean", "string"],

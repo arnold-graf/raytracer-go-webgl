@@ -6,14 +6,14 @@ used, and adds that back as indirect light. Path depth 2 and no further: the
 second hit does not bounce again. The game starts with it on (since 2026-10-03, at 1 ray per hit); key 8 toggles it.
 
 **Current state (2026-10-03).** The bounce exists on every backend, with two
-reconstructions. The WGSL backends are due to be removed (2026-11-16); after
+reconstructions. The WGSL backends were removed on 2026-12-27; after
 that the full-resolution filter this document describes lives on only as pure
 Metal's `RAYTRACER_METALFX=0`.
 
 | Backend | Gather | Denoiser |
 |---|---|---|
-| WebGPU, naga Metal (`-backend auto` / `metal` / `webgpu`) | in `trace_main`, full resolution, half rate | the temporal + à-trous filter this document describes (called "SVGF" elsewhere) |
-| pure Metal (`-backend puremetal`, the game's default since 2026-10-03), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-frame-today-updated-2026-11-16) |
+| WebGPU, naga Metal (removed 2026-12-27) | in `trace_main`, full resolution, half rate | the temporal + à-trous filter this document describes (called "SVGF" elsewhere) |
+| pure Metal (the only renderer), default `RAYTRACER_METALFX=3` | `bounce_quarter`, one sample per 2×2 block | MetalFX at quarter resolution, `fxq_stab`, a same-surface upsample; see [metal-pure.md](metal-pure.md#the-frame-today-updated-2026-11-16) |
 | pure Metal, `RAYTRACER_METALFX=0` | as WebGPU | as WebGPU (parity) |
 
 The pure-Metal path also has the fixes this document lists as open problems:
@@ -474,17 +474,9 @@ parameterisation lands on one curve, and the only real escape is more samples.
 
 ### Editing a shader does not rebuild the Metal library
 
-Worth knowing before tuning anything here. The WebGPU path relinks itself --
-`shaders/resolve.go` reruns `link.sh` whenever a module is newer than
-`trace_linked.wgsl` -- so a `.wesl` edit is live on the next `go run .`. The
-Metal library is `//go:embed`ed, so the same edit does **nothing** until
-`sh internal/metal/gen.sh` has run *and* the binary is rebuilt. `-backend auto`
-prefers Metal, so the default experience of editing a shader is that it silently
-has no effect.
-
-`gen.sh` now stamps the module digest into `trace.sha256` and `metal.New`
-compares it against the live sources, so that mismatch is a startup warning
-instead of an afternoon.
+Worth knowing before tuning anything here. The Metal library is
+`//go:embed`ed, so a shader edit does **nothing** until
+`sh internal/metal/genpure.sh` has run *and* the binary is rebuilt.
 
 Measured across every view, 2 rays, 1024x640:
 

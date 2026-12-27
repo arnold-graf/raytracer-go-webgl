@@ -22,18 +22,12 @@ import (
 
 	"raytracer/internal/camera"
 	"raytracer/internal/render"
-	"raytracer/internal/webgpu"
-	"raytracer/internal/webgpu/shaders"
+	"raytracer/internal/scenepack"
 )
 
-// The pure-Metal backend: the same megakernel, written in MSL (msl/) rather
-// than generated from WGSL by naga. Everything outside the shader is shared
-// with the naga backend -- the packer, the buffers, the acceleration
-// structures and their refit -- so the two differ only in the shader source and
-// in how kernels reach their buffers: one argument buffer (msl/scene.h) instead
-// of 30 bind slots.
-//
-// See docs/metal-pure.md.
+// The shader library is written in MSL (msl/), built by genpure.sh and embedded.
+// Kernels reach their buffers through one argument buffer (msl/scene.h). See
+// docs/metal-pure.md.
 
 //go:embed pure.metallib
 var pureLib []byte
@@ -41,69 +35,9 @@ var pureLib []byte
 //go:embed pure.sha256
 var pureSourcesSHA string
 
-// chainPure is chain in the pure library's names. Same order and the same
-// gating (enabledChain), so the two backends run the same passes on the same
-// frame.
-var chainPure = []kernelSpec{
-	{"trace_main", 8, 8, -1, true},
-	// The shadow rays trace_main listed (msl/scene.h ShadowRay), then their
-	// light into the pixels.
-	{"shadow_rays", 8, 8, -1, true},
-	{"shadow_apply", 8, 8, -1, false},
-	// Marks shadow edges in this frame's reusable shadow answers (svFrame).
-	{"sv_edges", 8, 8, -1, false},
-	{"refl_fill", 8, 8, -1, false},
-	{"refl_blur_h", 8, 8, -1, false},
-	{"refl_blur_v", 8, 8, -1, false},
-	{"bounce_temporal", 8, 8, -1, false},
-	{"bounce_atrous_0", 8, 8, -1, false},
-	{"bounce_atrous_1", 8, 8, -1, false},
-	{"bounce_atrous_2", 8, 8, -1, false},
-	{"bounce_atrous_3", 8, 8, -1, false},
-	// Quarter-resolution MetalFX bounce, where the filters above would have
-	// run: its temporal gradients (replaying last frame's kept samples), the
-	// gather and low-resolution G-buffer, MetalFX (encoded after
-	// bounce_quarter), then fxq_stab's longer memory. Dispatched over the
-	// full grid; threads past the quarter grid return.
-	// Paired change measurement (RT_FXQ_PAIR): replays every texel's sample
-	// from last frame, ahead of bounce_quarter, which turns the change into
-	// the denoiser's reactive mask.
-	{"fxq_pairs", 8, 8, -1, true},
-	{"fxq_grad", 8, 8, -1, true},
-	{"bounce_quarter", 8, 8, -1, true},
-	// ReSTIR GI on the quarter-resolution samples (RT_GI, docs/restir-gi.md):
-	// MetalFX is then encoded after gi_spatial instead.
-	{"gi_temporal", 8, 8, -1, false},
-	{"gi_pair", 8, 8, -1, true},
-	{"gi_spatial", 8, 8, -1, false},
-	{"fxq_stab", 8, 8, -1, false},
-	// The duplication map, from this frame's final reservoirs for the next.
-	{"gi_dup", 8, 8, -1, false},
-	{"fog_march", 8, 8, -1, true}, // quarter-res fog in-scatter (msl/trace.h)
-	// Packs the soft-shadow filter's neighbour reads (msl/trace.h); ahead of
-	// bounce_resolve, whose upsample reads the same normals and depths.
-	{"shadow_pack", 8, 8, -1, false},
-	{"bounce_resolve", 8, 8, -1, false},
-	{"shadow_radius_h", 8, 8, -1, false},
-	{"shadow_radius_v", 8, 8, -1, false},
-	{"shadow_soften_h", 8, 8, -1, false},
-	{"shadow_soften_v", 8, 8, -1, false},
-	{"aa_classify", 8, 8, -1, false},
-	{"aa_resolve", 64, 1, aaDispatchBinding, true},
-	// Frame interpolation's depth and motion; the interpolator itself is
-	// encoded after the whole chain (mtl_fi_init).
-	{"fi_gbuffer", 8, 8, -1, true},
-	// MetalFX AA's dither and quantization, encoded after the scaler
-	// (mtl_taa_init), never as part of the chain.
-	{"taa_post", 8, 8, -1, false},
-	// The G-buffer debug view (View.GBufferView), encoded last, after
-	// taa_post, never as part of the chain.
-	{"gbuf_show", 8, 8, -1, true},
-}
-
-// NewPure creates the pure-Metal renderer. Like New, it uploads nothing until
-// the first Render.
-func NewPure(w, h int) (*Renderer, error) {
+// New creates the renderer. It uploads nothing until the first Render, which
+// packs the scene and builds the acceleration structures.
+func New(w, h int) (*Renderer, error) {
 	if !Supported() {
 		return nil, fmt.Errorf("metal: no ray-tracing capable device")
 	}
@@ -113,34 +47,29 @@ func NewPure(w, h int) (*Renderer, error) {
 		maxDim = h
 	}
 	r := &Renderer{
-		packer: webgpu.NewPacker(maxDim),
+		packer: scenepack.NewPacker(maxDim),
 		w:      w, h: h, maxDim: maxDim,
 		errBuf: make([]byte, 1024),
-		pure:   true,
-		chain:  chainPure,
 	}
-	// The pure shaders trace Apple's structures and never read the packed
-	// BVH: dynamic bodies get a structure of their own (syncAccelSplit).
-	r.packer.SetMetalTracing(true)
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
 	r.b = C.mtl_new(unsafe.Pointer(&pureLib[0]), C.size_t(len(pureLib)),
 		errp, C.int(len(r.errBuf)))
 	if r.b == nil {
 		return nil, fmt.Errorf("metal: %s", cstr(r.errBuf))
 	}
-	sizes := webgpu.BindingSizes(maxDim)
+	sizes := scenepack.BindingSizes(maxDim)
 	// The cost heatmap's planes follow the profile counters (msl/profile.h
 	// heat_flush, Renderer.SetHeatmap).
-	sizes[webgpu.ProfileBinding] += uint64(heatPlanes * maxDim * maxDim * 4)
+	sizes[scenepack.ProfileBinding] += uint64(heatPlanes * maxDim * maxDim * 4)
 	for b, n := range sizes {
 		if C.mtl_alloc(r.b, C.int(b), C.size_t(n)) == 0 {
 			r.Release()
 			return nil, fmt.Errorf("metal: allocate binding %d (%d bytes)", b, n)
 		}
 	}
-	// arrayLength(&aa_list) in WGSL; an argument-buffer pointer has no length.
+	// An argument-buffer pointer has no length of its own.
 	r.aaListLen = uint32(sizes[aaListBinding] / 4)
-	for _, k := range chainPure {
+	for _, k := range chain {
 		name := C.CString(k.name)
 		traces := 0
 		if k.traces {
@@ -157,10 +86,10 @@ func NewPure(w, h int) (*Renderer, error) {
 	r.aaReset = aaResetBytes(16)
 	// The gradient replay reads last frame's slots and the gather writes this
 	// frame's: independent, so they share the GPU (see fxq_grad).
-	C.mtl_kernel_overlap_next(r.b, C.int(chainIndex(chainPure, "fxq_grad")))
+	C.mtl_kernel_overlap_next(r.b, C.int(chainIndex(chain, "fxq_grad")))
 	// MetalFX is optional: without it the bounce keeps its SVGF filters and
 	// View.MetalFXBounceQuarter is ignored.
-	if C.mtl_fx_init(r.b, C.int(w), C.int(h), C.int(chainIndex(chainPure, "bounce_quarter")), errp,
+	if C.mtl_fx_init(r.b, C.int(w), C.int(h), C.int(chainIndex(chain, "bounce_quarter")), errp,
 		C.int(len(r.errBuf))) == 1 {
 		r.fxOK = true
 		// Frame interpolation reprojects through the previous camera fxFrame
@@ -169,7 +98,7 @@ func NewPure(w, h int) (*Renderer, error) {
 			r.fiOK = true
 			r.fiBuf = make([]byte, w*h*4)
 			// MetalFX AA reads the interpolator's depth and motion.
-			if C.mtl_taa_init(r.b, C.int(w), C.int(h), C.int(chainIndex(chainPure, "taa_post")), errp, C.int(len(r.errBuf))) == 1 {
+			if C.mtl_taa_init(r.b, C.int(w), C.int(h), C.int(chainIndex(chain, "taa_post")), errp, C.int(len(r.errBuf))) == 1 {
 				r.taaOK = true
 			} else {
 				log.Printf("metal: MetalFX AA unavailable: %s", cstr(r.errBuf))
@@ -183,13 +112,12 @@ func NewPure(w, h int) (*Renderer, error) {
 	return r, nil
 }
 
-// featGatherBit is FEAT_GATHER's bit in the pure feature mask (function
+// featGatherBit is FEAT_GATHER's bit in the feature mask (function
 // constant 14, msl/types.h): trace_main gathers the bounce itself.
 const featGatherBit = 1 << 13
 
-// syncFeatures specializes the pure pipelines on the scene's features, as the
-// WGSL path does (featuresFor, shaders.Specialize): FEAT_* are function
-// constants, so a feature the scene lacks is compiled out rather than skipped
+// syncFeatures specializes the pipelines on the scene's features
+// (scenepack.Features): FEAT_* are function constants, so a feature the scene lacks is compiled out rather than skipped
 // at run time, which frees the registers it held in the megakernel.
 //
 // The rebuild compiles in the background (mtl_pure_set_features) and frames
@@ -197,15 +125,15 @@ const featGatherBit = 1 << 13
 // it took seconds per rebuild and froze the app in the office. Within a scene
 // the set only widens -- a feature once seen stays compiled in -- so whatever
 // the packer reports frame to frame, a scene triggers at most a few rebuilds.
-// RAYTRACER_NO_SHADER_SPECIALIZE keeps everything in, as it does there.
-func (r *Renderer) syncFeatures(v *render.View, f shaders.Features) {
+// RAYTRACER_NO_SHADER_SPECIALIZE keeps everything in.
+func (r *Renderer) syncFeatures(v *render.View, f scenepack.Features) {
 	sc := v.Scene
 	mask := pureFeatureMask(f) | clayFeature(sc) | portalFeature(sc)
 	if v.BounceRays > 0 && !(r.fxOK && v.MetalFXBounceQuarter) {
 		mask |= featGatherBit
 	}
 	if os.Getenv("RAYTRACER_NO_SHADER_SPECIALIZE") != "" {
-		mask = pureFeatureMask(shaders.AllFeatures()) | featClayBit | featPortalBit | featGatherBit
+		mask = pureFeatureMask(scenepack.AllFeatures()) | featClayBit | featPortalBit | featGatherBit
 	}
 	// Diagnostics: RT_FEAT_MASK=0x… forces a feature set, to time one constant
 	// at a time.
@@ -231,7 +159,7 @@ func (r *Renderer) syncFeatures(v *render.View, f shaders.Features) {
 // water, campfire, then the primitive kinds. Primitive kinds stay on unless
 // RT_SPECIALIZE_PRIMS is set: gating them measured slower on the Metal
 // compiler before (see the note at FEAT_PRIM_* in types.h).
-func pureFeatureMask(f shaders.Features) uint32 {
+func pureFeatureMask(f scenepack.Features) uint32 {
 	// Campfire stays compiled in: with it out, the Metal compiler ran for
 	// well over a minute at full CPU without finishing (office-sunset,
 	// 2026-09-29), and blocking on that froze the app.
@@ -259,8 +187,8 @@ func chainIndex(ks []kernelSpec, name string) int {
 	panic("metal: no kernel " + name)
 }
 
-// warnIfPureStale is warnIfStale for msl/: the library is embedded, so an
-// edit under msl/ does nothing until genpure.sh runs and the binary is rebuilt.
+// warnIfPureStale reports when the embedded library was built from different
+// sources than the ones on disk: it is embedded, so an edit under msl/ does nothing until genpure.sh runs and the binary is rebuilt.
 func warnIfPureStale() {
 	live, err := pureSourcesSHA256()
 	if err != nil {
@@ -316,7 +244,7 @@ func pureSourcesSHA256() (string, error) {
 // and fxFrame skips the temporal kernel itself. A-trous goes, and so does half
 // rate: MetalFX would average the skipped tiles in as zero.
 func (r *Renderer) fxView(v *render.View) *render.View {
-	if !r.pure || !r.fxOK || !v.MetalFXBounceQuarter || v.BounceRays == 0 {
+	if !r.fxOK || !v.MetalFXBounceQuarter || v.BounceRays == 0 {
 		return v
 	}
 	vv := *v
@@ -339,7 +267,7 @@ func (r *Renderer) fxView(v *render.View) *render.View {
 // fxFrame hands this frame's matrices and previous camera to the host and
 // turns the quarter-resolution bounce's kernels on or off to match.
 func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) {
-	if !r.pure || !r.fxOK {
+	if !r.fxOK {
 		return
 	}
 	// Only with bounce on (key 8). Run with no rays, the quarter gather
@@ -390,9 +318,9 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 	}
 	gi, _ := strconv.Atoi(strings.TrimSpace(os.Getenv("RT_GI")))
 	giOn := gi > 0
-	after := chainIndex(chainPure, "bounce_quarter")
+	after := chainIndex(chain, "bounce_quarter")
 	if giOn {
-		after = chainIndex(chainPure, "gi_spatial")
+		after = chainIndex(chain, "gi_spatial")
 	}
 	C.mtl_fx_frame(r.b, flag, C.float(tx), C.float(ty),
 		(*C.float)(unsafe.Pointer(&w2v[0])), (*C.float)(unsafe.Pointer(&v2c[0])),
@@ -401,28 +329,28 @@ func (r *Renderer) fxFrame(cam *camera.Camera, v *render.View, enabled []C.int) 
 		return
 	}
 	if giOn {
-		enabled[chainIndex(chainPure, "gi_temporal")] = 1
-		enabled[chainIndex(chainPure, "gi_spatial")] = 1
+		enabled[chainIndex(chain, "gi_temporal")] = 1
+		enabled[chainIndex(chain, "gi_spatial")] = 1
 	}
 	if gi >= 2 {
-		enabled[chainIndex(chainPure, "gi_pair")] = 1
+		enabled[chainIndex(chain, "gi_pair")] = 1
 	}
 	if gi >= 3 {
-		enabled[chainIndex(chainPure, "gi_dup")] = 1
+		enabled[chainIndex(chain, "gi_dup")] = 1
 	}
 	// The gather itself moves here from trace_main; see bounce_quarter.
 	// RT_FXQ_GRAD=0 skips the replay, so no change is ever measured (A/B).
 	if os.Getenv("RT_FXQ_GRAD") != "0" {
-		enabled[chainIndex(chainPure, "fxq_grad")] = 1
+		enabled[chainIndex(chain, "fxq_grad")] = 1
 	}
-	enabled[chainIndex(chainPure, "bounce_quarter")] = 1
-	enabled[chainIndex(chainPure, "fxq_stab")] = 1
+	enabled[chainIndex(chain, "bounce_quarter")] = 1
+	enabled[chainIndex(chain, "fxq_stab")] = 1
 	// The paired replay: only on a frame where something moved (the boxes
-	// syncAccel found), as metal.m arms the shaders.
+	// syncAccel found), as metal.m arms the scenepack.
 	if os.Getenv("RT_FXQ_PAIR") != "0" && len(r.sv.dyn) > 0 {
-		enabled[chainIndex(chainPure, "fxq_pairs")] = 1
+		enabled[chainIndex(chain, "fxq_pairs")] = 1
 	}
-	enabled[chainIndex(chainPure, "bounce_temporal")] = 0
+	enabled[chainIndex(chain, "bounce_temporal")] = 0
 }
 
 // fxMatrices are column-major, as simd_float4x4 is. View space is the tracer's

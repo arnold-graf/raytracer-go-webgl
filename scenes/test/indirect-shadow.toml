@@ -11,10 +11,7 @@
 # visibility — a flat ambient constant, an ambient zone, an irradiance probe
 # with no depth term — reproduces the brightness and loses the shadow.
 #
-#   go run ./cmd/pathtrace -scene scenes/test/indirect-shadow.toml -spp 512 -o tmp/gitest/pt.png
-#   go run ./cmd/pathtrace -scene scenes/test/indirect-shadow.toml -spp 512 -depth 1 -o tmp/gitest/direct.png
-#   go run ./cmd/pathtrace -scene scenes/test/indirect-shadow.toml -spp 512 -debug indirect
-#   go run ./cmd/gpuprof   -scene scenes/test/indirect-shadow.toml -ablate=false -dump out.raw
+#   go run ./cmd/gpuprof -scene scenes/test/indirect-shadow.toml -bounce 1 -dump out.raw
 #
 # Expected, floor luminance behind the pillar versus clear floor at the same
 # depth:

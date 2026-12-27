@@ -79,13 +79,13 @@ type Game struct {
 	bounceAdapt    bool
 	bounceTile     float64
 	bounceSpread   float64
-	// RAYTRACER_METALFX (default 3), with -backend puremetal: the bounce
+	// RAYTRACER_METALFX (default 3): the bounce
 	// gathered at quarter resolution and denoised by MetalFX. =0: SVGF.
 	metalFXBounceQuarter bool
 	bounceBlue           bool
 	bounceHalf           bool
 	// RAYTRACER_BOUNCE_GLASS (default 1): the first diffuse surface behind
-	// clear glass gets the bounce too (pure Metal backend only).
+	// clear glass gets the bounce too.
 	bounceGlass bool
 	// bounceLS: one sampled shadow ray per bounce hit (key L).
 	bounceLS bool
@@ -291,11 +291,6 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 // is left untouched so a hot-reload keeps the player in place.
 func (g *Game) setScene(sc *scene.Scene) {
 	g.sc = sc
-	if sync, ok := g.ren.(render.DocumentTexturesSyncer); ok {
-		sync.SyncDocumentTextures()
-	} else if inv, ok := g.ren.(render.DocumentTexturesInvalidator); ok {
-		inv.InvalidateDocumentTextures()
-	}
 	g.pb = probe.New(sc)
 	// Free the old NPCs' ragdolls while their Jolt world still exists.
 	g.npcs.Destroy()
@@ -1135,9 +1130,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	defer frametrace.Span("draw", "Draw")()
 	traced := false
 	var renderDur, uploadDur time.Duration
-	if wl, ok := g.ren.(render.LiveWorkloadController); ok {
-		wl.SetLiveWorkload(!g.hudHidden)
-	}
 	// Trace a new frame only when uncapped or the cap's deadline has arrived;
 	// otherwise re-present the last traced frame so the GPU rests between traces.
 	if g.fiHeld {
@@ -1182,15 +1174,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			y += 14
 		}
 
-		if wl, ok := g.ren.(render.GPUWorkloadProvider); ok {
-			if w := wl.LastGPUWorkload(); w.Ready {
-				line1, line2 := g.workloadHUD(w)
-				ebitenutil.DebugPrintAt(screen, line1, 4, y)
-				y += 14
-				ebitenutil.DebugPrintAt(screen, line2, 4, y)
-				y += 14
-			}
-		}
 		ebitenutil.DebugPrintAt(screen, g.helpLine(), 4, g.rh-14)
 		g.drawPassHUD(screen)
 	}
@@ -1264,10 +1247,6 @@ func (g *Game) frameBudgetLine(gpuMS, fps float64) string {
 	return render.FormatFrameBudget(gpuMS, fps, g.fpsCap)
 }
 
-func (g *Game) workloadHUD(w render.GPUWorkload) (string, string) {
-	return render.FormatWorkloadHUD(w)
-}
-
 // backendName reports the active renderer's backend label for the HUD.
 func (g *Game) backendName() string {
 	if b, ok := g.ren.(render.BackendNamer); ok {
@@ -1289,7 +1268,7 @@ func (g *Game) helpLine() string {
 }
 
 // The anti-aliasing key 7 cycles through: the adaptive edge supersampling,
-// MetalFX's temporal scaler at 1:1 (pure Metal only; elsewhere it renders
+// MetalFX's temporal scaler at 1:1 (without MetalFX support it renders
 // without AA), and none.
 const (
 	aaOwn = iota
@@ -1338,7 +1317,7 @@ func aaLabel(m int) string {
 }
 
 // gbufLabels names the G-buffer views key 6 cycles through, in
-// View.GBufferView's order (pure Metal only).
+// View.GBufferView's order.
 var gbufLabels = []string{"off", "albedo", "normal", "depth", "motion"}
 
 func onOff(b bool) string {

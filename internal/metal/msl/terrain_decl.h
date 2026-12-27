@@ -1,10 +1,10 @@
-// terrain_decl.h -- ported from internal/webgpu/shaders/modules/terrain.wesl.
+// terrain_decl.h -- declarations for terrain.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 
 #pragma once
 
-// terrain.wesl — Heightfield terrain and water surfaces.
+// Heightfield terrain and water surfaces.
 // Hybrid LOD: coarse baked grid for the mid field, full analytic height (with
 // fBm) in the near band keyed on camera distance. Ray marching samples
 // terrain_height, which blends the two over the configured fade band.

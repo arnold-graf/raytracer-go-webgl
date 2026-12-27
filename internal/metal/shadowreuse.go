@@ -116,7 +116,7 @@ func (r *Renderer) svFrame(cam *camera.Camera, enabled []C.int) {
 		if svSecondary() {
 			flag = 3
 		}
-		enabled[chainIndex(chainPure, "sv_edges")] = 1
+		enabled[chainIndex(chain, "sv_edges")] = 1
 	}
 	C.mtl_sv_frame(r.b, flag, reset, (*C.float)(unsafe.Pointer(&prev[0])), C.uint32_t(svRefresh()),
 		dp, C.int(len(r.sv.dyn)))

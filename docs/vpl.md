@@ -301,7 +301,7 @@ before the one that worked, and both failed for the same reason.
 > **These are WGSL-path numbers, and a shadow ray no longer costs one thing.**
 > The Metal backend traces them at roughly half the marginal cost -- about 4 ms
 > per million against 7 ms, measured three interleaved rounds, see
-> [metal-backend.md](metal-backend.md#what-a-ray-costs-now). That does not
+> `metal-backend.md` (removed). That does not
 > rescue this experiment: 16 M shadow rays is still 16 M, and halving their cost
 > leaves the frame far outside budget. It does move the threshold at which a
 > ray-count-bound idea becomes affordable, so a rejection recorded here on cost
@@ -499,7 +499,7 @@ launch to get that set back.
 ## Related
 
 - [live-gi.md](live-gi.md) — the probe-field attempts and what each measured.
-- [path-tracer.md](path-tracer.md) — the reference, and the RIS result that says
+- `path-tracer.md` (removed) — the reference, and the RIS result that says
   choosing which light to trace beats tracing more of them.
 - [ambient-zones.md](ambient-zones.md) — the authored version of the same idea,
   also removed from the code.

@@ -6,7 +6,6 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/bbitechnologies/jolt-go v0.8.4
 	github.com/hajimehoshi/ebiten/v2 v2.9.9
-	github.com/rajveermalviya/go-webgpu/wgpu v0.17.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
 	golang.org/x/image v0.43.0
 	gopkg.in/yaml.v3 v3.0.1

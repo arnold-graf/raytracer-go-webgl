@@ -3,7 +3,7 @@
 **Status:** shipped. Four-view mean on `scenes/office-sunset/index.toml` went from
 **13.88 ms (72 fps) to 10.57 ms (94.6 fps)**, and adaptive AA now also covers
 shadow edges.
-**Measured on** the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which is due to be removed. The pure-Metal port kept the constants and
+**Measured on** the WGSL renderer (`-backend webgpu`, and the naga `metal` backend that runs the same WGSL), which was removed on 2026-12-27. The pure-Metal port kept the constants and
 gating described here (`SHADOW_SKIP_LEVELS`, `LIGHT_CULL_EPS`, the AA
 classify), so the reasoning carries over; the timings do not.
 **Audience:** anyone tuning the tracer's hot path, or wondering why one of these
@@ -357,7 +357,7 @@ Two other findings from this pass:
 > The traversal itself was revisited later and gave up another 10%, by testing
 > each node's AABB once instead of twice. Two ways of spending that saving —
 > holding the descent in registers, and stacking the entry distance — both cost
-> more than they returned. See [bvh-traversal.md](bvh-traversal.md).
+> more than they returned. See `bvh-traversal.md` (removed).
 
 ---
 
@@ -409,7 +409,7 @@ in [soft-shadows.md](soft-shadows.md#a-skipped-shadow-ray-is-a-skipped-record).
 19.7 ms → 18.4, **frame-for-frame identical output**. The deepest tree in all of
 `scenes/` is 18 levels, so a DFS that pushes both children needs 19 entries. The
 constant was 32 for no recorded reason. See
-[bvh-traversal.md](bvh-traversal.md#stack-size-is-occupancy-not-safety-margin).
+`bvh-traversal.md` (removed).
 
 This is the same mechanism as the `box_holed_nearest` rewrite at the top of this
 document: a dynamically indexed local array is thread scratch on Metal and pins
@@ -482,7 +482,7 @@ builds.
 `maxTotalThreadsPerThreadgroup` — Metal's verdict on how many threads of a
 compiled kernel stay resident — is now measurable, by translating the linked
 WGSL with `naga` and compiling it through a small Metal probe. See
-[tools/occupancy/](../tools/occupancy/README.md) for how to run it, and for why
+`tools/occupancy` (removed) for how to run it, and for why
 it cannot be read through wgpu.
 
 On an M2 Max the megakernel reports **384 against a 1024 ceiling**; `aa_resolve`
@@ -506,7 +506,7 @@ That reframes several things this document says:
   `ShadowAux` from 192 bytes to 72 measured exactly neutral, and now we know why
   rather than guessing: it was never on the peak path.
 - **Specialization does not pay by reducing register pressure.**
-  [shader-specialization.md](shader-specialization.md) assumes it does — "code a
+  `shader-specialization.md` (removed) assumes it does — "code a
   scene never executes still costs occupancy on every ray". Stripping everything
   leaves the number where it was. Its 12% is real but comes from elsewhere:
   fewer instructions and branches, better scheduling, instruction cache.
@@ -533,7 +533,7 @@ stripped to its static loop at 384, and that same loop with `hit_prim` stubbed a
 single prim kind is responsible, and instancing, planes, terrain and water each
 hold 384 on their own. Several independent paths sit at the same pressure and
 moving the number means lowering all of them together. Two restructurings were
-tried and neither moved it; see [tools/occupancy/](../tools/occupancy/README.md).
+tried and neither moved it; see `tools/occupancy` (removed).
 
 ## Scratch now has an instrument too, and it points at one loop
 
@@ -541,7 +541,7 @@ The sentence above — "scratch is still the richer seam, and it is still measur
 the old way" — is no longer true. The AGX backend emits LLVM register-allocator
 remarks, and a `.gputrace` capture carries them: a pass name, a function, a
 source line, `NumSpills`, `NumReloads`, `TotalSpillsCost`. That is a targeting
-instrument, not just a number. See [tools/spills/](../tools/spills/README.md);
+instrument, not just a number. See `tools/spills` (removed);
 `./tools/spills/run.sh` runs the whole chain and never opens Xcode.
 
 The first reading:
@@ -703,7 +703,7 @@ stacks, 96 bytes each; an `MTLAccelerationStructure` deletes all of them, and
 the generated MSL confirms they are dead-code eliminated. A backend built on it
 renders **the same image** as this one and is **1.28x faster on office-sunset,
 1.27x on the villa**, timed like for like at 512x320. See
-[metal-backend.md](metal-backend.md).
+`metal-backend.md` (removed).
 
 **And the whole-frame figure understates it.** A frame carries fixed costs the
 intersector does not touch -- the penumbra filter, AA classification, shading --
@@ -711,7 +711,7 @@ so the number that matters for deciding what to spend the win on is the marginal
 cost of a ray. Measured by adding 466,848 shadow rays and taking the slope, over
 three interleaved rounds: **about 7.3 ms per million on the WGSL path against
 4.1 on Metal, so roughly 1.8x cheaper**, spread 1.6x to 2.0x. See
-[metal-backend.md](metal-backend.md#what-a-ray-costs-now). At the WGSL path's
+`metal-backend.md` (removed). At the WGSL path's
 own frame budget that is room for something like 6 or 7 more shadow rays per
 pixel, which no existing knob spends -- soft shadows here come from a 61-tap
 screen-space filter over one record per pixel, not from ray count.

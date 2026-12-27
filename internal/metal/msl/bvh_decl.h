@@ -1,4 +1,4 @@
-// bvh_decl.h -- ported from internal/webgpu/shaders/modules/bvh.wesl.
+// bvh_decl.h -- declarations for bvh.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 
@@ -12,7 +12,7 @@ constant uint ACCEL_NO_PLACEMENT = 0xffffffffu;
 constant uint ACCEL_DYNAMIC = 0xfffffffeu; // a moving body's; no placement
 inline bool accel_placed(uint w) { return w < ACCEL_DYNAMIC; }
 
-// bvh.wesl — Spatial acceleration and visibility queries.
+// Spatial acceleration and visibility queries.
 // Walks the flat BVH (+ instanced TLAS/BLAS) to find the nearest surface along a
 // ray (nearest_hit) or any blocker along a shadow ray (shadowed). Also walks
 // infinite plane index lists that sit outside the BVH.
@@ -27,7 +27,7 @@ inline bool accel_placed(uint w) { return w < ACCEL_DYNAMIC; }
 // **Sized from that measurement, not from a round number.** `stack[sp]` is a
 // dynamically indexed local array, and on Metal that is backed by thread scratch
 // and pins the kernel's per-thread allocation — the same mechanism
-// box_holed_nearest in intersect.wesl documents, charged here to every ray in
+// box_holed_nearest in intersect.h documents, charged here to every ray in
 // every scene. This was 32 for no reason anyone recorded. The deepest tree
 // across all of scenes/ is 18 levels (office-sunset's static tree), so 19 is the
 // requirement and 24 leaves five levels of headroom; going to 20 bought a

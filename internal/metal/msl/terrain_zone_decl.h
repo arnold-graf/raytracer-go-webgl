@@ -1,10 +1,10 @@
-// terrain_zone_decl.h -- ported from internal/webgpu/shaders/modules/terrain_zone.wesl.
+// terrain_zone_decl.h -- declarations for terrain_zone.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 
 #pragma once
 
-// terrain_zone.wesl — Terrain polygons with procedural cobble/stone surfaces.
+// Terrain polygons with procedural cobble/stone surfaces.
 // Blends albedo and perturbs normals from a 2D height field; no geometric displacement.
 
 constant float TERRAIN_ZONE_BUMP_DEFAULT = 1.0;

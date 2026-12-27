@@ -75,7 +75,7 @@ func (r *Renderer) fogFrame(sc *scene.Scene, enabled []C.int, sceneChanged bool)
 	r.fogKey = key
 	C.mtl_fog(r.b, on, density, &albedo[0], g, atten, cbool(reset))
 	if on != 0 {
-		enabled[chainIndex(chainPure, "fog_march")] = 1
+		enabled[chainIndex(chain, "fog_march")] = 1
 	}
 }
 

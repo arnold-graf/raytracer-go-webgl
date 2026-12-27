@@ -1,10 +1,10 @@
-// trace_decl.h -- ported from internal/webgpu/shaders/modules/trace.wesl.
+// trace_decl.h -- declarations for trace.h.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 
 #pragma once
 
-// trace.wesl — Megakernel: bounce loop and pixel output.
+// Megakernel: bounce loop and pixel output.
 // The heart of the renderer: ray_color() walks a small stack of reflection and
 // refraction segments, dispatches by material, then main() tonemaps, dithers,
 // quantizes to retro color depth, and writes RGBA8 pixels.
@@ -92,10 +92,10 @@ struct TraceResult {
     packed_float3 lobe_n;
     float lobe_d;
     Hit primary;                     // The primary hit's dominant-light shadow record, snapshotted out of the
-                                     // private accumulators in shade.wesl. Zero contribution means this pixel has
+                                     // private accumulators in shade.h. Zero contribution means this pixel has
                                      // no shadow worth softening.
     ShadowAux sh;                    // The albedo of the surface the indirect term belongs to, held out of it so
-                                     // the filters run on irradiance. See bounce_alb in types.wesl.
+                                     // the filters run on irradiance. See bounce_alb in types.h.
     float3 bounce_alb;               // The traced indirect term, *excluded* from color when bounce_held_out().
                                      // Already carries the glossy (1 - refl) split, so the reconstruction passes
                                      // can add it straight back into hdr_pixels.
@@ -163,7 +163,7 @@ struct Surface {
 // and glass has two, so the ray *tree* in ray_color resolves them exactly.
 // A diffuse surface reflects into the whole hemisphere, and there is no
 // direction that stands for it. The integral has to be sampled, which is the
-// line between this renderer and cmd/pathtrace -- see docs/path-tracer.md.
+// line between this renderer and a path tracer.
 //
 // What each ray is worth. The rendering equation's diffuse term is
 //
@@ -172,14 +172,10 @@ struct Surface {
 // and a cosine-weighted sample has pdf cos(theta)/PI. Estimator = f*L*cos/pdf,
 // so the cosine and both PIs cancel and the whole weight a bounce ray carries
 // is the albedo. Nothing else to divide out, and nothing here to tune: if the
-// bounce reads too bright or too dim against cmd/pathtrace, the bug is
-// elsewhere. This is exactly the cancellation pt_linked.wgsl relies on when it
-// writes `beta = beta * s.alb` next to `rd = pt_cosine_dir(s.n)`.
+// bounce reads too bright or too dim, the bug is elsewhere.
 //
 // Noise. One sample per pixel is an unbiased estimate of that integral with
-// enormous variance, and this path has no denoiser -- the temporal + a-trous
-// reconstruction lives in pathtrace.go and serves the offline tracer only. So
-// the sample count is a real knob (RAYTRACER_BOUNCE_RAYS) and the default is
+// enormous variance, so the sample count is a real knob (RAYTRACER_BOUNCE_RAYS) and the default is
 // low. Expect to see the variance; that *is* the experiment.
 
 // Sample count above which the loop is not worth entering unrolled. Purely a
@@ -673,8 +669,7 @@ constant float SHADOW_DILATE_FEATHER = 1.0;
 // against a 30 px reach — so the 15 px it still hands out is already a token.
 // The requirement is only that it not invent a boundary of its own.
 //
-// Written out rather than derived, because naga will not fold a const built from
-// two other consts across the linked file. It is
+// A literal. It is
 // SHADOW_SOFTEN_MAX_PX / (1 + SHADOW_DILATE_FEATHER) = 30 / 2, and moves with
 // either of them.
 constant float SHADOW_DILATE_OFFER_PX = 15.0;

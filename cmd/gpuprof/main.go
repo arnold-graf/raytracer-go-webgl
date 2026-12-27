@@ -1,6 +1,6 @@
-// Command gpuprof benchmarks the WebGPU renderer headlessly: per-frame phase
-// breakdown (pack / upload / GPU / readback), optional GPU shader counters,
-// and a feature ablation matrix.
+// Command gpuprof benchmarks the renderer headlessly: frame time, the CPU
+// phases, optional per-pass GPU times (-passes) and shader counters (-profile),
+// and A/B comparisons in one process (-ab-env).
 //
 // Usage:
 //
@@ -31,7 +31,6 @@ import (
 	"raytracer/internal/scene"
 	"raytracer/internal/sceneio"
 	"raytracer/internal/vec"
-	"raytracer/internal/webgpu"
 )
 
 // Defaults mirror the shipping app so a profile run measures the workload the
@@ -55,31 +54,29 @@ func main() {
 	camX := flag.Float64("cam-x", 0, "override camera X (0 = scene default)")
 	camY := flag.Float64("cam-y", 0, "override camera Y (0 = scene default)")
 	camZ := flag.Float64("cam-z", 0, "override camera Z (0 = scene default)")
-	useMetal := flag.Bool("metal", false, "render with internal/metal (Apple ray-tracing acceleration structures)")
-	usePure := flag.Bool("puremetal", false, "render with the pure-Metal backend (hand-written MSL, bindless)")
-	cpuMs := flag.Float64("cpu-ms", 0, "with -metal/-puremetal: simulated game-loop CPU time between frames, ms")
-	pipelined := flag.Bool("pipelined", false, "with -metal/-puremetal: one frame in flight, as the game runs")
-	metalFXQuarter := flag.Bool("metalfx-bounce-quarter", false, "with -puremetal: the bounce gathered at quarter resolution and denoised by MetalFX in place of its SVGF filters (the app's default)")
+	flag.Bool("puremetal", true, "no effect: there is only one renderer (kept so existing command lines work)")
+	cpuMs := flag.Float64("cpu-ms", 0, "simulated game-loop CPU time between frames, ms")
+	pipelined := flag.Bool("pipelined", false, "one frame in flight, as the game runs")
+	metalFXQuarter := flag.Bool("metalfx-bounce-quarter", false, "the bounce gathered at quarter resolution and denoised by MetalFX in place of its SVGF filters (the app's default)")
 	warmup := flag.Int("warmup", 3, "frames to discard before measuring")
 	frames := flag.Int("frames", 20, "measured frames per configuration")
-	ablate := flag.Bool("ablate", true, "run the feature ablation matrix after the baseline")
 	profile := flag.Bool("profile", false, "collect GPU shader workload counters (one profiled frame)")
 	dump := flag.String("dump", "", "write the final RGBA frame buffer to this file (for A/B pixel diffs)")
-	flag.IntVar(&primeFrames, "prime", 0, "with -metal/-puremetal and -cam-vel/-cam-yaw-vel: frames rendered standing still at the start of the path first, so the motion starts from converged history rather than a cold start")
-	flag.IntVar(&holdFrames, "hold", 0, "with -metal/-puremetal and -cam-vel/-cam-yaw-vel: the last N timed frames stand still at the -cam pose, so -dump-seq shows how the picture settles after moving")
-	flag.IntVar(&bounceOnAt, "bounce-on-at", 0, "with -metal/-puremetal: bounce off until this frame of the timed loop, then -bounce rays -- the app's key 8, which starts off")
-	flag.IntVar(&stepShadow, "step-shadow", 0, "with -metal/-puremetal: toggle shadows at this frame of the timed loop -- a sudden lighting change, for measuring how fast temporal filters catch up")
+	flag.IntVar(&primeFrames, "prime", 0, "with -cam-vel/-cam-yaw-vel: frames rendered standing still at the start of the path first, so the motion starts from converged history rather than a cold start")
+	flag.IntVar(&holdFrames, "hold", 0, "with -cam-vel/-cam-yaw-vel: the last N timed frames stand still at the -cam pose, so -dump-seq shows how the picture settles after moving")
+	flag.IntVar(&bounceOnAt, "bounce-on-at", 0, "bounce off until this frame of the timed loop, then -bounce rays -- the app's key 8, which starts off")
+	flag.IntVar(&stepShadow, "step-shadow", 0, "toggle shadows at this frame of the timed loop -- a sudden lighting change, for measuring how fast temporal filters catch up")
 	shadowFlag := flag.Bool("shadow", true, "cast shadow rays (key 2)")
-	flag.Float64Var(&timeStep, "time-step", 0, "with -metal/-puremetal: advance the animation clock by this many seconds per frame (drifting clouds, flames), as the app does")
-	flag.BoolVar(&fiDump, "fi", false, "with -puremetal: MetalFX frame interpolation on; -dump also writes <dump>-fi.rgba (halfway between the last two frames), and -dump-seq <dump>-NN-fi.rgba before each frame")
-	flag.IntVar(&dumpSeq, "dump-seq", 0, "with -metal/-puremetal and -dump: also write the last N frames as <dump>-NN.rgba (frame-to-frame flicker is invisible in one frame)")
+	flag.Float64Var(&timeStep, "time-step", 0, "advance the animation clock by this many seconds per frame (drifting clouds, flames), as the app does")
+	flag.BoolVar(&fiDump, "fi", false, "MetalFX frame interpolation on; -dump also writes <dump>-fi.rgba (halfway between the last two frames), and -dump-seq <dump>-NN-fi.rgba before each frame")
+	flag.IntVar(&dumpSeq, "dump-seq", 0, "with -dump: also write the last N frames as <dump>-NN.rgba (frame-to-frame flicker is invisible in one frame)")
 	camVel := flag.String("cam-vel", "", "camera translation per frame as x,y,z (world units); the -cam-* pose is the END of the path")
 	camYawVel := flag.Float64("cam-yaw-vel", 0, "camera yaw per frame in degrees; the -yaw-deg pose is the END of the path")
 	mountains := flag.Bool("mountains", false, "use mountain-view camera preset (yaw=0°, villa valley view)")
 	aa := flag.Bool("aa", true, "enable adaptive anti-aliasing (two-pass), as the app does")
-	moveSpec := flag.String("move-body", "", "with -puremetal: slide the first dynamic body whose name contains NAME at a fixed velocity, NAME:vx,vy,vz in units a second, driven by the animation clock (A/B blocks repeat the same motion)")
-	gbuf := flag.Int("gbuf", 0, "with -puremetal: draw a G-buffer channel instead of the frame (the app's key 6): 1 albedo, 2 normal, 3 depth, 4 motion")
-	mfxAA := flag.Bool("mfxaa", false, "with -puremetal: MetalFX temporal AA at 1:1 instead of the adaptive AA (the app's key 7 'mfx')")
+	moveSpec := flag.String("move-body", "", "slide the first dynamic body whose name contains NAME at a fixed velocity, NAME:vx,vy,vz in units a second, driven by the animation clock (A/B blocks repeat the same motion)")
+	gbuf := flag.Int("gbuf", 0, "draw a G-buffer channel instead of the frame (the app's key 6): 1 albedo, 2 normal, 3 depth, 4 motion")
+	mfxAA := flag.Bool("mfxaa", false, "MetalFX temporal AA at 1:1 instead of the adaptive AA (the app's key 7 'mfx')")
 	quant := flag.Uint("quant", 1, "color mode: 0 = 8-bit dither, 1 = 15-bit, 2 = crush, 3 = raw, 4 = path-tracer grain")
 	depth := flag.Uint("depth", defaultBounceDepth, "max mirror/glass bounce depth (app uses 4; 0 = shader default of 2)")
 	clock := flag.Float64("time", 0, "animation clock in seconds (campfire sub-lights, flames, water ripples)")
@@ -97,14 +94,14 @@ func main() {
 	bounceSpread := flag.Float64("bounce-spread", 0.15, "fraction of the per-pixel rotation kept inside a coherent tile")
 	bounceTile := flag.Float64("bounce-tile", 4, "coherent sampling tile edge in pixels (0 = shader default)")
 	bounceNoDemod := flag.Bool("bounce-no-demod", false, "filter albedo-modulated radiance, as before demodulation (A/B)")
-	bounceLS := flag.Bool("bounce-ls", true, "with -puremetal: one sampled shadow ray per bounce hit instead of the per-light roulette (key L in the app; RT_BOUNCE_LS=0 forces it off)")
-	bounceGlass := flag.Bool("bounce-glass", false, "with -puremetal: the first diffuse surface behind clear glass gets the bounce, as if seen directly (RAYTRACER_BOUNCE_GLASS in the app)")
+	bounceLS := flag.Bool("bounce-ls", true, "one sampled shadow ray per bounce hit instead of the per-light roulette (key L in the app; RT_BOUNCE_LS=0 forces it off)")
+	bounceGlass := flag.Bool("bounce-glass", false, "the first diffuse surface behind clear glass gets the bounce, as if seen directly (RAYTRACER_BOUNCE_GLASS in the app)")
 	bounceAdapt := flag.Bool("bounce-adapt", true, "extra bounce rays where the previous frustum had no history")
 	bounceReuse := flag.Bool("bounce-reuse", false, "seed disoccluded pixels from a converged neighbour")
 	bounceClamp := flag.Float64("bounce-clamp", render.DefaultBounceClamp, "neighbourhood clamp width in standard deviations (0 = off)")
 	bounceShadowRR := flag.Float64("bounce-shadow-rr", render.DefaultBounceShadowRR, "display levels above which a bounce hit always traces a light's shadow ray (0 = trace every one)")
 	doorsOpen := flag.Bool("doors-open", false, "open every [[door]] fully before rendering")
-	flag.StringVar(&abEnv, "ab-env", "", "with -metal/-puremetal: NAME=v1,v2 -- time -frames frames per value of an environment switch the renderer reads per frame (e.g. RT_SHADOW_REUSE=0,1), interleaved for -ab-rounds rounds in one process")
+	flag.StringVar(&abEnv, "ab-env", "", "NAME=v1,v2 -- time -frames frames per value of an environment switch the renderer reads per frame (e.g. RT_SHADOW_REUSE=0,1), interleaved for -ab-rounds rounds in one process")
 	flag.IntVar(&abRounds, "ab-rounds", 5, "with -ab-env: rounds")
 	flag.StringVar(&abViews, "ab-views", "", "with -ab-env: run the A/B at each of these camera poses in turn, in this one process: name:x,y,z,yaw,pitch;name:... (degrees)")
 	flag.IntVar(&abDumpMean, "ab-dump-mean", 32, "with -ab-dump: frames averaged into each dump, rendered standing still after the block (1: one such frame; 0: the block's own last frame, still moving with -cam-vel/-cam-yaw-vel)")
@@ -112,10 +109,10 @@ func main() {
 	flag.StringVar(&abDump, "ab-dump", "", "with -ab-env: write each view's frame per variant from round 1 to DIR/<view>-<value>.rgba, and one with adaptive AA off (first value) to DIR/<view>-aaoff.rgba")
 	cpuProfile := flag.String("cpuprofile", "", "write a Go CPU profile of the whole run to this file (go tool pprof)")
 	flag.StringVar(&doorOnly, "door-only", "", "with -door-toggle-at: toggle only the doors whose id contains this (e.g. cupboard), as a player opens one")
-	flag.IntVar(&doorToggleAt, "door-toggle-at", 0, "with -metal/-puremetal: toggle every [[door]] at this frame of the timed loop and animate it as the app does (a shadow sweeping across a floor)")
-	flag.StringVar(&heatPath, "heat", "", "with -puremetal: count each pixel's ray casts on the last timed frame and write a cost heatmap to <heat>.png and <heat>-overlay.png (a path prefix)")
-	flag.StringVar(&tracePath, "trace", "", "with -metal/-puremetal: record the timed loop as a frame trace (CPU phases and every GPU pass; implies -passes) and write it to this .json for ui.perfetto.dev")
-	flag.BoolVar(&passTiming, "passes", false, "with -metal/-puremetal: time every GPU pass with timestamp counters and print the mean per pass (each pass then runs in its own encoder, which costs a little: time totals without it)")
+	flag.IntVar(&doorToggleAt, "door-toggle-at", 0, "toggle every [[door]] at this frame of the timed loop and animate it as the app does (a shadow sweeping across a floor)")
+	flag.StringVar(&heatPath, "heat", "", "count each pixel's ray casts on the last timed frame and write a cost heatmap to <heat>.png and <heat>-overlay.png (a path prefix)")
+	flag.StringVar(&tracePath, "trace", "", "record the timed loop as a frame trace (CPU phases and every GPU pass; implies -passes) and write it to this .json for ui.perfetto.dev")
+	flag.BoolVar(&passTiming, "passes", false, "time every GPU pass with timestamp counters and print the mean per pass (each pass then runs in its own encoder, which costs a little: time totals without it)")
 	flag.Parse()
 	if *cpuProfile != "" {
 		f, err := os.Create(*cpuProfile)
@@ -194,12 +191,6 @@ func main() {
 		camLabel = fmt.Sprintf("yaw=%.0f° pitch=%.1f°", cam.Yaw*180/math.Pi, cam.Pitch*180/math.Pi)
 	}
 
-	r, err := webgpu.New(renderW, renderH)
-	if err != nil {
-		log.Fatalf("webgpu unavailable: %v", err)
-	}
-	defer r.Release()
-
 	pb := probe.New(sc)
 	aoData, aoOK := pb.BakeAO()
 	giMin, giMax, giOK := pb.LitBounds()
@@ -243,100 +234,12 @@ func main() {
 
 	buf := make([]byte, renderW*renderH*4)
 
-	if *useMetal || *usePure {
-		view.MetalFXBounceQuarter = *metalFXQuarter
-		metalProfile = *profile
-		runMetal(renderW, renderH, cam, view, buf, *dump, *warmup, *frames, *usePure,
-			parseMotion(*camVel, *camYawVel), *pipelined, time.Duration(*cpuMs*float64(time.Millisecond)))
-		return
-	}
-
-	fmt.Printf("GPU profile: %s  (%dx%d)  %s\n", *scenePath, renderW, renderH, camLabel)
-	fmt.Printf("  bounce depth %d, adaptive AA %v%s\n\n", *depth, *aa, appConfigNote(renderW, renderH, *depth, *aa))
+	fmt.Printf("%s  (%dx%d)  %s\n", *scenePath, renderW, renderH, camLabel)
 	printSceneContext(sc)
-
-	motion := parseMotion(*camVel, *camYawVel)
-	if !motion.still() {
-		fmt.Printf("  camera motion: %+.3f,%+.3f,%+.3f per frame, yaw %+.2f deg/frame"+
-			"  (arriving at the -cam pose on the last frame)\n\n",
-			motion.vel.X, motion.vel.Y, motion.vel.Z, *camYawVel)
-	}
-
-	// Baseline at the configured camera.
-	base := bench(r, buf, cam, view, *warmup, *frames, false, motion)
-	printTiming("baseline", base)
-
-	if *dump != "" {
-		// With motion, bench's last frame is the one that arrived at the target
-		// pose carrying whatever history the path left behind -- which is the
-		// whole measurement. Re-rendering would give it a free still frame to
-		// re-converge in and hide exactly what we came to see.
-		if motion.still() {
-			r.Render(buf, cam, view, 1)
-		}
-		if err := os.WriteFile(*dump, buf, 0o644); err != nil {
-			log.Fatalf("dump frame: %v", err)
-		}
-		fmt.Printf("dumped frame to %s (%d bytes)\n", *dump, len(buf))
-	}
-
-	if *profile {
-		fmt.Println()
-		fmt.Println("Shader counters (single profiled frame, counters add ~5-15%% GPU overhead):")
-		fmt.Println()
-		r.SetProfiling(true)
-		// Walk the same path the timing run did. A still frame appended after a
-		// moving sequence reprojects perfectly and reports no disocclusion at
-		// all, which is the opposite of what the counters are being asked.
-		pstep, prestore := motion.rewind(cam, *warmup+1)
-		for i := 0; i < *warmup; i++ {
-			r.Render(buf, cam, view, 1)
-			pstep()
-		}
-		r.Render(buf, cam, view, 1)
-		prestore()
-		r.SetProfiling(false)
-		t := r.LastTiming()
-		fmt.Print(webgpu.FormatGPUProfile(r.LastGPUProfile(), float64(t.GPU)/float64(time.Millisecond)))
-	}
-
-	if *ablate {
-		fmt.Println()
-		fmt.Println("Feature ablation (same camera, toggling one option at a time):")
-		fmt.Println()
-		fmt.Printf("%-22s  %6s  %6s  %6s  %6s  %6s  %6s\n",
-			"config", "pack", "upload", "gpu", "read", "total", "fps")
-		fmt.Println(strings.Repeat("-", 72))
-
-		configs := []struct {
-			name                   string
-			mirror, shadow, aoFlag bool
-		}{
-			{"all on", true, true, true},
-			{"mirror off", false, true, true},
-			{"shadow off", true, false, true},
-			{"AO off", true, true, false},
-			{"all off", false, false, false},
-		}
-		for _, c := range configs {
-			view.Mirror, view.Shadow, view.AO = c.mirror, c.shadow, c.aoFlag
-			t := bench(r, buf, cam, view, *warmup, *frames, false, motion)
-			fmt.Printf("%-22s  %5.1fms %5.1fms %5.1fms %5.1fms %5.1fms %6.0f\n",
-				c.name,
-				ms(t.Pack), ms(t.Upload), ms(t.GPU), ms(t.Readback), ms(t.Total),
-				1000.0/ms(t.Total))
-		}
-	}
-
-	// Restore defaults and print scene-size context from the last frame.
-	view.Mirror, view.Shadow, view.AO = true, true, true
-	r.Render(buf, cam, view, 1)
-	last := r.LastTiming()
-	fmt.Println()
-	fmt.Printf("Scene on GPU: %d prims, %d blockers, %d BVH nodes, %d holes\n",
-		last.Prims, last.Blockers, last.BVHNodes, last.Holes)
-	fmt.Println()
-	printNotes()
+	view.MetalFXBounceQuarter = *metalFXQuarter
+	profileLast = *profile
+	run(renderW, renderH, cam, view, buf, *dump, *warmup, *frames,
+		parseMotion(*camVel, *camYawVel), *pipelined, time.Duration(*cpuMs*float64(time.Millisecond)))
 }
 
 func printSceneContext(s *scene.Scene) {
@@ -345,26 +248,12 @@ func printSceneContext(s *scene.Scene) {
 	}
 	if cat := s.Instancing(); cat != nil && len(cat.Placements) > 0 {
 		fmt.Printf("Instancing: %d placements, %d templates", len(cat.Placements), len(cat.Templates))
-		if s.HasInstancing() {
-			fmt.Print(" (GPU TLAS/BLAS)")
-		}
 		fmt.Println()
 	}
 	if n := len(s.Terrains); n > 0 {
 		fmt.Printf("Terrain: %d volume(s)\n", n)
 	}
 	fmt.Println()
-}
-
-// appConfigNote flags a run that no longer matches the shipping app, so numbers
-// from a deliberately cheapened config are never mistaken for player-visible
-// frame times.
-func appConfigNote(w, h int, depth uint, aa bool) string {
-	if w == defaultRenderW && h == defaultRenderH && depth == defaultBounceDepth && aa {
-		return "  (matches the app)"
-	}
-	return fmt.Sprintf("  (app renders %dx%d at depth %d with AA on)",
-		defaultRenderW, defaultRenderH, defaultBounceDepth)
 }
 
 // camMotion walks the camera between frames so temporal reprojection is
@@ -394,8 +283,8 @@ func parseMotion(vel string, yawDegPerFrame float64) camMotion {
 }
 
 // rewind backs the camera up so that frame n-1 lands on the authored pose, and
-// returns the per-frame step plus a restore for the caller (the ablation matrix
-// runs bench repeatedly and must start each run from the same place).
+// returns the per-frame step plus a restore for the caller (an A/B
+// must start each block from the same place).
 func (m camMotion) rewind(cam *camera.Camera, n int) (step, restore func()) {
 	pos, yaw := cam.Pos, cam.Yaw
 	restore = func() { cam.Pos, cam.Yaw = pos, yaw }
@@ -411,83 +300,7 @@ func (m camMotion) rewind(cam *camera.Camera, n int) (step, restore func()) {
 	}, restore
 }
 
-func bench(r *webgpu.Renderer, buf []byte, cam *camera.Camera, view *render.View, warmup, n int, profile bool, motion camMotion) webgpu.FrameTiming {
-	r.SetProfiling(profile)
-	step, restore := motion.rewind(cam, warmup+n)
-	defer restore()
-	for i := 0; i < warmup; i++ {
-		r.Render(buf, cam, view, 1)
-		step()
-	}
-	var acc webgpu.FrameTiming
-	for i := 0; i < n; i++ {
-		r.Render(buf, cam, view, 1)
-		if i < n-1 {
-			step()
-		}
-		t := r.LastTiming()
-		acc.Pack += t.Pack
-		acc.Upload += t.Upload
-		acc.GPU += t.GPU
-		acc.Readback += t.Readback
-		acc.Total += t.Total
-		acc.Prims = t.Prims
-		acc.Blockers = t.Blockers
-		acc.BVHNodes = t.BVHNodes
-		acc.Holes = t.Holes
-	}
-	r.SetProfiling(false)
-	d := float64(n)
-	return webgpu.FrameTiming{
-		Pack:     time.Duration(float64(acc.Pack) / d),
-		Upload:   time.Duration(float64(acc.Upload) / d),
-		GPU:      time.Duration(float64(acc.GPU) / d),
-		Readback: time.Duration(float64(acc.Readback) / d),
-		Total:    time.Duration(float64(acc.Total) / d),
-		Prims:    acc.Prims,
-		Blockers: acc.Blockers,
-		BVHNodes: acc.BVHNodes,
-		Holes:    acc.Holes,
-	}
-}
-
-func printTiming(label string, t webgpu.FrameTiming) {
-	fmt.Printf("%s\n", label)
-	fmt.Printf("  pack     %5.1f ms  (CPU: scene pack + BVH build)\n", ms(t.Pack))
-	fmt.Printf("  upload   %5.1f ms  (CPU: WriteBuffer every frame)\n", ms(t.Upload))
-	fmt.Printf("  gpu      %5.1f ms  (compute dispatch, wall until idle)\n", ms(t.GPU))
-	fmt.Printf("  readback %5.1f ms  (map + copy output buffer)\n", ms(t.Readback))
-	fmt.Printf("  total    %5.1f ms  (~%.0f fps)\n", ms(t.Total), 1000.0/ms(t.Total))
-	fmt.Printf("  scene: %d prims, %d blockers, %d BVH nodes, %d holes\n",
-		t.Prims, t.Blockers, t.BVHNodes, t.Holes)
-}
-
-func ms(d time.Duration) float64 { return float64(d) / float64(time.Millisecond) }
-
-func flagPassed(name string) bool {
-	found := false
-	flag.Visit(func(f *flag.Flag) {
-		if f.Name == name {
-			found = true
-		}
-	})
-	return found
-}
-
-func printNotes() {
-	fmt.Fprintln(os.Stderr, "Notes:")
-	fmt.Fprintln(os.Stderr, "  • GPU time is wall-clock until the device is idle (Poll), so it includes")
-	fmt.Fprintln(os.Stderr, "    the compute pass but not overlapped presentation.")
-	fmt.Fprintln(os.Stderr, "  • Pack+Upload are near-zero for static scenes: the scene cache packs and")
-	fmt.Fprintln(os.Stderr, "    uploads geometry once and re-sends only when the scene changes.")
-	fmt.Fprintln(os.Stderr, "  • Use -profile for shader workload counters; -mountains for the slow villa view.")
-	fmt.Fprintln(os.Stderr, "  • In-game HUD [0]: gpu ms budget + live workload counters (paths/shadows/terrain/bounces).")
-}
-
-// runMetal renders the same view through internal/metal. It exists so the two
-// backends can be compared on one command line: same scene, same camera, same
-// packer, and only the traversal differs.
-// dumpSeq is -dump-seq: how many trailing frames runMetal writes one by one.
+// dumpSeq is -dump-seq: how many trailing frames run writes one by one.
 var dumpSeq int
 
 // fiDump is -fi: frame interpolation on, and its frames dumped too.
@@ -891,9 +704,9 @@ func runABView(mr *metal.Renderer, buf []byte, cam *camera.Camera, view *render.
 	}
 }
 
-// metalProfile is -profile on the Metal path: the last timed frame is
+// profileLast is -profile: the last timed frame is
 // profiled and its shadow rays reported.
-var metalProfile bool
+var profileLast bool
 
 // passTiming is -passes: per-pass GPU times, accumulated over the timed loop.
 var passTiming bool
@@ -986,18 +799,16 @@ func stepDoors() {
 	}
 }
 
-func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int, pure bool, motion camMotion, pipelined bool, cpu time.Duration) {
-	newR, label := metal.New, "metal"
-	if pure {
-		newR, label = metal.NewPure, "puremetal"
-	}
-	mr, err := newR(renderW, renderH)
+// run times the timed loop at the camera pose and prints what was asked for.
+func run(renderW, renderH int, cam *camera.Camera, view *render.View, buf []byte, dump string, warmup, frames int, motion camMotion, pipelined bool, cpu time.Duration) {
+	const label = "metal"
+	mr, err := metal.New(renderW, renderH)
 	if err != nil {
 		log.Fatalf("metal unavailable: %v", err)
 	}
 	defer mr.Release()
 	if fiDump && !mr.SetFrameInterpolation(true) {
-		log.Fatalf("-fi: frame interpolation unavailable (needs -puremetal and MetalFX)")
+		log.Fatalf("-fi: frame interpolation unavailable (needs MetalFX)")
 	}
 	fiBuf := make([]byte, len(buf))
 	writeFI := func(name string) {
@@ -1013,7 +824,7 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		}
 	}
 
-	// Same walk as bench: with -cam-vel the camera moves every frame and
+	// With -cam-vel the camera moves every frame and
 	// arrives at the -cam pose on the last one, which is the frame dumped.
 	hold := min(max(holdFrames, 0), frames-1)
 	step, restore := motion.rewind(cam, warmup+frames-hold)
@@ -1077,11 +888,11 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 			stepDoors()
 		}
 		last := i == frames-1
-		if metalProfile && last {
+		if profileLast && last {
 			mr.SetProfiling(true)
 		}
 		if heatPath != "" && last && !mr.SetHeatmap(true) {
-			log.Fatal("-heat: needs -puremetal")
+			log.Fatal("-heat: unavailable")
 		}
 		t0 := time.Now()
 		renderAt(mr, buf, cam, view)
@@ -1097,7 +908,7 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 			pt, _ := mr.LastPassTimings()
 			passes.add(pt, ph.GPU)
 		}
-		if metalProfile && last {
+		if profileLast && last {
 			mr.SetProfiling(false)
 		}
 		if heatPath != "" && last {
@@ -1142,9 +953,9 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		renderAt(mr, buf, cam, view)
 	}
 	if err := mr.Err(); err != nil {
-		log.Fatalf("metal render: %v", err)
+		log.Fatalf("render: %v", err)
 	}
-	if metalProfile {
+	if profileLast {
 		// The last timed frame was profiled. Its counters' atomics slow it,
 		// and with it the loop average: time with -profile off.
 		p := mr.LastGPUProfile()
@@ -1193,4 +1004,14 @@ func runMetal(renderW, renderH int, cam *camera.Camera, view *render.View, buf [
 		fmt.Printf("wrote %s\n", dump)
 		writeFI(strings.TrimSuffix(dump, ".rgba") + "-fi.rgba")
 	}
+}
+
+func flagPassed(name string) bool {
+	found := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			found = true
+		}
+	})
+	return found
 }

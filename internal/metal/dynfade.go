@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"unsafe"
 
-	"raytracer/internal/webgpu"
+	"raytracer/internal/scenepack"
 )
 
 // Moving bodies and the bounce (docs/metal-pure.md, "The trail has two
@@ -38,8 +38,8 @@ const dynProxyMax = 64
 
 type dynFade struct {
 	// prev: every dynamic primitive as of last frame, for mtl_fx_mov_frame.
-	prev map[uint32]webgpu.GPUPrimitive
-	last map[uint32]webgpu.GPUPrimitive
+	prev map[uint32]scenepack.GPUPrimitive
+	last map[uint32]scenepack.GPUPrimitive
 	fade map[uint32]float32
 	buf  []float32
 	// live: buf has nonzero entries that the next frame must clear.
@@ -55,14 +55,14 @@ func dynEnv(name string, def float64) float64 {
 
 // dynFrame updates the fades from this frame's packed primitives and hands
 // them to the backend. Called once per Render, with no frame in flight.
-func (r *Renderer) dynFrame(f *webgpu.Frame) {
+func (r *Renderer) dynFrame(f *scenepack.Frame) {
 	d := &r.dyn
 	// Whether any dynamic primitive changed this frame, for the moving
 	// bodies' denoiser, which runs only then. Independent of RT_DYN_SKIP.
 	moving := false
 	if f.Prims != nil {
 		if d.prev == nil {
-			d.prev = make(map[uint32]webgpu.GPUPrimitive, len(f.DynPrims))
+			d.prev = make(map[uint32]scenepack.GPUPrimitive, len(f.DynPrims))
 		}
 		for _, i := range f.DynPrims {
 			if int(i) >= len(f.Prims) {
@@ -86,7 +86,7 @@ func (r *Renderer) dynFrame(f *webgpu.Frame) {
 		return
 	}
 	if d.last == nil {
-		d.last = make(map[uint32]webgpu.GPUPrimitive, len(f.DynPrims))
+		d.last = make(map[uint32]scenepack.GPUPrimitive, len(f.DynPrims))
 		d.fade = make(map[uint32]float32, len(f.DynPrims))
 	}
 	if len(d.buf) != len(f.Prims) {

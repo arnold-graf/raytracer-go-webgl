@@ -15,12 +15,12 @@ creates a neat contrast of simple shapes in a dynamic, lively environment.
 
 ## Future Plans
 
-1. ~~Port the visual ray-tracer to WebGPU for a possible 10-100x speed-up.~~
-   **Done.** The renderer is WebGPU-only; the old CPU ray tracer has been
+1. ~~Port the visual ray-tracer to the GPU for a possible 10-100x speed-up.~~
+   **Done.** The renderer is Metal-only; the old CPU ray tracer has been
    removed. The CPU still bakes the ambient-occlusion volume and answers
    acoustic ray queries for audio (see `internal/probe`), and the procedural
    textures are still generated on the CPU, but all image rendering happens on
-   the GPU (`internal/webgpu`).
+   the GPU (`internal/metal`).
 2. Stress test the scale. I’d like to see a large expansive world, at least 2 km
    by 2km, with 500 m high peaks. It could contain many buildings with multiple
    stories and rooms (~100)? It would contain 100s of trees too. how would our
@@ -54,7 +54,7 @@ a wrap-lighting or subsurface term. Combined with alpha-tested edges it reads as
 a glowing silhouette. Very achievable as a shading term keyed on dot(normal,
 light) near zero plus thickness. Shadows: the sprite should cast a shadow using
 its alpha mask (an alpha-tested any-hit), or you accept a billboard-shaped
-shadow for cheapness. WebGPU impact: significant — plan a phase for it. This
+shadow for cheapness. GPU impact: significant — plan a phase for it. This
 adds a new primitive kind (textured alpha-tested billboard), texture sampling of
 actual image data (your current textures are all procedural — no image samplers
 in the pipeline yet), and a normal-map fetch. On the GPU that means real

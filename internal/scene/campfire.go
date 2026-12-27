@@ -147,7 +147,7 @@ func (f *Campfire) LightAt(j int, t float64) (pos, color vec.V) {
 // ClampFlickerTravel shortens a flicker offset to at most maxDist world units,
 // keeping its direction so the motion only flattens at the bound instead of
 // being scaled down everywhere. maxDist <= 0 means uncapped. Mirrored by
-// clamp_flicker_travel() in shade.wesl.
+// clamp_flicker_travel() in msl/shade.h.
 func ClampFlickerTravel(off vec.V, maxDist float64) vec.V {
 	if maxDist <= 0 {
 		return off

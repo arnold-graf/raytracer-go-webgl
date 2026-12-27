@@ -1,11 +1,9 @@
 // scene.h -- what every kernel is handed: the scene argument buffer, the
-// ray-tracing handles, and the handful of helpers that pin down the WGSL
-// semantics this code was ported from.
+// ray-tracing handles, and a handful of conversion helpers.
 //
-// Bindless. The WGSL backend binds 30 buffers per kernel and the Metal limit is
-// 31, which is the "binding wall" the docs keep running into. Here a kernel
-// takes one argument buffer of device pointers, so adding a buffer is a field,
-// not a bind slot. See docs/metal-transition.md.
+// Bindless: Metal binds at most 31 buffers per kernel, the "binding wall" the
+// docs mention. A kernel takes one argument buffer of device pointers instead,
+// so adding a buffer is a field, not a bind slot.
 
 #pragma once
 
@@ -13,15 +11,10 @@
 #include <metal_raytracing>
 using namespace metal;
 
-// --- WGSL semantics -----------------------------------------------------------
-//
-// Matched to naga's lowering rather than to MSL's defaults, because parity is
-// measured against the naga-generated backend and these are exactly the places
-// the two languages disagree.
+// --- defined conversions --------------------------------------------------------
 
-// WGSL float -> integer conversion saturates. A plain MSL cast of an
-// out-of-range float (a negative value to uint, say) is undefined, and on this
-// hardware silently differs. The bounds are naga's.
+// Float -> integer conversion that saturates. A plain MSL cast of an
+// out-of-range float (a negative value to uint, say) is undefined.
 inline uint to_u32(float v) { return uint(clamp(v, 0.0f, 4294967000.0f)); }
 inline uint to_u32(int v) { return uint(v); }
 inline uint to_u32(uint v) { return v; }
@@ -34,8 +27,8 @@ inline int2 to_i32(float2 v) { return int2(clamp(v, float2(-2147483600.0f), floa
 inline int3 to_i32(float3 v) { return int3(clamp(v, float3(-2147483600.0f), float3(2147483500.0f))); }
 inline uint2 to_u32(float2 v) { return uint2(clamp(v, float2(0.0f), float2(4294967000.0f))); }
 
-// WGSL integer division and remainder by zero are defined (the divisor is
-// treated as 1). Used where the divisor is not a nonzero constant.
+// Integer division and remainder that are defined for a zero divisor (treated
+// as 1). Used where the divisor is not a nonzero constant.
 inline uint udiv(uint a, uint b) { return a / select(b, 1u, b == 0u); }
 inline uint umod(uint a, uint b) { return a % select(b, 1u, b == 0u); }
 
@@ -501,7 +494,7 @@ struct Scene {
     PortalRec portals[PORTAL_MAX];                             // offset 6304
     CellEnv cells[CELL_MAX];                                   // offset 6688
     // The frame both acceleration structures are built in
-    // (webgpu.AccelPack.GroupRotations): rows world -> structure, a pure
+    // (scenepack.AccelPack.GroupRotations): rows world -> structure, a pure
     // rotation, used only if accel_rot[0].w is nonzero.
     float4 accel_rot[3];                                       // offset 7072
     // The postponed shadow rays (ShadowRay): the rays and their lights, how

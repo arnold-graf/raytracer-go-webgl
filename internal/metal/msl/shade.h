@@ -1,9 +1,9 @@
-// shade.h -- ported from internal/webgpu/shaders/modules/shade.wesl.
+// shade.h -- shade functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
 
-// shade.wesl — Lighting, shadows, and surface normals.
+// Lighting, shadows, and surface normals.
 // Computes shading normals per primitive, casts hard shadow rays toward lights,
 // evaluates point lights and flickering campfires, samples baked ambient
 // occlusion, and assembles direct diffuse lighting (shade_diffuse).
@@ -192,7 +192,7 @@ float3 normal_at(Prim p, float3 hp, float3 rd) {
 }
 
 // PCG, the same one grain_pcg uses. Duplicated here rather than imported
-// because trace.wesl imports this module and the dependency cannot run both
+// because trace.h imports this module and the dependency cannot run both
 // ways.
 float sh_rr_u01() {
     sh_rr_state = sh_rr_state * 747796405u + 2891336453u;

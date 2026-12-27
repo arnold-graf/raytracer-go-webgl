@@ -1,9 +1,9 @@
-// instance.h -- ported from internal/webgpu/shaders/modules/instance.wesl.
+// instance.h -- instance functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
 
-// instance.wesl — Instanced geometry (trees, NPCs, …).
+// Instanced geometry (trees, NPCs, …).
 // Converts ray origins, directions, hit points, and normals between world
 // space and an instance's local template space for TLAS/BLAS traversal.
 

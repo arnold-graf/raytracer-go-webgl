@@ -51,9 +51,9 @@ func New(path string, w, h int, pipelined bool) (*Renderer, error) {
 	if sc.ClayFace.Model == nil {
 		return nil, fmt.Errorf("%s: [clay_face] has no face model (face = \"...\")", path)
 	}
-	ren, err := metal.NewPure(w, h)
+	ren, err := metal.New(w, h)
 	if err != nil {
-		return nil, fmt.Errorf("pure Metal renderer unavailable: %w", err)
+		return nil, fmt.Errorf("Metal renderer unavailable: %w", err)
 	}
 	ren.SetPipelined(pipelined)
 	cam := camera.New()

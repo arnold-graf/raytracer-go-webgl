@@ -613,7 +613,7 @@ with caves consume memory. For a 1% cave coverage on a 2 km terrain: ~10 MB extr
 |------|-------------|
 | `hybrid-terrain-perf.md` | Cave data lives alongside the coarse/fine height grids; carving invalidates both |
 | `large-maps.md` | Caves are local edits within existing terrain; no streaming concerns |
-| `webgpu-port.md` | Cave surfaces must be in the final parity-gated set |
+| `webgpu-port.md` (removed) | Cave surfaces must be in the final parity-gated set |
 | `portals.md` | Cave interiors could use portals to connect to other caves/rooms |
 | `bvh-acceleration.md` | Cave surfaces are heightfields, not BVH — no BVH interaction |
 

@@ -1,6 +1,6 @@
 # Occlusion culling for the light grid (measured, doesn't pay here)
 
-`internal/webgpu/lightvis.go`. **Off by default**; `RAYTRACER_LIGHT_CULL=1`.
+`internal/scenepack/lightvis.go`. **Off by default**; `RAYTRACER_LIGHT_CULL=1`.
 **WGSL renderer only**, and goes with it when that is removed; pure Metal never
 had it.
 

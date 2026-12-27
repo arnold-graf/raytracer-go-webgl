@@ -41,7 +41,7 @@ func heatColor(v float64) color.RGBA {
 func writeHeat(path string, hm render.Heatmap, frame []byte) error {
 	px := hm.W * hm.H
 	if px == 0 || len(hm.Rays[0]) < px {
-		return fmt.Errorf("no heatmap was read back (pure Metal only)")
+		return fmt.Errorf("no heatmap was read back")
 	}
 	total := make([]float64, px)
 	var sum [2]float64

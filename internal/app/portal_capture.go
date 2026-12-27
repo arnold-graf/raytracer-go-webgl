@@ -52,7 +52,6 @@ func (g *Game) capturePortalViews() texture.PortalCapture {
 	}
 	cap := texture.PortalCapture{Width: size, Height: size}
 	buf := make([]byte, size*size*4)
-	square, ok := g.ren.(render.SquareCapturer)
 	// The capture camera jumps between shots; interpolating across those cuts
 	// would be garbage, and would leave one in the history. Turning it back on
 	// afterwards restarts that history.
@@ -68,12 +67,8 @@ func (g *Game) capturePortalViews() texture.PortalCapture {
 		g.cam.SetPose(origin)
 		g.cam.Yaw += shot.yawDeg * deg
 		g.cam.Pitch = clampCapturePitch(saved.Pitch + shot.pitchDeg*deg)
-		if ok {
-			square.RenderSquare(buf, size, g.cam, view)
-		} else {
-			g.ren.Render(g.buf, g.cam, view, g.pixSize)
-			cropSquareFromBuffer(buf, size, g.buf, g.rw, g.rh)
-		}
+		g.ren.Render(g.buf, g.cam, view, g.pixSize)
+		cropSquareFromBuffer(buf, size, g.buf, g.rw, g.rh)
 		img := make([]byte, len(buf))
 		copy(img, buf)
 		cap.Images[i] = img

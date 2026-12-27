@@ -1,9 +1,9 @@
-// math.h -- ported from internal/webgpu/shaders/modules/math.wesl.
+// math.h -- math functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
 
-// math.wesl — Small math helpers and procedural noise.
+// Small math helpers and procedural noise.
 // clamp/mix/smoothstep utilities plus Perlin noise, fbm, and turbulence shared
 // by procedural textures, terrain blending, and the cloudy/storm sky.
 
@@ -16,7 +16,7 @@ float3 mix3(float3 a, float3 b, float t) {
 }
 
 // ── Display transfer ─────────────────────────────────────────────────────────
-// Lives here rather than in trace.wesl because the shading code needs it too:
+// Lives here rather than in trace.h because the shading code needs it too:
 // deciding whether a light is worth a shadow ray is a question about the pixel
 // the viewer ends up seeing, not about linear radiance.
 

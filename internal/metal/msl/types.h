@@ -1,10 +1,10 @@
-// types.h -- ported from internal/webgpu/shaders/modules/types.wesl.
+// types.h -- shared data layouts.
 // Structs and constants shared by every module. Namespace scope, because
 // the scene argument buffer and the intersection functions need them too.
 
 #pragma once
 
-// types.wesl — Data layouts and GPU bindings.
+// Data layouts and GPU bindings.
 // Defines the structs the CPU packs (Params, Prim, BVHNode, Light, …), every
 // @group(0) storage/uniform binding, shared constants (primitive kinds, materials,
 // ray epsilons, lighting tuning knobs), and the Hit result returned by tracing.
@@ -89,7 +89,7 @@ struct Params {
     uint4 light_grid_dim;
     uint4 table_base;                // bounce_rays: cosine-weighted indirect rays cast from each primary diffuse
                                      // hit. 0 is off, which is the default; key 8 toggles it. Capped by
-                                     // BOUNCE_MAX_RAYS in trace.wesl. See docs/diffuse-bounce.md.
+                                     // BOUNCE_MAX_RAYS in trace.h. See docs/diffuse-bounce.md.
     uint bounce_rays;                // bounce_ambient: the share of the ambient constant left in place while the
                                      // bounce is on. 0 replaces ambient with the traced bounce outright, which is
                                      // the comparison worth looking at; 1 adds the bounce on top and double-counts
@@ -127,7 +127,7 @@ struct Params {
                                      // sample; 1 is the per-pixel sampler with no coherence at all.
     float bounce_spread;
 };
-static_assert(sizeof(Params) == 544, "Params must match the WGSL layout");
+static_assert(sizeof(Params) == 544, "Params must match the layout scenepack packs");
 
 // A clamped history is one the reprojection got wrong, so it should stop being
 // treated as 32 frames of evidence. BOUNCE_CLAMP_TRUST is the share of the
@@ -324,7 +324,7 @@ struct Prim {
     float4 xf2;                      // world->local rotation row2 (xyz) + translation t.z (w)
     float4 surf2;                    // reflect_blur, transmit_blur, spare, spare
 };
-static_assert(sizeof(Prim) == 160, "Prim must match the WGSL layout");
+static_assert(sizeof(Prim) == 160, "Prim must match the layout scenepack packs");
 
 // Hole mirrors GPUHole in scene.go (std430, 32-byte stride): one axis-aligned
 // region subtracted from a box (CSG difference) in the box's local space.
@@ -332,7 +332,7 @@ struct Hole {
     float4 mn;
     float4 mx;
 };
-static_assert(sizeof(Hole) == 32, "Hole must match the WGSL layout");
+static_assert(sizeof(Hole) == 32, "Hole must match the layout scenepack packs");
 
 // CampfireParams holds a campfire's constant parameters. The campfire loop
 // in shade_diffuse resolves sub-light positions and intensities from these
@@ -347,7 +347,7 @@ struct CampfireParams {
     float4 flame_tip;
     float4 flame_ash;
 };
-static_assert(sizeof(CampfireParams) == 128, "CampfireParams must match the WGSL layout");
+static_assert(sizeof(CampfireParams) == 128, "CampfireParams must match the layout scenepack packs");
 
 // Light mirrors GPULight in scene.go (std430, 48-byte stride).
 // Mirrors GPULight in scene.go (std430, 64-byte stride).
@@ -357,7 +357,7 @@ struct Light {
     float4 falloff;                  // cullR2, invR2, spotYaw, spotPitch
     float4 shape;                    // source radius (0 = use PENUMBRA_LIGHT_RADIUS), skip_penumbra_vote (1/0), _, _
 };
-static_assert(sizeof(Light) == 64, "Light must match the WGSL layout");
+static_assert(sizeof(Light) == 64, "Light must match the layout scenepack packs");
 
 // BVHNode mirrors GPUBVHNode in bvh.go (std430, 48-byte stride).
 // info: interior -> (left, right, 0, 0), leaf -> (prim0, prim1, 0, count)
@@ -366,7 +366,7 @@ struct BVHNode {
     float4 max_b;
     uint4 info;
 };
-static_assert(sizeof(BVHNode) == 48, "BVHNode must match the WGSL layout");
+static_assert(sizeof(BVHNode) == 48, "BVHNode must match the layout scenepack packs");
 
 struct TemplateRecord {
     uint prim_base;
@@ -374,7 +374,7 @@ struct TemplateRecord {
     uint blas_root;
     uint blocker_blas_root;
 };
-static_assert(sizeof(TemplateRecord) == 16, "TemplateRecord must match the WGSL layout");
+static_assert(sizeof(TemplateRecord) == 16, "TemplateRecord must match the layout scenepack packs");
 
 struct InstanceRecord {
     float4 xf0;
@@ -385,7 +385,7 @@ struct InstanceRecord {
     uint _pad1;
     uint _pad2;
 };
-static_assert(sizeof(InstanceRecord) == 64, "InstanceRecord must match the WGSL layout");
+static_assert(sizeof(InstanceRecord) == 64, "InstanceRecord must match the layout scenepack packs");
 
 struct Terrain {
     float4 bounds0;                  // originX, originZ, sizeX, sizeZ
@@ -404,7 +404,7 @@ struct Terrain {
     uint4 mip;                       // mipBase (vec2 index), l0nx, l0nz, levelCount
     float4 coarse;                   // cwx, cwz, cInvDx, cInvDz
 };
-static_assert(sizeof(Terrain) == 240, "Terrain must match the WGSL layout");
+static_assert(sizeof(Terrain) == 240, "Terrain must match the layout scenepack packs");
 
 struct TerrainZone {
     uint4 info;                      // vertBase, vertCount, texture, fadeTo
@@ -414,25 +414,25 @@ struct TerrainZone {
     float4 surf;                     // rough, reflect, specular, shininess
     float4 surf2;                    // reflect_blur, and three spare
 };
-static_assert(sizeof(TerrainZone) == 96, "TerrainZone must match the WGSL layout");
+static_assert(sizeof(TerrainZone) == 96, "TerrainZone must match the layout scenepack packs");
 
 struct TerrainZoneVert {
     float4 pos;                      // x, z, _, _
 };
-static_assert(sizeof(TerrainZoneVert) == 16, "TerrainZoneVert must match the WGSL layout");
+static_assert(sizeof(TerrainZoneVert) == 16, "TerrainZoneVert must match the layout scenepack packs");
 
 struct TerrainFeature {
     float4 pos;                      // x, z, height, width
     float4 shape;                    // steepness, extendX, extendZ, angle
     float4 cull;                     // cullR2 (world XZ dist² beyond which |contribution| < 1e-5 m), _, _, _
 };
-static_assert(sizeof(TerrainFeature) == 48, "TerrainFeature must match the WGSL layout");
+static_assert(sizeof(TerrainFeature) == 48, "TerrainFeature must match the layout scenepack packs");
 
 struct TerrainPad {
     float4 center;                   // cx, cz, halfX, halfZ
     float4 params;                   // level, margin, angle, _
 };
-static_assert(sizeof(TerrainPad) == 32, "TerrainPad must match the WGSL layout");
+static_assert(sizeof(TerrainPad) == 32, "TerrainPad must match the layout scenepack packs");
 
 struct Water {
     float4 geom;                     // cx, cz, radius, level
@@ -441,7 +441,7 @@ struct Water {
     float4 surf;
     uint4 info;                      // material, texture, _, _
 };
-static_assert(sizeof(Water) == 80, "Water must match the WGSL layout");
+static_assert(sizeof(Water) == 80, "Water must match the layout scenepack packs");
 
 // AA_RESOLVE_WG is the 1D workgroup size of the compacted aa_resolve pass and
 // must match its @workgroup_size and the host's indirect header arithmetic.
@@ -574,7 +574,7 @@ struct ShadowAux {
     packed_float3 bounce_alb;
     float bounce_alb_pad;
 };
-static_assert(sizeof(ShadowAux) == 288, "ShadowAux must match the WGSL layout");
+static_assert(sizeof(ShadowAux) == 288, "ShadowAux must match the layout scenepack packs");
 
 // SHADOW_NEAREST_BLOCKER makes a shadow ray report the *nearest* blocker rather
 // than the first one traversal happens to find.
@@ -685,7 +685,7 @@ constant uint PRIM_FLAG_GLASS_THIN = 2u;
 
 constant uint PRIM_FLAG_TEXTURE_NORMAL_MAP = 4u;
 
-// A portal's opening (scene.Surface.Portal, webgpu.primFlagPortal): bits
+// A portal's opening (scene.Surface.Portal, scenepack.primFlagPortal): bits
 // 16-23 of the flags are its slot in Scene.portals.
 constant uint PRIM_FLAG_PORTAL = 8u;
 
@@ -829,7 +829,7 @@ constant float LIGHT_CULL_EPS = 0.0025;
 // by this many 8-bit levels. The light is then added as if unshadowed, with no
 // BVH shadow traversal.
 //
-// The test (display_step_levels in math.wesl) compares the *display* step the
+// The test (display_step_levels in math.h) compares the *display* step the
 // light's contribution makes on top of the radiance already accumulated at the
 // hit, rather than thresholding linear radiance directly. Linear radiance is the
 // wrong space for this decision in both directions: the tonemap compresses
@@ -868,7 +868,7 @@ constant float LIGHT_CULL_EPS = 0.0025;
 // artifact away for a number measured that way.
 // Consulted only when the penumbra filter is off (`RAYTRACER_SOFT_SHADOWS=0`).
 // With the filter on, a skipped light takes its whole ShadowAux record with it —
-// see the note at the gate in shade.wesl for why that cannot be decided per
+// see the note at the gate in shade.h for why that cannot be decided per
 // pixel against `lit`.
 constant float SHADOW_SKIP_LEVELS = 1.0;
 
@@ -960,10 +960,9 @@ constant float SEG_MIN_CONTRIB = 0.0009765625;
 //   0.15         → also drops the first bounce on refl < 0.15 surfaces (visible)
 constant float GLOSSY_MIN_CONTRIB = 0.05;
 
-// Scene feature flags. Every FEAT_* below is true in the checked-in shader, so
-// the linked WGSL on disk is always the full-featured one and nothing changes if
-// specialization is off. shaders.Specialize rewrites these lines to `false` for
-// the features a scene does not use, before the module is compiled.
+// Scene feature flags. Each FEAT_* is a function constant, true unless the
+// scene lacks the feature, in which case the renderer builds the pipelines with
+// it false (scenepack.Features, syncFeatures in metal/pure.go).
 //
 // Why this exists: the tracer is one megakernel, and register allocation is
 // global to it. Terrain marching, water, and flame each carry a large live
@@ -972,14 +971,9 @@ constant float GLOSSY_MIN_CONTRIB = 0.05;
 // ray in every scene. Flipping a flag to false lets the compiler const-fold the
 // early return and drop the body entirely.
 //
-// These are `const`, not `override`, deliberately: go-webgpu v0.17.1 declares
-// ConstantEntry but leaves the Constants field commented out on every pipeline
-// descriptor, so pipeline-overridable constants cannot be plumbed through. A
-// source rewrite before CreateShaderModule needs no binding support.
-//
 // A flag may only be cleared when the feature is genuinely absent from the
 // scene, in which case the guarded code was unreachable anyway and the frame is
-// unchanged. See featuresFor in device.go for the mapping.
+// unchanged. See featuresFor in scenepack/params.go for the mapping.
 //
 // Volumetric flame is deliberately NOT on this list. Stripping it is just as
 // unreachable on paper — both entry points loop over campfire_count — but it
@@ -1004,7 +998,7 @@ constant float GLOSSY_MIN_CONTRIB = 0.05;
 #define NOINLINE __attribute__((noinline))
 
 // The FEAT_* flags are function constants 1..14, set per scene at pipeline
-// creation (mtl_pure_set_features, from the same analysis as the WGSL path's
+// creation (mtl_pure_set_features, from scenepack's
 // featuresFor). Undefined, each is true: everything compiled in.
 constant bool FEAT_TERRAIN_FC [[function_constant(1)]];
 constant bool FEAT_TERRAIN = !is_function_constant_defined(FEAT_TERRAIN_FC) || FEAT_TERRAIN_FC;
@@ -1033,9 +1027,9 @@ constant bool FEAT_CAMPFIRE = !is_function_constant_defined(FEAT_CAMPFIRE_FC) ||
 // kind ever needs gating somewhere new, gate where it is *called*, never inside
 // what is called.
 //
-// Both dispatches on primitive kind are covered: hit_prim in intersect.wesl and
-// normal_at in shade.wesl. A kind must stay enabled if it appears in prims or in
-// blockers; see featuresFor in device.go.
+// Both dispatches on primitive kind are covered: hit_prim in intersect.h and
+// normal_at in shade.h. A kind must stay enabled if it appears in prims or in
+// blockers; see featuresFor in scenepack/params.go.
 constant bool FEAT_PRIM_SPHERE_FC [[function_constant(4)]];
 constant bool FEAT_PRIM_SPHERE = !is_function_constant_defined(FEAT_PRIM_SPHERE_FC) || FEAT_PRIM_SPHERE_FC;
 
@@ -1084,7 +1078,7 @@ constant float LIGHT_ATTEN_QUADRATIC = 0.08; // How quickly intensity falls off 
 // Width of the smooth join between the flat top and the falloff, in units of the
 // attenuation denominator. 0 reproduces a hard `min()` and its visible ring;
 // 0.0025 still showed the ring under 140x high-pass amplification; 0.01 does not.
-// See light_atten() in shade.wesl.
+// See light_atten() in shade.h.
 constant float LIGHT_ATTEN_KNEE = 0.01;
 
 struct Hit {

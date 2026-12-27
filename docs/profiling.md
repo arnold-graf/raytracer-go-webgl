@@ -6,10 +6,9 @@ something else, and interleave A/B runs (`gpuprof -ab-env`): the machine's
 speed drifts with temperature.
 
 **Match the app first.** gpuprof does not start in the app's state. For what
-the game renders at startup, pass `-puremetal -bounce 1 -bounce-tile 2
+the game renders at startup, pass `-bounce 1 -bounce-tile 2
 -bounce-glass -metalfx-bounce-quarter -mfxaa` (512x320 is gpuprof's default
-size). Without `-puremetal` it renders on the WGSL renderer, which is due to be
-removed. The `-passes` example below predates MetalFX AA as the default and
+size). The `-passes` example below predates MetalFX AA as the default and
 shows adaptive AA's `aa_resolve`.
 
 | Question | Instrument |
@@ -21,7 +20,6 @@ shows adaptive AA's `aa_resolve`.
 | How much work did the frame do? | `gpuprof -profile` (ray and shadow-reuse counters) |
 | Does change A look better than B, still or moving? | `gpuprof -ab-env … -ab-views … -ab-dump` (below) |
 | What does the primary hit's G-buffer hold? | **6** in the app (off, albedo, normal, depth, motion), or `gpuprof -gbuf 1..4` |
-| Register pressure, scratch spills | `tools/occupancy`, `tools/spills` |
 
 ## Per-pass GPU time (`-passes`, G)
 
@@ -33,7 +31,7 @@ off. The passes' sum matches the command buffer's GPU time to within a few
 microseconds; what is left over is MetalFX, which encodes its own passes, and
 gaps between encoders.
 
-    gpuprof -scene scenes/office-sunset/index.toml -puremetal -bounce 1 -ablate=false \
+    gpuprof -scene scenes/office-sunset/index.toml -bounce 1 \
         -w 512 -h 320 -frames 40 -cam-x 59 -cam-y 202 -cam-z 96 -yaw-deg 155 -pitch-deg -6 -passes
 
     passes   mean over 40 frames        (2026-10-09, Low Power Mode: not comparable
@@ -80,7 +78,7 @@ same run can also render each variant at several cameras and write its frames
 for comparison. One process per shader library: a new library costs a cold
 pipeline compile of about 3 minutes (see AGENTS.md).
 
-    gpuprof -scene … -puremetal -bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter \
+    gpuprof -scene … -bounce 1 -bounce-tile 2 -bounce-glass -metalfx-bounce-quarter \
       -w 512 -h 320 -quant 3 -warmup 300 -frames 30 -ab-rounds 1 \
       -ab-views "entrance:45.6,201.3,50.6,-175,14;ground:59,202,96,155,-6" \
       -ab-env RT_SOME_SWITCH=0,1 -ab-dump tmp/out

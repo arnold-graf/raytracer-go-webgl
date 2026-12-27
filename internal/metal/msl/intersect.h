@@ -1,9 +1,9 @@
-// intersect.h -- ported from internal/webgpu/shaders/modules/intersect.wesl.
+// intersect.h -- intersect functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
 
-// intersect.wesl — Ray–primitive intersection tests.
+// Ray–primitive intersection tests.
 // Analytic hit tests for spheres, boxes, cylinders, lenses, etc., including
 // CSG box holes and local-space transforms. intersect() / intersect_blocker()
 // are the entry points called from BVH leaf nodes.

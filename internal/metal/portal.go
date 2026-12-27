@@ -11,8 +11,8 @@ import (
 	"unsafe"
 
 	"raytracer/internal/scene"
+	"raytracer/internal/scenepack"
 	"raytracer/internal/vec"
-	"raytracer/internal/webgpu"
 )
 
 // Live portals (plans/portals.md): the link table and the cells'
@@ -100,7 +100,7 @@ func packPortals(buf []byte, sc *scene.Scene) {
 	for i := 0; i < cells; i++ {
 		o := portalCellsAt + i*cellEnvBytes
 		c := sc.Cells[i]
-		e := webgpu.EnvGPUFor(c.Env)
+		e := scenepack.EnvGPUFor(c.Env)
 		// The slab's open ends: +-inf survive the trip through float32.
 		f32(o, c.Min.X)
 		f32(o+4, c.Max.X)

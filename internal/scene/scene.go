@@ -55,17 +55,17 @@ type Scene struct {
 	Env            Environment
 	// Fog is the volumetric medium along camera rays (nil: no fog).
 	Fog *Fog
-	// ClayFace is clayface's SDF head (nil: none). Pure Metal only.
+	// ClayFace is clayface's SDF head (nil: none).
 	ClayFace *ClayFace
 
 	doorGhost DoorGhostBox
 
 	// gen is bumped by Touch whenever the scene's geometry/materials change. It
 	// is the invalidation signal renderers use to cache expensive per-scene work
-	// (e.g. the WebGPU backend's packed/uploaded GPU buffers). A static scene
+	// (e.g. the renderer's packed/uploaded GPU buffers). A static scene
 	// keeps gen constant, so that backend can skip per-frame packing entirely.
 	gen uint64
-	// xformGen bumps on TouchTransforms (pose-only edits). The WebGPU backend
+	// xformGen bumps on TouchTransforms (pose-only edits). The renderer
 	// can re-pack and partially upload dynamic primitive ranges + refit the BVH
 	// without a full scene rebuild.
 	xformGen uint64

@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"raytracer/internal/camera"
+	"raytracer/internal/metal"
 	"raytracer/internal/probe"
 	"raytracer/internal/render"
-	"raytracer/internal/webgpu"
 )
 
 func BenchmarkVillaStartupLoad(b *testing.B) {
@@ -45,24 +46,24 @@ func TestVillaStartupProfile(t *testing.T) {
 	}
 
 	t0 = time.Now()
-	ren, err := webgpu.New(512, 320)
+	ren, err := metal.New(512, 320)
 	if err != nil {
-		t.Skip("webgpu unavailable:", err)
+		t.Skip("metal unavailable:", err)
 	}
 	defer ren.Release()
-	webgpuInit := time.Since(t0)
+	rendererInit := time.Since(t0)
 
 	v := &render.View{Scene: sc, AOData: aoData, AOok: aoOK}
 	buf := make([]byte, 512*320*4)
 	t0 = time.Now()
-	ren.Render(buf, nil, v, 1)
+	ren.Render(buf, camera.New(), v, 1)
 	firstFrame := time.Since(t0)
 
-	total := load + probeNew + bakeAO + webgpuInit + firstFrame
+	total := load + probeNew + bakeAO + rendererInit + firstFrame
 	t.Logf("sceneio.Load:      %s", load)
 	t.Logf("probe.New:         %s", probeNew)
 	t.Logf("BakeAO:            %s", bakeAO)
-	t.Logf("webgpu.New:        %s", webgpuInit)
+	t.Logf("metal.New:         %s", rendererInit)
 	t.Logf("first Render:      %s", firstFrame)
 	t.Logf("total (no window): %s", total)
 }

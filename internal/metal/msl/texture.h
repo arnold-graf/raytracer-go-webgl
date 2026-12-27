@@ -1,9 +1,9 @@
-// texture.h -- ported from internal/webgpu/shaders/modules/texture.wesl.
+// texture.h -- texture functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
 
-// texture.wesl — Surface color and image sampling.
+// Surface color and image sampling.
 // Procedural materials (wood, brick, wallpaper, grass, …), portal capture
 // textures, and in-world document images. texture_eval() is the main entry.
 
@@ -625,7 +625,7 @@ float prim_texture_height(Prim p, float u, float v) {
 
 // prim_texture_bump_normal perturbs base_n from the procedural texture height field
 // (flat cobble for stone_wall, tile relief for tiles). Opt in via PRIM_FLAG_TEXTURE_NORMAL_MAP.
-// grazing_w fades bump at shallow view angles (see surface_grazing_weight in math.wesl).
+// grazing_w fades bump at shallow view angles (see surface_grazing_weight in math.h).
 float3 prim_texture_bump_normal(Prim p, float3 hp, float3 base_n, float grazing_w) {
     if ((p.info.w & PRIM_FLAG_TEXTURE_NORMAL_MAP) == 0u) {
         return base_n;

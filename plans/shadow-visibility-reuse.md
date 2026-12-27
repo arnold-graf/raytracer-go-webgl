@@ -158,7 +158,7 @@ A pixel re-traces a light (ignores the stored slot) when any of these hold:
 `trace_main` is a megakernel, and adding live state to `shade_diffuse` can
 cost occupancy across every ray. Measure that before measuring anything else
 ([megakernel-optimization.md](../docs/megakernel-optimization.md),
-[shader-specialization.md](../docs/shader-specialization.md)).
+`shader-specialization.md` (removed)).
 
 If it costs, move the decision out: a small pass before `trace_main` writes
 one per-pixel bitmask of "lights to trace", and `shade_diffuse` only tests a

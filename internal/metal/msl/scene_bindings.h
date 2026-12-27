@@ -1,7 +1,6 @@
-// scene_bindings.h -- the scene argument buffer's data fields, one per WGSL
-// binding, in binding order, so the host writes buffer b's GPU address at
-// offset 8*b. Generated from the @binding declarations in types.wesl; each
-// field keeps the comment its binding had.
+// scene_bindings.h -- the scene argument buffer's data fields, one per
+// binding (scenepack.BindingSizes), in binding order, so the host writes buffer
+// b's GPU address at offset 8*b.
 
     constant Params* params;            // binding 0
     device uint* pixels;                // binding 1
@@ -46,7 +45,7 @@
     device const TerrainZone* terrain_zones; // binding 26
     device const TerrainZoneVert* terrain_zone_verts; // binding 27
     // Adaptive AA work list. aa_classify appends one packed entry per pixel that
-    // needs supersampling (see aa_pack_task in trace.wesl) and aa_resolve consumes
+    // needs supersampling (see aa_pack_task in trace.h) and aa_resolve consumes
     // the list, so the expensive pass launches threads only for real work instead
     // of one per screen pixel.
     device uint* aa_list;               // binding 28

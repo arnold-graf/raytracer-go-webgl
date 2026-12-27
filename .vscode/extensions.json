@@ -1,7 +1,6 @@
 {
   "recommendations": [
-    "tombi-toml.tombi",
-    "wgsl-analyzer.wgsl-analyzer"
+    "tombi-toml.tombi"
   ],
   "unwantedRecommendations": [
     "tamasfe.even-better-toml"

@@ -4,7 +4,7 @@ import (
 	"raytracer/internal/textlayout"
 )
 
-// Dynamic document texture ids (see WGSL TEX_DOCUMENT_*).
+// Dynamic document texture ids (see TEX_DOCUMENT_* in the shader).
 const (
 	DocumentBase  = 56
 	DocumentCount = 16

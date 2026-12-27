@@ -1,5 +1,4 @@
-// light_sample_decl.h -- bounce-hit light sampling. Pure Metal only; there is no
-// WGSL counterpart. Functions in light_sample.h, state in tracer_state.h.
+// light_sample_decl.h -- bounce-hit light sampling. Functions in light_sample.h, state in tracer_state.h.
 //
 // A bounce hit is shaded like any diffuse hit: every light in reach is evaluated
 // and, where its shadow would visibly matter, tested with a shadow ray. The

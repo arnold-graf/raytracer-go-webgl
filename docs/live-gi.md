@@ -515,7 +515,7 @@ and two scheduling mistakes cost more than the rays did:
 
 > The budget is also backend-dependent now. On the Metal path a ray costs about
 > half what it does on the WGSL path
-> ([metal-backend.md](metal-backend.md#what-a-ray-costs-now)), which is closer
+> (`metal-backend.md` (removed)), which is closer
 > to the paper's assumptions than this section had to assume -- though still far
 > from an RT core's one-to-two orders.
 
@@ -810,4 +810,4 @@ and weight the gather by it. The grid is tiny, so there is room.
 
 - [ambient-zones.md](ambient-zones.md) — the authored, baked version of the
   same idea, and the same missing visibility term.
-- [path-tracer.md](path-tracer.md) — the reference this is measured against.
+- `path-tracer.md` (removed) — the reference this is measured against.

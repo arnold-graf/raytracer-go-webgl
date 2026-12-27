@@ -29,8 +29,8 @@ app runs.
 Run a scene:
 
 ```bash
-go run . -scene scenes/indoor-outdoor.toml                 # interactive (Ebiten window, WebGPU)
-go run ./cmd/preview -scene scenes/indoor-outdoor.toml -o out.png -w 900 -h 600 # headless PNG (WebGPU)
+go run . -scene scenes/indoor-outdoor.toml                 # interactive (Ebiten window)
+go run ./cmd/preview -scene scenes/indoor-outdoor.toml -o out.png -w 900 -h 600 # headless PNG
 ```
 
 A minimal scene:
@@ -146,7 +146,7 @@ Notes:
   for window panes and other single-sheet geometry.
 - `shadow` defaults to *off* for `glass` and *on* for every other material.
   `shadow = true` makes a glass primitive cast, at **half the darkness of a
-  regular shadow** (`GLASS_SHADOW_TRANSMIT` in `types.wesl`, 0.5 — it lets half
+  regular shadow** (`GLASS_SHADOW_TRANSMIT` in `internal/metal/msl/types.h`, 0.5 — it lets half
   the light past instead of all of it). That fraction is flat: it ignores the
   pane's own `transmit`, its tint and its thickness, so two panes in a row land
   on a quarter by multiplication rather than by absorption. Opaque geometry
@@ -638,7 +638,7 @@ on as text instead — that is how runtime actions such as
 
 See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 
-- On reload the WebGPU scene buffers rebuild on the swap.
+- On reload the GPU scene buffers rebuild on the swap.
 
 ## State-driven doors
 
@@ -749,8 +749,7 @@ rebuilds the scene live when any of them changes:
   material/texture makes the reload fail; the app keeps the last good scene,
   shows a `scene reload FAILED: …` toast, and retries on the next poll. It never
   crashes on a malformed save.
-- Works on both CPU and WebGPU backends (the GPU scene buffers rebuild on the
-  swap).
+- The GPU scene buffers rebuild on the swap.
 
 Press `0` in-app to hide/show the dev HUD (fps, backend, timings); the reload
 toast still appears so you get confirmation while iterating.
@@ -761,8 +760,7 @@ toast still appears so you get confirmation while iterating.
 `floral_*` is a wallpaper of vines, leaves, buds and peonies that never overlap,
 after Lingdong Huang (see the credits in `README.md`). It is drawn once, as a
 seamless 2.4 m tile, when a scene first names it; like `wallpaper_*` it hangs
-across x + z and up y, so it suits upright walls. Metal renderer only: the
-WebGPU one, and so `cmd/preview`, shows `wallpaper_navy` instead.
+across x + z and up y, so it suits upright walls.
 
 `stone_wall` is a natural rubble-stone masonry (irregular rounded stones in
 greys/beiges with sandy mortar gaps). It uses triplanar projection, so it keeps
@@ -771,7 +769,7 @@ curved surfaces.
 
 ## Enumerations
 tint by `albedo` and cost nothing to "store". The procedural definitions are
-generated on the CPU (`internal/texture`) and ported to the WebGPU shader.
+generated on the CPU (`internal/texture`) and ported to the Metal shader.
 `diffuse`, `mirror`, `metal`, `glass`, `emit`, `checker`
 
 - `diffuse` — matte (add `reflect`/`texture` to embellish).

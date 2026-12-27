@@ -1,4 +1,4 @@
-// profile.h -- ported from internal/webgpu/shaders/modules/profile.wesl.
+// profile.h -- profile functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.

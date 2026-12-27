@@ -1,9 +1,9 @@
-// sky.h -- ported from internal/webgpu/shaders/modules/sky.wesl.
+// sky.h -- sky functions.
 // Member functions of struct Tracer: included inside its body by
 // tracer.metal, so they call each other in any order and reach the scene
 // and the per-invocation state as members.
 
-// sky.wesl — Background radiance when a ray misses geometry.
+// Background radiance when a ray misses geometry.
 // Procedural sky variants (clear, cloudy, night stars, storm, sunset) plus the
 // optional sun/moon disc. sky() is called from ray_color on a miss.
 

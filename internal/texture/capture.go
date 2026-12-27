@@ -6,7 +6,7 @@ import (
 	"raytracer/internal/vec"
 )
 
-// Dynamic capture texture ids (see also WGSL TEX_CAPTURE_* constants).
+// Dynamic capture texture ids (see also TEX_CAPTURE_* in the shader).
 const (
 	CaptureForward = 50
 	CaptureLeft    = 51
