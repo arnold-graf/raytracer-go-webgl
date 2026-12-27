@@ -1,0 +1,69 @@
+# The k. k. Technische Hochschule on Karlsplatz (today's TU Wien) as it stood
+# in 1894, inside and out: the late-classicist building of 1816-1818, before the
+# extra storey of 1897/98. The front is after a watercolour of 1823 and today's
+# building; the plan inside is invented.
+#
+#   cellar  -3.4   boilers and coal under the west pavilion; the tunnel to the
+#                  Freihaus comes in behind the stair
+#   ground   0.15  vestibule and grand stair | west: machine hall (two storeys),
+#                  pattern store, smithy | east: chemistry, testing house, cloakroom,
+#                  porter
+#   first    5.7   Aula | west: gallery of the machine hall, Rector | east: physics,
+#                  lecture theatre, professor, bridge models
+#   second  10.6   reading gallery over the Aula | west: drafting hall, plan
+#                  archive | east: library, top of the theatre, geodesy
+#   attic   14.6   one run from end to end; steps to a dormer in the east pavilion
+#                  and a plank to the box rooms of Karlsgasse 4
+#
+# The corridor runs along the back on every floor, a door across it on either
+# side of the middle. Stairs: the grand one, ground to first; west pavilion,
+# cellar to second; east pavilion, ground to attic.
+#
+# Bolted (they open from one side until somebody draws the bolt):
+#   front door, yard door        from inside
+#   corridor west, ground        from the middle
+#   machine hall to vestibule    from the hall
+#   corridor east, first         from the east
+#   testing house                from inside; by way of the laboratory
+#   corridor west, second        from the west
+#   archive's outer room         from inside; by way of the drafting hall
+# Hidden: a panel in the room of the bridge models, into the space under the
+# tiers of the lecture theatre. Other ways in: the corridor window that stands
+# open over the crates in the yard, and the plank.
+#
+# Origin (0,0,0) is the middle of the front at grade; it faces -Z. 100 m wide,
+# 18 m deep; the middle stands 2.4 m forward. +X is the Karlsgasse side.
+#
+#   go run ./cmd/preview -scene scenes/preview/technische-hochschule.toml -views 1
+
+[[fog_box]] # chalk, coal smoke, dust in the moonlight
+pos = [-49.4, 0.1, -0.2]
+size = [98.8, 14.2, 17.6]
+density = 0.02
+albedo = [0.92, 0.94, 1.0]
+anisotropy = 0.4
+
+[[include]]
+file = "shell.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "cellar.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "ground.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "first.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "second.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "attic.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]

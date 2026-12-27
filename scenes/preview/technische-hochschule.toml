@@ -26,16 +26,7 @@ color = [0.85, 0.88, 1.0]
 brightness = 12.0
 range = 0
 
-[[plane]]
-normal = [0.0, 1.0, 0.0]
-d = 0.0
-material = "diffuse"
-texture = "stone_wall"
-albedo = [0.65, 0.63, 0.58]
-reflect = 0.04
-rough = 0.15
-
 [[include]]
-file = "../objects/technische-hochschule.toml"
+file = "../hochschule/hochschule.toml"
 at = [0.0, 0.0, 0.0]
 transform_origin = [0.0, 0.0, 0.0]

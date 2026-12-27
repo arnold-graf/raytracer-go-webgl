@@ -1,5 +1,6 @@
 # Karlsgasse 4 (karlsgasse.toml, same origin): the attic, reached by the servants'
-# stair, and the ladder to the leads.
+# stair, the ladder to the leads, and the plank from the Technische Hochschule,
+# which comes in through the slates at x -6.5, z 5..6.2.
 
 
 # =============================================== BOX ROOMS UNDER THE MANSARD ===
@@ -122,7 +123,7 @@ props = { hour = 0, minute = 0 }
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
-at = [-4.8, 18, 7]
+at = [-5.2, 18, 2.4]
 rotate_y = 10
 [[include]]
 file = "../freihaus/objects/trunk.toml"
@@ -288,3 +289,23 @@ material = "diffuse"
 albedo = [0.17, 0.18, 0.19]
 pos = [-5.1, 20.95, 23.42]
 size = [1.3, 0.06, 1.28]
+[[box]] # sill of the hole in the slates, where the plank lies
+material = "diffuse"
+albedo = [0.22, 0.17, 0.12]
+texture = "wood"
+pos = [-6.6, 18, 5]
+size = [0.75, 0.12, 1.2]
+[[box]] # slates knocked in from outside
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-5.6, 18.01, 5.1]
+size = [0.3, 0.02, 0.22]
+rotate_y = 25
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-5.3, 18.01, 5.7]
+size = [0.3, 0.02, 0.22]
+rotate_y = -50
+collision = false

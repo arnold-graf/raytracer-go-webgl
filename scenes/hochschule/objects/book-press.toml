@@ -1,0 +1,54 @@
+# Plain library press: a carcass, shelves, and books in blocks of one binding.
+# Origin: centre of its foot; the back stands at +Z, the books face -Z.
+[props]
+width = 1.8
+height = 2.6
+rows = 5
+seed = 1
+wood = [0.17, 0.09, 0.05]
+[const]
+step = '(height - 0.2) / rows'
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.6)'
+pos = [0, 0, 0.19]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'height', 0.03]
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['(s * 2 - 1) * (width / 2 - 0.03)', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.06, 'height', 0.4]
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 'height', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width + 0.1', 0.1, 0.48]
+# for r in range(rows)
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, '0.1 + r * step', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.1', 0.04, 0.38]
+collision = false
+# for i in range(5)
+# let k = hash01(seed + r * 7, i)
+# if hash01(seed + 3 + r, i) > 0.13
+[[box]]
+material = "diffuse"
+albedo = ['k < 0.3 ? 0.24 : (k < 0.55 ? 0.09 : (k < 0.8 ? 0.27 : 0.38))', 'k < 0.3 ? 0.08 : (k < 0.55 ? 0.13 : (k < 0.8 ? 0.17 : 0.33))', 'k < 0.3 ? 0.06 : (k < 0.55 ? 0.10 : (k < 0.8 ? 0.09 : 0.23))']
+pos = ['(i - 2) * (width - 0.14) / 5', '0.14 + r * step', 0.02]
+anchor = [0.5, 0, 0.5]
+size = ['(width - 0.16) / 5', 'step * (0.62 + 0.26 * hash01(seed + 11 + r, i))', '0.24 + 0.05 * k']
+collision = false
+# endif
+# endfor
+# endfor

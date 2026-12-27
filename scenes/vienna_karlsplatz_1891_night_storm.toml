@@ -14,9 +14,11 @@
 #                                the apartment block
 #
 # The church is at its real size; the distances between the buildings are
-# shortened (church to Technische Hochschule: 157 m in truth, 98 m here).
+# shortened (church to Technische Hochschule: 157 m in truth, 100 m here).
 # The apartment block and the villa are inventions. Johannes Brahms lived at
-# Karlsgasse 4, third floor; the whole house is open (karlsgasse/).
+# Karlsgasse 4, third floor; the whole house is open (karlsgasse/), and so are the
+# Freihaus (freihaus/) and the school (hochschule/). They join up below the street
+# and over the roofs: Freihaus cellar, tunnel, school, plank, Karlsgasse attic.
 # Both levels are loaded together, each with its own sky.
 #
 # Run with:
@@ -106,9 +108,16 @@ snow_hi = 50.0
   level = -3.5
   absolute = true
   margin = 0.6
-  [[terrain.pad]]       # stub of the tunnel to the Hochschule
-  center = [137.25, -102.2]
-  half = [0.85, 0.9]
+  # and for the Technische Hochschule's (hochschule/cellar.toml): world = (80 - x, -87 - z)
+  [[terrain.pad]]       # boilers, under the west pavilion
+  center = [123.95, -96.1]
+  half = [5.55, 8.4]
+  level = -3.5
+  absolute = true
+  margin = 0.3
+  [[terrain.pad]]       # the tunnel under the lane, boarded over
+  center = [133.6, -102.2]
+  half = [4.5, 1.25]
   level = -3.5
   absolute = true
   margin = 0.3
@@ -188,26 +197,45 @@ rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
 
 [[include]]
-file = "objects/technische-hochschule.toml"
-at = [78.0, 0.0, -88.0]
+file = "hochschule/hochschule.toml"
+at = [80.0, 0.0, -87.0]
 rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
 
 # A corner of the Freihaus, west of the school: Gasthaus, courtyard, lodgings.
-# The street and the lane end at the hoardings of the river and railway works.
+# The street ends at the hoarding of the river and railway works. A tunnel runs
+# from its cellar to the school (hochschule/cellar.toml).
 [[include]]
 file = "freihaus/freihaus.toml"
 at = [153.0, 0.0, -80.0]
 rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
-# for i in range(2)
 [[include]]
 file = "freihaus/objects/hoarding.toml"
-at = ['i == 0 ? 171.5 : 132', 0, 'i == 0 ? -71.2 : -112']
-rotate_y = 'i == 0 ? 90 : 180'
+at = [171.5, 0, -71.2]
+rotate_y = 90
 transform_origin = [0, 0, 0]
-props = { len = 'i == 0 ? 17.6 : 8', seed = '3 + i' }
-# endfor
+props = { len = 17.6, seed = 3 }
+# The yard behind the school, reached by the lane beside the Freihaus and the
+# slot beside Karlsgasse 4; a brick wall closes it.
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.20, 0.15]
+texture = "brick"
+pos = [27.1, 0, -114.4]
+size = [110.8, 3.2, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.40, 0.35]
+texture = "cement"
+pos = [27.1, 3.2, -114.5]
+size = [110.8, 0.12, 0.6]
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.20, 0.15]
+texture = "brick"
+pos = [137.5, 0, -114.4]
+size = [0.4, 3.2, 4]
 
 # houses closing the square to the east
 # for i in range(3)

@@ -4816,6 +4816,9 @@ albedo = [0.17, 0.18, 0.19]
 texture = "cement"
 pos = [-6.5, 18.1, 0.2]
 size = [0.35, 0.46, 29.6]
+[[box.hole]] # the plank from the Technische Hochschule
+pos = [-7, 17, 5]
+size = [1.5, 3.1, 1.2]
 [[box]]
 material = "diffuse"
 albedo = [0.17, 0.18, 0.19]
@@ -4840,6 +4843,9 @@ albedo = [0.17, 0.18, 0.19]
 texture = "cement"
 pos = [-6.5, 18.55, 0.4]
 size = [0.35, 0.46, 29.2]
+[[box.hole]] # the plank from the Technische Hochschule
+pos = [-7, 17, 5]
+size = [1.5, 3.1, 1.2]
 [[box]]
 material = "diffuse"
 albedo = [0.17, 0.18, 0.19]
@@ -4864,6 +4870,9 @@ albedo = [0.17, 0.18, 0.19]
 texture = "cement"
 pos = [-6.5, 19, 0.6]
 size = [0.35, 0.46, 28.8]
+[[box.hole]] # the plank from the Technische Hochschule
+pos = [-7, 17, 5]
+size = [1.5, 3.1, 1.2]
 [[box]]
 material = "diffuse"
 albedo = [0.17, 0.18, 0.19]
@@ -4888,6 +4897,9 @@ albedo = [0.17, 0.18, 0.19]
 texture = "cement"
 pos = [-6.5, 19.45, 0.8]
 size = [0.35, 0.46, 28.4]
+[[box.hole]] # the plank from the Technische Hochschule
+pos = [-7, 17, 5]
+size = [1.5, 3.1, 1.2]
 [[box]]
 material = "diffuse"
 albedo = [0.17, 0.18, 0.19]
@@ -4912,6 +4924,9 @@ albedo = [0.17, 0.18, 0.19]
 texture = "cement"
 pos = [-6.5, 19.9, 1]
 size = [0.35, 0.46, 28]
+[[box.hole]] # the plank from the Technische Hochschule
+pos = [-7, 17, 5]
+size = [1.5, 3.1, 1.2]
 [[box]]
 material = "diffuse"
 albedo = [0.17, 0.18, 0.19]

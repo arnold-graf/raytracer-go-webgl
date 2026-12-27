@@ -1,0 +1,526 @@
+# The Technische Hochschule (hochschule.toml, same origin): the attic, one run from end to end,
+# and the steps to the plank.
+
+
+# =================================================================== TRUSSES ===
+
+[[box]] # posts
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-35.12, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-35, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-35.12, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-35, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-35.12, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-29.12, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-29, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-29.12, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-29, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-29.12, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-23.12, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-23, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-23.12, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-23, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-23.12, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-17.12, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-17, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-17.12, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [-17, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-17.12, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [16.88, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [17, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [16.88, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [17, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [16.88, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [22.88, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [23, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [22.88, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [23, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [22.88, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [28.88, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [29, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [28.88, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [29, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [28.88, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [34.88, 14.6, 5.28]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [35, 16.2, 2.95]
+size = [0.2, 0.22, 4.6]
+rotate_x = -29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [34.88, 14.6, 12.48]
+size = [0.24, 3, 0.24]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+center = [35, 16.2, 15.05]
+size = [0.2, 0.22, 4.6]
+rotate_x = 29.2
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [34.88, 17.35, 3.4]
+size = [0.24, 0.25, 11.2]
+collision = false
+[[box]] # boards
+material = "diffuse"
+albedo = [0.25, 0.19, 0.125]
+texture = "wood"
+reflect = 0.01
+reflect_blur = 0.1
+pos = [-49.4, 14.58, 0.6]
+size = [95.6, 0.032, 16.8]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [-3.63, 14.6, 2.87]
+size = [0.26, 3.6, 0.26]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.155, 0.1]
+texture = "wood"
+pos = [3.37, 14.6, 2.87]
+size = [0.26, 3.6, 0.26]
+
+# ======================================================= WHAT A SCHOOL KEEPS ===
+
+[[include]] # plaster casts
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [-26, 14.6, 5.6]
+rotate_y = 242
+props = { scale = 0.8, albedo = [0.52, 0.51, 0.47] }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [-27.2, 14.6, 6.2]
+rotate_y = 137
+props = { scale = 0.7, albedo = [0.52, 0.51, 0.47] }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [-25.3, 14.6, 6.9]
+rotate_y = 336
+props = { scale = 0.6, albedo = [0.52, 0.51, 0.47] }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [26, 14.6, 12.4]
+rotate_y = 270
+props = { scale = 0.8, albedo = [0.52, 0.51, 0.47] }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [9.2, 14.6, 3.2]
+rotate_y = 341
+props = { scale = 0.9, albedo = [0.52, 0.51, 0.47] }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [-9.4, 14.6, 2.2]
+rotate_y = 179
+props = { scale = 0.8, albedo = [0.52, 0.51, 0.47] }
+[[box]] # crates
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-14.705, 14.6, 12.479]
+size = [0.841, 0.715, 0.841]
+rotate_y = 9
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [13.595, 14.6, 4.655]
+size = [1.089, 0.926, 1.089]
+rotate_y = 3
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-14.699, 14.6, 4.885]
+size = [0.629, 0.535, 0.629]
+rotate_y = -8
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-20.438, 14.6, 12.43]
+size = [0.941, 0.8, 0.941]
+rotate_y = -15
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-32.317, 14.6, 4.877]
+size = [0.645, 0.549, 0.645]
+rotate_y = 7
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-6.473, 14.6, 12.857]
+size = [1.086, 0.923, 1.086]
+rotate_y = 14
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [32.373, 14.6, 4.656]
+size = [1.088, 0.925, 1.088]
+rotate_y = -17
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-14.383, 14.6, 4.2]
+size = [0.8, 0.68, 0.8]
+rotate_y = 6
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-5.491, 14.6, 12.965]
+size = [0.871, 0.74, 0.871]
+rotate_y = -15
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [14.754, 14.6, 12.511]
+size = [0.778, 0.661, 0.778]
+rotate_y = 3
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [5.054, 14.6, 4.237]
+size = [0.726, 0.617, 0.726]
+rotate_y = 1
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [31.384, 14.6, 4.893]
+size = [0.614, 0.522, 0.614]
+rotate_y = 7
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-33.423, 14.6, 4.731]
+size = [0.938, 0.797, 0.938]
+rotate_y = -18
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [3.802, 14.6, 4.112]
+size = [0.977, 0.83, 0.977]
+rotate_y = -6
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-15.322, 14.6, 12.591]
+size = [0.618, 0.526, 0.618]
+rotate_y = -3
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [-5.802, 14.6, 4.171]
+size = [0.857, 0.728, 0.857]
+rotate_y = 3
+[[torus]] # a wheel nobody built
+material = "diffuse"
+albedo = [0.34, 0.23, 0.12]
+center = [-31.8, 15.6, 4.8]
+major = 0.95
+minor = 0.1
+rotate_x = 90
+collision = false
+[[include]]
+file = "../objects/drafting-table.toml"
+transform_origin = [0, 0, 0]
+at = [20, 14.6, 5]
+rotate_y = -14
+props = { width = 1.4, seed = 20, stool = false, frame = [0.16, 0.12, 0.08], board = [0.4, 0.36, 0.28], rule = [0.3, 0.2, 0.1] }
+[[include]]
+file = "../objects/drafting-table.toml"
+transform_origin = [0, 0, 0]
+at = [24, 14.6, 5]
+rotate_y = 3
+props = { width = 1.4, seed = 24, stool = false, frame = [0.16, 0.12, 0.08], board = [0.4, 0.36, 0.28], rule = [0.3, 0.2, 0.1] }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-30.5, 17.5, 9]
+props = { drop = 0.7, brightness = 0.32, range = 8 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-12.6, 17.5, 9]
+props = { drop = 0.7, brightness = 0.32, range = 8 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [0, 17.5, 8.6]
+props = { drop = 0.7, brightness = 0.32, range = 8 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [14, 17.5, 9]
+props = { drop = 0.7, brightness = 0.32, range = 8 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [37.8, 17.5, 9]
+props = { drop = 0.7, brightness = 0.32, range = 8 }
+[[include]]
+file = "../objects/archive-box.toml"
+transform_origin = [0, 0, 0]
+at = [40, 14.6, 3.4]
+[[include]]
+file = "../objects/archive-box.toml"
+transform_origin = [0, 0, 0]
+at = [40, 14.92, 3.4]
+rotate_y = 6
+[[include]]
+file = "../objects/archive-box.toml"
+transform_origin = [0, 0, 0]
+at = [40, 14.6, 4.1]
+rotate_y = 12
+[[include]]
+file = "../objects/archive-box.toml"
+transform_origin = [0, 0, 0]
+at = [40, 14.92, 4.1]
+rotate_y = 18
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [44.6, 14.6, 7]
+props = { brightness = 0.22, range = 5 }

@@ -1,0 +1,61 @@
+# A drawing lying on a table: pale sheet, ruled walls, a weight on a corner.
+# Origin: centre of the sheet's underside; it is read from +Z.
+[props]
+w = 1.2
+d = 0.8
+seed = 1
+red = false
+paper = [0.62, 0.57, 0.44]
+ink = [0.08, 0.09, 0.16]
+[[box]]
+material = "diffuse"
+albedo = 'paper'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 0.008, 'd']
+collision = false
+# for i in range(5)
+[[box]]
+material = "diffuse"
+albedo = 'ink'
+pos = ['(hash01(seed, i) - 0.5) * w * 0.2', 0.008, '(i - 2) * d * 0.17']
+anchor = [0.5, 0, 0.5]
+size = ['w * (0.5 + 0.3 * hash01(seed + 1, i))', 0.003, 0.014]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = 'ink'
+pos = ['(i - 2) * w * 0.16', 0.008, '(hash01(seed + 2, i) - 0.5) * d * 0.2']
+anchor = [0.5, 0, 0.5]
+size = [0.014, 0.003, 'd * (0.4 + 0.3 * hash01(seed + 3, i))']
+collision = false
+shadow = false
+# endfor
+# if red
+[[box]]
+material = "diffuse"
+albedo = [0.50, 0.03, 0.02]
+pos = ['w * 0.12', 0.012, 0.03]
+anchor = [0.5, 0, 0.5]
+size = ['w * 0.6', 0.003, 0.03]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.50, 0.03, 0.02]
+pos = ['w * 0.41', 0.012, '-d * 0.12']
+anchor = [0.5, 0, 0.5]
+size = [0.03, 0.003, 'd * 0.34']
+collision = false
+shadow = false
+# endif
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.36, 0.14]
+reflect = 0.3
+reflect_blur = 0.1
+pos = ['-w * 0.42', 0.008, 'd * 0.38']
+anchor = [0.5, 0, 0.5]
+size = [0.09, 0.05, 0.09]
+collision = false

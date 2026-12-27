@@ -1,0 +1,4491 @@
+# The Technische Hochschule (hochschule.toml, same origin): the main floor.
+
+
+# ============================================================= CORRIDOR WEST ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.4, 0.38, 0.33]
+texture = "tiles"
+texture_scale = 0.4
+reflect = 0.07
+reflect_blur = 0.08
+pos = [-49.4, 5.68, 14.3]
+size = [37.6, 0.032, 3.1]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-49.4, 5.7, 14.3]
+size = [0.73, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-46.93, 5.7, 14.3]
+size = [4.86, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-40.93, 5.7, 14.3]
+size = [10.31, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-29.38, 5.7, 14.3]
+size = [17.58, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-49.4, 6.8, 14.3]
+size = [0.73, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-46.93, 6.8, 14.3]
+size = [4.86, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-40.93, 6.8, 14.3]
+size = [10.31, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-29.38, 6.8, 14.3]
+size = [17.58, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-49.4, 10.01, 14.3]
+size = [37.6, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-49.4, 5.7, 17.375]
+size = [37.6, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-49.4, 6.8, 17.355]
+size = [37.6, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-49.4, 10.01, 17.235]
+size = [37.6, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-49.4, 5.7, 14.3]
+size = [0.025, 1.15, 3.1]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-49.4, 6.8, 14.3]
+size = [0.045, 0.07, 3.1]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-49.4, 10.01, 14.3]
+size = [0.165, 0.24, 3.1]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-11.825, 5.7, 14.3]
+size = [0.025, 1.15, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [-11.825, 5.7, 16.62]
+size = [0.025, 1.15, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-11.845, 6.8, 14.3]
+size = [0.045, 0.07, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [-11.845, 6.8, 16.62]
+size = [0.045, 0.07, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-11.965, 10.01, 14.3]
+size = [0.165, 0.24, 3.1]
+collision = false
+shadow = false
+
+# ============================================================= CORRIDOR EAST ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.4, 0.38, 0.33]
+texture = "tiles"
+texture_scale = 0.4
+reflect = 0.07
+reflect_blur = 0.08
+pos = [11.8, 5.68, 14.3]
+size = [37.6, 0.032, 3.1]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [11.8, 5.7, 14.3]
+size = [2.03, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [14.97, 5.7, 14.3]
+size = [10.71, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [27.12, 5.7, 14.3]
+size = [13.81, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [42.07, 5.7, 14.3]
+size = [4.86, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [48.67, 5.7, 14.3]
+size = [0.73, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [11.8, 6.8, 14.3]
+size = [2.03, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [14.97, 6.8, 14.3]
+size = [10.71, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [27.12, 6.8, 14.3]
+size = [13.81, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [42.07, 6.8, 14.3]
+size = [4.86, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [48.67, 6.8, 14.3]
+size = [0.73, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.8, 10.01, 14.3]
+size = [37.6, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [11.8, 5.7, 17.375]
+size = [37.6, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [11.8, 6.8, 17.355]
+size = [37.6, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.8, 10.01, 17.235]
+size = [37.6, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [11.8, 5.7, 14.3]
+size = [0.025, 1.15, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [11.8, 5.7, 16.62]
+size = [0.025, 1.15, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [11.8, 6.8, 14.3]
+size = [0.045, 0.07, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [11.8, 6.8, 16.62]
+size = [0.045, 0.07, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.8, 10.01, 14.3]
+size = [0.165, 0.24, 3.1]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [49.375, 5.7, 14.3]
+size = [0.025, 1.15, 3.1]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.057, 0.078, 0.069]
+pos = [49.355, 6.8, 14.3]
+size = [0.045, 0.07, 3.1]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [49.235, 10.01, 14.3]
+size = [0.165, 0.24, 3.1]
+collision = false
+shadow = false
+
+# =================================================== HEAD OF THE GRAND STAIR ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.45, 0.42, 0.36]
+texture = "marble"
+texture_scale = 0.5
+reflect = 0.09
+reflect_blur = 0.08
+pos = [-11.5, 5.68, 10.6]
+size = [23, 0.032, 6.8]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.3, 0.13, 0.09]
+texture = "marble"
+pos = [-11.5, 5.7, 17.375]
+size = [23, 1.15, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 6.8, 17.355]
+size = [23, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-11.5, 10.01, 17.235]
+size = [23, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.13, 0.09]
+texture = "marble"
+pos = [-11.5, 5.7, 10.6]
+size = [0.025, 1.15, 4.48]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.13, 0.09]
+texture = "marble"
+pos = [-11.5, 5.7, 16.62]
+size = [0.025, 1.15, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 6.8, 10.6]
+size = [0.045, 0.07, 4.48]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 6.8, 16.62]
+size = [0.045, 0.07, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-11.5, 10.01, 10.6]
+size = [0.165, 0.24, 6.8]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.13, 0.09]
+texture = "marble"
+pos = [11.475, 5.7, 10.6]
+size = [0.025, 1.15, 4.48]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.13, 0.09]
+texture = "marble"
+pos = [11.475, 5.7, 16.62]
+size = [0.025, 1.15, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [11.455, 6.8, 10.6]
+size = [0.045, 0.07, 4.48]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [11.455, 6.8, 16.62]
+size = [0.045, 0.07, 0.78]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.335, 10.01, 10.6]
+size = [0.165, 0.24, 6.8]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.45, 0.42, 0.36]
+texture = "marble"
+reflect = 0.09
+reflect_blur = 0.1
+pos = [-11.5, 5.7, 8.1]
+size = [5.35, 0.012, 2.5]
+[[box]]
+material = "diffuse"
+albedo = [0.45, 0.42, 0.36]
+texture = "marble"
+reflect = 0.09
+reflect_blur = 0.1
+pos = [6.15, 5.7, 8.1]
+size = [5.35, 0.012, 2.5]
+[[include]]
+file = "objects/electric-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-31.5, 10.25, 15.85]
+props = { drop = 1, brightness = 0.42, range = 9 }
+[[include]]
+file = "objects/electric-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [18.5, 10.25, 15.85]
+props = { drop = 1, brightness = 0.42, range = 9 }
+[[include]] # Theory and Practice
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [-10.75, 5.7, 8.75]
+rotate_y = 180
+props = { scale = 1, staff = 1, albedo = [0.52, 0.5, 0.45] }
+[[include]]
+file = "../objects/classical-column.toml"
+transform_origin = [0, 0, 0]
+at = [-6.6, 5.7, 14.2]
+props = { height = 4.5 }
+[[include]]
+file = "../objects/urn-pedestal.toml"
+transform_origin = [0, 0, 0]
+at = [-10.8, 5.7, 16.7]
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [10.75, 5.7, 8.75]
+rotate_y = 180
+props = { scale = 1, staff = 2, albedo = [0.52, 0.5, 0.45] }
+[[include]]
+file = "../objects/classical-column.toml"
+transform_origin = [0, 0, 0]
+at = [6.6, 5.7, 14.2]
+props = { height = 4.5 }
+[[include]]
+file = "../objects/urn-pedestal.toml"
+transform_origin = [0, 0, 0]
+at = [10.8, 5.7, 16.7]
+[[include]]
+file = "../karlsgasse/objects/gasolier.toml"
+transform_origin = [0, 0, 0]
+at = [0, 10.25, 9.5]
+props = { drop = 1.9, brightness = 1, range = 13, arms = 8, radius = 0.8 }
+
+# ================================================================== THE AULA ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.36, 0.23, 0.13]
+texture = "parquet_floor"
+reflect = 0.08
+reflect_blur = 0.08
+pos = [-11.5, 5.68, 0]
+size = [23, 0.032, 7.8]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [-11.5, 5.7, 0]
+size = [2.355, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [-7.655, 5.7, 0]
+size = [2.71, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [-3.455, 5.7, 0]
+size = [2.71, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [0.745, 5.7, 0]
+size = [2.71, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [4.945, 5.7, 0]
+size = [2.71, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [9.145, 5.7, 0]
+size = [2.355, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 7.15, 0]
+size = [2.355, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-7.655, 7.15, 0]
+size = [2.71, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-3.455, 7.15, 0]
+size = [2.71, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [0.745, 7.15, 0]
+size = [2.71, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [4.945, 7.15, 0]
+size = [2.71, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [9.145, 7.15, 0]
+size = [2.355, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-11.5, 7.22, 0]
+size = [2.355, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-7.655, 7.22, 0]
+size = [2.71, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-3.455, 7.22, 0]
+size = [2.71, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [0.745, 7.22, 0]
+size = [2.71, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [4.945, 7.22, 0]
+size = [2.71, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [9.145, 7.22, 0]
+size = [2.355, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.56, 0.42]
+texture = "cement"
+pos = [-11.5, 14.01, 0]
+size = [23, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [-11.5, 5.7, 7.775]
+size = [2.08, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [-7.78, 5.7, 7.775]
+size = [15.56, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [9.42, 5.7, 7.775]
+size = [2.08, 1.5, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 7.15, 7.755]
+size = [2.08, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-7.78, 7.15, 7.755]
+size = [15.56, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [9.42, 7.15, 7.755]
+size = [2.08, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-11.5, 7.22, 7.775]
+size = [2.08, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-6.18, 7.22, 7.775]
+size = [2.36, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-1.18, 7.22, 7.775]
+size = [2.36, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [3.82, 7.22, 7.775]
+size = [2.36, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [9.42, 7.22, 7.775]
+size = [2.08, 7.03, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.56, 0.42]
+texture = "cement"
+pos = [-11.5, 14.01, 7.635]
+size = [23, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [-11.5, 5.7, 0]
+size = [0.025, 1.5, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 7.15, 0]
+size = [0.045, 0.07, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [-11.5, 7.22, 0]
+size = [0.025, 7.03, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.56, 0.42]
+texture = "cement"
+pos = [-11.5, 14.01, 0]
+size = [0.165, 0.24, 7.8]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [11.475, 5.7, 0]
+size = [0.025, 1.5, 3.88]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.19, 0.095, 0.05]
+texture = "wood"
+pos = [11.475, 5.7, 4.92]
+size = [0.025, 1.5, 2.88]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [11.455, 7.15, 0]
+size = [0.045, 0.07, 3.88]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [11.455, 7.15, 4.92]
+size = [0.045, 0.07, 2.88]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [11.475, 7.22, 0]
+size = [0.025, 7.03, 3.88]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.07, 0.06]
+texture = "cement"
+pos = [11.475, 7.22, 4.92]
+size = [0.025, 7.03, 2.88]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.56, 0.42]
+texture = "cement"
+pos = [11.335, 14.01, 0]
+size = [0.165, 0.24, 7.8]
+collision = false
+shadow = false
+[[box]] # pilasters
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-10.51, 7.2, 0]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-10.6, 13.4, -0.04]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-10.51, 7.2, 7.62]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-10.6, 13.4, 7.58]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.61, 7.2, 0]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-6.7, 13.4, -0.04]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.61, 7.2, 7.62]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-6.7, 13.4, 7.58]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-2.41, 7.2, 0]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-2.5, 13.4, -0.04]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-2.41, 7.2, 7.62]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-2.5, 13.4, 7.58]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [1.79, 7.2, 0]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [1.7, 13.4, -0.04]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [1.79, 7.2, 7.62]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [1.7, 13.4, 7.58]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [5.99, 7.2, 0]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [5.9, 13.4, -0.04]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [5.99, 7.2, 7.62]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [5.9, 13.4, 7.58]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [9.89, 7.2, 0]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [9.8, 13.4, -0.04]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.58, 0.52, 0.4]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [9.89, 7.2, 7.62]
+size = [0.62, 7, 0.18]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [9.8, 13.4, 7.58]
+size = [0.8, 0.5, 0.26]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 13.7, 0]
+size = [23, 0.12, 0.35]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-11.5, 13.7, 7.45]
+size = [23, 0.12, 0.35]
+collision = false
+shadow = false
+[[include]]
+file = "../karlsgasse/objects/gasolier.toml"
+transform_origin = [0, 0, 0]
+at = [-5.7, 14.25, 3.9]
+props = { drop = 3.6, brightness = 1.5, range = 15, arms = 9, radius = 1.15 }
+[[include]]
+file = "../karlsgasse/objects/gasolier.toml"
+transform_origin = [0, 0, 0]
+at = [5.7, 14.25, 3.9]
+props = { drop = 3.6, brightness = 1.5, range = 15, arms = 9, radius = 1.15 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-7, 5.7, 1.4]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-6, 5.7, 1.4]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-5, 5.7, 1.4]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-4, 5.7, 1.4]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [0.8, 5.7, 1.4]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [2.8, 5.7, 1.4]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-7, 5.7, 2.65]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-6, 5.7, 2.65]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-5, 5.7, 2.65]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-0.2, 5.7, 2.65]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [0.8, 5.7, 2.65]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [2.8, 5.7, 2.65]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-7, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-6, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-5, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-4, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-0.2, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [0.8, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [1.8, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [2.8, 5.7, 3.9]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-7, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-5, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-4, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-0.2, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [0.8, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [1.8, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [2.8, 5.7, 5.15]
+rotate_y = 90
+props = { albedo = [0.27, 0.12, 0.07] }
+[[box]] # dais
+material = "diffuse"
+albedo = [0.24, 0.15, 0.09]
+texture = "wood"
+pos = [7, 5.7, 1.2]
+size = [4.4, 0.4, 5.4]
+[[box]] # lectern
+material = "diffuse"
+albedo = [0.18, 0.09, 0.05]
+texture = "wood"
+pos = [7.95, 6.1, 3.4]
+size = [0.7, 1.15, 1]
+[[box]] # the speech, unfinished
+material = "diffuse"
+albedo = [0.62, 0.57, 0.44]
+pos = [8.05, 7.26, 3.65]
+size = [0.4, 0.02, 0.5]
+collision = false
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [10.4, 6.1, 2.2]
+rotate_y = 90
+props = { albedo = [0.3, 0.05, 0.04] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [10.4, 6.1, 5.6]
+rotate_y = 90
+props = { albedo = [0.3, 0.05, 0.04] }
+[[include]] # the Emperor
+file = "../karlsgasse/objects/picture.toml"
+transform_origin = [0, 0, 0]
+at = [11.44, 9.9, 3.4]
+rotate_y = 90
+props = { w = 2, h = 3, kind = 1 }
+[[box]] # red carpet
+material = "diffuse"
+albedo = [0.26, 0.04, 0.04]
+pos = [-8.7, 5.713, 2.95]
+size = [15, 0.012, 1.5]
+collision = false
+shadow = false
+[[include]]
+file = "../objects/urn-pedestal.toml"
+transform_origin = [0, 0, 0]
+at = [-11, 5.7, 0.7]
+[[include]]
+file = "../objects/urn-pedestal.toml"
+transform_origin = [0, 0, 0]
+at = [-11, 5.7, 7.1]
+
+# =========================================================== RECTOR'S OFFICE ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.36, 0.23, 0.13]
+texture = "parquet_floor"
+reflect = 0.06
+reflect_blur = 0.08
+pos = [-49.4, 5.68, -0.2]
+size = [11.4, 0.032, 7.3]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-49.4, 5.7, -0.2]
+size = [11.4, 1.2, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-49.4, 6.85, -0.2]
+size = [1.055, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-47.055, 6.85, -0.2]
+size = [2.41, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-43.355, 6.85, -0.2]
+size = [2.41, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-39.655, 6.85, -0.2]
+size = [1.655, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-49.4, 6.92, -0.2]
+size = [1.055, 3.33, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-47.055, 6.92, -0.2]
+size = [2.41, 3.33, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-43.355, 6.92, -0.2]
+size = [2.41, 3.33, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-39.655, 6.92, -0.2]
+size = [1.655, 3.33, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-49.4, 10.01, -0.2]
+size = [11.4, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-49.4, 5.7, 7.075]
+size = [7.28, 1.2, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-40.88, 5.7, 7.075]
+size = [2.88, 1.2, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-49.4, 6.85, 7.055]
+size = [7.28, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-40.88, 6.85, 7.055]
+size = [2.88, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-49.4, 6.92, 7.075]
+size = [7.28, 3.33, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-40.88, 6.92, 7.075]
+size = [2.88, 3.33, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-49.4, 10.01, 6.935]
+size = [11.4, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-49.4, 5.7, -0.2]
+size = [0.025, 1.2, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-49.4, 6.85, -0.2]
+size = [0.045, 0.07, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-49.4, 6.92, -0.2]
+size = [0.025, 3.33, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-49.4, 10.01, -0.2]
+size = [0.165, 0.24, 7.3]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-38.025, 5.7, -0.2]
+size = [0.025, 1.2, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-38.045, 6.85, -0.2]
+size = [0.045, 0.07, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_green"
+pos = [-38.025, 6.92, -0.2]
+size = [0.025, 3.33, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-38.165, 10.01, -0.2]
+size = [0.165, 0.24, 7.3]
+collision = false
+shadow = false
+[[include]]
+file = "../objects/partners-desk.toml"
+transform_origin = [0, 0, 0]
+at = [-45.2, 5.7, 3.2]
+rotate_y = -90
+props = { lamp = false, phone = false, chair = false, wood = [0.2, 0.09, 0.05] }
+[[include]]
+file = "../objects/wingback-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-46.7, 5.7, 3.2]
+rotate_y = -90
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-45.1, 6.48, 2.6]
+props = { brightness = 0.3, range = 8 }
+[[include]]
+file = "../objects/paper-mess.toml"
+transform_origin = [0, 0, 0]
+at = [-45.2, 6.49, 3.5]
+rotate_y = 90
+props = { width = 0.9, depth = 0.5, seed = 6, mug = false, folders = 1, plans = 2 }
+[[include]]
+file = "objects/book-press.toml"
+transform_origin = [0, 0, 0]
+at = [-48.2, 5.7, 6.85]
+props = { width = 1.8, height = 3, seed = 20 }
+[[include]]
+file = "objects/book-press.toml"
+transform_origin = [0, 0, 0]
+at = [-46.3, 5.7, 6.85]
+props = { width = 1.8, height = 3, seed = 21 }
+[[include]]
+file = "objects/book-press.toml"
+transform_origin = [0, 0, 0]
+at = [-44.4, 5.7, 6.85]
+props = { width = 1.8, height = 3, seed = 22 }
+[[include]]
+file = "../objects/tiled-stove-round.toml"
+transform_origin = [0, 0, 0]
+at = [-38.9, 5.7, 0.7]
+[[include]]
+file = "../objects/chesterfield-sofa.toml"
+transform_origin = [0, 0, 0]
+at = [-39, 5.7, 3.6]
+rotate_y = 90
+[[include]]
+file = "../objects/rug.toml"
+transform_origin = [0, 0, 0]
+at = [-43.4, 5.713, 3.2]
+props = { width = 5.4, depth = 3.8, field = [0.22, 0.05, 0.05], border = [0.08, 0.09, 0.12], medallion = [0.3, 0.22, 0.1] }
+[[include]]
+file = "../objects/library-globe.toml"
+transform_origin = [0, 0, 0]
+at = [-40.2, 5.7, 6.2]
+rotate_y = 30
+[[box]] # the safe, open and empty
+material = "diffuse"
+albedo = [0.07, 0.09, 0.09]
+pos = [-49.35, 5.7, 0.6]
+size = [0.8, 1.5, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.11, 0.11]
+center = [-48.2, 6.5, 1.5]
+size = [0.8, 1.3, 0.08]
+rotate_y = 35
+collision = false
+[[include]]
+file = "../karlsgasse/objects/picture.toml"
+transform_origin = [0, 0, 0]
+at = [-49.36, 8.3, 4.6]
+rotate_y = -90
+props = { w = 1.6, h = 1.1, kind = 0 }
+[[include]]
+file = "../karlsgasse/objects/gasolier.toml"
+transform_origin = [0, 0, 0]
+at = [-43.6, 10.25, 3.4]
+props = { drop = 1.5, brightness = 0.4, range = 9 }
+
+# =============================================================== ANTECHAMBER ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.36, 0.23, 0.13]
+texture = "parquet_floor"
+reflect = 0.05
+reflect_blur = 0.08
+pos = [-46, 5.68, 7.4]
+size = [8, 0.032, 6.6]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-46, 5.7, 7.4]
+size = [3.88, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-40.88, 5.7, 7.4]
+size = [2.88, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [-46, 6.75, 7.4]
+size = [3.88, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [-40.88, 6.75, 7.4]
+size = [2.88, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.3]
+texture = "cement"
+pos = [-46, 6.82, 7.4]
+size = [3.88, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.3]
+texture = "cement"
+pos = [-40.88, 6.82, 7.4]
+size = [2.88, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-46, 10.01, 7.4]
+size = [8, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-46, 5.7, 13.975]
+size = [3.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-40.93, 5.7, 13.975]
+size = [2.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [-46, 6.75, 13.955]
+size = [3.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [-40.93, 6.75, 13.955]
+size = [2.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.3]
+texture = "cement"
+pos = [-46, 6.82, 13.975]
+size = [3.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.3]
+texture = "cement"
+pos = [-40.93, 6.82, 13.975]
+size = [2.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-46, 10.01, 13.835]
+size = [8, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-46, 5.7, 7.4]
+size = [0.025, 1.1, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [-46, 6.75, 7.4]
+size = [0.045, 0.07, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.3]
+texture = "cement"
+pos = [-46, 6.82, 7.4]
+size = [0.025, 3.43, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-46, 10.01, 7.4]
+size = [0.165, 0.24, 6.6]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-38.025, 5.7, 7.4]
+size = [0.025, 1.1, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [-38.045, 6.75, 7.4]
+size = [0.045, 0.07, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.36, 0.3]
+texture = "cement"
+pos = [-38.025, 6.82, 7.4]
+size = [0.025, 3.43, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [-38.165, 10.01, 7.4]
+size = [0.165, 0.24, 6.6]
+collision = false
+shadow = false
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [-44.7, 5.7, 9.4]
+props = { width = 1.4, depth = 0.8, height = 0.78, top = 0.05, leg_radius = 0.05, albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-45.5, 5.7, 9.4]
+rotate_y = -90
+props = { albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-44.5, 6.48, 9.6]
+props = { brightness = 0.22, range = 6 }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-38.6, 5.7, 9]
+rotate_y = 90
+props = { albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-38.6, 5.7, 10]
+rotate_y = 90
+props = { albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [-38.6, 5.7, 11.9]
+rotate_y = 90
+props = { albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "objects/book-press.toml"
+transform_origin = [0, 0, 0]
+at = [-43.9, 5.7, 7.68]
+rotate_y = 180
+props = { width = 1.7, height = 2.6, seed = 31 }
+[[include]]
+file = "../objects/grandfather-clock.toml"
+transform_origin = [0, 0, 0]
+at = [-45.6, 5.7, 12.4]
+rotate_y = -90
+props = { hour = 11, minute = 50 }
+
+# ======================================================== CABINET OF PHYSICS ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.36, 0.23, 0.13]
+texture = "parquet_floor"
+reflect = 0.05
+reflect_blur = 0.08
+pos = [11.8, 5.68, 0.6]
+size = [12.85, 0.032, 13.4]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [11.8, 5.7, 0.6]
+size = [12.85, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [11.8, 6.75, 0.6]
+size = [12.85, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [11.8, 6.82, 0.6]
+size = [1.155, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [14.245, 6.82, 0.6]
+size = [1.91, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [17.445, 6.82, 0.6]
+size = [1.91, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [20.645, 6.82, 0.6]
+size = [1.91, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [23.845, 6.82, 0.6]
+size = [0.805, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.8, 10.01, 0.6]
+size = [12.85, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [11.8, 5.7, 13.975]
+size = [2.03, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [14.97, 5.7, 13.975]
+size = [9.68, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [11.8, 6.75, 13.955]
+size = [2.03, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [14.97, 6.75, 13.955]
+size = [9.68, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [11.8, 6.82, 13.975]
+size = [2.03, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [14.97, 6.82, 13.975]
+size = [9.68, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.8, 10.01, 13.835]
+size = [12.85, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [11.8, 5.7, 0.6]
+size = [0.025, 1.1, 3.28]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [11.8, 5.7, 4.92]
+size = [0.025, 1.1, 9.08]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [11.8, 6.75, 0.6]
+size = [0.045, 0.07, 3.28]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [11.8, 6.75, 4.92]
+size = [0.045, 0.07, 9.08]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [11.8, 6.82, 0.6]
+size = [0.025, 3.43, 3.28]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [11.8, 6.82, 4.92]
+size = [0.025, 3.43, 9.08]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [11.8, 10.01, 0.6]
+size = [0.165, 0.24, 13.4]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [24.625, 5.7, 0.6]
+size = [0.025, 1.1, 13.4]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [24.605, 6.75, 0.6]
+size = [0.045, 0.07, 13.4]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.33, 0.31]
+texture = "cement"
+pos = [24.625, 6.82, 0.6]
+size = [0.025, 3.43, 13.4]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [24.485, 10.01, 0.6]
+size = [0.165, 0.24, 13.4]
+collision = false
+shadow = false
+[[box]] # cases
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [13.5, 5.7, 8.15]
+size = [2.2, 0.85, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [13.5, 6.55, 8.15]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [15.64, 6.55, 8.15]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [13.5, 6.55, 8.99]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [15.64, 6.55, 8.99]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [13.48, 7.8, 8.13]
+size = [2.24, 0.08, 0.94]
+collision = false
+[[cylinder]] # Leyden jars
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [13.85, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.36
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [13.85, 6.9, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.24
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.08
+center = [13.85, 7.16, 8.6]
+radius = 0.05
+collision = false
+[[torus]] # rings and lenses
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [14.35, 6.9, 8.6]
+major = 0.2
+minor = 0.025
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [14.35, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.18
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [14.85, 6.85, 8.6]
+width = 0.12
+height = 0.5
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+pos = [14.85, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.28
+collision = false
+[[cylinder]] # Leyden jars
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [15.35, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.36
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [15.35, 6.9, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.24
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.08
+center = [15.35, 7.16, 8.6]
+radius = 0.05
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.1, 5.7, 8.15]
+size = [2.2, 0.85, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.1, 6.55, 8.15]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [19.24, 6.55, 8.15]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.1, 6.55, 8.99]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [19.24, 6.55, 8.99]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.08, 7.8, 8.13]
+size = [2.24, 0.08, 0.94]
+collision = false
+[[torus]] # rings and lenses
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [17.45, 6.9, 8.6]
+major = 0.2
+minor = 0.025
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [17.45, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.18
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [17.95, 6.85, 8.6]
+width = 0.12
+height = 0.5
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+pos = [17.95, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.28
+collision = false
+[[cylinder]] # Leyden jars
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [18.45, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.36
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [18.45, 6.9, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.24
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.08
+center = [18.45, 7.16, 8.6]
+radius = 0.05
+collision = false
+[[torus]] # rings and lenses
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [18.95, 6.9, 8.6]
+major = 0.2
+minor = 0.025
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [18.95, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.18
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [20.7, 5.7, 8.15]
+size = [2.2, 0.85, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [20.7, 6.55, 8.15]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [22.84, 6.55, 8.15]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [20.7, 6.55, 8.99]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [22.84, 6.55, 8.99]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [20.68, 7.8, 8.13]
+size = [2.24, 0.08, 0.94]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [21.05, 6.85, 8.6]
+width = 0.12
+height = 0.5
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+pos = [21.05, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.28
+collision = false
+[[cylinder]] # Leyden jars
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [21.55, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.36
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [21.55, 6.9, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.24
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.08
+center = [21.55, 7.16, 8.6]
+radius = 0.05
+collision = false
+[[torus]] # rings and lenses
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [22.05, 6.9, 8.6]
+major = 0.2
+minor = 0.025
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [22.05, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.18
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [22.55, 6.85, 8.6]
+width = 0.12
+height = 0.5
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+pos = [22.55, 6.55, 8.6]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.28
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.1, 5.7, 11.75]
+size = [2.2, 0.85, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.1, 6.55, 11.75]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [19.24, 6.55, 11.75]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.1, 6.55, 12.59]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [19.24, 6.55, 12.59]
+size = [0.06, 1.25, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [17.08, 7.8, 11.73]
+size = [2.24, 0.08, 0.94]
+collision = false
+[[cylinder]] # Leyden jars
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [17.45, 6.55, 12.2]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.36
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [17.45, 6.9, 12.2]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.24
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.08
+center = [17.45, 7.16, 12.2]
+radius = 0.05
+collision = false
+[[torus]] # rings and lenses
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [17.95, 6.9, 12.2]
+major = 0.2
+minor = 0.025
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [17.95, 6.55, 12.2]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.18
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [18.45, 6.85, 12.2]
+width = 0.12
+height = 0.5
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+pos = [18.45, 6.55, 12.2]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.28
+collision = false
+[[cylinder]] # Leyden jars
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [18.95, 6.55, 12.2]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.36
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+pos = [18.95, 6.9, 12.2]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 0.24
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.08
+center = [18.95, 7.16, 12.2]
+radius = 0.05
+collision = false
+[[box]] # electrostatic machine
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [16.8, 5.7, 2.8]
+size = [2.8, 0.8, 1.2]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.42, 0.38]
+reflect = 0.3
+reflect_blur = 0.1
+center = [18.2, 7.45, 3.26]
+width = 1.7
+height = 0.03
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.42, 0.38]
+reflect = 0.3
+reflect_blur = 0.1
+center = [18.2, 7.45, 3.54]
+width = 1.7
+height = 0.03
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [18.855, 7.37, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [18.725, 7.77, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [18.385, 8.017, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [17.965, 8.017, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [17.625, 7.77, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [17.495, 7.37, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [17.625, 6.97, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [17.965, 6.723, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [18.385, 6.723, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [18.725, 6.97, 3.21]
+size = [0.05, 0.16, 0.02]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [17.1, 6.5, 3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.6
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [17.1, 7.1, 3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.7
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.45
+reflect_blur = 0.08
+center = [17.32, 7.82, 3.4]
+radius = 0.13
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.4, 0.42, 0.38]
+reflect = 0.2
+reflect_blur = 0.1
+pos = [19.3, 6.5, 3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.6
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+pos = [19.3, 7.1, 3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.7
+[[sphere]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.45
+reflect_blur = 0.08
+center = [19.08, 7.82, 3.4]
+radius = 0.13
+collision = false
+[[box]] # it is still sparking
+material = "emit"
+albedo = [1.6, 2.4, 5]
+pos = [17.45, 7.82, 3.39]
+size = [1.5, 0.02, 0.02]
+rotate_z = 6
+collision = false
+shadow = false
+[[light]]
+pos = [18.2, 8.1, 3.1]
+color = [0.5, 0.85, 2]
+brightness = 0.75
+range = 10
+radius = 0.12
+[[include]]
+file = "../objects/library-globe.toml"
+transform_origin = [0, 0, 0]
+at = [23.4, 5.7, 4.4]
+rotate_y = 20
+props = { radius = 0.42 }
+[[cylinder]] # a telescope
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.4
+reflect_blur = 0.1
+center = [13.4, 7.2, 4.6]
+width = 0.22
+height = 1.7
+rotate_z = 62
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.095]
+center = [13.1, 6.42, 4.6]
+size = [0.05, 1.5, 0.05]
+rotate_z = 14
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.095]
+center = [13.7, 6.42, 4.6]
+size = [0.05, 1.5, 0.05]
+rotate_z = -14
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.095]
+center = [13.4, 6.42, 4.9]
+size = [0.05, 1.5, 0.05]
+rotate_z = 0
+collision = false
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [21.8, 10.25, 11]
+props = { drop = 2, brightness = 0.4, range = 8 }
+
+# =========================================================== LECTURE THEATRE ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.32, 0.25, 0.17]
+texture = "wood"
+reflect = 0.03
+reflect_blur = 0.1
+pos = [24.95, 5.68, 0.6]
+size = [12.75, 0.032, 13.4]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.095, 0.13, 0.115]
+texture = "cement"
+pos = [24.95, 5.7, 0.6]
+size = [0.03, 1.1, 13.4]
+collision = false
+[[box]] # tiers
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [28.7, 6.144, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [28.7, 5.699, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]] # desks
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [28.72, 6.864, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [28.72, 6.244, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [29.22, 6.604, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [28.72, 6.864, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [28.72, 6.244, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [29.22, 6.604, 7.6]
+size = [0.32, 0.06, 5]
+[[box]] # aisles
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [28.7, 5.702, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [29.145, 5.974, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [28.7, 5.702, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [29.145, 5.974, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [29.59, 6.689, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [29.59, 6.244, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [29.61, 7.409, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [29.61, 6.789, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [30.11, 7.149, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [29.61, 7.409, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [29.61, 6.789, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [30.11, 7.149, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [29.59, 6.247, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [30.035, 6.519, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [29.59, 6.247, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [30.035, 6.519, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [30.48, 7.233, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [30.48, 6.788, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [30.5, 7.953, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [30.5, 7.333, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [31, 7.693, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [30.5, 7.953, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [30.5, 7.333, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [31, 7.693, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [30.48, 6.791, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [30.925, 7.063, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [30.48, 6.791, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [30.925, 7.063, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [31.37, 7.778, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [31.37, 7.333, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [31.39, 8.498, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [31.39, 7.878, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [31.89, 8.238, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [31.39, 8.498, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [31.39, 7.878, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [31.89, 8.238, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [31.37, 7.336, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [31.815, 7.608, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [31.37, 7.336, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [31.815, 7.608, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [32.26, 8.322, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [32.26, 7.877, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [32.28, 9.042, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [32.28, 8.422, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [32.78, 8.782, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [32.28, 9.042, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [32.28, 8.422, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [32.78, 8.782, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [32.26, 7.88, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [32.705, 8.152, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [32.26, 7.88, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [32.705, 8.152, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [33.15, 8.867, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [33.15, 8.422, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [33.17, 9.587, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [33.17, 8.967, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [33.67, 9.327, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [33.17, 9.587, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [33.17, 8.967, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [33.67, 9.327, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [33.15, 8.424, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [33.595, 8.697, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [33.15, 8.424, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [33.595, 8.697, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [34.04, 9.411, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [34.04, 8.966, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [34.06, 10.131, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [34.06, 9.511, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [34.56, 9.871, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [34.06, 10.131, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [34.06, 9.511, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [34.56, 9.871, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [34.04, 8.969, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [34.485, 9.241, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [34.04, 8.969, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [34.485, 9.241, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [34.93, 9.956, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [34.93, 9.511, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [34.95, 10.676, 2]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [34.95, 10.056, 2]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [35.45, 10.416, 2]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [34.95, 10.676, 7.6]
+size = [0.34, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [34.95, 10.056, 7.6]
+size = [0.05, 0.62, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.16, 0.09]
+texture = "wood"
+pos = [35.45, 10.416, 7.6]
+size = [0.32, 0.06, 5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [34.93, 9.513, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [35.375, 9.786, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [34.93, 9.513, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [35.375, 9.786, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.2, 0.13]
+texture = "wood"
+pos = [35.82, 10.5, 1.9]
+size = [0.91, 0.1, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [35.82, 10.055, 1.9]
+size = [0.05, 0.495, 10.8]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [35.82, 10.058, 0.6]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [36.265, 10.33, 0.6]
+size = [0.455, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [35.82, 10.058, 12.7]
+size = [0.9, 0.27, 1.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.18, 0.12]
+texture = "wood"
+pos = [36.265, 10.33, 12.7]
+size = [0.455, 0.27, 1.3]
+[[box]] # demonstration bench
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [25.9, 5.7, 5]
+size = [1, 0.95, 4.6]
+[[box]]
+material = "diffuse"
+albedo = [0.07, 0.075, 0.08]
+reflect = 0.08
+reflect_blur = 0.1
+pos = [25.85, 6.65, 4.95]
+size = [1.1, 0.05, 4.7]
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [26.4, 6.7, 8.9]
+props = { brightness = 0.3, range = 8 }
+[[sphere]]
+material = "diffuse"
+albedo = [0.4, 0.46, 0.42]
+reflect = 0.25
+reflect_blur = 0.08
+center = [26.4, 6.88, 6]
+radius = 0.17
+collision = false
+[[box]] # blackboard: how to vault a river
+material = "diffuse"
+albedo = [0.045, 0.06, 0.055]
+pos = [24.96, 6.9, 3.4]
+size = [0.08, 3.2, 7.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 7.925, 4.084]
+size = [0.012, 0.045, 0.672]
+rotate_x = -75.565
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.526, 4.406]
+size = [0.012, 0.045, 0.729]
+rotate_x = -49.15
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.986, 5.001]
+size = [0.012, 0.045, 0.803]
+rotate_x = -27.308
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 9.235, 5.779]
+size = [0.012, 0.045, 0.852]
+rotate_x = -8.738
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 9.235, 6.621]
+size = [0.012, 0.045, 0.852]
+rotate_x = 8.738
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.986, 7.399]
+size = [0.012, 0.045, 0.803]
+rotate_x = 27.308
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.526, 7.994]
+size = [0.012, 0.045, 0.729]
+rotate_x = 49.15
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 7.925, 8.316]
+size = [0.012, 0.045, 0.672]
+rotate_x = 75.565
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 7.6, 6.3]
+size = [0.012, 0.045, 5.2]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 9.6, 6.3]
+size = [0.012, 0.045, 5.2]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 9.6, 9.55]
+size = [0.012, 0.045, 0.7]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 9.28, 9.79]
+size = [0.012, 0.045, 1.18]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.96, 9.63]
+size = [0.012, 0.045, 0.86]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.64, 9.87]
+size = [0.012, 0.045, 1.34]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8.32, 9.71]
+size = [0.012, 0.045, 1.02]
+rotate_x = 0
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.56, 0.54]
+center = [25.05, 8, 9.55]
+size = [0.012, 0.045, 0.7]
+rotate_x = 0
+collision = false
+shadow = false
+[[include]]
+file = "objects/electric-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [27.5, 14.25, 7.3]
+props = { drop = 3.4, brightness = 1, range = 13 }
+[[include]]
+file = "objects/electric-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [33.5, 14.25, 7.3]
+props = { drop = 2, brightness = 0.45, range = 9 }
+
+# ====================================== UNDER THE TIERS: SOMEBODY LIVES HERE ===
+
+[[include]]
+file = "../freihaus/objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [36.6, 5.7, 8.4]
+[[box]]
+material = "diffuse"
+albedo = [0.24, 0.18, 0.12]
+texture = "wood"
+pos = [35.35, 5.7, 8.75]
+size = [0.5, 0.45, 0.5]
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [35.6, 6.15, 9]
+props = { brightness = 0.34, range = 7 }
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [36.9, 5.7, 11.4]
+rotate_y = 90
+[[include]]
+file = "../freihaus/objects/mug.toml"
+transform_origin = [0, 0, 0]
+at = [35.45, 6.15, 8.85]
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [36.2, 5.7, 3.4]
+props = { width = 1, depth = 1.7, height = 0.75, top = 0.05, leg_radius = 0.05, albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [35.3, 5.7, 3.4]
+rotate_y = -90
+props = { albedo = [0.24, 0.16, 0.095] }
+[[include]] # Karlsgasse 4, third floor, the exits marked
+file = "objects/plan.toml"
+transform_origin = [0, 0, 0]
+at = [36.2, 6.47, 3.2]
+rotate_y = 90
+props = { w = 0.85, d = 1.3, seed = 9, red = true }
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [36.35, 6.46, 4.05]
+props = { brightness = 0.24, range = 5 }
+[[box]] # the square, pinned to the wall
+material = "diffuse"
+albedo = [0.62, 0.57, 0.44]
+pos = [37.645, 6.9, 6.25]
+size = [0.03, 0.9, 1.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.04, 0.03]
+pos = [37.615, 7.2, 6.465]
+size = [0.03, 0.07, 0.07]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.04, 0.03]
+pos = [37.615, 7.6, 6.865]
+size = [0.03, 0.07, 0.07]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.04, 0.03]
+pos = [37.615, 7.15, 7.265]
+size = [0.03, 0.07, 0.07]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.04, 0.03]
+pos = [37.615, 7.1, 6.965]
+size = [0.03, 0.07, 0.07]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [33.63, 5.7, 7.83]
+size = [0.14, 4.1, 0.14]
+[[box]]
+material = "diffuse"
+albedo = [0.22, 0.16, 0.1]
+texture = "wood"
+pos = [36.53, 5.7, 10.13]
+size = [0.14, 4.1, 0.14]
+
+# ============================================================= BRIDGE MODELS ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.36, 0.23, 0.13]
+texture = "parquet_floor"
+reflect = 0.05
+reflect_blur = 0.08
+pos = [38, 5.68, -0.2]
+size = [11.4, 0.032, 7.3]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [38, 5.7, -0.2]
+size = [11.4, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [38, 6.75, -0.2]
+size = [11.4, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [38, 6.82, -0.2]
+size = [1.655, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [40.945, 6.82, -0.2]
+size = [2.41, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [44.645, 6.82, -0.2]
+size = [2.41, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [48.345, 6.82, -0.2]
+size = [1.055, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [38, 10.01, -0.2]
+size = [11.4, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [38, 5.7, 7.075]
+size = [2.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [42.07, 5.7, 7.075]
+size = [7.33, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [38, 6.75, 7.055]
+size = [2.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [42.07, 6.75, 7.055]
+size = [7.33, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [38, 6.82, 7.075]
+size = [2.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [42.07, 6.82, 7.075]
+size = [7.33, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [38, 10.01, 6.935]
+size = [11.4, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [38, 5.7, -0.2]
+size = [0.025, 1.1, 4.75]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [38, 5.7, 5.45]
+size = [0.025, 1.1, 1.65]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [38, 6.75, -0.2]
+size = [0.045, 0.07, 4.75]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [38, 6.75, 5.45]
+size = [0.045, 0.07, 1.65]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [38, 6.82, -0.2]
+size = [0.025, 3.43, 4.75]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [38, 6.82, 5.45]
+size = [0.025, 3.43, 1.65]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [38, 10.01, -0.2]
+size = [0.165, 0.24, 7.3]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.15, 0.1, 0.07]
+texture = "wood"
+pos = [49.375, 5.7, -0.2]
+size = [0.025, 1.1, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.09, 0.06, 0.042]
+pos = [49.355, 6.75, -0.2]
+size = [0.045, 0.07, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.33, 0.24]
+texture = "cement"
+pos = [49.375, 6.82, -0.2]
+size = [0.025, 3.43, 7.3]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [49.235, 10.01, -0.2]
+size = [0.165, 0.24, 7.3]
+collision = false
+shadow = false
+[[box]] # stand
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [41.5, 5.7, 1.45]
+size = [5.4, 0.8, 1.1]
+[[box]] # truss bridge
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [41.8, 6.65, 1.67]
+size = [4.8, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [41.8, 7.2, 1.67]
+size = [4.8, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.1, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.7, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [43.3, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [43.9, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [44.5, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [45.1, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [45.7, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [46.3, 6.95, 1.7]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [41.8, 6.65, 2.27]
+size = [4.8, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [41.8, 7.2, 2.27]
+size = [4.8, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.1, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.7, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [43.3, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [43.9, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [44.5, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [45.1, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [45.7, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = -47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [46.3, 6.95, 2.3]
+size = [0.045, 0.8, 0.045]
+rotate_z = 47
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.32, 0.22, 0.12]
+texture = "wood"
+pos = [41.7, 6.7, 1.66]
+size = [5, 0.03, 0.68]
+collision = false
+[[box]] # stand
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [41.5, 5.7, 4.45]
+size = [5.4, 0.8, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.039, 6.625, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = 48.614
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.375, 6.878, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = 28.293
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.881, 7.078, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = 16.131
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [43.508, 7.206, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = 7.42
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [44.2, 7.25, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = 0
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [44.892, 7.206, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = -7.42
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [45.519, 7.078, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = -16.131
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [46.025, 6.878, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = -28.293
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [46.361, 6.625, 4.7]
+size = [0.75, 0.07, 0.06]
+rotate_z = -48.614
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [42.185, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [42.685, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [43.185, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [43.685, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [44.185, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [44.685, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [45.185, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [45.685, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [46.185, 7.2, 4.685]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.039, 6.625, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = 48.614
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.375, 6.878, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = 28.293
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [42.881, 7.078, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = 16.131
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [43.508, 7.206, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = 7.42
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [44.2, 7.25, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = 0
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [44.892, 7.206, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = -7.42
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [45.519, 7.078, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = -16.131
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [46.025, 6.878, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = -28.293
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+center = [46.361, 6.625, 5.3]
+size = [0.75, 0.07, 0.06]
+rotate_z = -48.614
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [42.185, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [42.685, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [43.185, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [43.685, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [44.185, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [44.685, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [45.185, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [45.685, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.25, 0.13]
+texture = "wood"
+pos = [46.185, 7.2, 5.285]
+size = [0.03, 0.14, 0.03]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.32, 0.22, 0.12]
+texture = "wood"
+pos = [41.7, 7.34, 4.66]
+size = [5, 0.05, 0.68]
+collision = false
+
+# ======================================== MODEL OF THE KARLSKIRCHE, CUT OPEN ===
+
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.09, 0.05]
+texture = "wood"
+pos = [38.9, 5.7, 2.2]
+size = [2, 0.75, 2.4]
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39, 6.45, 2.3]
+size = [1.8, 0.08, 2.2]
+[[box]] # its drum
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.724, 6.53, 3.917]
+size = [0.16, 0.8, 0.05]
+rotate_y = -10
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.545, 6.53, 3.851]
+size = [0.16, 0.8, 0.05]
+rotate_y = -30
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.399, 6.53, 3.729]
+size = [0.16, 0.8, 0.05]
+rotate_y = -50
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.303, 6.53, 3.563]
+size = [0.16, 0.8, 0.05]
+rotate_y = -70
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.27, 6.53, 3.375]
+size = [0.16, 0.8, 0.05]
+rotate_y = -90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.303, 6.53, 3.187]
+size = [0.16, 0.8, 0.05]
+rotate_y = -110
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.399, 6.53, 3.021]
+size = [0.16, 0.8, 0.05]
+rotate_y = -130
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.545, 6.53, 2.899]
+size = [0.16, 0.8, 0.05]
+rotate_y = -150
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [39.724, 6.53, 2.833]
+size = [0.16, 0.8, 0.05]
+rotate_y = -170
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+center = [39.9, 7.36, 3.4]
+major = 0.56
+minor = 0.05
+collision = false
+[[sphere]] # its dome
+material = "diffuse"
+albedo = [0.16, 0.26, 0.21]
+reflect = 0.05
+reflect_blur = 0.08
+center = [39.9, 7.42, 3.4]
+radius = 0.5
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [39.9, 7.9, 3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.05
+height = 0.3
+collision = false
+[[cylinder]] # the two columns
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [40.2, 6.53, 2.6]
+anchor = [0.5, 0, 0.5]
+width = 0.16
+height = 1.1
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.42, 0.3, 0.17]
+texture = "wood"
+pos = [40.2, 6.53, 4.2]
+anchor = [0.5, 0, 0.5]
+width = 0.16
+height = 1.1
+collision = false
+[[box]] # and under it, a passage somebody has inked in red
+material = "diffuse"
+albedo = [0.35, 0.04, 0.03]
+pos = [39.15, 6.4, 3.225]
+size = [0.5, 0.04, 0.35]
+collision = false
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [39.95, 6.53, 3.4]
+props = { brightness = 0.3, range = 6 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [44.4, 10.25, 3.4]
+props = { drop = 2.1, brightness = 0.45, range = 9 }
+
+# ========================================================== PROFESSOR'S ROOM ===
+
+[[box]] # floor
+material = "diffuse"
+albedo = [0.36, 0.23, 0.13]
+texture = "parquet_floor"
+reflect = 0.05
+reflect_blur = 0.08
+pos = [38, 5.68, 7.4]
+size = [8, 0.032, 6.6]
+[[box]] # dado
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [38, 5.7, 7.4]
+size = [2.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [42.07, 5.7, 7.4]
+size = [3.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [38, 6.75, 7.4]
+size = [2.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [42.07, 6.75, 7.4]
+size = [3.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_navy"
+pos = [38, 6.82, 7.4]
+size = [2.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_navy"
+pos = [42.07, 6.82, 7.4]
+size = [3.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [38, 10.01, 7.4]
+size = [8, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [38, 5.7, 13.975]
+size = [2.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [42.07, 5.7, 13.975]
+size = [3.93, 1.1, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [38, 6.75, 13.955]
+size = [2.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [42.07, 6.75, 13.955]
+size = [3.93, 0.07, 0.045]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_navy"
+pos = [38, 6.82, 13.975]
+size = [2.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_navy"
+pos = [42.07, 6.82, 13.975]
+size = [3.93, 3.43, 0.025]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [38, 10.01, 13.835]
+size = [8, 0.24, 0.165]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [38, 5.7, 7.4]
+size = [0.025, 1.1, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [38, 6.75, 7.4]
+size = [0.045, 0.07, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_navy"
+pos = [38, 6.82, 7.4]
+size = [0.025, 3.43, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [38, 10.01, 7.4]
+size = [0.165, 0.24, 6.6]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [45.975, 5.7, 7.4]
+size = [0.025, 1.1, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.102, 0.051, 0.027]
+pos = [45.955, 6.75, 7.4]
+size = [0.045, 0.07, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture = "floral_navy"
+pos = [45.975, 6.82, 7.4]
+size = [0.025, 3.43, 6.6]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.6, 0.56, 0.46]
+texture = "cement"
+pos = [45.835, 10.01, 7.4]
+size = [0.165, 0.24, 6.6]
+collision = false
+shadow = false
+[[include]]
+file = "../objects/simple-table.toml"
+transform_origin = [0, 0, 0]
+at = [43.9, 5.7, 10.6]
+props = { width = 1, depth = 2, height = 0.78, top = 0.05, leg_radius = 0.05, albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../objects/simple-chair.toml"
+transform_origin = [0, 0, 0]
+at = [44.8, 5.7, 10.6]
+rotate_y = 90
+props = { albedo = [0.24, 0.16, 0.095] }
+[[include]]
+file = "../objects/paper-mess.toml"
+transform_origin = [0, 0, 0]
+at = [43.9, 6.5, 10.4]
+rotate_y = 90
+props = { width = 1.4, depth = 0.7, seed = 3, mug = false, folders = 1, plans = 2 }
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [43.7, 6.48, 11.3]
+props = { brightness = 0.28, range = 7 }
+[[include]]
+file = "objects/book-press.toml"
+transform_origin = [0, 0, 0]
+at = [39.1, 5.7, 7.68]
+rotate_y = 180
+props = { width = 1.7, height = 2.6, seed = 79 }
+[[include]]
+file = "objects/book-press.toml"
+transform_origin = [0, 0, 0]
+at = [44.2, 5.7, 7.68]
+rotate_y = 180
+props = { width = 1.7, height = 2.6, seed = 84 }
+[[include]]
+file = "../freihaus/objects/stove.toml"
+transform_origin = [0, 0, 0]
+at = [38.6, 5.7, 12.9]
+rotate_y = -90
+[[include]]
+file = "../objects/wingback-chair.toml"
+transform_origin = [0, 0, 0]
+at = [39.4, 5.7, 10.4]
+rotate_y = -60
+[[include]]
+file = "../objects/rug.toml"
+transform_origin = [0, 0, 0]
+at = [42, 5.713, 10.8]
+props = { width = 3.6, depth = 3, field = [0.08, 0.1, 0.16], border = [0.2, 0.06, 0.05], medallion = [0.2, 0.16, 0.08] }

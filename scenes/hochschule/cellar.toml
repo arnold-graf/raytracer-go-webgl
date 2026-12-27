@@ -1,0 +1,756 @@
+# The Technische Hochschule (hochschule.toml, same origin): the boiler cellar under the
+# west pavilion, floor at -3.4, and the tunnel to the Freihaus. The ground is cut
+# away by [[terrain.pad]]s in ../vienna_karlsplatz_1891_night_storm.toml.
+
+
+# ============================================================== CELLAR WALLS ===
+
+[[box]] # west: the tunnel has been broken through
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-50, -3.52, 0.5]
+size = [0.6, 0.1, 17.2]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-50, -1.25, 0.5]
+size = [0.6, 1.25, 17.2]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-50, -3.42, 0.5]
+size = [0.6, 2.17, 13.85]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-50, -3.42, 16.05]
+size = [0.6, 2.17, 1.65]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-49.4, -3.52, 0.5]
+size = [10.8, 3.27, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-49.4, -3.52, 17.4]
+size = [10.8, 3.27, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-38.6, -3.52, 0.5]
+size = [0.3, 3.27, 17.2]
+[[box]] # stair and coal
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-46.2, -3.52, 0.8]
+size = [0.2, 0.1, 13.5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-46.2, -1.1, 0.8]
+size = [0.2, 0.85, 13.5]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-46.2, -3.42, 0.8]
+size = [0.2, 2.32, 3.8]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-46.2, -3.42, 6.2]
+size = [0.2, 2.32, 8.1]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-49.4, -3.52, 7.1]
+size = [3.2, 3.27, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-49.4, -3.52, 14]
+size = [3.2, 0.1, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-49.4, -1.1, 14]
+size = [3.2, 0.85, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-49.4, -3.42, 14]
+size = [0.85, 2.32, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.25, 0.155, 0.115]
+texture = "brick"
+pos = [-47.05, -3.42, 14]
+size = [0.85, 2.32, 0.3]
+[[box]] # floor
+material = "diffuse"
+albedo = [0.21, 0.19, 0.165]
+texture = "stone_wall"
+reflect = 0.03
+reflect_blur = 0.1
+pos = [-49.4, -3.52, 0.8]
+size = [10.8, 0.12, 16.6]
+[[box]] # arches
+material = "diffuse"
+albedo = [0.2, 0.13, 0.1]
+texture = "brick"
+pos = [-46, -0.75, 4.3]
+size = [7.4, 0.5, 0.4]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.1]
+texture = "brick"
+pos = [-46, -0.75, 9.3]
+size = [7.4, 0.5, 0.4]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.1]
+texture = "brick"
+pos = [-46, -0.75, 13.3]
+size = [7.4, 0.5, 0.4]
+collision = false
+
+# =================================================================== BOILERS ===
+
+[[box]] # brick setting
+material = "diffuse"
+albedo = [0.23, 0.14, 0.1]
+texture = "brick"
+pos = [-42.8, -3.4, 2.15]
+size = [4.15, 1.05, 2.5]
+[[cylinder]] # boiler shell
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+reflect = 0.05
+reflect_blur = 0.1
+center = [-40.75, -2, 3.4]
+width = 2.1
+height = 4.1
+rotate_z = 90
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.08, 0.08]
+center = [-42.3, -2, 3.4]
+width = 2.18
+height = 0.09
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.08, 0.08]
+center = [-41, -2, 3.4]
+width = 2.18
+height = 0.09
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.08, 0.08]
+center = [-39.7, -2, 3.4]
+width = 2.18
+height = 0.09
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.07]
+reflect = 0.05
+reflect_blur = 0.1
+center = [-42.86, -2, 3.4]
+width = 1.9
+height = 0.08
+rotate_z = 90
+collision = false
+[[box]] # fire door
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = [-42.96, -3.05, 3]
+size = [0.12, 0.62, 0.8]
+[[box]]
+material = "emit"
+albedo = [3.6, 1.05, 0.18]
+pos = [-42.985, -2.95, 3.1]
+size = [0.03, 0.07, 0.6]
+collision = false
+shadow = false
+[[box]]
+material = "emit"
+albedo = [3.6, 1.05, 0.18]
+pos = [-42.985, -2.78, 3.1]
+size = [0.03, 0.07, 0.6]
+collision = false
+shadow = false
+[[box]]
+material = "emit"
+albedo = [3.6, 1.05, 0.18]
+pos = [-42.985, -2.61, 3.1]
+size = [0.03, 0.07, 0.6]
+collision = false
+shadow = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-42.93, -1.35, 3.05]
+width = 0.26
+height = 0.05
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-42.93, -1.35, 3.75]
+width = 0.26
+height = 0.05
+rotate_z = 90
+collision = false
+[[cylinder]] # steam pipe
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-39.6, -1.1, 3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.34
+height = 0.9
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.23, 0.14, 0.1]
+texture = "brick"
+pos = [-42.8, -3.4, 5.95]
+size = [4.15, 1.05, 2.5]
+[[cylinder]] # boiler shell
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+reflect = 0.05
+reflect_blur = 0.1
+center = [-40.75, -2, 7.2]
+width = 2.1
+height = 4.1
+rotate_z = 90
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.08, 0.08]
+center = [-42.3, -2, 7.2]
+width = 2.18
+height = 0.09
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.08, 0.08]
+center = [-41, -2, 7.2]
+width = 2.18
+height = 0.09
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.07, 0.08, 0.08]
+center = [-39.7, -2, 7.2]
+width = 2.18
+height = 0.09
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.07]
+reflect = 0.05
+reflect_blur = 0.1
+center = [-42.86, -2, 7.2]
+width = 1.9
+height = 0.08
+rotate_z = 90
+collision = false
+[[box]] # fire door
+material = "diffuse"
+albedo = [0.05, 0.05, 0.05]
+pos = [-42.96, -3.05, 6.8]
+size = [0.12, 0.62, 0.8]
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.05, 0.03]
+pos = [-42.985, -2.95, 6.9]
+size = [0.03, 0.07, 0.6]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.05, 0.03]
+pos = [-42.985, -2.78, 6.9]
+size = [0.03, 0.07, 0.6]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.05, 0.03]
+pos = [-42.985, -2.61, 6.9]
+size = [0.03, 0.07, 0.6]
+collision = false
+shadow = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-42.93, -1.35, 6.85]
+width = 0.26
+height = 0.05
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.72, 0.47, 0.18]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-42.93, -1.35, 7.55]
+width = 0.26
+height = 0.05
+rotate_z = 90
+collision = false
+[[cylinder]] # steam pipe
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-39.6, -1.1, 7.2]
+anchor = [0.5, 0, 0.5]
+width = 0.34
+height = 0.9
+collision = false
+[[light]] # firelight from the grate that is lit
+pos = [-43.4, -2.7, 3.4]
+color = [2.2, 0.85, 0.22]
+brightness = 0.95
+range = 9
+radius = 0.3
+[[cylinder]] # steam main to the machine hall above
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+reflect = 0.05
+reflect_blur = 0.1
+center = [-39.6, -0.95, 8.6]
+width = 0.3
+height = 13
+rotate_x = 90
+collision = false
+[[box]] # coal
+material = "diffuse"
+albedo = [0.04, 0.04, 0.045]
+texture = "stone_wall"
+pos = [-49, -3.4, 0.85]
+size = [2.6, 0.7, 2.9]
+[[box]]
+material = "diffuse"
+albedo = [0.035, 0.035, 0.04]
+texture = "stone_wall"
+pos = [-48.9, -2.7, 1.4]
+size = [1.4, 0.45, 1.8]
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.045, 0.05]
+texture = "stone_wall"
+center = [-48.7, -3.25, 4.4]
+size = [1.3, 0.35, 1.1]
+rotate_z = 14
+collision = false
+[[box]] # shovel
+material = "diffuse"
+albedo = [0.24, 0.18, 0.11]
+texture = "wood"
+center = [-45.2, -2.7, 2]
+size = [0.04, 1.4, 0.05]
+rotate_z = -14
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.1, 0.12, 0.12]
+texture = "wood"
+pos = [-45.375, -3.4, 1.86]
+size = [0.05, 0.34, 0.28]
+[[include]]
+file = "../freihaus/objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [-39.2, -3.4, 12.2]
+[[include]]
+file = "../freihaus/objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [-39.4, -3.4, 13]
+[[include]]
+file = "../freihaus/objects/barrel.toml"
+transform_origin = [0, 0, 0]
+at = [-40.1, -3.4, 12.5]
+[[include]]
+file = "../freihaus/objects/bench.toml"
+transform_origin = [0, 0, 0]
+at = [-44.9, -3.4, 11.6]
+rotate_y = 90
+[[include]]
+file = "../freihaus/objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [-39.6, -3.4, 15.9]
+rotate_y = 90
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-41, -3.4, 16.6]
+props = { brightness = 0.24, range = 6 }
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-43.5, -0.3, 12.4]
+props = { drop = 0.7, brightness = 0.5, range = 8 }
+[[box]] # the stoker's box
+material = "diffuse"
+albedo = [0.17, 0.13, 0.09]
+texture = "wood"
+pos = [-41.85, -3.4, 16.775]
+size = [0.7, 0.5, 0.45]
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.57, 0.44]
+pos = [-41.55, -2.9, 16.9]
+size = [0.3, 0.01, 0.2]
+collision = false
+
+# ==================================================== TUNNEL TO THE FREIHAUS ===
+
+[[box]] # walls
+material = "diffuse"
+albedo = [0.2, 0.13, 0.1]
+texture = "brick"
+pos = [-57.2, -3.52, 14.05]
+size = [7.2, 3.16, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.1]
+texture = "brick"
+pos = [-57.2, -3.52, 16.05]
+size = [7.2, 3.16, 0.3]
+[[box]] # floor
+material = "diffuse"
+albedo = [0.17, 0.15, 0.13]
+texture = "stone_wall"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-57.4, -3.52, 14.05]
+size = [7.4, 0.12, 2.3]
+[[box]] # vault
+material = "diffuse"
+albedo = [0.17, 0.11, 0.085]
+texture = "brick"
+pos = [-57.2, -1.25, 14.05]
+size = [7.2, 0.89, 2.3]
+[[box]] # pit props
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-56.38, -3.4, 14.37]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-56.38, -3.4, 15.87]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-56.39, -1.4, 14.36]
+size = [0.18, 0.16, 1.68]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-54.53, -3.4, 14.37]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-54.53, -3.4, 15.87]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-54.54, -1.4, 14.36]
+size = [0.18, 0.16, 1.68]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-52.68, -3.4, 14.37]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-52.68, -3.4, 15.87]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-52.69, -1.4, 14.36]
+size = [0.18, 0.16, 1.68]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-50.83, -3.4, 14.37]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-50.83, -3.4, 15.87]
+size = [0.16, 2, 0.16]
+[[box]]
+material = "diffuse"
+albedo = [0.21, 0.16, 0.11]
+texture = "wood"
+pos = [-50.84, -1.4, 14.36]
+size = [0.18, 0.16, 1.68]
+collision = false
+[[cylinder]] # gas and water, laid by somebody who knew the plans
+material = "diffuse"
+albedo = [0.09, 0.1, 0.1]
+center = [-53.6, -1.62, 14.46]
+width = 0.12
+height = 7.2
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.09, 0.1, 0.1]
+center = [-53.6, -1.85, 14.46]
+width = 0.07
+height = 7.2
+rotate_z = 90
+collision = false
+[[box]] # seepage
+material = "diffuse"
+albedo = [0.04, 0.05, 0.055]
+reflect = 0.4
+reflect_blur = 0.03
+pos = [-54.5, -3.4, 14.95]
+size = [2.6, 0.008, 0.8]
+collision = false
+[[box]] # bricks out of the wall
+material = "diffuse"
+albedo = [0.27, 0.17, 0.12]
+texture = "brick"
+pos = [-50.735, -3.4, 14.5]
+size = [0.27, 0.17, 0.2]
+rotate_y = 20
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.17, 0.12]
+texture = "brick"
+pos = [-51.035, -3.4, 14.65]
+size = [0.27, 0.27, 0.2]
+rotate_y = -30
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.17, 0.12]
+texture = "brick"
+pos = [-50.635, -3.4, 15.75]
+size = [0.27, 0.17, 0.2]
+rotate_y = 10
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.17, 0.12]
+texture = "brick"
+pos = [-51.235, -3.4, 15.8]
+size = [0.27, 0.27, 0.2]
+rotate_y = 50
+[[box]]
+material = "diffuse"
+albedo = [0.27, 0.17, 0.12]
+texture = "brick"
+pos = [-49.135, -3.4, 14.6]
+size = [0.27, 0.17, 0.2]
+rotate_y = 15
+[[include]]
+file = "../freihaus/objects/oil-lamp.toml"
+transform_origin = [0, 0, 0]
+at = [-52.55, -1.42, 15.2]
+props = { drop = 0.28, brightness = 0.42, range = 7 }
+
+# ========================================= THE TRENCH ABOVE IT, BOARDED OVER ===
+
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.18, 0.15]
+texture = "stone_wall"
+pos = [-57.35, -0.36, 13.35]
+size = [7.35, 0.34, 3.75]
+[[box]] # planks across the lane
+material = "diffuse"
+albedo = [0.238, 0.183, 0.156]
+texture = "wood"
+pos = [-57.3, -0.02, 13.45]
+size = [0.4, 0.05, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.229, 0.18, 0.156]
+texture = "wood"
+pos = [-56.88, -0.02, 13.45]
+size = [0.4, 0.06, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.32, 0.235, 0.177]
+texture = "wood"
+pos = [-56.46, -0.02, 13.45]
+size = [0.4, 0.07, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.237, 0.215, 0.149]
+texture = "wood"
+pos = [-56.04, -0.02, 13.45]
+size = [0.4, 0.05, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.231, 0.183, 0.145]
+texture = "wood"
+pos = [-55.62, -0.02, 13.45]
+size = [0.4, 0.06, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.321, 0.237, 0.179]
+texture = "wood"
+pos = [-55.2, -0.02, 13.45]
+size = [0.4, 0.07, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.306, 0.19, 0.151]
+texture = "wood"
+pos = [-54.78, -0.02, 13.45]
+size = [0.4, 0.05, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.285, 0.23, 0.182]
+texture = "wood"
+pos = [-54.36, -0.02, 13.45]
+size = [0.4, 0.06, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.316, 0.182, 0.168]
+texture = "wood"
+pos = [-53.94, -0.02, 13.45]
+size = [0.4, 0.07, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.291, 0.213, 0.143]
+texture = "wood"
+pos = [-53.52, -0.02, 13.45]
+size = [0.4, 0.05, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.267, 0.182, 0.186]
+texture = "wood"
+pos = [-53.1, -0.02, 13.45]
+size = [0.4, 0.06, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.314, 0.216, 0.15]
+texture = "wood"
+pos = [-52.68, -0.02, 13.45]
+size = [0.4, 0.07, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.319, 0.218, 0.183]
+texture = "wood"
+pos = [-52.26, -0.02, 13.45]
+size = [0.4, 0.05, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.312, 0.213, 0.157]
+texture = "wood"
+pos = [-51.84, -0.02, 13.45]
+size = [0.4, 0.06, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.282, 0.207, 0.142]
+texture = "wood"
+pos = [-51.42, -0.02, 13.45]
+size = [0.4, 0.07, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.247, 0.236, 0.135]
+texture = "wood"
+pos = [-51, -0.02, 13.45]
+size = [0.4, 0.05, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.216, 0.222, 0.149]
+texture = "wood"
+pos = [-50.58, -0.02, 13.45]
+size = [0.4, 0.06, 3.5]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.1, 0.07]
+texture = "wood"
+pos = [-56.95, 0, 13.15]
+size = [0.1, 1, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.1, 0.07]
+texture = "wood"
+pos = [-56.95, 0, 17.15]
+size = [0.1, 1, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.1, 0.07]
+texture = "wood"
+pos = [-50.65, 0, 13.15]
+size = [0.1, 1, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.1, 0.07]
+texture = "wood"
+pos = [-50.65, 0, 17.15]
+size = [0.1, 1, 0.1]
+[[box]] # red lantern
+material = "emit"
+albedo = [4, 0.35, 0.1]
+pos = [-50.67, 1, 13.13]
+size = [0.14, 0.2, 0.14]
+collision = false
+shadow = false
+[[light]]
+pos = [-50.9, 1.1, 13]
+color = [1.6, 0.18, 0.05]
+brightness = 0.35
+range = 6
+radius = 0.08

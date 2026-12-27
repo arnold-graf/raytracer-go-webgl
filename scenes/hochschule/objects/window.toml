@@ -1,0 +1,83 @@
+# Window of the Technische Hochschule, without glass: surround, sill and head
+# outside, sash bars that keep people out. The wall leaves the opening free.
+# Origin: bottom centre of the opening on the wall's outer face; faces -Z.
+#   head   0 plain, 1 round (ground floor), 2 hood (main floor)
+#   open   true: the casement stands open and somebody can climb through
+[props]
+w = 1.25
+h = 2.4
+wall = 0.6
+head = 0
+open = false
+trim = [0.92, 0.89, 0.79]
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, -0.2, 0.04]
+anchor = [0.5, 0, 1]
+size = ['w + 0.5', 0.2, 0.28]
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(s * 2 - 1) * (w / 2 + 0.125)', 0, 0.04]
+anchor = [0.5, 0, 1]
+size = [0.25, 'h', 0.18]
+collision = false
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'h', 0.04]
+anchor = [0.5, 0, 1]
+size = ['w + 0.5', 0.22, 0.18]
+collision = false
+# if head == 1
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+center = [0, 'h + 0.05', 0.01]
+width = 1.75
+height = 0.26
+rotate_x = 90
+collision = false
+# endif
+# if head == 2
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, 'h + 0.3', 0.04]
+anchor = [0.5, 0, 1]
+size = ['w + 0.85', 0.22, 0.54]
+collision = false
+# endif
+# if !open
+[[box]] # sash bars
+material = "diffuse"
+albedo = [0.55, 0.53, 0.46]
+pos = [0, 0, 0.22]
+anchor = [0.5, 0, 0.5]
+size = [0.1, 'h', 0.08]
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.53, 0.46]
+pos = [0, 'h * 0.64', 0.22]
+anchor = [0.5, 0, 0.5]
+size = ['w', 0.1, 0.08]
+# endif
+# if open
+# for s in range(2)
+[[box]] # sashes folded into the room
+material = "diffuse"
+albedo = [0.55, 0.53, 0.46]
+pos = ['(s * 2 - 1) * (w / 2 + 0.05)', 0, 'wall + 0.3']
+anchor = [0.5, 0, 0.5]
+size = [0.05, 'h', 0.55]
+collision = false
+# endfor
+# endif
