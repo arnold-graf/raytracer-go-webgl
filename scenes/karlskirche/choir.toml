@@ -357,16 +357,18 @@ at = [0, 4.9, 11.8]
 props = { scale = 1.15, lean = 4, albedo = [0.78, 0.70, 0.56] }
 
 # ---- lamps ----
-[[light]] # hidden behind the glory
-pos = [0, 'yg', 14.0]
+[[light_flickering]] # hidden behind the glory
+center = [0, 'yg', 14.0]
 color = [2.0, 1.2, 0.42]
 brightness = 3
 range = 26
+lights = 1
 radius = 0.5
 [[light]] # and before it, from the candles
 pos = [0, 4.2, 10.2]
 color = [2.0, 1.15, 0.46]
 brightness = 1.6
+# lights = 1
 range = 20
 radius = 0.45
 [[sphere]] # the sanctuary lamp, always burning
