@@ -1,0 +1,60 @@
+# Painting in a gilt frame. Origin: its centre on the wall; it faces -Z.
+#   kind    0 landscape, 1 portrait, 2 seascape at dusk
+[props]
+w = 1.2
+h = 0.8
+kind = 0
+gilt = [0.66, 0.43, 0.15]
+[const]
+sky = 'kind == 1 ? 0.07 : 0.34'
+[[box]]
+material = "diffuse"
+albedo = 'gilt'
+reflect = 0.25
+reflect_blur = 0.15
+center = [0, 0, -0.025]
+size = ['w + 0.18', 'h + 0.18', 0.05]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = ['kind == 2 ? 0.36 : sky * 0.9', 'kind == 2 ? 0.17 : sky * 0.88', 'sky * 0.72']
+reflect = 0.02
+center = [0, 0, -0.052]
+size = ['w', 'h', 0.01]
+collision = false
+# if kind != 1
+[[box]] # land, or sea
+material = "diffuse"
+albedo = ['kind == 2 ? 0.05 : 0.10', 'kind == 2 ? 0.08 : 0.12', 'kind == 2 ? 0.12 : 0.05']
+center = [0, '-h * 0.28', -0.058]
+size = ['w', 'h * 0.44', 0.006]
+collision = false
+[[box]] # a wood, or a sail
+material = "diffuse"
+albedo = ['kind == 2 ? 0.42 : 0.045', 'kind == 2 ? 0.34 : 0.06', 'kind == 2 ? 0.22 : 0.03']
+center = ['w * 0.2', '-h * 0.01', -0.062]
+size = ['kind == 2 ? 0.07 : w * 0.34', 'h * 0.24', 0.005]
+collision = false
+# endif
+# if kind == 1
+[[cylinder]] # head and shoulders
+material = "diffuse"
+albedo = [0.40, 0.25, 0.16]
+center = [0, 'h * 0.16', -0.058]
+width = 'w * 0.32'
+height = 0.012
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.035, 0.04]
+center = [0, '-h * 0.28', -0.057]
+size = ['w * 0.62', 'h * 0.42', 0.008]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.48, 0.40]
+center = [0, '-h * 0.09', -0.06]
+size = ['w * 0.2', 'h * 0.07', 0.008]
+collision = false
+# endif

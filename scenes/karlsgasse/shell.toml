@@ -1,0 +1,5595 @@
+# Karlsgasse 4 (karlsgasse.toml, same origin): walls, floors, the main stair with
+# its skylight, the servants' stair, facade and roof. Storeys at y 0.15, 4.8, 9.2,
+# 13.6, the attic at 18, the leads at 20.9. Openings line up with windows.toml and
+# with the doors in the floor files.
+
+
+# =============================================================== OUTER WALLS ===
+
+[[box]] # street
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+texture = "cement"
+pos = [-6.5, 0, 0]
+size = [13, 4.8, 0.5]
+[[box.hole]]
+pos = [-5.425, 1.1, -0.3]
+size = [1.1, 2.3, 1.1]
+[[box.hole]]
+pos = [-2.65, 0.05, -0.3]
+size = [1.9, 3.3, 1.1]
+[[box.hole]]
+pos = [0.575, 0.75, -0.3]
+size = [2.1, 2.75, 1.1]
+[[box.hole]]
+pos = [3.825, 0.75, -0.3]
+size = [2.1, 2.75, 1.1]
+[[box]] # Karlsgasse side
+material = "diffuse"
+albedo = [0.44, 0.42, 0.34]
+texture = "cement"
+pos = [6, 0, 0.5]
+size = [0.5, 4.8, 29]
+[[box.hole]]
+pos = [5.7, 0.75, 1.6]
+size = [1.1, 2.75, 1.6]
+[[box.hole]]
+pos = [5.7, 0.75, 4.6]
+size = [1.1, 2.75, 1.6]
+[[box.hole]]
+pos = [5.7, 0.75, 8.8]
+size = [1.1, 2.75, 1.6]
+[[box.hole]]
+pos = [5.7, 0.75, 12]
+size = [1.1, 2.75, 1.6]
+[[box.hole]]
+pos = [5.7, 1.55, 17.05]
+size = [1.1, 1.8, 1.1]
+[[box.hole]]
+pos = [5.7, 1.55, 22.65]
+size = [1.1, 1.8, 1.1]
+[[box.hole]]
+pos = [5.7, 1.75, 27.45]
+size = [1.1, 1.6, 0.7]
+[[box]] # party wall
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 0, 0.5]
+size = [0.4, 4.8, 29]
+[[box]] # garden side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 0, 29.5]
+size = [13, 4.8, 0.5]
+[[box.hole]]
+pos = [-5.8, 0.55, 29.2]
+size = [1.6, 3.1, 1.1]
+[[box.hole]]
+pos = [-2, 0.55, 29.2]
+size = [1.6, 3.1, 1.1]
+[[box.hole]]
+pos = [-3.8, 0.05, 29.2]
+size = [1.4, 3.2, 1.1]
+[[box.hole]]
+pos = [0.85, 1.75, 29.2]
+size = [0.9, 1.6, 1.1]
+[[box]] # street
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 4.45, 0]
+size = [13, 4.75, 0.5]
+[[box.hole]]
+pos = [-5.525, 5.55, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [-2.275, 5.55, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [0.975, 5.55, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [4.225, 5.55, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box]] # Karlsgasse side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [6, 4.45, 0.5]
+size = [0.5, 4.75, 29]
+[[box.hole]]
+pos = [5.7, 5.55, 1.8]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 5.55, 4.8]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 5.55, 9]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 5.55, 12.2]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 5.55, 15.7]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 5.55, 18.4]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 6.1, 22.6]
+size = [1.1, 1.9, 1.2]
+[[box.hole]]
+pos = [5.7, 6.1, 27.45]
+size = [1.1, 1.6, 0.7]
+[[box]] # party wall
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 4.45, 0.5]
+size = [0.4, 4.75, 29]
+[[box]] # garden side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 4.45, 29.5]
+size = [13, 4.75, 0.5]
+[[box.hole]]
+pos = [-5.25, 5.55, 29.2]
+size = [1.3, 2.45, 1.1]
+[[box.hole]]
+pos = [-2.35, 5.55, 29.2]
+size = [1.3, 2.45, 1.1]
+[[box.hole]]
+pos = [0.85, 6.1, 29.2]
+size = [0.9, 1.6, 1.1]
+[[box]] # street
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 8.85, 0]
+size = [13, 4.75, 0.5]
+[[box.hole]]
+pos = [-5.525, 9.95, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [-2.275, 9.95, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [0.975, 9.95, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [4.225, 9.95, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box]] # Karlsgasse side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [6, 8.85, 0.5]
+size = [0.5, 4.75, 29]
+[[box.hole]]
+pos = [5.7, 9.95, 1.8]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 9.95, 4.8]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 9.95, 9]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 9.95, 12.2]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 9.95, 15.7]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 9.95, 18.4]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 10.5, 22.6]
+size = [1.1, 1.9, 1.2]
+[[box.hole]]
+pos = [5.7, 10.5, 27.45]
+size = [1.1, 1.6, 0.7]
+[[box]] # party wall
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 8.85, 0.5]
+size = [0.4, 4.75, 29]
+[[box]] # garden side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 8.85, 29.5]
+size = [13, 4.75, 0.5]
+[[box.hole]]
+pos = [-5.25, 9.95, 29.2]
+size = [1.3, 2.45, 1.1]
+[[box.hole]]
+pos = [-2.35, 9.95, 29.2]
+size = [1.3, 2.45, 1.1]
+[[box.hole]]
+pos = [0.85, 10.5, 29.2]
+size = [0.9, 1.6, 1.1]
+[[box]] # street
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 13.25, 0]
+size = [13, 4.75, 0.5]
+[[box.hole]]
+pos = [-5.525, 14.35, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [-2.275, 14.35, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [0.975, 14.35, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box.hole]]
+pos = [4.225, 14.35, -0.3]
+size = [1.3, 2.55, 1.1]
+[[box]] # Karlsgasse side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [6, 13.25, 0.5]
+size = [0.5, 4.75, 29]
+[[box.hole]]
+pos = [5.7, 14.35, 1.8]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 14.35, 4.8]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 14.35, 9]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 14.35, 12.2]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 14.35, 15.7]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 14.35, 18.4]
+size = [1.1, 2.45, 1.2]
+[[box.hole]]
+pos = [5.7, 14.9, 22.6]
+size = [1.1, 1.9, 1.2]
+[[box.hole]]
+pos = [5.7, 14.9, 27.45]
+size = [1.1, 1.6, 0.7]
+[[box]] # party wall
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 13.25, 0.5]
+size = [0.4, 4.75, 29]
+[[box]] # garden side
+material = "diffuse"
+albedo = [0.5, 0.49, 0.38]
+texture = "cement"
+pos = [-6.5, 13.25, 29.5]
+size = [13, 4.75, 0.5]
+[[box.hole]]
+pos = [-5.25, 14.35, 29.2]
+size = [1.3, 2.45, 1.1]
+[[box.hole]]
+pos = [-2.35, 14.35, 29.2]
+size = [1.3, 2.45, 1.1]
+[[box.hole]]
+pos = [0.85, 14.9, 29.2]
+size = [0.9, 1.6, 1.1]
+
+# =============================================================== INNER WALLS ===
+
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 0, 0.5]
+size = [0.2, 4.45, 9.6]
+[[box.hole]]
+pos = [-0.4, 0.05, 3.3]
+size = [0.8, 2.7, 1.4]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-3.6, 0, 0.5]
+size = [0.3, 4.45, 9.6]
+[[box.hole]]
+pos = [-3.9, 0.05, 5.525]
+size = [0.9, 2.5, 0.95]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [0.1, 0, 7.6]
+size = [5.9, 4.45, 0.3]
+[[box.hole]]
+pos = [2.3, 0.05, 7.3]
+size = [2.6, 3.1, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 0, 10.1]
+size = [7.4, 4.45, 0.3]
+[[box.hole]]
+pos = [-3.15, 0.05, 9.8]
+size = [1.5, 2.8, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-1.5, 0, 10.4]
+size = [0.3, 4.45, 10]
+[[box.hole]]
+pos = [-1.8, 0.05, 10.7]
+size = [0.9, 2.5, 1]
+[[box.hole]]
+pos = [-1.8, 0.05, 18.525]
+size = [0.9, 2.5, 0.95]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1, 0, 7.9]
+size = [0.3, 4.45, 12.5]
+[[box.hole]]
+pos = [0.7, 0.05, 12.725]
+size = [0.9, 2.5, 0.95]
+[[box.hole]]
+pos = [0.7, 0.05, 17.125]
+size = [0.9, 2.5, 0.95]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 0, 17.2]
+size = [4.6, 4.45, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1.3, 0, 14.6]
+size = [4.7, 4.45, 0.3]
+[[box.hole]]
+pos = [3.05, 0.05, 14.3]
+size = [1.1, 2.5, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 0, 20.4]
+size = [12.1, 4.45, 0.3]
+[[box.hole]]
+pos = [-1.135, 0.05, 20.1]
+size = [0.95, 2.7, 0.9]
+[[box.hole]]
+pos = [0.13, 0.05, 20.1]
+size = [0.86, 2.5, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 0, 20.7]
+size = [0.2, 4.45, 8.8]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [0.1, 0, 25.8]
+size = [5.9, 4.45, 0.3]
+[[box.hole]]
+pos = [0.825, 0.05, 25.5]
+size = [0.95, 2.5, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 4.45, 0.5]
+size = [0.2, 4.4, 7.1]
+[[box.hole]]
+pos = [-0.4, 4.7, 3.05]
+size = [0.8, 3, 1.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 4.45, 7.6]
+size = [12.1, 4.4, 0.3]
+[[box.hole]]
+pos = [-1.11, 4.7, 7.3]
+size = [0.9, 2.6, 0.9]
+[[box.hole]]
+pos = [0.11, 4.7, 7.3]
+size = [0.9, 2.6, 0.9]
+[[box.hole]]
+pos = [-5.075, 4.7, 7.3]
+size = [0.95, 2.5, 0.9]
+[[box.hole]]
+pos = [2.95, 4.7, 7.3]
+size = [1.3, 2.7, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 4.45, 10.1]
+size = [4.9, 4.4, 0.3]
+[[box.hole]]
+pos = [-2.65, 4.7, 9.8]
+size = [0.9, 2.2, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-1.5, 4.45, 7.9]
+size = [0.3, 4.4, 12.5]
+[[box.hole]]
+pos = [-1.8, 4.7, 10.65]
+size = [0.9, 2.6, 1.1]
+[[box.hole]]
+pos = [-1.8, 4.7, 18.54]
+size = [0.9, 2.5, 0.92]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1, 4.45, 7.9]
+size = [0.3, 4.4, 12.5]
+[[box.hole]]
+pos = [0.7, 4.7, 10.55]
+size = [0.9, 2.7, 1.3]
+[[box.hole]]
+pos = [0.7, 4.7, 17.125]
+size = [0.9, 2.5, 0.95]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 4.45, 17.2]
+size = [4.6, 4.4, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1.3, 4.45, 14.6]
+size = [4.7, 4.4, 0.3]
+[[box.hole]]
+pos = [2.85, 4.7, 14.3]
+size = [1.5, 2.8, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 4.45, 20.4]
+size = [12.1, 4.4, 0.3]
+[[box.hole]]
+pos = [-5.06, 4.7, 20.1]
+size = [0.92, 2.5, 0.9]
+[[box.hole]]
+pos = [-1.11, 4.7, 20.1]
+size = [0.9, 2.5, 0.9]
+[[box.hole]]
+pos = [0.13, 4.7, 20.1]
+size = [0.86, 2.5, 0.9]
+[[box.hole]]
+pos = [3.15, 4.7, 20.1]
+size = [0.9, 2.2, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 4.45, 20.7]
+size = [0.2, 4.4, 8.8]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [0.1, 4.45, 25.8]
+size = [5.9, 4.4, 0.3]
+[[box.hole]]
+pos = [0.825, 4.7, 25.5]
+size = [0.95, 2.5, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 8.85, 0.5]
+size = [0.2, 4.4, 7.1]
+[[box.hole]]
+pos = [-0.4, 9.1, 3.05]
+size = [0.8, 3, 1.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 8.85, 7.6]
+size = [12.1, 4.4, 0.3]
+[[box.hole]]
+pos = [-1.11, 9.1, 7.3]
+size = [0.9, 2.6, 0.9]
+[[box.hole]]
+pos = [0.11, 9.1, 7.3]
+size = [0.9, 2.6, 0.9]
+[[box.hole]]
+pos = [-5.075, 9.1, 7.3]
+size = [0.95, 2.5, 0.9]
+[[box.hole]]
+pos = [2.95, 9.1, 7.3]
+size = [1.3, 2.7, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 8.85, 10.1]
+size = [4.9, 4.4, 0.3]
+[[box.hole]]
+pos = [-2.65, 9.1, 9.8]
+size = [0.9, 2.2, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-1.5, 8.85, 7.9]
+size = [0.3, 4.4, 12.5]
+[[box.hole]]
+pos = [-1.8, 9.1, 10.65]
+size = [0.9, 2.6, 1.1]
+[[box.hole]]
+pos = [-1.8, 9.1, 18.54]
+size = [0.9, 2.5, 0.92]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1, 8.85, 7.9]
+size = [0.3, 4.4, 12.5]
+[[box.hole]]
+pos = [0.7, 9.1, 10.55]
+size = [0.9, 2.7, 1.3]
+[[box.hole]]
+pos = [0.7, 9.1, 17.125]
+size = [0.9, 2.5, 0.95]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 8.85, 17.2]
+size = [4.6, 4.4, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1.3, 8.85, 14.6]
+size = [4.7, 4.4, 0.3]
+[[box.hole]]
+pos = [2.85, 9.1, 14.3]
+size = [1.5, 2.8, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 8.85, 20.4]
+size = [12.1, 4.4, 0.3]
+[[box.hole]]
+pos = [-5.06, 9.1, 20.1]
+size = [0.92, 2.5, 0.9]
+[[box.hole]]
+pos = [-1.11, 9.1, 20.1]
+size = [0.9, 2.5, 0.9]
+[[box.hole]]
+pos = [0.13, 9.1, 20.1]
+size = [0.86, 2.5, 0.9]
+[[box.hole]]
+pos = [3.15, 9.1, 20.1]
+size = [0.9, 2.2, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 8.85, 20.7]
+size = [0.2, 4.4, 8.8]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [0.1, 8.85, 25.8]
+size = [5.9, 4.4, 0.3]
+[[box.hole]]
+pos = [0.825, 9.1, 25.5]
+size = [0.95, 2.5, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 13.25, 0.5]
+size = [0.2, 4.4, 7.1]
+[[box.hole]]
+pos = [-0.4, 13.5, 3.05]
+size = [0.8, 3, 1.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 13.25, 7.6]
+size = [12.1, 4.4, 0.3]
+[[box.hole]]
+pos = [-1.11, 13.5, 7.3]
+size = [0.9, 2.6, 0.9]
+[[box.hole]]
+pos = [0.11, 13.5, 7.3]
+size = [0.9, 2.6, 0.9]
+[[box.hole]]
+pos = [-5.075, 13.5, 7.3]
+size = [0.95, 2.5, 0.9]
+[[box.hole]]
+pos = [2.95, 13.5, 7.3]
+size = [1.3, 2.7, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 13.25, 10.1]
+size = [4.9, 4.4, 0.3]
+[[box.hole]]
+pos = [-2.65, 13.5, 9.8]
+size = [0.9, 2.2, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-1.5, 13.25, 7.9]
+size = [0.3, 4.4, 12.5]
+[[box.hole]]
+pos = [-1.8, 13.5, 10.65]
+size = [0.9, 2.6, 1.1]
+[[box.hole]]
+pos = [-1.8, 13.5, 18.54]
+size = [0.9, 2.5, 0.92]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1, 13.25, 7.9]
+size = [0.3, 4.4, 12.5]
+[[box.hole]]
+pos = [0.7, 13.5, 10.55]
+size = [0.9, 2.7, 1.3]
+[[box.hole]]
+pos = [0.7, 13.5, 17.125]
+size = [0.9, 2.5, 0.95]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 13.25, 17.2]
+size = [4.6, 4.4, 0.3]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [1.3, 13.25, 14.6]
+size = [4.7, 4.4, 0.3]
+[[box.hole]]
+pos = [2.85, 13.5, 14.3]
+size = [1.5, 2.8, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-6.1, 13.25, 20.4]
+size = [12.1, 4.4, 0.3]
+[[box.hole]]
+pos = [-5.06, 13.5, 20.1]
+size = [0.92, 2.5, 0.9]
+[[box.hole]]
+pos = [-1.11, 13.5, 20.1]
+size = [0.9, 2.5, 0.9]
+[[box.hole]]
+pos = [0.13, 13.5, 20.1]
+size = [0.86, 2.5, 0.9]
+[[box.hole]]
+pos = [3.15, 13.5, 20.1]
+size = [0.9, 2.2, 0.9]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [-0.1, 13.25, 20.7]
+size = [0.2, 4.4, 8.8]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.31]
+texture = "cement"
+pos = [0.1, 13.25, 25.8]
+size = [5.9, 4.4, 0.3]
+[[box.hole]]
+pos = [0.825, 13.5, 25.5]
+size = [0.95, 2.5, 0.9]
+
+# ==================================================================== FLOORS ===
+
+[[box]] # ground
+material = "diffuse"
+albedo = [0.35, 0.32, 0.27]
+pos = [-6.1, -0.35, 0.5]
+size = [12.1, 0.5, 29]
+[[box]] # floor 1
+material = "diffuse"
+albedo = [0.42, 0.39, 0.33]
+texture = "cement"
+pos = [-6.1, 4.45, 0.5]
+size = [12.1, 0.35, 29]
+[[box.hole]]
+pos = [-6.1, 3.8, 12]
+size = [4.6, 2, 5.2]
+[[box.hole]]
+pos = [2.65, 3.8, 26.15]
+size = [3.3, 2, 3.3]
+[[box]] # floor 2
+material = "diffuse"
+albedo = [0.42, 0.39, 0.33]
+texture = "cement"
+pos = [-6.1, 8.85, 0.5]
+size = [12.1, 0.35, 29]
+[[box.hole]]
+pos = [-6.1, 8.2, 12]
+size = [4.6, 2, 5.2]
+[[box.hole]]
+pos = [2.65, 8.2, 26.15]
+size = [3.3, 2, 3.3]
+[[box]] # floor 3
+material = "diffuse"
+albedo = [0.42, 0.39, 0.33]
+texture = "cement"
+pos = [-6.1, 13.25, 0.5]
+size = [12.1, 0.35, 29]
+[[box.hole]]
+pos = [-6.1, 12.6, 12]
+size = [4.6, 2, 5.2]
+[[box.hole]]
+pos = [2.65, 12.6, 26.15]
+size = [3.3, 2, 3.3]
+[[box]] # floor 4
+material = "diffuse"
+albedo = [0.42, 0.39, 0.33]
+texture = "cement"
+pos = [-6.1, 17.65, 0.5]
+size = [12.1, 0.35, 29]
+[[box.hole]]
+pos = [-4.75, 17, 12]
+size = [1.9, 2, 3.85]
+[[box.hole]]
+pos = [2.65, 17, 26.15]
+size = [3.3, 2, 3.3]
+
+# ================================================================ MAIN STAIR ===
+
+[[box]] # flights to floor 1
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.025, 12]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.18, 12.35]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.335, 12.7]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.49, 13.05]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.645, 13.4]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.8, 13.75]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 0.955, 14.1]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 1.11, 14.45]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 1.265, 14.8]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 1.42, 15.15]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 1.575, 15.5]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 1.73, 15.85]
+size = [1.33, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-4.75, 1.885, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-4.37, 2.04, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.99, 2.195, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.61, 2.35, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.23, 2.505, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 2.66, 15.85]
+size = [1.33, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 2.815, 15.48]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 2.97, 15.13]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 3.125, 14.78]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 3.28, 14.43]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 3.435, 14.08]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 3.59, 13.73]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 3.745, 13.38]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 3.9, 13.03]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 4.055, 12.68]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 4.21, 12.33]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 4.365, 11.98]
+size = [1.33, 0.28, 0.37]
+[[box]] # runner
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 0.305, 11.995]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 3.095, 15.495]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 0.46, 12.345]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 3.25, 15.145]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 0.615, 12.695]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 3.405, 14.795]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 0.77, 13.045]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 3.56, 14.445]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 0.925, 13.395]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 3.715, 14.095]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 1.08, 13.745]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 3.87, 13.745]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 1.235, 14.095]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 4.025, 13.395]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 1.39, 14.445]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 4.18, 13.045]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 1.545, 14.795]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 4.335, 12.695]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 1.7, 15.145]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 4.49, 12.345]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 1.855, 15.495]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 4.645, 11.995]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[cylinder]] # balustrade
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 0.305, 12.175]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 0.46, 12.525]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 0.615, 12.875]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 1.192, 13.05]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 0.77, 13.225]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 0.925, 13.575]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 1.08, 13.925]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 1.657, 14.1]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 1.235, 14.275]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 1.39, 14.625]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 1.545, 14.975]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 2.122, 15.15]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 1.7, 15.325]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 1.855, 15.675]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-4.72, 2.107, 13.925]
+size = [0.09, 0.07, 4.261]
+rotate_x = -23.886
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+center = [-4.72, 1.297, 13.925]
+size = [0.03, 0.05, 4.211]
+rotate_x = -23.886
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 3.095, 15.675]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 3.25, 15.325]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 3.405, 14.975]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 3.982, 14.8]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 3.56, 14.625]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 3.715, 14.275]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 3.87, 13.925]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 4.447, 13.75]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 4.025, 13.575]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 4.18, 13.225]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 4.335, 12.875]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 4.912, 12.7]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 4.49, 12.525]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 4.645, 12.175]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-2.88, 4.897, 13.925]
+size = [0.09, 0.07, 4.261]
+rotate_x = 23.886
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+center = [-2.88, 4.087, 13.925]
+size = [0.03, 0.05, 4.211]
+rotate_x = 23.886
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.56, 2.165, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.18, 2.32, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.8, 2.475, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.42, 2.63, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.04, 2.785, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-3.8, 3.502, 15.88]
+size = [2.102, 0.07, 0.09]
+rotate_z = 22.19
+[[box]] # flights to floor 2
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 4.667, 12]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 4.813, 12.35]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 4.96, 12.7]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.107, 13.05]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.253, 13.4]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.4, 13.75]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.547, 14.1]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.693, 14.45]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.84, 14.8]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 5.987, 15.15]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 6.133, 15.5]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 6.28, 15.85]
+size = [1.33, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-4.75, 6.427, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-4.37, 6.573, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.99, 6.72, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.61, 6.867, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.23, 7.013, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 7.16, 15.85]
+size = [1.33, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 7.307, 15.48]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 7.453, 15.13]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 7.6, 14.78]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 7.747, 14.43]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 7.893, 14.08]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 8.04, 13.73]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 8.187, 13.38]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 8.333, 13.03]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 8.48, 12.68]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 8.627, 12.33]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 8.773, 11.98]
+size = [1.33, 0.28, 0.37]
+[[box]] # runner
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 4.947, 11.995]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 7.587, 15.495]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.093, 12.345]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 7.733, 15.145]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.24, 12.695]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 7.88, 14.795]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.387, 13.045]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.027, 14.445]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.533, 13.395]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.173, 14.095]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.68, 13.745]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.32, 13.745]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.827, 14.095]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.467, 13.395]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 5.973, 14.445]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.613, 13.045]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 6.12, 14.795]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.76, 12.695]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 6.267, 15.145]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 8.907, 12.345]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 6.413, 15.495]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 9.053, 11.995]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[cylinder]] # balustrade
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 4.947, 12.175]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.093, 12.525]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.24, 12.875]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 5.813, 13.05]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.387, 13.225]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.533, 13.575]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.68, 13.925]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 6.253, 14.1]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.827, 14.275]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 5.973, 14.625]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 6.12, 14.975]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 6.693, 15.15]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 6.267, 15.325]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 6.413, 15.675]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-4.72, 6.703, 13.925]
+size = [0.09, 0.07, 4.224]
+rotate_x = -22.736
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+center = [-4.72, 5.893, 13.925]
+size = [0.03, 0.05, 4.174]
+rotate_x = -22.736
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 7.587, 15.675]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 7.733, 15.325]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 7.88, 14.975]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 8.453, 14.8]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.027, 14.625]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.173, 14.275]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.32, 13.925]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 8.893, 13.75]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.467, 13.575]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.613, 13.225]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.76, 12.875]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 9.333, 12.7]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 8.907, 12.525]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 9.053, 12.175]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-2.88, 9.343, 13.925]
+size = [0.09, 0.07, 4.224]
+rotate_x = 22.736
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+center = [-2.88, 8.533, 13.925]
+size = [0.03, 0.05, 4.174]
+rotate_x = 22.736
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.56, 6.707, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.18, 6.853, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.8, 7, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.42, 7.147, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.04, 7.293, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-3.8, 8.023, 15.88]
+size = [2.087, 0.07, 0.09]
+rotate_z = 21.105
+[[box]] # flights to floor 3
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.067, 12]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.213, 12.35]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.36, 12.7]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.507, 13.05]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.653, 13.4]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.8, 13.75]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 9.947, 14.1]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 10.093, 14.45]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 10.24, 14.8]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 10.387, 15.15]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 10.533, 15.5]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-6.08, 10.68, 15.85]
+size = [1.33, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-4.75, 10.827, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-4.37, 10.973, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.99, 11.12, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.61, 11.267, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-3.23, 11.413, 15.85]
+size = [0.4, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 11.56, 15.85]
+size = [1.33, 0.28, 1.33]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 11.707, 15.48]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 11.853, 15.13]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12, 14.78]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12.147, 14.43]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12.293, 14.08]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12.44, 13.73]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12.587, 13.38]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12.733, 13.03]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 12.88, 12.68]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 13.027, 12.33]
+size = [1.33, 0.28, 0.37]
+[[box]]
+material = "diffuse"
+albedo = [0.52, 0.49, 0.43]
+texture = "marble"
+reflect = 0.04
+reflect_blur = 0.1
+pos = [-2.85, 13.173, 11.98]
+size = [1.33, 0.28, 0.37]
+[[box]] # runner
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 9.347, 11.995]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 11.987, 15.495]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 9.493, 12.345]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 12.133, 15.145]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 9.64, 12.695]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 12.28, 14.795]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 9.787, 13.045]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 12.427, 14.445]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 9.933, 13.395]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 12.573, 14.095]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 10.08, 13.745]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 12.72, 13.745]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 10.227, 14.095]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 12.867, 13.395]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 10.373, 14.445]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 13.013, 13.045]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 10.52, 14.795]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 13.16, 12.695]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 10.667, 15.145]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 13.307, 12.345]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-5.815, 10.813, 15.495]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.035, 0.035]
+pos = [-2.585, 13.453, 11.995]
+size = [0.8, 0.012, 0.36]
+collision = false
+shadow = false
+[[cylinder]] # balustrade
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 9.347, 12.175]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 9.493, 12.525]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 9.64, 12.875]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 10.213, 13.05]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 9.787, 13.225]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 9.933, 13.575]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 10.08, 13.925]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 10.653, 14.1]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 10.227, 14.275]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 10.373, 14.625]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 10.52, 14.975]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-4.72, 11.093, 15.15]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 10.667, 15.325]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.72, 10.813, 15.675]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-4.72, 11.103, 13.925]
+size = [0.09, 0.07, 4.224]
+rotate_x = -22.736
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+center = [-4.72, 10.293, 13.925]
+size = [0.03, 0.05, 4.174]
+rotate_x = -22.736
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 11.987, 15.675]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 12.133, 15.325]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 12.28, 14.975]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 12.853, 14.8]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 12.427, 14.625]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 12.573, 14.275]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 12.72, 13.925]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 13.293, 13.75]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 12.867, 13.575]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 13.013, 13.225]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 13.16, 12.875]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.35
+reflect_blur = 0.1
+center = [-2.88, 13.733, 12.7]
+major = 0.13
+minor = 0.014
+rotate_z = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 13.307, 12.525]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.88, 13.453, 12.175]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-2.88, 13.743, 13.925]
+size = [0.09, 0.07, 4.224]
+rotate_x = 22.736
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+center = [-2.88, 12.933, 13.925]
+size = [0.03, 0.05, 4.174]
+rotate_x = 22.736
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.56, 11.107, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.18, 11.253, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.8, 11.4, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.42, 11.547, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.04, 11.693, 15.88]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.08
+center = [-3.8, 12.423, 15.88]
+size = [2.087, 0.07, 0.09]
+rotate_z = 21.105
+[[cylinder]] # landing rail
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.75, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.56, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.37, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.18, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.99, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.8, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.61, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.42, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.23, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.04, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.85, 4.8, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.1
+pos = [-4.75, 5.72, 11.95]
+size = [1.95, 0.08, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.75, 4.92, 11.985]
+size = [1.95, 0.05, 0.03]
+[[box]] # landing floor
+material = "diffuse"
+albedo = [0.5, 0.47, 0.4]
+texture = "marble"
+reflect = 0.08
+reflect_blur = 0.1
+pos = [-6.08, 4.8, 10.42]
+size = [4.56, 0.012, 1.56]
+[[cylinder]] # landing rail
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.75, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.56, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.37, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.18, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.99, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.8, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.61, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.42, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.23, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.04, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.85, 9.2, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.1
+pos = [-4.75, 10.12, 11.95]
+size = [1.95, 0.08, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.75, 9.32, 11.985]
+size = [1.95, 0.05, 0.03]
+[[box]] # landing floor
+material = "diffuse"
+albedo = [0.5, 0.47, 0.4]
+texture = "marble"
+reflect = 0.08
+reflect_blur = 0.1
+pos = [-6.08, 9.2, 10.42]
+size = [4.56, 0.012, 1.56]
+[[cylinder]] # landing rail
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-6.08, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-5.89, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-5.7, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-5.51, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-5.32, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-5.13, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.94, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.75, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.56, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.37, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-4.18, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.99, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.8, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.61, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.42, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.23, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-3.04, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-2.85, 13.6, 12]
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = 0.92
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.09, 0.045]
+reflect = 0.08
+reflect_blur = 0.1
+pos = [-6.08, 14.52, 11.95]
+size = [3.28, 0.08, 0.1]
+[[box]]
+material = "diffuse"
+albedo = [0.045, 0.05, 0.045]
+pos = [-6.08, 13.72, 11.985]
+size = [3.28, 0.05, 0.03]
+[[box]] # landing floor
+material = "diffuse"
+albedo = [0.5, 0.47, 0.4]
+texture = "marble"
+reflect = 0.08
+reflect_blur = 0.1
+pos = [-6.08, 13.6, 10.42]
+size = [4.56, 0.012, 1.56]
+[[box]] # stairwell
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 0.15, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 0.15, 17.18]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-1.52, 0.15, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 0.05, 10.68]
+size = [0.62, 2.52, 1.04]
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 0.15, 10.4]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box.hole]]
+pos = [-3.17, 0.05, 10.1]
+size = [1.54, 2.82, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 1.45, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 1.45, 17.18]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-1.52, 1.45, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 0.05, 10.68]
+size = [0.62, 2.52, 1.04]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 1.45, 10.4]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box.hole]]
+pos = [-3.17, 0.05, 10.1]
+size = [1.54, 2.82, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 1.51, 10.4]
+size = [0.02, 3.29, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 1.51, 17.18]
+size = [4.6, 3.29, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-1.52, 1.51, 10.4]
+size = [0.02, 3.29, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 0.05, 10.68]
+size = [0.62, 2.52, 1.04]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 1.51, 10.4]
+size = [4.6, 3.29, 0.02]
+collision = false
+[[box.hole]]
+pos = [-3.17, 0.05, 10.1]
+size = [1.54, 2.82, 0.62]
+[[include]] # landing 0
+file = "objects/sconce.toml"
+transform_origin = [0, 0, 0]
+at = [-6.08, 2.5, 11.3]
+rotate_y = -90
+props = { brightness = 0.34, range = 8.5 }
+[[box]] # stairwell
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 4.8, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 4.8, 17.18]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-1.52, 4.8, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 4.7, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 4.8, 10.4]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 4.7, 10.1]
+size = [0.94, 2.22, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 6.1, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 6.1, 17.18]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-1.52, 6.1, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 4.7, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 6.1, 10.4]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 4.7, 10.1]
+size = [0.94, 2.22, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 6.16, 10.4]
+size = [0.02, 3.04, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 6.16, 17.18]
+size = [4.6, 3.04, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-1.52, 6.16, 10.4]
+size = [0.02, 3.04, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 4.7, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 6.16, 10.4]
+size = [4.6, 3.04, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 4.7, 10.1]
+size = [0.94, 2.22, 0.62]
+[[include]] # landing 1
+file = "objects/sconce.toml"
+transform_origin = [0, 0, 0]
+at = [-6.08, 7.15, 11.3]
+rotate_y = -90
+props = { brightness = 0.34, range = 8.5 }
+[[box]] # stairwell
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 9.2, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 9.2, 17.18]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-1.52, 9.2, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 9.1, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 9.2, 10.4]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 9.1, 10.1]
+size = [0.94, 2.22, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 10.5, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 10.5, 17.18]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-1.52, 10.5, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 9.1, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 10.5, 10.4]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 9.1, 10.1]
+size = [0.94, 2.22, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 10.56, 10.4]
+size = [0.02, 3.04, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 10.56, 17.18]
+size = [4.6, 3.04, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-1.52, 10.56, 10.4]
+size = [0.02, 3.04, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 9.1, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 10.56, 10.4]
+size = [4.6, 3.04, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 9.1, 10.1]
+size = [0.94, 2.22, 0.62]
+[[include]] # landing 2
+file = "objects/sconce.toml"
+transform_origin = [0, 0, 0]
+at = [-6.08, 11.55, 11.3]
+rotate_y = -90
+props = { brightness = 0.34, range = 8.5 }
+[[box]] # stairwell
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 13.6, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 13.6, 17.18]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-1.52, 13.6, 10.4]
+size = [0.02, 1.3, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 13.5, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.13, 0.09]
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+pos = [-6.1, 13.6, 10.4]
+size = [4.6, 1.3, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 13.5, 10.1]
+size = [0.94, 2.22, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 14.9, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 14.9, 17.18]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-1.52, 14.9, 10.4]
+size = [0.02, 0.06, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 13.5, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+pos = [-6.1, 14.9, 10.4]
+size = [4.6, 0.06, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 13.5, 10.1]
+size = [0.94, 2.22, 0.62]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 14.96, 10.4]
+size = [0.02, 3.04, 6.8]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 14.96, 17.18]
+size = [4.6, 3.04, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-1.52, 14.96, 10.4]
+size = [0.02, 3.04, 6.8]
+collision = false
+[[box.hole]]
+pos = [-1.82, 13.5, 10.63]
+size = [0.62, 2.62, 1.14]
+[[box]]
+material = "diffuse"
+albedo = [0.5, 0.47, 0.38]
+texture = "cement"
+pos = [-6.1, 14.96, 10.4]
+size = [4.6, 3.04, 0.02]
+collision = false
+[[box.hole]]
+pos = [-2.67, 13.5, 10.1]
+size = [0.94, 2.22, 0.62]
+[[include]] # landing 3
+file = "objects/sconce.toml"
+transform_origin = [0, 0, 0]
+at = [-6.08, 15.95, 11.3]
+rotate_y = -90
+props = { brightness = 0.34, range = 8.5 }
+[[include]] # top landing
+file = "../objects/urn-pedestal.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 13.6, 11]
+[[include]]
+file = "objects/palm.toml"
+transform_origin = [0, 0, 0]
+at = [-5.75, 4.8, 10.8]
+props = { height = 1.7, seed = 4 }
+[[include]]
+file = "objects/palm.toml"
+transform_origin = [0, 0, 0]
+at = [-5.75, 0.15, 10.75]
+props = { height = 1.9, seed = 6 }
+
+# ============================================================ SERVANTS STAIR ===
+
+[[cylinder]] # newel
+material = "diffuse"
+albedo = [0.30, 0.28, 0.24]
+pos = [4.3, 0.15, 27.8]
+anchor = [0.5, 0, 0.5]
+width = 0.34
+height = 18.8
+# for i in range(73)
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.27, 0.22]
+texture = "cement"
+pos = [4.4, '0.15 + (i + 1) * 17.85 / 73 - 0.25', 27.8]
+anchor = [0, 0, 0.5]
+size = [1.5, 0.25, 0.66]
+rotate_y = '-(180 + i * 20)'
+transform_origin = [4.3, 0, 27.8]
+# endfor
+[[light]] # gas flame on the service landing 0
+pos = [1.6, 2.75, 28.9]
+color = [2, 1.1, 0.42]
+brightness = 0.2
+range = 6
+radius = 0.08
+[[sphere]]
+material = "emit"
+albedo = [3.2, 1.9, 0.8]
+center = [1.6, 2.75, 29]
+radius = 0.06
+collision = false
+shadow = false
+[[light]] # gas flame on the service landing 1
+pos = [1.6, 7.4, 28.9]
+color = [2, 1.1, 0.42]
+brightness = 0.2
+range = 6
+radius = 0.08
+[[sphere]]
+material = "emit"
+albedo = [3.2, 1.9, 0.8]
+center = [1.6, 7.4, 29]
+radius = 0.06
+collision = false
+shadow = false
+[[light]] # gas flame on the service landing 2
+pos = [1.6, 11.8, 28.9]
+color = [2, 1.1, 0.42]
+brightness = 0.2
+range = 6
+radius = 0.08
+[[sphere]]
+material = "emit"
+albedo = [3.2, 1.9, 0.8]
+center = [1.6, 11.8, 29]
+radius = 0.06
+collision = false
+shadow = false
+[[light]] # gas flame on the service landing 3
+pos = [1.6, 16.2, 28.9]
+color = [2, 1.1, 0.42]
+brightness = 0.2
+range = 6
+radius = 0.08
+[[sphere]]
+material = "emit"
+albedo = [3.2, 1.9, 0.8]
+center = [1.6, 16.2, 29]
+radius = 0.06
+collision = false
+shadow = false
+
+# ==================================================================== FACADE ===
+
+[[box]] # rusticated ground floor
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 0.35, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 0.35, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 0.82, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 0.82, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 1.29, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 1.29, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 1.35, 16.85]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.35, 22.45]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.55, 27.25]
+size = [0.66, 2.05, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 1.76, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 1.76, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 1.35, 16.85]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.35, 22.45]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.55, 27.25]
+size = [0.66, 2.05, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 2.23, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 2.23, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 1.35, 16.85]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.35, 22.45]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.55, 27.25]
+size = [0.66, 2.05, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 2.7, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 2.7, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 1.35, 16.85]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.35, 22.45]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.55, 27.25]
+size = [0.66, 2.05, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 3.17, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [-2.85, -0.05, -0.36]
+size = [2.3, 3.65, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 3.17, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 1.35, 16.85]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.35, 22.45]
+size = [0.66, 2.25, 1.5]
+[[box.hole]]
+pos = [6.2, 1.55, 27.25]
+size = [0.66, 2.05, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 3.64, -0.06]
+size = [13, 0.41, 0.06]
+[[box.hole]]
+pos = [-5.625, 0.9, -0.36]
+size = [1.5, 2.75, 0.66]
+[[box.hole]]
+pos = [0.375, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box.hole]]
+pos = [3.625, 0.55, -0.36]
+size = [2.5, 3.2, 0.66]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 3.64, 0]
+size = [0.06, 0.41, 30]
+[[box.hole]]
+pos = [6.2, 0.55, 1.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 4.4]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 8.6]
+size = [0.66, 3.2, 2]
+[[box.hole]]
+pos = [6.2, 0.55, 11.8]
+size = [0.66, 3.2, 2]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [-6.5, 4.11, -0.06]
+size = [13, 0.41, 0.06]
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.44, 0.35]
+texture = "cement"
+pos = [6.5, 4.11, 0]
+size = [0.06, 0.41, 30]
+[[box]] # plinth
+material = "diffuse"
+albedo = [0.4, 0.38, 0.32]
+texture = "stone_wall"
+pos = [-6.6, 0, -0.1]
+size = [13.2, 0.35, 0.1]
+[[box.hole]]
+pos = [-2.65, -1, -1]
+size = [1.9, 3, 2]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.32]
+texture = "stone_wall"
+pos = [6.5, 0, -0.1]
+size = [0.1, 0.35, 30.1]
+[[box]] # string courses and eaves
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-6.52, 4.62, -0.22]
+size = [13.24, 0.26, 0.22]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 4.62, -0.219]
+size = [0.22, 0.26, 30.219]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-6.52, 9, -0.14]
+size = [13.16, 0.18, 0.14]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 9, -0.139]
+size = [0.14, 0.18, 30.139]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-6.52, 13.4, -0.14]
+size = [13.16, 0.18, 0.14]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 13.4, -0.139]
+size = [0.14, 0.18, 30.139]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-6.52, 17.62, -0.34]
+size = [13.36, 0.2, 0.34]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.62, -0.339]
+size = [0.34, 0.2, 30.339]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-6.52, 17.82, -0.6]
+size = [13.62, 0.28, 0.6]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.82, -0.599]
+size = [0.6, 0.28, 30.599]
+[[box]] # brackets
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-6.2, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-5.38, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-4.56, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-3.74, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-2.92, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-2.1, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-1.28, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-0.46, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [0.36, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [1.18, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [2, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [2.82, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [3.64, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [4.46, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [5.28, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.1, 17.3, -0.34]
+size = [0.2, 0.34, 0.34]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 0.3]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 1.13]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 1.96]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 2.79]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 3.62]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 4.45]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 5.28]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 6.11]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 6.94]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 7.77]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 8.6]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 9.43]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 10.26]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 11.09]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 11.92]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 12.75]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 13.58]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 14.41]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 15.24]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 16.07]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 16.9]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 17.73]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 18.56]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 19.39]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 20.22]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 21.05]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 21.88]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 22.71]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 23.54]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 24.37]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 25.2]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 26.03]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 26.86]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 27.69]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 28.52]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [6.5, 17.3, 29.35]
+size = [0.34, 0.34, 0.2]
+collision = false
+[[box]] # gilt stems, a later owner's taste
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+pos = [-3.275, 9.6, -0.04]
+size = [0.05, 7.2, 0.04]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [-3.25, 17, -0.04]
+width = 0.68
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.18, 0.32, 0.24]
+reflect = 0.3
+reflect_blur = 0.15
+center = [-3.55, 16.35, -0.04]
+width = 0.4
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [-2.95, 16.1, -0.04]
+width = 0.4
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [-3.25, 13.1, -0.04]
+width = 0.52
+height = 0.05
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+pos = [-0.025, 9.6, -0.04]
+size = [0.05, 7.2, 0.04]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [0, 17, -0.04]
+width = 0.68
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.18, 0.32, 0.24]
+reflect = 0.3
+reflect_blur = 0.15
+center = [-0.3, 16.35, -0.04]
+width = 0.4
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [0.3, 16.1, -0.04]
+width = 0.4
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [0, 13.1, -0.04]
+width = 0.52
+height = 0.05
+rotate_x = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+pos = [3.225, 9.6, -0.04]
+size = [0.05, 7.2, 0.04]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [3.25, 17, -0.04]
+width = 0.68
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.18, 0.32, 0.24]
+reflect = 0.3
+reflect_blur = 0.15
+center = [2.95, 16.35, -0.04]
+width = 0.4
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [3.55, 16.1, -0.04]
+width = 0.4
+height = 0.05
+rotate_x = 90
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.15
+center = [3.25, 13.1, -0.04]
+width = 0.52
+height = 0.05
+rotate_x = 90
+collision = false
+[[box]] # street door
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-3.13, 0.15, -0.4]
+size = [0.36, 3.7, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-0.63, 0.15, -0.4]
+size = [0.36, 3.7, 0.4]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-3.35, 3.85, -0.6]
+size = [3.3, 0.3, 0.6]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [-1.95, 3.62, -0.17]
+size = [0.5, 0.2, 0.1]
+collision = false
+[[box]] # doorstep
+material = "diffuse"
+albedo = [0.45, 0.43, 0.38]
+texture = "cement"
+pos = [-2.8, 0, -0.55]
+size = [2.2, 0.15, 1.05]
+[[include]]
+file = "../objects/jugendstil-french-door.toml"
+transform_origin = [0, 0, 0]
+at = [-1.7, 0.15, 0]
+props = { id = "karlsgasse_street_door", width = 1.9, height = 3.2, fanlight = 0.75, recess = 0.25, head = false, frame_albedo = [0.15, 0.08, 0.045], glass_albedo = [0.42, 0.46, 0.4], handle_albedo = [0.75, 0.52, 0.22], hint = "DOOR" }
+[[include]]
+file = "../objects/jugendstil-lantern.toml"
+transform_origin = [0, 0, 0]
+at = [-1.7, 3.85, -0.75]
+props = { drop = 0.35, brightness = 0.35, range = 9 }
+[[box]]
+material = "diffuse"
+albedo = [0.46, 0.43, 0.36]
+pos = [-1.73, 3.75, -1.2]
+size = [0.06, 0.1, 0.9]
+collision = false
+[[include]] # to the garden
+file = "../objects/jugendstil-french-door.toml"
+transform_origin = [0, 0, 0]
+at = [-3.1, 0.15, 30]
+rotate_y = 180
+props = { id = "karlsgasse_garden_door", width = 1.4, height = 3.1, fanlight = 0.7, recess = 0.25, head = false, frame_albedo = [0.42, 0.44, 0.36], glass_albedo = [0.5, 0.55, 0.5] }
+[[box]] # the coffeehouse sign
+material = "diffuse"
+albedo = [0.05, 0.055, 0.05]
+pos = [3.575, 4.05, -0.165]
+size = [2.6, 0.42, 0.05]
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [3.97, 4.16, -0.18]
+size = [0.3, 0.2, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [4.47, 4.16, -0.18]
+size = [0.3, 0.2, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [4.97, 4.16, -0.18]
+size = [0.3, 0.2, 0.02]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.78, 0.54, 0.2]
+reflect = 0.3
+reflect_blur = 0.1
+pos = [5.47, 4.16, -0.18]
+size = [0.3, 0.2, 0.02]
+collision = false
+
+# ====================================================================== ROOF ===
+
+[[box]] # mansard, in courses of slate
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 18.1, 0.2]
+size = [12.8, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 18.1, 29.45]
+size = [12.8, 0.46, 0.35]
+[[box]] # mansard, in courses of slate
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 18.1, 0.2]
+size = [0.35, 0.46, 29.6]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [5.95, 18.1, 0.2]
+size = [0.35, 0.46, 29.6]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 18.55, 0.4]
+size = [12.6, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 18.55, 29.25]
+size = [12.6, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 18.55, 0.4]
+size = [0.35, 0.46, 29.2]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [5.75, 18.55, 0.4]
+size = [0.35, 0.46, 29.2]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19, 0.6]
+size = [12.4, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19, 29.05]
+size = [12.4, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19, 0.6]
+size = [0.35, 0.46, 28.8]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [5.55, 19, 0.6]
+size = [0.35, 0.46, 28.8]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19.45, 0.8]
+size = [12.2, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19.45, 28.85]
+size = [12.2, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19.45, 0.8]
+size = [0.35, 0.46, 28.4]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [5.35, 19.45, 0.8]
+size = [0.35, 0.46, 28.4]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19.9, 1]
+size = [12, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19.9, 28.65]
+size = [12, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 19.9, 1]
+size = [0.35, 0.46, 28]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [5.15, 19.9, 1]
+size = [0.35, 0.46, 28]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 20.35, 1.2]
+size = [11.8, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 20.35, 28.45]
+size = [11.8, 0.46, 0.35]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [-6.5, 20.35, 1.2]
+size = [0.35, 0.46, 27.6]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+texture = "cement"
+pos = [4.95, 20.35, 1.2]
+size = [0.35, 0.46, 27.6]
+[[box]] # the leads
+material = "diffuse"
+albedo = [0.26, 0.27, 0.27]
+pos = [-6.5, 20.6, 1.3]
+size = [11.8, 0.3, 27.4]
+[[box.hole]]
+pos = [-4.75, 20, 12]
+size = [1.9, 2, 3.85]
+[[box.hole]]
+pos = [-5, 20, 20]
+size = [1.1, 2, 3.3]
+[[box]] # railing
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-6.5, 21.75, 1.3]
+size = [11.8, 0.05, 0.06]
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-6.5, 21.3, 1.3]
+size = [11.8, 0.04, 0.06]
+[[box]] # railing
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-6.5, 21.75, 28.64]
+size = [11.8, 0.05, 0.06]
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-6.5, 21.3, 28.64]
+size = [11.8, 0.04, 0.06]
+[[box]] # railing
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.24, 21.75, 1.3]
+size = [0.06, 0.05, 27.4]
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.24, 21.3, 1.3]
+size = [0.06, 0.04, 27.4]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-6.4, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-6.4, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-5.11, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-5.11, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-3.82, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-3.82, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-2.53, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-2.53, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-1.24, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-1.24, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [0.05, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [0.05, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [1.34, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [1.34, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [2.63, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [2.63, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [3.92, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [3.92, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.21, 20.9, 1.33]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.21, 20.9, 28.67]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 1.4]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 2.83]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 4.26]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 5.69]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 7.12]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 8.55]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 9.98]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 11.41]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 12.84]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 14.27]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 15.7]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 17.13]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 18.56]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 19.99]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 21.42]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 22.85]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 24.28]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 25.71]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 27.14]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [5.27, 20.9, 28.57]
+anchor = [0.5, 0, 0.5]
+width = 0.04
+height = 0.9
+collision = false
+[[box]] # chimney
+material = "diffuse"
+albedo = [0.34, 0.2, 0.15]
+texture = "brick"
+pos = [-6.45, 20.9, 4.15]
+size = [0.9, 1.9, 1.7]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [-6, 22.8, 4.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [-6, 22.8, 5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [-6, 22.8, 5.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[box]] # chimney
+material = "diffuse"
+albedo = [0.34, 0.2, 0.15]
+texture = "brick"
+pos = [-6.45, 20.9, 17.65]
+size = [0.9, 1.9, 1.7]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [-6, 22.8, 18]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [-6, 22.8, 18.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [-6, 22.8, 19]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[box]] # chimney
+material = "diffuse"
+albedo = [0.34, 0.2, 0.15]
+texture = "brick"
+pos = [3.15, 20.9, 8.15]
+size = [0.9, 1.9, 1.7]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [3.6, 22.8, 8.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [3.6, 22.8, 9]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [3.6, 22.8, 9.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[box]] # chimney
+material = "diffuse"
+albedo = [0.34, 0.2, 0.15]
+texture = "brick"
+pos = [3.15, 20.9, 21.15]
+size = [0.9, 1.9, 1.7]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [3.6, 22.8, 21.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [3.6, 22.8, 22]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.36, 0.18, 0.12]
+pos = [3.6, 22.8, 22.5]
+anchor = [0.5, 0, 0.5]
+width = 0.24
+height = 0.45
+collision = false
+[[box]] # skylight shaft
+material = "diffuse"
+albedo = [0.42, 0.4, 0.34]
+texture = "cement"
+pos = [-4.95, 18, 11.8]
+size = [0.2, 3.3, 4.25]
+[[box]] # skylight shaft
+material = "diffuse"
+albedo = [0.42, 0.4, 0.34]
+texture = "cement"
+pos = [-2.85, 18, 11.8]
+size = [0.2, 3.3, 4.25]
+[[box]] # skylight shaft
+material = "diffuse"
+albedo = [0.42, 0.4, 0.34]
+texture = "cement"
+pos = [-4.75, 18, 11.8]
+size = [1.9, 3.3, 0.2]
+[[box]] # skylight shaft
+material = "diffuse"
+albedo = [0.42, 0.4, 0.34]
+texture = "cement"
+pos = [-4.75, 18, 15.85]
+size = [1.9, 3.3, 0.2]
+[[box]] # the glass over the stairwell
+material = "glass"
+albedo = [0.80, 0.90, 0.90]
+transmit = 0.9
+ior = 1.15
+pos = [-4.95, 21.3, 11.8]
+size = [2.3, 0.03, 4.25]
+shadow = false
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-4.95, 21.31, 11.8]
+size = [2.3, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-4.95, 21.31, 12.85]
+size = [2.3, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-4.95, 21.31, 13.9]
+size = [2.3, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-4.95, 21.31, 14.95]
+size = [2.3, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-4.95, 21.31, 16]
+size = [2.3, 0.06, 0.06]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.06, 0.07, 0.065]
+pos = [-3.83, 21.31, 11.8]
+size = [0.06, 0.07, 4.25]
+collision = false
+[[light]] # the night sky through the glass
+pos = [-3.8, 21.1, 13.9]
+color = [0.55, 0.7, 1]
+brightness = 1.3
+range = 17
+radius = 0.6
+[[box]] # dormer
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-5.525, 18.35, 0]
+size = [1.3, 1.5, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-5.65, 19.85, -0.2]
+size = [1.55, 0.16, 1.4]
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.06, 0.075]
+reflect = 0.1
+reflect_blur = 0.1
+pos = [-5.275, 18.65, -0.025]
+size = [0.8, 1, 0.03]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+pos = [-4.905, 18.65, -0.045]
+size = [0.06, 1, 0.03]
+collision = false
+[[box]] # dormer
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [-2.275, 18.35, 0]
+size = [1.3, 1.5, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [-2.4, 19.85, -0.2]
+size = [1.55, 0.16, 1.4]
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.06, 0.075]
+reflect = 0.1
+reflect_blur = 0.1
+pos = [-2.025, 18.65, -0.025]
+size = [0.8, 1, 0.03]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+pos = [-1.655, 18.65, -0.045]
+size = [0.06, 1, 0.03]
+collision = false
+[[box]] # dormer
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [0.975, 18.35, 0]
+size = [1.3, 1.5, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [0.85, 19.85, -0.2]
+size = [1.55, 0.16, 1.4]
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.06, 0.075]
+reflect = 0.1
+reflect_blur = 0.1
+pos = [1.225, 18.65, -0.025]
+size = [0.8, 1, 0.03]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+pos = [1.595, 18.65, -0.045]
+size = [0.06, 1, 0.03]
+collision = false
+[[box]] # dormer
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+texture = "cement"
+pos = [4.225, 18.35, 0]
+size = [1.3, 1.5, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.18, 0.19]
+pos = [4.1, 19.85, -0.2]
+size = [1.55, 0.16, 1.4]
+[[box]]
+material = "diffuse"
+albedo = [0.05, 0.06, 0.075]
+reflect = 0.1
+reflect_blur = 0.1
+pos = [4.475, 18.65, -0.025]
+size = [0.8, 1, 0.03]
+[[box]]
+material = "diffuse"
+albedo = [0.64, 0.61, 0.51]
+pos = [4.845, 18.65, -0.045]
+size = [0.06, 1, 0.03]
+collision = false

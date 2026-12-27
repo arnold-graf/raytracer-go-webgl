@@ -1,0 +1,90 @@
+# Hanging gas chandelier: a stem, a ring and arms with opal globes, one light.
+# Origin: the ceiling rose; it hangs down.
+#   style   0 brass and round globes, 1 Jugendstil: drooping bell flowers
+[props]
+drop = 1.2
+arms = 5
+radius = 0.42
+style = 0
+brightness = 0.6
+range = 9.0
+brass = [0.72, 0.47, 0.18]
+glow = [3.4, 2.1, 0.95]
+[[cylinder]] # rose
+material = "diffuse"
+albedo = [0.62, 0.57, 0.46]
+pos = [0, -0.06, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.9
+height = 0.06
+collision = false
+shadow = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.3
+reflect_blur = 0.1
+pos = [0, '-drop', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.045
+height = 'drop'
+collision = false
+shadow = false
+[[sphere]]
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+reflect_blur = 0.08
+center = [0, '-drop - 0.02', 0]
+radius = 0.11
+collision = false
+shadow = false
+[[torus]]
+material = "diffuse"
+albedo = 'brass'
+reflect = 0.35
+reflect_blur = 0.08
+center = [0, '-drop + 0.05', 0]
+major = 'radius'
+minor = 0.022
+collision = false
+shadow = false
+# for i in range(arms)
+# let a = i * 360 / arms
+[[box]]
+material = "diffuse"
+albedo = 'brass'
+pos = [0, '-drop + 0.05', 0]
+anchor = [0, 0.5, 0.5]
+size = ['radius', 0.03, 0.03]
+rotate_y = 'a'
+transform_origin = [0, 0, 0]
+collision = false
+shadow = false
+# if style == 0
+[[sphere]]
+material = "emit"
+albedo = 'glow'
+center = ['cos(a) * radius', '-drop + 0.17', '-sin(a) * radius']
+radius = 0.085
+collision = false
+shadow = false
+# endif
+# if style == 1
+[[cone]]
+material = "emit"
+albedo = 'glow'
+pos = ['cos(a) * radius', '-drop - 0.18', '-sin(a) * radius']
+anchor = [0.5, 0, 0.5]
+width = 0.19
+height = 0.24
+collision = false
+shadow = false
+# endif
+# endfor
+[[light]]
+pos = [0, '-drop + 0.05', 0]
+color = [2.0, 1.25, 0.58]
+brightness = 'brightness'
+range = 'range'
+radius = 0.22

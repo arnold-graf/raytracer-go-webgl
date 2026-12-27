@@ -1,0 +1,39 @@
+# Bentwood coffeehouse chair. Origin: centre of the seat on the floor; the
+# sitter faces -Z.
+[props]
+wood = [0.16, 0.075, 0.035]
+seat = [0.46, 0.33, 0.17]
+[[cylinder]]
+material = "diffuse"
+albedo = 'seat'
+pos = [0, 0.44, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.41
+height = 0.035
+[[torus]]
+material = "diffuse"
+albedo = 'wood'
+center = [0, 0.45, 0]
+major = 0.205
+minor = 0.022
+collision = false
+# for i in range(4)
+[[cylinder]]
+material = "diffuse"
+albedo = 'wood'
+pos = ['(i - 2 * floor(i / 2)) * 0.32 - 0.16', 0, 'floor(i / 2) * 0.32 - 0.16']
+anchor = [0.5, 0, 0.5]
+width = 0.035
+height = '0.45 + floor(i / 2) * 0.28'
+collision = false
+# endfor
+# for i in range(2)
+[[torus]] # the bent back, a loop in a loop
+material = "diffuse"
+albedo = 'wood'
+center = [0, 0.74, 0.18]
+major = '0.17 - i * 0.065'
+minor = 0.016
+rotate_x = 90
+collision = false
+# endfor

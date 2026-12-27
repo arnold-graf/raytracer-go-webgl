@@ -1,0 +1,62 @@
+# Carom billiard table, no pockets, with balls and a cue. Origin: centre on the
+# floor; long along X.
+[props]
+wood = [0.17, 0.075, 0.035]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, 0.58, 0]
+anchor = [0.5, 0, 0.5]
+size = [2.6, 0.24, 1.45]
+[[box]]
+material = "diffuse"
+albedo = [0.03, 0.13, 0.065]
+pos = [0, 0.80, 0]
+anchor = [0.5, 0, 0.5]
+size = [2.3, 0.03, 1.15]
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+reflect = 0.08
+reflect_blur = 0.08
+pos = [0, 0.8, '(s * 2 - 1) * 0.65']
+anchor = [0.5, 0, 0.5]
+size = [2.6, 0.08, 0.15]
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+reflect = 0.08
+reflect_blur = 0.08
+pos = ['(s * 2 - 1) * 1.225', 0.8, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.15, 0.08, 1.16]
+# endfor
+# for i in range(4)
+[[cylinder]]
+material = "diffuse"
+albedo = 'wood'
+pos = ['(i - 2 * floor(i / 2)) * 2.2 - 1.1', 0, 'floor(i / 2) * 1.1 - 0.55']
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 0.6
+# endfor
+# for i in range(3)
+[[sphere]]
+material = "diffuse"
+albedo = ['i == 1 ? 0.45 : 0.72', 'i == 1 ? 0.04 : 0.68', 'i == 1 ? 0.03 : 0.55']
+reflect = 0.08
+center = ['-0.7 + i * 0.62', 0.862, '0.2 - i * i * 0.11']
+radius = 0.032
+collision = false
+# endfor
+[[cylinder]] # cue
+material = "diffuse"
+albedo = [0.48, 0.32, 0.15]
+center = [0.1, 0.89, 0.42]
+width = 0.024
+height = 1.4
+rotate_z = 90
+rotate_y = 14
+collision = false

@@ -1,0 +1,48 @@
+# Karlsgasse 4, a bourgeois apartment house of the Gruenderzeit between the
+# Karlskirche and the Technische Hochschule. Johannes Brahms lived here, on the
+# third floor, from 1872 until his death. The plan is invented, and larger than
+# the real house.
+#
+#   ground   entrance passage, caretaker, a coffeehouse on the corner with its
+#            billiard room, laundry, winter garden towards the yard
+#   first    a Commercial Councillor's flat: red damask, gilding, heavy oak
+#   second   a young couple's, newly done in the Secession taste
+#   third    Brahms's rooms, his landlady's behind them
+#   attic    box rooms, and a ladder to the leads
+#
+# Two stairs: the marble one round the open well, and the servants' stair by the
+# kitchens, which runs from the laundry to the attic. Each flat also has a
+# papered door from its cabinet to the landing, and one behind the library.
+#
+# Origin (0,0,0) is the middle of the street front at grade; it faces -Z. The
+# Karlsgasse side is +X. 13 m wide, 30 m deep.
+#
+#   go run ./cmd/preview -scene scenes/preview/karlsgasse.toml -views 1
+[[include]]
+file = "shell.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "windows.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "ground.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "first.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "second.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "third.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "attic.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]

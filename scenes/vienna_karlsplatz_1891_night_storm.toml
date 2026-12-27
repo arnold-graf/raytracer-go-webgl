@@ -16,7 +16,7 @@
 # The church is at its real size; the distances between the buildings are
 # shortened (church to Technische Hochschule: 157 m in truth, 98 m here).
 # The apartment block and the villa are inventions. Johannes Brahms lived at
-# Karlsgasse 4, third floor: his is the bright window.
+# Karlsgasse 4, third floor; the whole house is open (karlsgasse/).
 # Both levels are loaded together, each with its own sky.
 #
 # Run with:
@@ -181,12 +181,11 @@ rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
 props = { glow = 0.1, interior = "../karlskirche/index.toml#nave_door" }
 
-[[include]] # Karlsgasse 4, Brahms's window lit on the third floor
-file = "objects/vienna-tenement.toml"
-at = [19.5, 0.0, -92.0]
+[[include]] # Karlsgasse 4: coffeehouse, three flats (Brahms's on the third floor), attic, leads
+file = "karlsgasse/karlsgasse.toml"
+at = [20.6, 0.0, -92.0]
 rotate_y = 180
 transform_origin = [0.0, 0.0, 0.0]
-props = { width = 12, bays = 4, floors = 4, lit = 0, window = 14 }
 
 [[include]]
 file = "objects/technische-hochschule.toml"

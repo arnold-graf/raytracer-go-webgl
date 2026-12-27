@@ -1,0 +1,54 @@
+# Parlour palm in a glazed pot. Origin: under the pot.
+[props]
+height = 1.9
+seed = 1
+pot = [0.08, 0.20, 0.22]
+leaf = [0.045, 0.085, 0.035]
+[[cylinder]]
+material = "diffuse"
+albedo = 'pot'
+reflect = 0.15
+reflect_blur = 0.05
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.46
+height = 0.42
+[[torus]]
+material = "diffuse"
+albedo = 'pot'
+reflect = 0.15
+center = [0, 0.42, 0]
+major = 0.23
+minor = 0.035
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.13, 0.09, 0.055]
+pos = [0, 0.38, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 'height * 0.55 - 0.38'
+# for i in range(11)
+# let a = i * 137.5 + seed * 40
+# let tilt = 62 - i * 9
+[[box]] # fronds: the first half rises, the second droops
+material = "diffuse"
+albedo = 'vec3_scale(leaf, 0.8 + 0.5 * hash01(seed, i))'
+pos = [0, 'height * 0.55', 0]
+anchor = [0, 0.5, 0.5]
+size = [0.62, 0.012, 0.13]
+rotate_z = 'tilt'
+rotate_y = 'a'
+transform_origin = [0, 'height * 0.55', 0]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(leaf, 1.0 + 0.5 * hash01(seed, i))'
+pos = [0.6, 'height * 0.55', 0]
+anchor = [0, 0.5, 0.5]
+size = [0.42, 0.012, 0.09]
+rotate_z = 'tilt'
+rotate_y = 'a'
+transform_origin = [0, 'height * 0.55', 0]
+collision = false
+# endfor
