@@ -101,28 +101,47 @@ struct AaTapRec {
     float4 j;  // sh.full_m, -
 };
 static_assert(sizeof(AaTapRec) == 160, "host allocates 160 bytes per pixel");
-// One fog texel's history: the accumulated in-scatter and transmittance, with
-// the history length in geo.x (col.w is the transmittance); the ray's hit
-// distance in geo.w (1e5 for sky), which is the history's sky-versus-surface
-// gate. geo.yz are unused.
-struct FogTexel {
-    float4 col;
-    float4 geo;
+// The air of one level: its [fog], or all zeros where the air is clear. Kept per
+// cell (Scene.fog_air, slot 0 for a scene without cells), so a hazy level is
+// hazy seen from outside, through its portal, too.
+struct FogAir {
+    float4 scatter; // sigma_s rgb, Henyey-Greenstein g
+    float sigma;    // extinction per metre
+    float t_vis;    // where secondary rays and lights are cut (RT_FOG_TAU / sigma)
+    float atten;    // 1: the medium dims direct light and bounce rays too
+    float rays;     // shadow rays per froxel, 1..FOG_MAX_RAYS
 };
-static_assert(sizeof(FogTexel) == 32, "host allocates 32 bytes per fog texel");
-constant float FOG_STAB = 16.0f;       // history length standing still
-constant float FOG_STAB_MOVE = 6.0f;   // ... and while the view moves
-// The most lights the fog shadows per texel (Scene.fog_light_n picks how many
-// of them are used). Kept here, not in trace.h: that file is included inside
-// struct Tracer, where a constant would be a field.
-constant uint FOG_MAX_LIGHTS = 4u;
-// The most glass panes the fog's camera ray continues through before it treats
-// the path as opaque (fog_path_end).
-constant uint FOG_GLASS_MAX = 4u;
-// How many points along its ray the march samples when picking the lights it
-// shadows, so a light the camera is outside of but the ray crosses still
-// counts.
-constant uint FOG_PICK_PROBES = 3u;
+static_assert(sizeof(FogAir) == 32, "host packs 32 bytes per medium");
+constant uint FOG_MAX_RAYS = 4u;
+// Samples a froxel's light is averaged over, one every other frame.
+constant float FOG_STAB = 16.0f;
+// Haze looks brighter toward a light, so a walk past one changes what a froxel
+// should hold: its samples may span this many radians of viewing angle, and no
+// fewer than FOG_STAB_MOVE are kept.
+constant float FOG_STAB_ANGLE = 0.07f;
+constant float FOG_STAB_MOVE = 4.0f;
+// How strongly the froxel slices bunch up near the camera (fog_slice_t).
+constant float FOG_SLICE_K = 4.5f;
+// Rooms with haze of their own (scene [[fog_box]]). fog_air holds their media after
+// the cells'.
+constant uint FOG_BOX_MAX = 8u;
+struct FogBox {
+    float4 r0, r1, r2; // world to the box's own -1..1
+};
+constant uint FOG_GATES_ALL = 0xffffffffu;
+// Runs of one level's or box's air along a camera ray, and surfaces (portals, panes of
+// glass) it may cross on the way (fog_path).
+constant uint FOG_SEGS = 8u;
+constant uint FOG_CROSS_MAX = 8u;
+struct FogPath {
+    uint n;
+    float t_end;
+    float3 o[FOG_SEGS]; // where the run starts, in its own level
+    float3 d[FOG_SEGS];
+    float t0[FOG_SEGS]; // and its span, in distance from the camera
+    float t1[FOG_SEGS];
+    uint air[FOG_SEGS]; // Scene.fog_air index
+};
 // Boxes swept by blockers that moved since last frame, the most the host
 // hands over (it merges the rest).
 constant uint SV_DYN_MAX = 16u;
@@ -442,45 +461,36 @@ struct Scene {
     // thin geometry. RT_BOUNCE_ALB_CAP=0 turns it off.
     uint bounce_alb_cap;                                       // offset 1464
     uint bounce_alb_cap_pad;                                   // offset 1468 (alignment)
-    // --- volumetric fog (msl/trace.h's fog_march, 2026-10-19) ----------------
-    // A homogeneous participating medium along camera rays. fog_tex is the
-    // quarter-resolution result, one float4 a texel: rgb in-scattered radiance,
-    // w the transmittance to the integration end (so a surface beyond the
-    // visibility distance is fully fogged). fog_scatter is the scattering
-    // coefficient's colour (sigma_s, per unit length) with the
-    // Henyey-Greenstein g in w; fog_density is sigma_t; fog_t_vis the distance
-    // the march and secondary rays are cut at (max_tau / sigma_t);
-    // fog_vis_every how many march steps share one shadow ray. fog_attenuate
-    // also attenuates direct light and bounce rays by the medium, which is what
-    // makes the truncations exact rather than a look change.
+    // --- volumetric fog (msl/trace.h's fog_fill and fog_march) ---------------
+    // fog_tex is the quarter-resolution result, one float4 a texel: rgb
+    // in-scattered radiance, w the transmittance to the surface behind.
+    // fog_vol is the haze itself: fog_vw x fog_vh columns of fog_tile pixels,
+    // fog_vd slices out to fog_far, two parity sets. A froxel holds the light
+    // arriving there times the phase, and in w its level and history length
+    // (fog_tag). The media are in fog_air, last frame's camera in fog_prev.
     device float4* fog_tex;                                    // offset 1472
     uint fog_w;                                                // offset 1480
     uint fog_h;                                                // offset 1484
-    float4 fog_scatter;                                        // offset 1488
-    float fog_density;                                         // offset 1504
-    float fog_t_vis;                                           // offset 1508
-    uint fog_steps;                                            // offset 1512
-    uint fog_vis_every;                                        // offset 1516
+    device float4* fog_vol;                                    // offset 1488
+    uint fog_vw;                                               // offset 1496
+    uint fog_vh;                                               // offset 1500
+    uint fog_vd;                                               // offset 1504
+    uint fog_tile;                                             // offset 1508
+    float fog_far;                                             // offset 1512
+    uint fog_box_n;                                            // offset 1516
     uint fog_on;                                               // offset 1520
-    uint fog_attenuate;                                        // offset 1524
-    // Full-resolution pixels per fog texel (1 or 2; RT_FOG_RES).
+    // History invalid this frame: the scene was rebuilt, a medium changed or
+    // the fog was off. Deliberately not a moving body or an animated light.
+    uint fog_reset;                                            // offset 1524
+    // Full-resolution pixels per fog_tex texel (1 or 2; RT_FOG_RES).
     uint fog_res;                                              // offset 1528
-    // History invalid this frame: the scene was rebuilt or the medium's
-    // parameters changed. Deliberately not a moving body or an animated light.
-    uint fog_reset;                                            // offset 1532
-    // Two parity sets of every fog texel's history, for the reprojected EMA.
-    device FogTexel* fog_hist;                                 // offset 1536
-    // Frames since that history was reset. The march's jitter and the parity of
-    // the two history sets come from this, not from bounce_frame(): that counter
-    // only advances while the bounce is on (bounceHistory.apply), and the bounce
-    // is off by default, so the fog would jitter identically every frame and
-    // read a parity set nothing ever wrote.
-    uint fog_frame;                                            // offset 1544
-    // How many lights the fog shadows per texel, 1..FOG_MAX_LIGHTS (2 by
-    // default; RT_FOG_LIGHTS). The others are left out of the in-scatter
-    // entirely rather than summed unshadowed, which is what leaked light
-    // through walls.
-    uint fog_light_n;                                          // offset 1548
+    // Frames since the reset: the jitter's phase and the volume's parity. Not
+    // bounce_frame(), which stands still while the bounce is off.
+    uint fog_frame;                                            // offset 1532
+    // What haze is seen through from the clear air the camera stands in: the
+    // first fog_gate_n of fog_gate. FOG_GATES_ALL: it stands in haze itself.
+    uint fog_gate_n;                                           // offset 1536
+    uint fog_pad1[3];                                          // offset 1540
     // --- claymation face (msl/clay.h, clayface; 2026-11-15) -------------------
     // The SDF face and its ClayFrame, written whole by the host every frame
     // (mtl_clay). clay.on is 0 for every scene without [clay_face].
@@ -510,6 +520,10 @@ struct Scene {
     // names it: coverage of vine, leaf and petal, and a tone.
     texture2d<float, access::sample> floral;                   // offset 7168
     ulong floral_pad;
+    FogAir fog_air[CELL_MAX + FOG_BOX_MAX];                    // offset 7184
+    float4 fog_prev[4]; // last frame's eye, forward, right, up: offset 7568
+    FogBox fog_box[FOG_BOX_MAX];                               // offset 7632
+    FogBox fog_gate[FOG_BOX_MAX + PORTAL_MAX];                 // offset 8016
 };
 // What a nearest-hit ray may meet (NearPayload.mask): the dynamic bodies are
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -649,16 +663,16 @@ static_assert(__builtin_offsetof(Scene, fxm_color) == 1392, "host writes the fxm
 static_assert(__builtin_offsetof(Scene, fxm_reactive) == 1456, "host writes fxm_reactive at 1456");
 static_assert(__builtin_offsetof(Scene, bounce_alb_cap) == 1464, "host writes bounce_alb_cap at 1464");
 static_assert(__builtin_offsetof(Scene, fog_tex) == 1472, "host writes fog_tex at 1472");
-static_assert(__builtin_offsetof(Scene, fog_w) == 1480, "host writes fog_w at 1480");
-static_assert(__builtin_offsetof(Scene, fog_scatter) == 1488, "host writes fog_scatter at 1488");
-static_assert(__builtin_offsetof(Scene, fog_density) == 1504, "host writes fog_density at 1504");
-static_assert(__builtin_offsetof(Scene, fog_steps) == 1512, "host writes fog_steps at 1512");
+static_assert(__builtin_offsetof(Scene, fog_vol) == 1488, "host writes fog_vol at 1488");
+static_assert(__builtin_offsetof(Scene, fog_far) == 1512, "host writes fog_far at 1512");
 static_assert(__builtin_offsetof(Scene, fog_on) == 1520, "host writes fog_on at 1520");
-static_assert(__builtin_offsetof(Scene, fog_hist) == 1536, "host writes fog_hist at 1536");
-static_assert(__builtin_offsetof(Scene, fog_frame) == 1544, "host writes fog_frame at 1544");
-static_assert(__builtin_offsetof(Scene, fog_light_n) == 1548, "host writes fog_light_n at 1548");
+static_assert(__builtin_offsetof(Scene, fog_air) == 7184, "host writes fog_air at 7184");
+static_assert(__builtin_offsetof(Scene, fog_prev) == 7568, "host writes fog_prev at 7568");
+static_assert(__builtin_offsetof(Scene, fog_box) == 7632, "host writes fog_box at 7632");
+static_assert(__builtin_offsetof(Scene, fog_gate_n) == 1536, "host writes fog_gate_n at 1536");
+static_assert(__builtin_offsetof(Scene, fog_gate) == 8016, "host writes fog_gate at 8016");
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
 static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_rot at 7072");
 static_assert(__builtin_offsetof(Scene, sq_ray) == 7120, "sq_ray");
 static_assert(__builtin_offsetof(Scene, floral) == 7168, "host writes floral at 7168");
-static_assert(sizeof(Scene) == 7184, "host allocates 7184 bytes");
+static_assert(sizeof(Scene) == 8784, "host allocates 8784 bytes");

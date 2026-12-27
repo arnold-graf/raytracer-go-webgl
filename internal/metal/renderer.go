@@ -104,12 +104,8 @@ type Renderer struct {
 	// Moving bodies' fades and proxies (dynfade.go).
 	dyn dynFade
 
-	// Volumetric fog (fog.go, msl/trace.h's fog_march): the last
-	// medium hash the fog history was built against. Only the medium and a
-	// scene rebuild reset it -- see fogFrame.
-	fogKey uint64
-	// The medium in the air around the camera, fading over a portal crossing.
-	fogAir fogAir
+	// Volumetric fog (fog.go): the air and camera last handed over.
+	fog fogState
 
 	// The clay face (clay.go, msl/clay.h).
 	clay clayState
@@ -241,7 +237,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	r.fiFrame(enabled)
 	r.svFrame(cam, enabled)
 	r.dynFrame(f)
-	r.fogFrame(fv.Scene, cam.Pos, enabled, f.StaticChanged)
+	r.fogFrame(fv.Scene, cam, enabled, f.StaticChanged)
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)
 	if r.pipelined && r.presented {

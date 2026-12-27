@@ -8,6 +8,13 @@ wood = [0.218, 0.184, 0.161]
 dark = [0.123, 0.104, 0.095]
 fy = 0.06
 
+[[fog_box]] # pipe smoke, and the stove draws badly
+pos = [-2.8, 0.06, 0.5]
+size = [19.3, 3.94, 8]
+density = 0.06
+albedo = [1.0, 0.93, 0.80]
+anisotropy = 0.5
+
 [[box]] # floorboards
 material = "diffuse"
 albedo = [0.229, 0.202, 0.183]

@@ -806,6 +806,44 @@ func (d fogDTO) build() (*scene.Fog, error) {
 	return f, nil
 }
 
+// fogBoxDTO is one [[fog_box]]: haze in a box, for a smoky room in a clear
+// level (scene.FogBox).
+type fogBoxDTO struct {
+	Pos        vec3    `toml:"pos"` // lowest corner
+	Size       vec3    `toml:"size"`
+	Density    float64 `toml:"density"`
+	Albedo     vec3    `toml:"albedo"`
+	Anisotropy float64 `toml:"anisotropy"`
+	Lights     int     `toml:"lights"`
+}
+
+func (d fogBoxDTO) build() (scene.FogBox, error) {
+	f, err := fogDTO{Density: d.Density, Albedo: d.Albedo, Anisotropy: d.Anisotropy, Lights: d.Lights}.build()
+	if err != nil {
+		return scene.FogBox{}, err
+	}
+	f.AttenuateLights = false
+	h := d.Size.toV().Scale(0.5)
+	if h.X <= 0 || h.Y <= 0 || h.Z <= 0 {
+		return scene.FogBox{}, fmt.Errorf("size must be positive")
+	}
+	return scene.FogBox{Fog: *f, Center: d.Pos.toV().Add(h),
+		HX: vec.New(h.X, 0, 0), HY: vec.New(0, h.Y, 0), HZ: vec.New(0, 0, h.Z)}, nil
+}
+
+func appendFogBoxes(s *scene.Scene, boxes []fogBoxDTO) error {
+	for i, d := range boxes {
+		b, err := d.build()
+		if err != nil {
+			return fmt.Errorf("fog_box[%d]: %w", i, err)
+		}
+		if b.Density > 0 {
+			s.FogBoxes = append(s.FogBoxes, b)
+		}
+	}
+	return nil
+}
+
 // clayFaceDTO is the [clay_face] table: clayface's SDF head (scene.ClayFace;
 // msl/clay.h). Its pose comes from clayface at run time; the table only places
 // and colours it.
@@ -942,6 +980,7 @@ type sceneDTO struct {
 	Player          *playerSceneDTO      `toml:"player"`
 	Environment     *environmentDTO      `toml:"environment"`
 	Fog             *fogDTO              `toml:"fog"`
+	FogBox          []fogBoxDTO          `toml:"fog_box"`
 	ClayFace        *clayFaceDTO         `toml:"clay_face"`
 	Include         []includeDTO         `toml:"include"`
 	Sphere          []sphereDTO          `toml:"sphere"`
@@ -1013,6 +1052,9 @@ func LoadDeps(path string) (*scene.Scene, []string, error) {
 	// Levels the portals lead to load alongside this one, as cells.
 	if err := loadPortalCells(s, path, &deps, &followPlacements); err != nil {
 		return nil, deps, err
+	}
+	if len(s.FogBoxes) > scene.FogBoxMax {
+		return nil, deps, fmt.Errorf("%d fog_box tables: at most %d", len(s.FogBoxes), scene.FogBoxMax)
 	}
 	if err := finalizeDocuments(s); err != nil {
 		return nil, deps, err
@@ -1202,6 +1244,9 @@ func (dto sceneDTO) applyOverrides(s *scene.Scene) error {
 			return fmt.Errorf("fog: %w", err)
 		}
 		s.Fog = fog
+	}
+	if err := appendFogBoxes(s, dto.FogBox); err != nil {
+		return err
 	}
 	if dto.ClayFace != nil {
 		cf, err := dto.ClayFace.build()
@@ -1435,6 +1480,9 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			return nil, fmt.Errorf("fog: %w", err)
 		}
 		s.Fog = fog
+	}
+	if err := appendFogBoxes(s, dto.FogBox); err != nil {
+		return nil, err
 	}
 	if dto.ClayFace != nil {
 		cf, err := dto.ClayFace.build()
@@ -1723,6 +1771,9 @@ func mergeScene(dst, sub *scene.Scene, xf *scene.Transform) {
 			r.Min, r.Max = xformBounds(xf, r.Min, r.Max)
 		}
 		dst.VPLRegions = append(dst.VPLRegions, r)
+	}
+	for _, b := range sub.FogBoxes {
+		dst.FogBoxes = append(dst.FogBoxes, b.Placed(xf))
 	}
 	for i := range sub.Lights {
 		l := sub.Lights[i]

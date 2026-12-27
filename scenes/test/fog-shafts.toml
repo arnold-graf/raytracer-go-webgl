@@ -2,12 +2,10 @@
 # inside the spot's cone. The spot (44 degrees, high on the east wall, aimed
 # west) lights the white west wall and the ceiling; in clear air the cone is
 # invisible. With fog the cone's own in-scatter is what you see, bounded by the
-# geometry it meets -- the god-ray check for msl/trace.h's fog_march
-# (variant 2: optical-depth march, one shadow ray per three steps for the
-# dominant light, interpolated; the march and secondary rays cut at three
-# optical depths).
+# geometry it meets -- the god-ray check for msl/trace.h's fog_fill and
+# fog_march. Its edges should be soft, with no steps or sheets inside.
 #
-#   go run ./cmd/gpuprof -scene scenes/test/fog-shafts.toml -puremetal -bounce 1 \
+#   go run ./cmd/gpuprof -scene scenes/test/fog-shafts.toml -bounce 1 \
 #     -bounce-tile 2 -metalfx-bounce-quarter -w 1024 -h 640 -quant 3 \
 #     -warmup 32 -frames 1 -dump tmp/fog-shafts.rgba
 #

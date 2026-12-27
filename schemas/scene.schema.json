@@ -27,6 +27,11 @@
       "$ref": "#/definitions/fog",
       "description": "TOML table [fog]. Homogeneous participating medium along camera rays: single scattering with a Henyey-Greenstein phase function, rendered at quarter resolution."
     },
+    "fog_box": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/fog_box" },
+      "description": "TOML [[fog_box]]. Haze in one box, a smoky room in a level whose air is otherwise clear. At most 8 in a level with everything it links to."
+    },
     "clay_face": {
       "$ref": "#/definitions/clay_face",
       "description": "TOML table [clay_face]. clayface's claymation SDF head, marched in its own head space (pure Metal only). The table places and colours it; clayface poses it at run time."
@@ -1829,6 +1834,42 @@
       },
       "additionalProperties": false
     },
+    "fog_box": {
+      "type": "object",
+      "required": ["pos", "size", "density"],
+      "properties": {
+        "pos": {
+          "$ref": "#/definitions/vec3",
+          "description": "Lowest corner of the box, in the file's own space; an include's placement moves and turns it."
+        },
+        "size": {
+          "$ref": "#/definitions/vec3",
+          "description": "Width, height and depth."
+        },
+        "density": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Extinction per metre. 0.06 is a smoky tavern."
+        },
+        "albedo": {
+          "$ref": "#/definitions/rgb",
+          "description": "The haze's colour. Omitted means white."
+        },
+        "anisotropy": {
+          "type": "number",
+          "minimum": -0.95,
+          "maximum": 0.95,
+          "description": "As in [fog]: positive glows toward the light."
+        },
+        "lights": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "As in [fog]: light samples per spot in the air each frame (default 1)."
+        }
+      },
+      "additionalProperties": false
+    },
     "fog": {
       "type": "object",
       "description": "A homogeneous participating medium along camera rays: single scattering with a Henyey-Greenstein phase function, rendered at quarter resolution and composited before tonemapping. The march stops at three optical depths; with attenuate_lights direct light and bounce rays are attenuated by the medium too, which makes that cut exact and dims the scene with distance.",
@@ -1856,7 +1897,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 4,
-          "description": "How many of the strongest lights along each camera ray light the haze, each with its own shadows (default 2). More blends overlapping lights smoothly where 2 shows an edge; each costs shadow rays."
+          "description": "Light samples each spot in the air takes per frame, 1-4 (default 1). All lights count either way; more settles faster and costs shadow rays."
         }
       },
       "additionalProperties": false

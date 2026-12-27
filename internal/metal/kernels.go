@@ -57,7 +57,10 @@ var chain = []kernelSpec{
 	{"fxq_stab", 8, 8, -1, false},
 	// The duplication map, from this frame's final reservoirs for the next.
 	{"gi_dup", 8, 8, -1, false},
-	{"fog_march", 8, 8, -1, true}, // quarter-res fog in-scatter (msl/trace.h)
+	// The haze (msl/trace.h): the light in its volume, then the volume along
+	// each quarter-resolution ray.
+	{"fog_fill", 8, 8, -1, true},
+	{"fog_march", 8, 8, -1, true},
 	// Packs the soft-shadow filter's neighbour reads (msl/trace.h); ahead of
 	// bounce_resolve, whose upsample reads the same normals and depths.
 	{"shadow_pack", 8, 8, -1, false},
@@ -108,7 +111,7 @@ func enabledChain(ks []kernelSpec, f *scenepack.Frame) []C.int {
 			v = f.BounceFilter && f.BounceAtrous > 2
 		case "bounce_atrous_3":
 			v = f.BounceFilter && f.BounceAtrous > 3
-		case "fxq_grad", "bounce_quarter", "fxq_stab", "fxq_pairs", "fi_gbuffer", "gi_temporal", "gi_pair", "gi_spatial", "gi_dup", "sv_edges", "taa_post", "gbuf_show", "fog_march":
+		case "fxq_grad", "bounce_quarter", "fxq_stab", "fxq_pairs", "fi_gbuffer", "gi_temporal", "gi_pair", "gi_spatial", "gi_dup", "sv_edges", "taa_post", "gbuf_show", "fog_fill", "fog_march":
 			// Set per frame by fxFrame, svFrame and the like, which know whether MetalFX, frame interpolation or shadow reuse is
 			// running.
 			v = false

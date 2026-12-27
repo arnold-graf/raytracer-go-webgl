@@ -55,6 +55,8 @@ type Scene struct {
 	Env            Environment
 	// Fog is the volumetric medium along camera rays (nil: no fog).
 	Fog *Fog
+	// FogBoxes are the rooms with haze of their own.
+	FogBoxes []FogBox
 	// ClayFace is clayface's SDF head (nil: none).
 	ClayFace *ClayFace
 
@@ -188,7 +190,8 @@ func (e Environment) HasSun() bool { return e.SunColor != (vec.V{}) }
 
 // Fog is a homogeneous participating medium along camera rays: single
 // scattering with a Henyey-Greenstein phase function, rendered at quarter
-// resolution and composited before tonemapping (msl/trace.h's fog_march).
+// resolution and composited before tonemapping (msl/trace.h's fog_fill and
+// fog_march).
 //
 // Density is the extinction sigma_t per world unit; Albedo the
 // single-scattering albedo (the medium's colour); Anisotropy the
@@ -206,8 +209,8 @@ type Fog struct {
 	Albedo          vec.V
 	Anisotropy      float64
 	AttenuateLights bool
-	// Lights is how many of the strongest lights along a ray light the haze,
-	// each with its own shadow rays, 1 to 4; 0 is the default, 2.
+	// Lights is how many light samples each spot in the air takes a frame, one
+	// shadow ray each, 1 to 4; 0 is the default, 1. All lights count either way.
 	Lights int
 }
 

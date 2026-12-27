@@ -905,7 +905,7 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     // Fog truncation: a light past the medium's visibility distance arrives
     // attenuated to under 5% (add_point_light_raw applies the light path's
     // own attenuation below), so its cull radius shrinks to that distance.
-    const auto cull = S.fog_on != 0u && S.fog_attenuate != 0u ? min(cull_r2, S.fog_t_vis * S.fog_t_vis) : cull_r2;
+    const auto cull = fog_dims() ? min(cull_r2, fog_here().t_vis * fog_here().t_vis) : cull_r2;
     if (d2 > cull) {
         return lit;
     }
@@ -937,8 +937,8 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     }
     // The light's own path through the medium. This is what lets the cull
     // above be exact, and it is why a foggy scene dims with distance.
-    if (S.fog_on != 0u && S.fog_attenuate != 0u) {
-        att = att * exp(-S.fog_density * ldist);
+    if (fog_dims()) {
+        att = att * exp(-fog_here().sigma * ldist);
     }
     const auto color_peak = max(color.x, max(color.y, color.z));
     if (twm * att * ndl * color_peak < LIGHT_CULL_EPS) {

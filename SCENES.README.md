@@ -100,6 +100,7 @@ A scene file is a single TOML document. These top-level keys are recognized
 | `[[sound]]` | array | Spatial ambient emitters |
 | `[vpl]` | table | Bounce-light budget for this file's volume (see [docs/vpl.md](docs/vpl.md)) |
 | `[fog]` | table | Volumetric fog (see [Fog](#fog-fog)) |
+| `[[fog_box]]` | array | Haze in one room (see [Fog](#fog-fog)) |
 | `[clay_face]` | table | clayface's SDF head (see [Clay face](#clay-face-clay_face)) |
 | `[[npc]]` | array | NPC spawns (see [NPCs](#npcs-npc)) |
 | `[[ring]]` | array | Vertical annulus (washer) in the XZ plane |
@@ -467,8 +468,8 @@ or pick a `sky` whose glow you don't mind doubling.
 ### Fog: `[fog]`
 
 See `scenes/karlskirche/index.toml`, and `scenes/test/fog-shafts.toml` for the
-plain test case. A homogeneous medium along camera rays, lit by the strongest lights along
-each ray, with their shadows. Details and costs: [docs/metal-pure.md](docs/metal-pure.md#volumetric-fog-2026-10-19-temporal-fix-2026-11-05).
+plain test case. A homogeneous medium along camera rays, lit by the level's
+lights, with their shadows. Details and costs: [docs/metal-pure.md](docs/metal-pure.md#volumetric-fog-rebuilt-2026-12-27).
 
 ```toml
 [fog]
@@ -476,16 +477,30 @@ density = 0.0035              # extinction per metre; 0 or omitted = no fog
 albedo  = [0.92, 0.95, 1.0]   # the medium's colour; default white
 anisotropy = 0.45             # Henyey-Greenstein g, -0.95..0.95; positive = beams toward the light
 attenuate_lights = true       # default; false fogs only the camera path
-lights = 2                    # default; how many lights per ray light the haze, 1-4
+lights = 1                    # default; light samples per spot in the air each frame, 1-4
 ```
 
-`lights` is worth raising where several strong lights overlap: with two, the
-haze shows an edge where one light takes over from another. Every light more
-costs shadow rays.
+All lights count whatever `lights` is; a higher value only makes the haze settle
+faster and costs shadow rays. Beams have soft edges in proportion to a light's
+`radius`.
 
-Levels joined by portals each keep their own `[fog]`. The haze drawn is that of
-the level the camera stands in, for everything in view, and fades over 45 frames
-on a crossing: a hazy room looks clear from outside the door.
+Levels joined by portals each keep their own `[fog]`, and it shows through the
+portal: a hazy room looks hazy from outside the door.
+
+For one hazy room in a clear level, use `[[fog_box]]`. It travels with its file, so an
+included room brings its own air (`scenes/freihaus/gasthaus.toml`):
+
+```toml
+[[fog_box]]
+pos = [-2.8, 0.06, 0.5]       # lowest corner
+size = [19.3, 3.94, 8]
+density = 0.06
+albedo = [1.0, 0.93, 0.80]    # albedo, anisotropy and lights as in [fog]
+anisotropy = 0.5
+```
+
+The haze ends sharply at the box, so let walls hide its sides. It dims the view,
+not the light in the room. Up to 8 in a level together with those it links to.
 
 ### Clay face: `[clay_face]`
 

@@ -30,12 +30,11 @@ int mtl_accel_blas(MTLBackend *b, int blocker, const float *bounds,
 // Moving bodies for the next frame (Scene.dyn_fade, dyn_proxy); n = 0 turns
 // them off.
 int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy, int nproxy);
-// The volumetric medium (scene [fog]): extinction per unit length, the
-// scattering albedo, the Henyey-Greenstein g, and whether direct light and
-// bounce rays are attenuated by it too. mtl_pure_frame applies the RT_FOG*
-// overrides and renders the quarter-resolution in-scatter into a buffer it
-// manages.
-void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int lights, int reset);
+// The haze this frame, off when on is 0: the media of every level and then of
+// every [[fog_box]] (Scene.fog_air), the boxes (Scene.fog_box), last frame's camera
+// (Scene.fog_prev), what haze is seen through (Scene.fog_gate; ngate -1: the camera
+// stands in it), how far the volume reaches, and whether its history is invalid.
+void mtl_fog(MTLBackend *b, int on, const float *air, const float *boxes, int nbox, const float *gates, int ngate, const float *prev, float far_t, int reset);
 // The clay face (msl/clay_decl.h ClayFace, 368 bytes), copied into the scene
 // buffer from the next frame on. NULL, or any other size, turns it off.
 void mtl_clay(MTLBackend *b, const void *data, int n);

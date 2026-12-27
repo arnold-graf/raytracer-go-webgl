@@ -31,7 +31,10 @@ and `scenes/vienna_karlsplatz_1891_night_storm.toml`, joined by
   widths use it. They used `params.cam_pos`, kilometres away, so bumps
   vanished and soft shadows went hard beyond a portal. Shadow reuse
   reprojects the near-side point the same way. New shading code that needs the
-  viewer's distance or angle must call `eye_pos()`. Exception: terrain height
+  viewer's distance or angle must call `eye_pos()`. The pixel centre's ray,
+  which blurred reflections are traced from, goes along too (`lobe_org()`,
+  `lobe_dir()`); until 2026-12-27 it did not, and floors beyond a turned portal
+  reflected the wrong side of the room. Exception: terrain height
   LOD, so terrain beyond a portal is the baked grid.
 - **Seen through a portal, records are kept as through a window:** the primary
   hit's distance and the pixel's own surface (depth, normal) are mapped back to
@@ -40,9 +43,10 @@ and `scenes/vienna_karlsplatz_1891_night_storm.toml`, joined by
 - **Per-cell environment:** `Scene.cells` carries each cell's sky, ambient
   and sun/moon disc; `sky()` and `scene_ambient()` use the cell the current
   segment is in (`env_cell`).
-- **Not through portals (v1):** shadow rays (the opening casts none), bounce
-  (indirect) rays -- they see the opening as its emissive fallback colour --
-  and fog. `trace_main` records the true hit and the quarter-resolution
+- **Haze** belongs to its level and shows through openings (`fog_path`).
+- **Not through portals (v1):** shadow rays (the opening casts none) and bounce
+  (indirect) rays -- they see the opening as its emissive fallback colour.
+  `trace_main` records the true hit and the quarter-resolution
   bounce gathers there, in that cell's environment, so the far side still gets
   its own indirect light.
 - **Walking through:** `app.crossPortals` tests the eye's path each frame and

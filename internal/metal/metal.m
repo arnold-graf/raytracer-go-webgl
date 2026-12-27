@@ -17,7 +17,7 @@
 
 #define MAX_BUFFERS 40
 // One slot per entry in kernels.go's chain.
-#define MAX_KERNELS 32
+#define MAX_KERNELS 40
 #define MAX_PASSES MAX_KERNELS
 // FEAT_* function constants in msl/types.h: terrain, water, campfire, the
 // eight primitive kinds, the clay face, portals, then the
@@ -55,6 +55,9 @@ typedef struct {
 // ReSTIR GI's spatial partners per texel (GI_PAIRS in msl/scene.h).
 #define GI_PAIRS 3
 
+#define FOG_AIR_FLOATS 96 // Scene.fog_air: CELL_MAX + FOG_BOX_MAX media of 8
+#define FOG_BOX_FLOATS 96 // Scene.fog_box: FOG_BOX_MAX of 12
+#define FOG_GATE_FLOATS 192 // Scene.fog_gate: FOG_BOX_MAX + PORTAL_MAX of 12
 struct MTLBackend {
     id<MTLDevice> dev;
     id<MTLCommandQueue> queue;
@@ -163,20 +166,22 @@ struct MTLBackend {
     size_t dyn_fade_cap;
     uint32_t dyn_proxy_n;
     int dyn_on;
-    // Volumetric fog (msl/trace.h's fog_march, mtl_fog): the medium's
-    // parameters as the host was told them, and the quarter-resolution
-    // in-scatter buffer (rgb, transmittance) it is rendered into.
+    // Volumetric fog (msl/trace.h's fog_fill and fog_march, mtl_fog): the
+    // result, the haze volume, and what the host last said about the air.
     id<MTLBuffer> fog_tex;
-    id<MTLBuffer> fog_hist;  // Scene.fog_hist: two parity sets of fog texels
+    id<MTLBuffer> fog_vol;  // two parity sets of froxels
     int fog_w, fog_h;
-    int fog_on, fog_attenuate;
-    int fog_lights;  // lights the fog shadows per texel; 0: the default
-    int fog_reset;  // one-shot: the fog history is invalid this frame
+    int fog_on;
+    int fog_reset;  // one-shot: the volume's history is invalid this frame
     int fog_res;
     uint32_t fog_frame;  // Scene.fog_frame: frames since the history reset
-    float fog_density;
-    float fog_albedo[3];
-    float fog_g;
+    float fog_far;
+    float fog_air[FOG_AIR_FLOATS];  // Scene.fog_air
+    float fog_prev[16];             // Scene.fog_prev
+    float fog_box[FOG_BOX_FLOATS];  // Scene.fog_box
+    uint32_t fog_box_n;
+    float fog_gate[FOG_GATE_FLOATS];  // Scene.fog_gate
+    uint32_t fog_gate_n;
     int taa_scale;       // taa_hout's size over the frame's (RT_TAA_2X=0: 1)
     // Object motion: last frame's prims (binding 2) and instance records
     // (binding 15), copied at the end of every frame, and the per-pixel
@@ -357,7 +362,7 @@ void mtl_free(MTLBackend *b) {
         if (b->dyn_proxy) CFRelease((__bridge CFTypeRef)b->dyn_proxy);
         if (b->dyn_probe) CFRelease((__bridge CFTypeRef)b->dyn_probe);
         if (b->fog_tex) CFRelease((__bridge CFTypeRef)b->fog_tex);
-        if (b->fog_hist) CFRelease((__bridge CFTypeRef)b->fog_hist);
+        if (b->fog_vol) CFRelease((__bridge CFTypeRef)b->fog_vol);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
@@ -628,7 +633,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     if (b->dyn_proxy) [enc useResource:b->dyn_proxy usage:MTLResourceUsageRead];
     if (b->dyn_probe) [enc useResource:b->dyn_probe usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fog_tex) [enc useResource:b->fog_tex usage:MTLResourceUsageRead | MTLResourceUsageWrite];
-    if (b->fog_hist) [enc useResource:b->fog_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fog_vol) [enc useResource:b->fog_vol usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
@@ -1082,7 +1087,8 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_ACCEL_ROT 7072
 #define SCENE_SQ 7120
 #define SCENE_FLORAL 7168
-#define SCENE_BYTES 7184
+#define SCENE_FOG_AIR 7184
+#define SCENE_BYTES 8784
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1506,111 +1512,51 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             const char *bac = getenv("RT_BOUNCE_ALB_CAP");
             uint32_t alb_cap = (bac && atoi(bac) == 0) ? 0u : 1u;
             memcpy(sc + SCENE_DYN + 112, &alb_cap, 4);
-            // Volumetric fog (mtl_fog, msl/trace.h's fog_march): the quarter-
-            // resolution in-scatter buffer, and the medium's parameters.
-            // RT_FOG=0 forces it off; RT_FOG_DENSITY, RT_FOG_TAU, RT_FOG_STEPS,
-            // RT_FOG_VIS_EVERY and RT_FOG_TRUNC=0 are A/B overrides.
-            int fog_on = b->fog_on;
-            const char *fo = getenv("RT_FOG");
-            if (fo && atoi(fo) == 0) fog_on = 0;
-            float fog_sigma = b->fog_density;
-            const char *fd = getenv("RT_FOG_DENSITY");
-            if (fd) fog_sigma = (float)atof(fd);
-            if (!(fog_sigma > 0.0f)) fog_on = 0;
-            uint32_t fog_steps = 16u;
-            const char *fst = getenv("RT_FOG_STEPS");
-            if (fst) {
-                int v = atoi(fst);
-                if (v >= 1 && v <= 64) fog_steps = (uint32_t)v;
-            }
-            uint32_t fog_vis_every = 3u;
-            const char *fve = getenv("RT_FOG_VIS_EVERY");
-            if (fve) {
-                int v = atoi(fve);
-                if (v >= 1 && v <= 64) fog_vis_every = (uint32_t)v;
-            }
-            uint32_t fog_att = b->fog_attenuate ? 1u : 0u;
-            const char *ftr = getenv("RT_FOG_TRUNC");
-            if (ftr && atoi(ftr) == 0) fog_att = 0u;
-            // Resolution: full-resolution pixels per fog texel, 2 (quarter
-            // resolution) or 1 (every pixel).
+            // Volumetric fog (mtl_fog): the volume, 4x4 pixels a column (more
+            // at large sizes, so the cost stays put), and the quarter-
+            // resolution result. RT_FOG_TILE, RT_FOG_RES: A/B overrides.
+            const int fog_on = b->fog_on;
             const char *fr = getenv("RT_FOG_RES");
-            int fres_env = fr ? atoi(fr) : 2;
-            if (fres_env < 1) fres_env = 1;
-            if (fres_env > 2) fres_env = 2;
-            b->fog_res = fres_env;
+            b->fog_res = fr && atoi(fr) == 1 ? 1 : 2;
+            const int fpw = gx * 8, fph = gy * 8;
+            int ftile = fpw > 640 ? (fpw + 159) / 160 : 4;
+            const char *ftl = getenv("RT_FOG_TILE");
+            if (ftl && atoi(ftl) >= 1 && atoi(ftl) <= 32) ftile = atoi(ftl);
+            const uint32_t vd = 48;
+            const uint32_t vw = (uint32_t)((fpw + ftile - 1) / ftile), vh = (uint32_t)((fph + ftile - 1) / ftile);
             if (fog_on) {
-                const int fres = b->fog_res;
-                const int fw = (gx * 8 + fres - 1) / fres, fh = (gy * 8 + fres - 1) / fres;
+                const int fw = (fpw + b->fog_res - 1) / b->fog_res, fh = (fph + b->fog_res - 1) / b->fog_res;
                 const size_t need = (size_t)fw * (size_t)fh * 16u;
                 if (!b->fog_tex || [b->fog_tex length] != need) {
                     if (b->fog_tex) CFRelease((__bridge CFTypeRef)b->fog_tex);
-                    b->fog_tex = keep([b->dev newBufferWithLength:need
-                                                        options:MTLResourceStorageModeShared]);
+                    b->fog_tex = keep([b->dev newBufferWithLength:need options:MTLResourceStorageModePrivate]);
                     if (!b->fog_tex) { set_err(err, errn, @"create fog buffer"); return 0; }
-                    b->fog_w = fw;
-                    b->fog_h = fh;
                 }
-                const size_t hneed = (size_t)fw * (size_t)fh * 2u * 32u;
-                if (!b->fog_hist || [b->fog_hist length] != hneed) {
-                    if (b->fog_hist) CFRelease((__bridge CFTypeRef)b->fog_hist);
-                    b->fog_hist = keep([b->dev newBufferWithLength:hneed
-                                                         options:MTLResourceStorageModeShared]);
-                    if (!b->fog_hist) { set_err(err, errn, @"create fog history"); return 0; }
-                    memset([b->fog_hist contents], 0, hneed);
+                b->fog_w = fw;
+                b->fog_h = fh;
+                const size_t vneed = (size_t)vw * vh * vd * 2u * 16u;
+                if (!b->fog_vol || [b->fog_vol length] != vneed) {
+                    if (b->fog_vol) CFRelease((__bridge CFTypeRef)b->fog_vol);
+                    b->fog_vol = keep([b->dev newBufferWithLength:vneed options:MTLResourceStorageModePrivate]);
+                    if (!b->fog_vol) { set_err(err, errn, @"create fog volume"); return 0; }
+                    b->fog_reset = 1;
                 }
+                b->fog_frame = b->fog_reset ? 0 : b->fog_frame + 1;
             }
-            uint64_t fp = (fog_on && b->fog_tex) ? [b->fog_tex gpuAddress] : 0;
-            memcpy(sc + SCENE_FOG, &fp, 8);
-            uint32_t fwu = (uint32_t)b->fog_w, fhu = (uint32_t)b->fog_h;
-            memcpy(sc + SCENE_FOG + 8, &fwu, 4);
-            memcpy(sc + SCENE_FOG + 12, &fhu, 4);
-            float fog_scatter[4] = { b->fog_albedo[0] * fog_sigma, b->fog_albedo[1] * fog_sigma,
-                                     b->fog_albedo[2] * fog_sigma, b->fog_g };
-            memcpy(sc + SCENE_FOG + 16, fog_scatter, 16);
-            memcpy(sc + SCENE_FOG + 32, &fog_sigma, 4);
-            const char *ftau = getenv("RT_FOG_TAU");
-            const float tau = ftau ? (float)atof(ftau) : 3.0f;
-            const float fog_t_vis = tau / fmaxf(fog_sigma, 1e-6f);
-            memcpy(sc + SCENE_FOG + 36, &fog_t_vis, 4);
-            memcpy(sc + SCENE_FOG + 40, &fog_steps, 4);
-            memcpy(sc + SCENE_FOG + 44, &fog_vis_every, 4);
-            uint32_t fog_on_u = fog_on ? 1u : 0u;
-            memcpy(sc + SCENE_FOG + 48, &fog_on_u, 4);
-            memcpy(sc + SCENE_FOG + 52, &fog_att, 4);
-            uint32_t fog_res_u = (uint32_t)(b->fog_res > 0 ? b->fog_res : 2);
-            memcpy(sc + SCENE_FOG + 56, &fog_res_u, 4);
-            uint32_t fog_reset_u = fog_on && b->fog_reset ? 1u : 0u;
-            memcpy(sc + SCENE_FOG + 60, &fog_reset_u, 4);
-            b->fog_reset = 0;
-            // The fog's own frame counter (Scene.fog_frame): its jitter seed and
-            // the parity of its two history sets. Not params.bounce_temporal's,
-            // which only counts while the bounce is on.
-            if (fog_on) {
-                if (fog_reset_u) {
-                    b->fog_frame = 0;
-                } else {
-                    b->fog_frame++;
-                }
-            }
-            memcpy(sc + SCENE_FOG + 72, &b->fog_frame, 4);
-            // How many lights the fog shadows per texel (RT_FOG_LIGHTS): the fog
-            // sums only these, each with its own shadow ray. Two by default --
-            // one more covers the second lamp in a room; every extra light is
-            // another shadow ray per march segment (measured, office server
-            // room: 1 -> 9.57 ms, 2 -> 10.1, 3 -> 10.54, 4 -> 11.10, fog off
-            // 9.06).
-            uint32_t fog_light_n = b->fog_lights >= 1 && b->fog_lights <= 4 ? (uint32_t)b->fog_lights : 2u;
-            const char *fln = getenv("RT_FOG_LIGHTS");
-            if (fln) {
-                int v = atoi(fln);
-                if (v >= 1 && v <= 4) fog_light_n = (uint32_t)v;
-            }
-            memcpy(sc + SCENE_FOG + 76, &fog_light_n, 4);
-            uint64_t fh_p = (fog_on && b->fog_hist) ? [b->fog_hist gpuAddress] : 0;
-            const char *fhis = getenv("RT_FOG_HIST");
-            if (fhis && atoi(fhis) == 0) fh_p = 0;
-            memcpy(sc + SCENE_FOG + 64, &fh_p, 8);
+            struct {
+                uint64_t tex; uint32_t w, h;
+                uint64_t vol; uint32_t vw, vh, vd, tile; float far_t; uint32_t pad0;
+                uint32_t on, reset, res, frame, gates, pad1[3];
+            } fb = { fog_on ? [b->fog_tex gpuAddress] : 0, (uint32_t)b->fog_w, (uint32_t)b->fog_h,
+                     fog_on ? [b->fog_vol gpuAddress] : 0, vw, vh, vd, (uint32_t)ftile, b->fog_far, b->fog_box_n,
+                     fog_on ? 1u : 0u, b->fog_reset ? 1u : 0u, (uint32_t)b->fog_res, b->fog_frame, b->fog_gate_n, {0, 0, 0} };
+            _Static_assert(sizeof(fb) == 80, "Scene.fog_tex .. fog_pad1");
+            memcpy(sc + SCENE_FOG, &fb, sizeof(fb));
+            memcpy(sc + SCENE_FOG_AIR, b->fog_air, sizeof(b->fog_air));
+            memcpy(sc + SCENE_FOG_AIR + sizeof(b->fog_air), b->fog_prev, sizeof(b->fog_prev));
+            memcpy(sc + SCENE_FOG_AIR + sizeof(b->fog_air) + sizeof(b->fog_prev), b->fog_box, sizeof(b->fog_box));
+            memcpy(sc + SCENE_FOG_AIR + sizeof(b->fog_air) + sizeof(b->fog_prev) + sizeof(b->fog_box), b->fog_gate, sizeof(b->fog_gate));
+            if (fog_on) b->fog_reset = 0;
             uint32_t tsc = (uint32_t)(b->taa_scale > 0 ? b->taa_scale : 1);
             memcpy(sc + SCENE_TAA_TEX + 40, &tsc, 4);
         }
@@ -1973,15 +1919,17 @@ void mtl_fx_mov_frame(MTLBackend *b, int moving) {
 // them; 0 turns the whole mechanism off), proxy nproxy (prims[] index, fade
 // bits) pairs. Written host-side into shared buffers, so the caller must not
 // have a frame in flight (Render waits first).
-// The volumetric medium's authored parameters (scene [fog]); mtl_pure_frame
-// reads them per frame, with the RT_FOG* overrides applied there.
-void mtl_fog(MTLBackend *b, int on, float density, const float *albedo, float g, int attenuate, int lights, int reset) {
+// Each level's and haze box's air (Scene.fog_air), the boxes (Scene.fog_box),
+// last frame's camera (Scene.fog_prev) and how far the volume reaches; mtl_pure_frame puts them in the scene buffer.
+void mtl_fog(MTLBackend *b, int on, const float *air, const float *boxes, int nbox, const float *gates, int ngate, const float *prev, float far_t, int reset) {
     b->fog_on = on ? 1 : 0;
-    b->fog_density = density;
-    for (int i = 0; i < 3; i++) b->fog_albedo[i] = albedo ? albedo[i] : 1.0f;
-    b->fog_g = g;
-    b->fog_attenuate = attenuate ? 1 : 0;
-    b->fog_lights = lights;
+    b->fog_far = far_t;
+    memcpy(b->fog_air, air, sizeof(b->fog_air));
+    memcpy(b->fog_prev, prev, sizeof(b->fog_prev));
+    memcpy(b->fog_box, boxes, sizeof(b->fog_box));
+    b->fog_box_n = (uint32_t)nbox;
+    memcpy(b->fog_gate, gates, sizeof(b->fog_gate));
+    b->fog_gate_n = (uint32_t)ngate; // -1: FOG_GATES_ALL
     if (reset) b->fog_reset = 1;
 }
 

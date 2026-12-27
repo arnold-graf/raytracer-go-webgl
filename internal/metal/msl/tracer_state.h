@@ -123,6 +123,9 @@
     // only valid while eye_path is nonzero. Read through eye_pos().
     uint eye_path = 0u;
     float3 eye = float3(0.0, 0.0, 0.0);
+    // lobe_dir0 turned by the portals the primary ray went through. Read
+    // through lobe_dir().
+    float3 eye_dir = float3(0.0, 0.0, 0.0);
     Hit primary_pre = {};
     bool primary_pre_ok = false;
     // When not ~0u, bounce_frame() returns this: fxq_grad replays an earlier

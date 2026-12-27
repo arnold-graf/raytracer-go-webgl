@@ -71,7 +71,7 @@ in `pure.go`. To time or dump this state with gpuprof, pass
 | `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
 | MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
 | `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
-| `fog_march` | Only for a scene with `[fog]`: in-scatter and transmittance at quarter resolution, composited by `write_pixel`. | `RT_FOG`, see [Volumetric fog](#volumetric-fog-2026-10-19-temporal-fix-2026-11-05) |
+| `fog_fill`, `fog_march` | Only with a level with `[fog]` in view: a volume of the light in the air, then its sum along each ray at quarter resolution, composited by `write_pixel`. | `RT_FOG`, see [Volumetric fog](#volumetric-fog-rebuilt-2026-12-27) |
 | `shadow_pack` | Packs the soft-shadow filter's neighbour reads. | |
 | `bounce_resolve` | Upsamples 2×, only from samples on the same surface (`fx_quarter_upsample`), remodulates albedo, adds to the frame. Bounce hits shade with albedo at most 1. | `RT_BOUNCE_ALB_CAP=0` lifts the cap |
 | `shadow_radius_h/v`, `shadow_soften_h/v` | Contact-hardening soft shadows, one tap per pixel below 30 px. | `RAYTRACER_SOFT_SHADOWS=0` gives hard shadows |
@@ -2154,162 +2154,95 @@ edges (`glassdiff.png`). There, the centre's point on the pane's plane falls
 past the block's edge, so the view through starts just outside it. The other
 poses (refl, glass, blinds, villa floor) are unchanged.
 
-## Volumetric fog (2026-10-19, temporal fix 2026-11-05)
+## Volumetric fog (rebuilt 2026-12-27)
 
-A homogeneous participating medium along camera rays, authored per scene:
+A homogeneous medium per level, authored in the scene:
 
 ```toml
 [fog]
-density = 0.0035          # sigma_t, 1/m
-albedo  = [0.92, 0.95, 1.0]   # sigma_s / sigma_t
-anisotropy = 0.45         # Henyey-Greenstein g, positive forward
-attenuate_lights = true   # default; see the truncations below
+density = 0.04                # sigma_t, 1/m
+albedo  = [1.0, 0.96, 0.90]   # sigma_s / sigma_t
+anisotropy = 0.35             # Henyey-Greenstein g, positive forward
+attenuate_lights = false      # default true: dim direct light and bounce rays too
+lights = 1                    # default: light samples per froxel per frame, 1-4
 ```
 
-It is **opt-in**: a scene renders it only when it writes `[fog]` with a positive
-`density`. `scenes/karlskirche/index.toml` does; `scenes/test/fog-shafts.toml` is
-the test scene kept for looking at it. Levels joined by portals each keep their
-own medium (`Scene.Cells[i].Fog`): `fogAt` picks the camera's level, and
-`fogAir.step` fades the density over 45 frames on a crossing. The fade is left
-out of the history key, so it does not reset the accumulation (2026-12-27).
-`RT_FOG=1` turns it on for a scene without the table, with a neutral medium
-(`RT_FOG_DENSITY` sets the thickness), and `RT_FOG=0` forces it off either way,
-for A/B.
+It is opt-in: only a level with `[fog]` and a positive `density` has any.
+`scenes/karlskirche/index.toml` is the level that uses it,
+`scenes/test/fog-shafts.toml` the plain test case.
 
-`msl/trace.h`'s `fog_march` runs at quarter resolution (`Scene.fog_res`, 2x2
-pixels a texel by default) into a `float4` a texel: rgb in-scattered radiance,
-w the transmittance to the integration end. `write_pixel` composites it last,
-as `col * fog.w + fog.xyz`, so every writer gets it. Host side: `mtl_fog` in
-`metal.m` takes the parameters, `internal/metal/fog.go` hands them over once a
-frame. `Scene` is 1552 bytes; the fog block starts at 1472.
+**Two passes** (`msl/trace.h`), run only when haze can be in view (`fogSeen` in
+`internal/metal/fog.go`: the camera stands in some, or a haze box or a portal that
+leads to some is ahead). From clear air, a pixel whose ray misses those
+(`Scene.fog_gate`, `fog_ahead`) is skipped without tracing:
 
-**The march.** Optical depth, not distance: samples are spaced evenly up to
-`t_vis = 3 / sigma_t` (RT_FOG_TAU), 16 steps (RT_FOG_STEPS), and the optical
-depth the medium has accumulated there is what lets the three truncations below
-be exact rather than a look change.
+1. `fog_fill` keeps a volume of the light in the air in front of the camera:
+   froxels 4 pixels wide, 48 slices that get thicker with distance, out to 1.5
+   visibility distances (`t_vis = 3 / density`), 300 m at most. A sample is a
+   random point in the froxel, a light drawn in proportion to what it adds there,
+   and a random point *on* that light, with one shadow ray. It is averaged into
+   what the same spot in the air held last frame, over up to `FOG_STAB` (16)
+   samples. Every other slice is refreshed each frame.
+2. `fog_march` sums the volume along each quarter-resolution ray. `write_pixel`
+   composites the result last, as `col * fog.w + fog.xyz`.
 
-**Which lights.** The fog shadows `Scene.fog_light_n` lights per texel (2 by
-default, `lights` in `[fog]`, `RT_FOG_LIGHTS` over both, up to `FOG_MAX_LIGHTS` = 4) and lights the medium by
-*those only*, each with one shadow ray per `fog_vis_every` steps (3),
-interpolated between them. Which they are is decided by unshadowed in-scatter at
-three points along the ray (`FOG_PICK_PROBES`), so a light the camera is outside
-of but the ray crosses -- a spot cone, a lamp around a corner -- still counts.
-Picking at the first sample alone was not enough for exactly that reason: shot
-from just outside its only spot's cone, `test/fog-shafts` picked no light at all
-and rendered attenuation without a beam.
+**Why it is a volume.** Until 2026-12-27 every ray was marched on its own. That
+caused three visible faults:
 
-Summing every other light *unshadowed* was the original design, and it leaked.
-In the office's server room (2026-11-05) the single shadowed light was behind
-walls along most rays and contributed nothing, while the unshadowed tail of 365
-other lights contributed all 21 display levels the fog showed -- haze and beams
-from lights the camera could not see, which is what gave it away. Measured at a
-pose inside that room: no fog 23.6, the old single-hero sum 44.7, the shadowed
-hero alone 23.0. With the tail dropped the same pose reads 24.9, and the beams
-left are ones a shadowed light actually casts. Left out, a light cannot leak.
-
-**The three truncations**, exact while `attenuate_lights`:
-
-- the march stops at `t_vis` (past it the medium has attenuated the remainder
-  below 5%),
-- lights whose falloff reaches past `t_vis` are culled to it (the cull radius
-  is clamped, in `add_point_light_raw` and in `fog_light_at`),
-- secondary rays are cut at `t_vis` and their radiance multiplied by
-  `fog_atten` (`nearest_hit_max` via `fog_ray_limit`, in `bounce_ray_hit`).
-
-`RT_FOG_TRUNC=0` keeps the fog but drops the light-path and bounce attenuation
-and the two cuts, which is the A/B that shows the truncations are not a look
-change. With them on the frame's shadow-ray count also goes *down* a few
-percent even though the fog traces its own, because dim distant lights fall
-below the shadow gate (villa 332k -> 324k, `test/fog-shafts` 5919 -> 5737).
-
-**Through glass.** The march runs to the first surface the camera ray meets that
-is *not* glass (`fog_path_end`, at most `FOG_GLASS_MAX` = 4 panes), or to
-`t_vis`. The frame refracts through glass and shows what is behind it, so the fog
-has to integrate through it too; stopping at the pane is what left every window
-with no medium behind it. That costs one quarter-resolution primary traversal,
-about half a millisecond of the pass's total at 512x320. Mirrors are not
-followed: the fog along a reflected path is not integrated, only along the
-camera ray, so a mirror shows no fog inside the reflection.
-
-**Temporal.** A reprojected EMA per texel, the arrangement `fxq_stab` uses for
-the quarter bounce: the texel's ray ends at its hit (or at `t_vis`), that point
-is reprojected through last frame's camera, and four texels of the previous
-parity set are blended bilinearly. Standing still the history is 16 frames;
-while a texel moves it is 6 (`FOG_STAB` / `FOG_STAB_MOVE`). A texel that stops
-qualifying -- sky against surface, which is the only gate, because the fog is a
-function of the camera ray and stays continuous across a grazing surface whose
-hit *distance* is not -- starts again at one.
-
-What made it swim in every scene, found 2026-11-05, was that all of this was
-dead code in the app:
-
-- The jitter *and* the parity of the two history sets came from
-  `bounce_frame()`, which is packed from `params.bounce_temporal` and only
-  counts while the **bounce** is on (`bounceHistory.apply`). The bounce is off
-  by default, so the march jittered identically every frame and every texel read
-  a parity set nothing ever wrote: no accumulation at all, at any history
-  length.
-- The history also reset whenever any dynamic body moved or any light changed,
-  which in the villa is every frame -- again the no-filter case.
-
-The fix is `Scene.fog_frame`, a counter the host advances every frame and zeroes
-where it zeroes `fog_reset`, plus a reset policy that listens only to a scene
-rebuild and to the medium's own parameters. A moving body or an animated light
-changes the in-scatter smoothly and the estimate follows it within `FOG_STAB`
-frames; throwing the buffer away every frame is strictly worse, and is what a
-scene full of animated lights and moving bodies (the villa) used to do. The
-reprojection also subtracts each texel's own sample offset inside its block
-(`own`, in texel units), without which a still camera reads a quarter texel off
-every frame and history leaks into the neighbouring texel.
-
-What is *not* solved yet: a *shadow* moving through the fog. Reprojection
-follows the camera, not the occluder, so a body crossing a beam leaves a soft
-trail for up to `FOG_STAB` frames. `fxq_stab`'s answer -- clamp the history to
-the current frame's texel neighbourhood, which also absorbs a light switch in a
-frame or two -- needs the march and the resolve split into two dispatches; it is
-the next step, not part of this one.
-
-**Measured**, 512x320, display levels, as the RMS of `frame_t -
-(frame_{t-1} + frame_t + frame_{t+1}) / 3` -- a straight pan is zero in it, so
-what is left is the swim (`tmp/2026-10-19-fog/swim_score.py`):
-
-| scene | history off | history on |
+| seen | cause | now |
 | --- | --- | --- |
-| `test/fog-shafts`, still | 0.67 | **0.11** |
-| `test/fog-shafts`, camera 0.02,0,0.01 a frame | 1.61 | **0.65** |
-| same, no fog at all | 0.95 | |
-| `outdoors-night-villa`, still (with `RT_FOG=1 RT_FOG_DENSITY=0.0035`) | 0.06 | 0.01 |
+| Hazy level looks clear from outside, haze fades in after the door | only the camera's own level had haze, faded over 45 frames | `fog_path` follows the ray through portals; each stretch uses its own level's air |
+| Beams like stacked flat sheets when standing still | visibility at 6 fixed depths, toward the lights' centres | jittered points, random points on the lights: beams are as soft as the light is large |
+| Ghosting and blur when walking | history tied to the *surface* behind the haze | history belongs to a place in the air and is reprojected as such |
 
-In motion the fog now adds nothing measurable to what the rest of the renderer
-does on its own (0.65 against 0.95 with no fog). The villa's fog is nearly
-invisible at its authored density -- it moves the frame by 2.1 levels, and its
-own noise was always small -- so villa numbers are only there to show no
-regression. With the villa's animation clock running, which is what the app
-looks at, the still frame moves by 0.88 with the fog and 0.90 without it: there
-the frame-to-frame change is the campfire's authored `flicker`, not the fog.
+**Lights.** All lights that reach a point can be drawn, so there is no line where
+one light takes over from another. Every drawn light is shadowed, so none leaks
+through a wall. (An early version summed the undrawn lights unshadowed; in the
+office's server room that tail was all the fog showed, 2026-11-05.)
 
-**Cost**, interleaved `RT_FOG=0,1`, three rounds, 512x320: the villa 11.28 to
-12.79 ms (+13%), the office's server room 9.08 to 10.25 ms (+13%). More than
-before the 2026-11-05 leak fix (+5% then), which bought the primary traversal
-through glass and the extra probe points. The shadowed-light count is the knob
-that matters: same scene, 1 -> 9.63 ms, 2 -> 10.10, 3 -> 10.59, 4 -> 11.10.
+**Portals.** A froxel beyond a portal holds the far level's air, at the place it
+*appears* to be. When the camera itself goes through, `fogPrevEye` moves last
+frame's camera over the same link, so the history survives the crossing.
 
-**Known limits.** Only `[[light]]` lights are gathered, so the villa's campfire
-(moving sub-lights plus the flame, not in the light list) does not light the
-fog; the sky and moon disc are decorative and do not either. There is no sky or
-ambient term either, so air that no shadowed light reaches is only *attenuated*:
-looking out of a window or down a corridor, the fog dims what is behind rather
-than filling with glow. That is the next thing this needs. Because
-`attenuate_lights` attenuates along the light's *actual* distance, the villa's
-single `[[light]]` -- a moon stand-in 200 m away -- loses half its brightness at
-the authored density (0.0035 * 200), which is why there the fog mostly dims the
-scene rather than glowing in it. The pass is Pure-Metal only: `cmd/preview`
-renders through WebGPU and has no fog at all, so fog has to be checked with
-`gpuprof -puremetal` or the app. Everything above is env-tunable at run time
-(`RT_FOG=0`, `RT_FOG=1` for a scene without `[fog]`, `RT_FOG_DENSITY`,
-`RT_FOG_TAU`, `RT_FOG_STEPS`, `RT_FOG_VIS_EVERY`, `RT_FOG_LIGHTS`,
-`RT_FOG_TRUNC=0`, `RT_FOG_RES=1`, `RT_FOG_HIST=0`), so no shader rebuild is
-needed to sweep it.
+**One hazy room.** `[[fog_box]]` (`scene.FogBox`) is haze in a box, which replaces the
+level's own air inside it. `fog_stretch` cuts each stretch of a ray where it enters
+and leaves a box, so to the rest of the code a box is one more medium in
+`Scene.fog_air`. It also shows through one portal. The Gasthaus uses it.
+
+**History** is thrown away only for a scene rebuild, an edit to a medium, or after
+frames without haze. A moving body or changing light is followed within the
+averaging time; resetting for those every frame means no filter at all, which is
+what made the villa's haze swim before 2026-11-05.
+
+Haze is brighter toward a light, so what a froxel should hold depends on where it is
+seen from. Its samples therefore span at most `FOG_STAB_ANGLE` (0.07 rad) of viewing
+angle while the camera moves, and at least `FOG_STAB_MOVE` (4) are kept. Without it, a
+walk under a lamp in the Gasthaus was 3% darker than standing there, now under 1%.
+
+**`attenuate_lights`** also cuts lights and bounce rays at `t_vis`, past which the
+medium has taken all but 5% (`fog_dims`, `fog_ray_limit`, `fog_atten`).
+
+**Measured**, church, 512x320, app settings (`tmp/2026-12-27-fog/`):
+
+| | old | new |
+| --- | --- | --- |
+| cost in the nave | +1.8 ms | +1.6 ms |
+| cost looking up into the dome | +2.5 ms | +2.1 ms |
+| error against a still frame, walking (2.10 with no fog) | 3.64 | **1.54** |
+| same, turning (1.28 with no fog) | 1.39 | **1.05** |
+| frame-to-frame change, standing still | 0.042 | 0.066 |
+
+Three samples per froxel, all slices every frame, cost +4.7 and +6.4 ms and looked
+the same. Levels without haze in view pay nothing.
+
+**Known limits.** Only `[[light]]` lights light the haze, not campfires, the sky or
+the moon disc. Haze is drawn along the camera's ray only, so reflections show
+none. A shadow that moves through a beam leaves a soft trail while the average
+catches up.
+
+**Overrides:** `RT_FOG=0` off, `RT_FOG=1` on in every level, `RT_FOG_DENSITY`,
+`RT_FOG_TAU` (3), `RT_FOG_LIGHTS`, `RT_FOG_TRUNC=0` (as `attenuate_lights = false`),
+`RT_FOG_TILE` (4), `RT_FOG_RES` (2).
 
 ## Frame interpolation
 
