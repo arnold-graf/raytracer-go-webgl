@@ -239,6 +239,7 @@ panel_left_file = "karlskirche-door-leaf.toml"
 panel_right_file = "karlskirche-door-leaf-right.toml"
 use_range = 3
 hint = "CHURCH DOOR"
+bolt = 1         # on the church's side: the way out, not in
 # endif
 # if not interior
 # for s in range(2)

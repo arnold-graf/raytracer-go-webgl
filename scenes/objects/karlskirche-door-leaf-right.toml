@@ -29,3 +29,21 @@ rough = 0.07
 center = ['x * 0.18', 3.25, 'f == 0 ? 6.55 : 6.87']
 radius = 0.075
 # endfor
+[[box]] # the bolt, shot across into the left leaf
+material = "diffuse"
+albedo = [0.10, 0.10, 0.105]
+reflect = 0.15
+reflect_blur = 0.1
+pos = [-0.28, 3.62, 6.84]
+size = [1.25, 0.11, 0.07]
+collision = false
+# for i in range(2)
+[[box]] # its staples
+material = "diffuse"
+albedo = [0.10, 0.10, 0.105]
+reflect = 0.15
+reflect_blur = 0.1
+pos = ['0.12 + i * 0.7', 3.55, 6.79]
+size = [0.07, 0.25, 0.15]
+collision = false
+# endfor
