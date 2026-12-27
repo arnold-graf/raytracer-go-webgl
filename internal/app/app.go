@@ -232,7 +232,7 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 		mirror:               true,
 		thinGlassGhost:       true,
 		ao:                   true,
-		aaMode:               aaModeFromEnv(isPureMetal(ren)),
+		aaMode:               aaModeFromEnv(),
 		bounce:               true,
 		bounceRays:           envInt("RAYTRACER_BOUNCE_RAYS", 1, 1, 16),
 		bounceAmbient:        envFloat("RAYTRACER_BOUNCE_AMBIENT", 0, 0, 1),
@@ -1277,11 +1277,9 @@ const (
 	aaModes
 )
 
-// aaModeFromEnv: the startup AA. MetalFX on the pure-Metal backend (the
-// default since 2026-10-26), the adaptive AA elsewhere, where MetalFX AA
-// would render without any. RAYTRACER_AA=own, mfx or off picks one;
-// RAYTRACER_AA_SPATIAL=0 starts with AA off, as before.
-func aaModeFromEnv(pure bool) int {
+// aaModeFromEnv: the startup AA, MetalFX unless RAYTRACER_AA=own, mfx or off
+// picks one. RAYTRACER_AA_SPATIAL=0 starts with AA off, as before.
+func aaModeFromEnv() int {
 	switch os.Getenv("RAYTRACER_AA") {
 	case "mfx":
 		return aaMetalFX
@@ -1293,17 +1291,7 @@ func aaModeFromEnv(pure bool) int {
 	if envInt("RAYTRACER_AA_SPATIAL", 1, 0, 1) == 0 {
 		return aaOff
 	}
-	if pure {
-		return aaMetalFX
-	}
-	return aaOwn
-}
-
-// isPureMetal reports whether ren is the pure-Metal backend, the only one
-// with MetalFX AA.
-func isPureMetal(ren render.Renderer) bool {
-	b, ok := ren.(render.BackendNamer)
-	return ok && b.BackendName() == "puremetal"
+	return aaMetalFX
 }
 
 func aaLabel(m int) string {
