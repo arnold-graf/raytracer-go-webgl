@@ -9,96 +9,112 @@
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-50, -3.52, 0.5]
 size = [0.6, 0.1, 17.2]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-50, -1.25, 0.5]
 size = [0.6, 1.25, 17.2]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-50, -3.42, 0.5]
 size = [0.6, 2.17, 13.85]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-50, -3.42, 16.05]
 size = [0.6, 2.17, 1.65]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.4, -3.52, 0.5]
 size = [10.8, 3.27, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.4, -3.52, 17.4]
 size = [10.8, 3.27, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-38.6, -3.52, 0.5]
 size = [0.3, 3.27, 17.2]
 [[box]] # stair and coal
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-46.2, -3.52, 0.8]
 size = [0.2, 0.1, 13.5]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-46.2, -1.1, 0.8]
 size = [0.2, 0.85, 13.5]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-46.2, -3.42, 0.8]
 size = [0.2, 2.32, 3.8]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-46.2, -3.42, 6.2]
 size = [0.2, 2.32, 8.1]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.4, -3.52, 7.1]
 size = [3.2, 3.27, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.4, -3.52, 14]
 size = [3.2, 0.1, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.4, -1.1, 14]
 size = [3.2, 0.85, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.4, -3.42, 14]
 size = [0.85, 2.32, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.25, 0.155, 0.115]
 texture = "brick"
+texture_normal_map = true
 pos = [-47.05, -3.42, 14]
 size = [0.85, 2.32, 0.3]
 [[box]] # floor
@@ -113,6 +129,7 @@ size = [10.8, 0.12, 16.6]
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-46, -1.6, 4.3]
 size = [7.4, 1.35, 0.4]
 collision = false
@@ -125,6 +142,7 @@ arch_axis = "z"
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-46, -1.6, 9.3]
 size = [7.4, 1.35, 0.4]
 collision = false
@@ -137,6 +155,7 @@ arch_axis = "z"
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-46, -1.6, 13.3]
 size = [7.4, 1.35, 0.4]
 collision = false
@@ -152,6 +171,7 @@ arch_axis = "z"
 material = "diffuse"
 albedo = [0.23, 0.14, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-42.8, -3.4, 2.15]
 size = [4.15, 1.05, 2.5]
 [[cylinder]] # boiler shell
@@ -257,6 +277,7 @@ collision = false
 material = "diffuse"
 albedo = [0.23, 0.14, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-42.8, -3.4, 5.95]
 size = [4.15, 1.05, 2.5]
 [[cylinder]] # boiler shell
@@ -459,12 +480,14 @@ collision = false
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-57.2, -3.52, 14.05]
 size = [7.2, 3.16, 0.3]
 [[box]]
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
+texture_normal_map = true
 pos = [-57.2, -3.52, 16.05]
 size = [7.2, 3.16, 0.3]
 [[box]] # floor
@@ -479,8 +502,14 @@ size = [7.4, 0.12, 2.3]
 material = "diffuse"
 albedo = [0.17, 0.11, 0.085]
 texture = "brick"
-pos = [-57.2, -1.25, 14.05]
-size = [7.2, 0.89, 2.3]
+texture_normal_map = true
+pos = [-57.2, -1.3, 14.05]
+size = [7.2, 0.94, 2.3]
+[[box.hole]]
+pos = [-58, -2, 14.35]
+size = [9, 1.35, 1.7]
+arch = 0.6
+arch_axis = "x"
 [[box]] # pit props
 material = "diffuse"
 albedo = [0.21, 0.16, 0.11]
@@ -585,6 +614,7 @@ collision = false
 material = "diffuse"
 albedo = [0.27, 0.17, 0.12]
 texture = "brick"
+texture_normal_map = true
 pos = [-50.735, -3.4, 14.5]
 size = [0.27, 0.17, 0.2]
 rotate_y = 20
@@ -592,6 +622,7 @@ rotate_y = 20
 material = "diffuse"
 albedo = [0.27, 0.17, 0.12]
 texture = "brick"
+texture_normal_map = true
 pos = [-51.035, -3.4, 14.65]
 size = [0.27, 0.27, 0.2]
 rotate_y = -30
@@ -599,6 +630,7 @@ rotate_y = -30
 material = "diffuse"
 albedo = [0.27, 0.17, 0.12]
 texture = "brick"
+texture_normal_map = true
 pos = [-50.635, -3.4, 15.75]
 size = [0.27, 0.17, 0.2]
 rotate_y = 10
@@ -606,6 +638,7 @@ rotate_y = 10
 material = "diffuse"
 albedo = [0.27, 0.17, 0.12]
 texture = "brick"
+texture_normal_map = true
 pos = [-51.235, -3.4, 15.8]
 size = [0.27, 0.27, 0.2]
 rotate_y = 50
@@ -613,6 +646,7 @@ rotate_y = 50
 material = "diffuse"
 albedo = [0.27, 0.17, 0.12]
 texture = "brick"
+texture_normal_map = true
 pos = [-49.135, -3.4, 14.6]
 size = [0.27, 0.17, 0.2]
 rotate_y = 15
@@ -769,3 +803,41 @@ color = [1.6, 0.18, 0.05]
 brightness = 0.35
 range = 6
 radius = 0.08
+
+# ==================================================================== VAULTS ===
+
+[[include]] # the boilers
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-42.3, -0.25, 2.55]
+props = { width = 7.4, depth = 3.5, albedo = [0.25, 0.155, 0.115] }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-42.3, -0.25, 7]
+props = { width = 7.4, depth = 4.6, albedo = [0.25, 0.155, 0.115] }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-42.3, -0.25, 11.5]
+props = { width = 7.4, depth = 3.6, albedo = [0.25, 0.155, 0.115] }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-42.4, -0.25, 15.55]
+props = { width = 7.6, depth = 3.7, albedo = [0.25, 0.155, 0.115] }
+[[include]] # the coal store
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-47.8, -0.25, 2.375]
+props = { width = 3.2, depth = 3.15, albedo = [0.25, 0.155, 0.115] }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-47.8, -0.25, 5.525]
+props = { width = 3.2, depth = 3.15, albedo = [0.25, 0.155, 0.115] }
+[[include]] # by the tunnel
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-47.8, -0.25, 15.85]
+props = { width = 3.2, depth = 3.1, albedo = [0.25, 0.155, 0.115] }

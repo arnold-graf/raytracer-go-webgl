@@ -452,7 +452,7 @@
         },
         "texture_normal_map": {
           "type": ["boolean", "string"],
-          "description": "When true, perturbs shading normals from the procedural texture height field (flat cobble for stone_wall, tile relief for tiles, plank gaps for parquet_floor, growth rings and fibres for wood); other textures ignore it. No geometric displacement. Defaults to false. A single-quoted string is a prop expression (e.g. 'texture_normal_map')."
+          "description": "When true, perturbs shading normals from the procedural texture height field (flat cobble for stone_wall, tile relief for tiles, plank gaps for parquet_floor, growth rings and fibres for wood, joints for brick); other textures ignore it. No geometric displacement. Defaults to false. A single-quoted string is a prop expression (e.g. 'texture_normal_map')."
         },
         "texture_scale": {
           "$ref": "#/definitions/number_or_expr",
@@ -460,7 +460,7 @@
         },
         "texture_normal_bump": {
           "$ref": "#/definitions/number_or_expr",
-          "description": "Normal-map strength when texture_normal_map is true (0 uses the default: 1.0, or 0.01 for wood). Lower values reduce dark grooves from lighting; higher values sharpen relief."
+          "description": "Normal-map strength when texture_normal_map is true (0 uses the default: 1.0, 0.01 for wood or 0.016 for brick). Lower values reduce dark grooves from lighting; higher values sharpen relief."
         }
       },
       "required": [

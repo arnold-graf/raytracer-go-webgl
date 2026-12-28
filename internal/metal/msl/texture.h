@@ -38,15 +38,68 @@ float3 brick_palette(int i) {
     return pal[idx];
 }
 
-// Courses run along the wall whichever way it faces; on a floor they lie flat.
-float3 tex_brick(float3 q, float3 n, float3 tint) {
+// Courses run along the wall whichever way it faces; on a floor they lie flat,
+// and in a vault they run along it, so n must be the shape's own normal, without
+// any bump.
+BrickFrame brick_frame(float3 n) {
+    const auto x = float3(1.0, 0.0, 0.0);
+    const auto y = float3(0.0, 1.0, 0.0);
+    const auto z = float3(0.0, 0.0, 1.0);
     const auto an = abs(n);
-    auto p = q;
-    if (an.x > an.y && an.x > an.z) { p = float3(q.z, q.y, q.x); }
-    else if (an.y > an.x && an.y > an.z) { p = float3(q.x, q.z, q.y); }
-    const auto brick_w = 0.5;
-    const auto brick_h = 0.22;
-    const auto mortar = 0.05;
+    if (an.x > an.y && an.x > an.z) { return BrickFrame{z, y, x}; }
+    if (an.y > an.x && an.y > an.z) {
+        if (n.y < 0.0 && an.x > an.z + 1e-4) { return BrickFrame{z, x, y}; }
+        return BrickFrame{x, z, y};
+    }
+    return BrickFrame{x, y, z};
+}
+
+// brick_mask is 1 on a brick's face and falls to 0 in the mortar, further in the
+// more the brick has decayed.
+float brick_mask(float3 p, float fx, float fy, float decay) {
+    const auto erode = 1.0 + 3.0 * decay;
+    const auto ex = BRICK_MORTAR / BRICK_W * erode * (0.8 + 0.4 * perlin(p.x * 15.0, p.y * 15.0, p.z * 15.0));
+    const auto ey = BRICK_MORTAR / BRICK_H * erode * (0.8 + 0.4 * perlin(p.x * 15.0 + 5.0, p.y * 15.0 + 5.0, p.z * 15.0));
+    return smoothstepf(0.0, ex, fx) * smoothstepf(0.0, ex, 1.0 - fx) *
+        smoothstepf(0.0, ey, fy) * smoothstepf(0.0, ey, 1.0 - fy);
+}
+
+// brick_height is the relief that goes with tex_brick: faces proud of the
+// mortar, a little rough, and no two laid quite flush.
+float brick_height(float3 p) {
+    const auto row = floor(p.y / BRICK_H);
+    const auto x = p.x + ((to_i32(row) & 1) == 1 ? BRICK_W * 0.5 : 0.0);
+    const auto col = floor(x / BRICK_W);
+    const auto decay = cell_rand(col, row, 4.0);
+    const auto fx = fracf(x / BRICK_W);
+    const auto fy = fracf(p.y / BRICK_H);
+    const auto lie = 0.8 + 0.8 * ((cell_rand(col, row, 8.0) - 0.5) * fx + (cell_rand(col, row, 9.0) - 0.5) * fy);
+    const auto rough = 0.12 * perlin(p.x * 34.0, p.y * 34.0, p.z * 34.0);
+    // Steeper than the colour's fade into the mortar, or the edge reads as flat.
+    return smoothstepf(0.1, 0.6, brick_mask(p, fx, fy, decay * decay)) * lie + rough;
+}
+
+float3 brick_bump_normal(Prim p, float3 hp, float3 n, float grazing_w) {
+    const auto near = 1.0 - smoothstepf(0.015, 0.05, tex_px);
+    if (near <= 0.0) {
+        return n;
+    }
+    const auto depth = select(BRICK_BUMP_DEFAULT, p.albedo2.z, p.albedo2.z > 0.0) * grazing_w * near;
+    const auto f = brick_frame(n);
+    const auto q = float3(dot(hp, f.u), dot(hp, f.v), dot(hp, f.w));
+    const auto eps = max(0.004, 0.5 * tex_px);
+    const auto h = brick_height(q);
+    const auto du = (brick_height(q + float3(eps, 0.0, 0.0)) - h) / eps;
+    const auto dv = (brick_height(q + float3(0.0, eps, 0.0)) - h) / eps;
+    const auto g = f.u * du + f.v * dv;
+    return normalize(n - (g - n * dot(g, n)) * depth);
+}
+
+float3 tex_brick(float3 q, float3 n, float3 tint) {
+    const auto f = brick_frame(n);
+    const auto p = float3(dot(q, f.u), dot(q, f.v), dot(q, f.w));
+    const auto brick_w = BRICK_W;
+    const auto brick_h = BRICK_H;
     const auto row = floor(p.y / brick_h);
     auto x = p.x;
     if ((to_i32(row) & 1) == 1) { x = x + brick_w * 0.5; }
@@ -77,15 +130,7 @@ float3 tex_brick(float3 q, float3 n, float3 tint) {
 
     const auto mortar_col = float3(0.20, 0.19, 0.17) * (0.75 + 0.4 * fbm(p.x * 7.0, p.y * 7.0, p.z * 7.0, 3u));
 
-    const auto mx = mortar / brick_w;
-    const auto my = mortar / brick_h;
-    const auto erode = 1.0 + 3.0 * decay;
-    const auto ex = mx * erode * (0.8 + 0.4 * perlin(p.x * 15.0, p.y * 15.0, p.z * 15.0));
-    const auto ey = my * erode * (0.8 + 0.4 * perlin(p.x * 15.0 + 5.0, p.y * 15.0 + 5.0, p.z * 15.0));
-    const auto fx = fracf(x / brick_w);
-    const auto fy = fracf(p.y / brick_h);
-    const auto mask = smoothstepf(0.0, ex, fx) * smoothstepf(0.0, ex, 1.0 - fx) *
-        smoothstepf(0.0, ey, fy) * smoothstepf(0.0, ey, 1.0 - fy);
+    const auto mask = brick_mask(p, fracf(x / brick_w), fracf(p.y / brick_h), decay);
 
     return mix3(mortar_col, face, mask) * tint;
 }
@@ -665,14 +710,14 @@ float prim_texture_height(Prim p, float u, float v) {
 }
 
 // prim_texture_bump_normal perturbs base_n from the procedural texture height field
-// (flat cobble for stone_wall, tile relief for tiles, grain for wood). Opt in via PRIM_FLAG_TEXTURE_NORMAL_MAP.
+// (flat cobble for stone_wall, tile relief for tiles, grain for wood, joints for brick). Opt in via PRIM_FLAG_TEXTURE_NORMAL_MAP.
 // grazing_w fades bump at shallow view angles (see surface_grazing_weight in math.h).
 float3 prim_texture_bump_normal(Prim p, float3 hp, float3 base_n, float grazing_w) {
     if ((p.info.w & PRIM_FLAG_TEXTURE_NORMAL_MAP) == 0u) {
         return base_n;
     }
     const auto tex = p.info.z;
-    if (tex != TEX_STONE_WALL && tex != TEX_TILES && tex != TEX_PARQUET_FLOOR && tex != TEX_WOOD) {
+    if (tex != TEX_STONE_WALL && tex != TEX_TILES && tex != TEX_PARQUET_FLOOR && tex != TEX_WOOD && tex != TEX_BRICK) {
         return base_n;
     }
     if (grazing_w <= 1e-5) {
@@ -680,6 +725,9 @@ float3 prim_texture_bump_normal(Prim p, float3 hp, float3 base_n, float grazing_
     }
     if (tex == TEX_WOOD) {
         return wood_bump_normal(p, hp, base_n, grazing_w);
+    }
+    if (tex == TEX_BRICK) {
+        return brick_bump_normal(p, hp, base_n, grazing_w);
     }
     auto bump = prim_texture_normal_bump(p) * grazing_w;
     auto eps = 0.006;

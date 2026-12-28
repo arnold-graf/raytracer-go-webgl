@@ -1,0 +1,59 @@
+# One bay of a cellar vault, solid up to the ceiling above. Two barrels crossing
+# make a groin vault that comes down in the four corners; one alone, a barrel
+# vault. Origin: middle of the bay, at the underside of the ceiling.
+#
+# Props:
+#   width, depth   the bay along X and Z
+#   rise           from the springing to the crown (0.8). A side narrower than
+#                  twice that gets a round arch, or with pointed = 1 a Gothic one
+#   crown          crown below the ceiling (0.1)
+#   along          "both", or one barrel running along "x" or "z"
+#   cut_x, cut_z, cut_w, cut_d   middle and size of an opening for a stair
+[props]
+width = 4
+depth = 4
+rise = 0.8
+crown = 0.1
+along = "both"
+pointed = 0
+cut_x = 0
+cut_z = 0
+cut_w = 0
+cut_d = 0
+albedo = [0.27, 0.17, 0.125]
+texture = "brick"
+bump = 0.016
+
+[const]
+rz = 'pointed == 1 ? rise : (rise < width / 2 ? rise : width / 2)'
+rx = 'pointed == 1 ? rise : (rise < depth / 2 ? rise : depth / 2)'
+
+[[box]]
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+texture_normal_map = true
+texture_normal_bump = 'bump'
+pos = [0, '-crown - rise', 0]
+anchor = [0.5, 0, 0.5]
+size = ['width', 'crown + rise', 'depth']
+collision = false
+# if along != "x"
+[[box.hole]]
+pos = ['-width / 2', '-crown - rise - 1', '-depth / 2 - 1']
+size = ['width', 'rise + 1', 'depth + 2']
+arch = 'rz'
+arch_axis = "z"
+# endif
+# if along != "z"
+[[box.hole]]
+pos = ['-width / 2 - 1', '-crown - rise - 1', '-depth / 2']
+size = ['width + 2', 'rise + 1', 'depth']
+arch = 'rx'
+arch_axis = "x"
+# endif
+# if cut_w > 0
+[[box.hole]]
+pos = ['cut_x - cut_w / 2', '-crown - rise - 1', 'cut_z - cut_d / 2']
+size = ['cut_w', 'crown + rise + 2', 'cut_d']
+# endif

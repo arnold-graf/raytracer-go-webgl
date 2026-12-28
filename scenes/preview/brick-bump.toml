@@ -1,0 +1,38 @@
+# texture_normal_map on brick: none, then 0.008, 0.016 (the default), 0.024
+# and 0.032 deep, lamp-lit from the side; above them a vault, its courses running
+# along it.
+[ground]
+type = "none"
+
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.4, 0.4]
+pos = [-6, -0.1, -6]
+size = [12, 0.1, 7]
+# for i in range(5)
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.36, 0.28]
+texture = "brick"
+# if i > 0
+texture_normal_map = true
+texture_normal_bump = 'i * 0.008'
+# endif
+pos = ['-3.75 + i * 1.5', 0, 0]
+size = [1.46, 2.2, 0.3]
+# endfor
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [0, 3.1, -1.5]
+props = { width = 7.5, depth = 3, along = "x", albedo = [0.55, 0.36, 0.28] }
+[[light]]
+pos = [-4.6, 1.5, -0.9]
+color = [1.0, 0.75, 0.45]
+brightness = 3
+range = 14
+[[light]]
+pos = [2.0, 2.0, -3.0]
+color = [1.0, 0.8, 0.55]
+brightness = 1
+range = 10

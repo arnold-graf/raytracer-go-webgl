@@ -94,6 +94,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
         }
         auto tex_p = tpl_hp;
         auto tex_n = n;
+        auto flat_n = n;
         auto lrd = rd;
         if ((p.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
             lrd = xf_to_local_dir(p, rd);
@@ -109,6 +110,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             surf_geo_n = n;
             tex_n = normal_at(p, lhp, lrd);
             const auto grazing = surface_grazing_weight(n, to_cam);
+            flat_n = tex_n;
             tex_n = prim_texture_bump_normal(p, lhp, tex_n, grazing);
             tex_p = lhp;
         } else if ((p.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
@@ -119,6 +121,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             }
             surf_geo_n = world_geo_n;
             const auto grazing = surface_grazing_weight(world_geo_n, to_cam);
+            flat_n = tex_n;
             tex_n = prim_texture_bump_normal(p, lhp, tex_n, grazing);
             auto ln = xf_to_world_normal(p, tex_n);
             if (hit.inst_idx != HIT_NO_INSTANCE) {
@@ -134,6 +137,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
             }
             surf_geo_n = world_geo_n;
             const auto grazing = surface_grazing_weight(world_geo_n, to_cam);
+            flat_n = tex_n;
             tex_n = prim_texture_bump_normal(p, lhp, tex_n, grazing);
             n = tex_n;
             if (hit.inst_idx != HIT_NO_INSTANCE) {
@@ -149,6 +153,9 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
                 n = -n;
                 tex_n = -tex_n;
             }
+        }
+        if (p.info.z == TEX_BRICK) {
+            tex_n = flat_n; // the courses follow the shape, not its relief
         }
         if (p.info.x == PRIM_BOX) {
             alb = texture_eval_box(hit.idx, tex_p, tex_n, p.geo_a.xyz, p.geo_b.xyz, p.info.z, plane_albedo(p, hp));

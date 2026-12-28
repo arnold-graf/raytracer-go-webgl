@@ -1,0 +1,36 @@
+# Arch across a vaulted cellar, between two bays (cellar-vault.toml), on a corbel
+# at each end. It spans X. Origin: middle, at the underside of the ceiling.
+[props]
+span = 5
+thick = 0.36
+rise = 0.8
+crown = 0.24
+albedo = [0.29, 0.18, 0.13]
+stone = [0.30, 0.28, 0.24]
+texture = "brick"
+
+[[box]]
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+texture_normal_map = true
+texture_normal_bump = 0.016
+pos = [0, '-crown - rise', 0]
+anchor = [0.5, 0, 0.5]
+size = ['span', 'crown + rise', 'thick']
+collision = false
+[[box.hole]]
+pos = ['-span / 2 + 0.14', '-crown - rise - 1', '-thick / 2 - 1']
+size = ['span - 0.28', 'rise + 1', 'thick + 2']
+arch = 'rise < span / 2 - 0.14 ? rise : span / 2 - 0.14'
+arch_axis = "z"
+# for s in range(2)
+[[box]] # corbel
+material = "diffuse"
+albedo = 'stone'
+texture = "cement"
+pos = ['(s * 2 - 1) * (span / 2 - 0.09)', '-crown - rise - 0.16', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.2, 0.17, 'thick + 0.06']
+collision = false
+# endfor
