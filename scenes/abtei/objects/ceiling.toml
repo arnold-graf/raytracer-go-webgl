@@ -1,0 +1,15 @@
+# A picture painted on a ceiling. Origin: its middle, on the ceiling's face; it is
+# seen from below, its top toward +Z.
+[props]
+w = 4
+d = 4
+image = "assets/paintings/untitled.jpg"
+[[box]]
+material = "diffuse"
+albedo = [1, 1, 1]
+texture_bottom = '"image(" + image + ")"'
+pos = [0, -0.04, 0]
+anchor = [0.5, 0, 0.5]
+size = ['w', 0.04, 'd']
+collision = false
+shadow = false

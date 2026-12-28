@@ -1,0 +1,39 @@
+# A chart of the square and the river under it, weighed down with coins. Origin:
+# its middle on the table.
+[props]
+gold = [0.84, 0.52, 0.13]
+[[box]]
+material = "diffuse"
+albedo = [0.62, 0.54, 0.38]
+texture = "paper"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.5, 0.008, 0.85]
+collision = false
+[[box]] # the river
+material = "diffuse"
+albedo = [0.16, 0.24, 0.30]
+pos = [0, 0.008, 0.02]
+anchor = [0.5, 0, 0.5]
+size = [1.45, 0.003, 0.09]
+collision = false
+# for i in range(5)
+[[box]] # houses
+material = "diffuse"
+albedo = ['i == 1 ? 0.5 : 0.22', 'i == 1 ? 0.08 : 0.15', 'i == 1 ? 0.05 : 0.10']
+pos = ['-0.6 + i * 0.29', 0.008, '-0.22 + 0.03 * (i - 2 * floor(i / 2))']
+anchor = [0.5, 0, 0.5]
+size = ['0.12 + 0.03 * (i == 1 ? 2 : 0)', 0.004, 0.13]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['-0.68 + i * 0.34', 0.008, '0.33 - 0.66 * (i - 2 * floor(i / 2))']
+anchor = [0.5, 0, 0.5]
+width = 0.07
+height = 0.025
+collision = false
+# endfor

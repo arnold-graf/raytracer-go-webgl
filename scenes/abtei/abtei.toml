@@ -1,0 +1,42 @@
+# The Abbot's mansion, east of the Karlskirche: a baroque palace of the 1720s that
+# one man lives in alone. Not a real house; the plan is invented.
+#
+#   ground   vaulted: entrance, kitchen, pantry, private chapel, refectory, a
+#            grotto with a bath, and the treasury behind bars
+#   first    the great salon, state bedchamber, anteroom, study, library
+#   attic    an observatory: orrery, painted sky, a telescope turned on the square
+#   behind   a walled garden with a gate to the lane along the church
+#
+# Ways in: the front door is bolted from inside. The servants' door in the lane and
+# the garden door are not.
+#
+# Hidden:
+#   - the servants' stair runs from the pantry to the attic. On the first floor it
+#     comes out behind the papered wall of the bedchamber and behind a life-size
+#     portrait in the study, whose proper door is bolted from inside
+#   - a bookcase in the library, on the short wall opposite the windows, opens onto
+#     a stair down to the treasury. Its gate can only be unbolted from in there
+#
+# The paintings are files: assets/paintings/README.md lists their names and shapes.
+#
+# Origin (0,0,0) is the middle of the street front at grade; it faces -Z. The
+# church's side is -X. 22 m wide, 20 m deep, the garden to z = 33.4.
+#
+#   go run ./cmd/preview -scene scenes/preview/abtei.toml -views 1
+
+[[include]]
+file = "shell.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "ground.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "first.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "attic.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]

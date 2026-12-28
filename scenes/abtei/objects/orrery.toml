@@ -1,0 +1,87 @@
+# A great orrery: sun, planets on brass arms, armillary rings round it all.
+# Origin: middle of its foot on the floor.
+[props]
+gold = [0.80, 0.52, 0.18]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.16, 0.08, 0.045]
+texture = "wood"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 1.5
+height = 0.55
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0.55, 0]
+major = 0.75
+minor = 0.04
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 0.55, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.09
+height = 0.85
+[[sphere]] # sun
+material = "emit"
+albedo = [2.6, 1.5, 0.45]
+center = [0, 1.5, 0]
+radius = 0.17
+collision = false
+shadow = false
+# for i in range(5)
+# let r = 0.42 + i * 0.19
+# let a = i * 137 + 20
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, '1.0 + i * 0.05', 0]
+anchor = [0, 0.5, 0.5]
+size = ['r', 0.025, 0.03]
+rotate_y = '-a'
+transform_origin = [0, 0, 0]
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['cos(a) * r', '1.0 + i * 0.05', 'sin(a) * r']
+anchor = [0.5, 0, 0.5]
+width = 0.022
+height = '0.45 - i * 0.05'
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = ['i == 2 ? 0.12 : 0.5', 'i == 2 ? 0.25 : 0.3 + 0.04 * i', 'i == 2 ? 0.42 : 0.14 + 0.04 * i']
+reflect = 0.1
+center = ['cos(a) * r', 1.5, 'sin(a) * r']
+radius = '0.05 + 0.02 * (i == 3 ? 3 : i / 2)'
+collision = false
+# endfor
+# for i in range(3)
+[[torus]] # armillary rings
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 1.5, 0]
+major = '1.42 - i * 0.05'
+minor = 0.03
+rotate_x = 'i == 0 ? 23 : 90'
+rotate_y = 'i == 2 ? 90 : 0'
+collision = false
+# endfor

@@ -1,0 +1,663 @@
+# The Abbot's mansion, under the mansard: the observatory, and the man who
+# watches the square from it.
+
+
+# =============================================================== OBSERVATORY ===
+
+[[box]] # boards
+material = "diffuse"
+albedo = [0.3, 0.2, 0.12]
+texture = "wood"
+texture_scale = 0.6
+pos = [-8.5, 11.98, 0.6]
+size = [18.8, 0.032, 18.8]
+collision = false
+[[box]] # roof timbers
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+center = [-9.2, 13.9, 3.6]
+size = [0.22, 3.9, 0.26]
+rotate_z = -22
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+center = [9.2, 13.9, 3.6]
+size = [0.22, 3.9, 0.26]
+rotate_z = 22
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-9.4, 15.15, 3.47]
+size = [18.8, 0.27, 0.26]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+center = [-9.2, 13.9, 8.4]
+size = [0.22, 3.9, 0.26]
+rotate_z = -22
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+center = [9.2, 13.9, 8.4]
+size = [0.22, 3.9, 0.26]
+rotate_z = 22
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-9.4, 15.15, 8.27]
+size = [18.8, 0.27, 0.26]
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+center = [-9.2, 13.9, 15.5]
+size = [0.22, 3.9, 0.26]
+rotate_z = -22
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+center = [9.2, 13.9, 15.5]
+size = [0.22, 3.9, 0.26]
+rotate_z = 22
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.2, 0.13, 0.08]
+texture = "wood"
+pos = [-9.4, 15.15, 15.37]
+size = [18.8, 0.27, 0.26]
+[[sphere]] # gilt stars
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-0.81, 15.44, 10.98]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-0.819, 15.44, 15.823]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-5.361, 15.44, 10.195]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-6.9, 15.44, 6.776]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [0.658, 15.44, 16.402]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [1.622, 15.44, 8.297]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [2.617, 15.44, 11.895]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [2.093, 15.44, 15.44]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-7.488, 15.44, 4.919]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [1.694, 15.44, 14.561]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-1.011, 15.44, 15.616]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [2.385, 15.44, 9.996]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-0.725, 15.44, 6.362]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [3.533, 15.44, 6.971]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [0.219, 15.44, 2.288]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-1.693, 15.44, 15.684]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-7.364, 15.44, 2.077]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-4.87, 15.44, 17.003]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-0.51, 15.44, 17.878]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-1.364, 15.44, 11.086]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [4.735, 15.44, 6.224]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-3.209, 15.44, 2.048]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [4.387, 15.44, 3.735]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [3.519, 15.44, 1.98]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [5.049, 15.44, 4.714]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-0.894, 15.44, 4.927]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-1.373, 15.44, 8.094]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-1.347, 15.44, 5.291]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [6.194, 15.44, 17.788]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [8.464, 15.44, 2.122]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-1.797, 15.44, 15.812]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-7.784, 15.44, 4.2]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-4.109, 15.44, 14.472]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [5.615, 15.44, 8.133]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-6.968, 15.44, 11.357]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-8.236, 15.44, 7.846]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-6.337, 15.44, 11.431]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [6.231, 15.44, 4.798]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-3.216, 15.44, 5.545]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [3.832, 15.44, 4.399]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [3.179, 15.44, 8.167]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [1.76, 15.44, 8.712]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-6.646, 15.44, 10.203]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-4.447, 15.44, 13.355]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-1.346, 15.44, 16.639]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-3.512, 15.44, 4.677]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-6.351, 15.44, 9.661]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-3.736, 15.44, 16.845]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [4.233, 15.44, 2.934]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-0.923, 15.44, 2.791]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-3.707, 15.44, 10.508]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-6.933, 15.44, 4.07]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [8.168, 15.44, 12.574]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [1.528, 15.44, 16.947]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [6.974, 15.44, 13.296]
+radius = 0.03
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [2.6, 2, 1]
+center = [-8.139, 15.44, 12.233]
+radius = 0.07
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [-7.356, 15.44, 6.901]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [8.489, 15.44, 3.034]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [4.029, 15.44, 16.563]
+radius = 0.04
+shadow = false
+collision = false
+[[sphere]]
+material = "emit"
+albedo = [1.9, 1.35, 0.6]
+center = [4.986, 15.44, 16.806]
+radius = 0.04
+shadow = false
+collision = false
+[[include]] # the great orrery
+file = "objects/orrery.toml"
+transform_origin = [0, 0, 0]
+at = [2.8, 12, 10.6]
+[[light]] # its sun
+pos = [2.8, 14.2, 10.6]
+color = [2, 1.25, 0.5]
+brightness = 0.9
+range = 12
+radius = 0.25
+[[box]] # telescope stand
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+center = [0.15, 12.62, 2.62]
+size = [0.07, 1.35, 0.07]
+rotate_x = 0
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+center = [0.427, 12.62, 2.14]
+size = [0.07, 1.35, 0.07]
+rotate_x = 0
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+center = [-0.127, 12.62, 2.14]
+size = [0.07, 1.35, 0.07]
+rotate_x = 0
+[[include]] # the telescope, turned on the gate on the square
+file = "objects/telescope.toml"
+transform_origin = [0, 0, 0]
+at = [0.15, 13.38, 2.3]
+rotate_y = 42.075
+[[include]]
+file = "objects/armchair.toml"
+transform_origin = [0, 0, 0]
+at = [1.3, 12, 3.3]
+rotate_y = -20
+props = { cloth = [0.16, 0.13, 0.1] }
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [-1.6, 12, 1.6]
+rotate_y = 170
+[[include]]
+file = "../freihaus/objects/mattress.toml"
+transform_origin = [0, 0, 0]
+at = [-4.6, 12, 2.2]
+rotate_y = 90
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-1.5, 12.62, 1.6]
+props = { brightness = 0.35, range = 7 }
+[[box]] # chart table
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-6.7, 12.72, 8.05]
+size = [2.2, 0.07, 1.1]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-6.645, 12, 8.105]
+size = [0.09, 0.72, 0.09]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-6.645, 12, 9.005]
+size = [0.09, 0.72, 0.09]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-4.645, 12, 8.105]
+size = [0.09, 0.72, 0.09]
+[[box]]
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-4.645, 12, 9.005]
+size = [0.09, 0.72, 0.09]
+[[include]]
+file = "objects/chart.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 12.8, 8.6]
+[[include]]
+file = "../objects/library-globe.toml"
+transform_origin = [0, 0, 0]
+at = [-7.4, 12, 7]
+props = { radius = 0.34 }
+[[include]]
+file = "../objects/tall-bookcase.toml"
+transform_origin = [0, 0, 0]
+at = [-7.5, 12, 16.9]
+rotate_y = -60
+props = { width = 1.3, height = 2.2, seed = 77, wood = [0.17, 0.085, 0.045] }
+[[include]]
+file = "../freihaus/objects/candle.toml"
+transform_origin = [0, 0, 0]
+at = [-4.9, 12.79, 8.3]
+props = { brightness = 0.4, range = 8 }
+[[include]]
+file = "objects/painting.toml"
+transform_origin = [0, 0, 0]
+at = [7.6, 12.85, 15.6]
+rotate_y = -60
+props = { w = 1.2, h = 1, image = "assets/paintings/abbot-attic-1.jpg", band = 0.14, crest = 0 }
+[[include]]
+file = "objects/painting.toml"
+transform_origin = [0, 0, 0]
+at = [8, 12.85, 14.4]
+rotate_y = -75
+props = { w = 1.4, h = 1, image = "assets/paintings/abbot-attic-2.jpg", band = 0.14, crest = 0 }
+[[include]]
+file = "objects/painting.toml"
+transform_origin = [0, 0, 0]
+at = [6.6, 12.85, 16.6]
+rotate_y = -40
+props = { w = 1.6, h = 1, image = "assets/paintings/abbot-attic-3.jpg", band = 0.14, crest = 0 }
+[[include]]
+file = "../objects/stone-figure.toml"
+transform_origin = [0, 0, 0]
+at = [5, 12, 17.2]
+rotate_y = 20
+props = { scale = 0.7, albedo = [0.6, 0.56, 0.46] }
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [7.4, 12, 4]
+rotate_y = 70
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = [7.2, 12, 5.2]
+rotate_y = 95
+[[box]] # rail
+material = "diffuse"
+albedo = [0.17, 0.085, 0.045]
+texture = "wood"
+pos = [-8.54, 12.9, 11]
+size = [0.08, 0.08, 2]
+[[document]] # the watcher's notebook
+id = "abbot_watch_log"
+pos = [-1.85, 12.62, 1.75]
+rotate_x = -90
+rotate_y = -15
+headline = "Watch, by the glass"
+paragraphs = [
+  "9.10  Lantern on the bridge. Two men, one hat.",
+  "9.40  Light on the third floor, Karlsgasse. Same as every night.",
+  "10.25  The stone gate again. Nobody walked up to it. Somebody walked out of it.",
+  "10.26  Looking this way."
+]
+font = "PixelOperator.ttf"
+font_size_px = 28
+albedo = [0.80, 0.74, 0.60]
+hint = "NOTEBOOK"

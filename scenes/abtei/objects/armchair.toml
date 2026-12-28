@@ -1,0 +1,83 @@
+# Baroque armchair: carved gilt legs and frame, crimson velvet, a high arched
+# back. Origin: centre of the seat on the floor; the sitter faces -Z.
+[props]
+cloth = [0.34, 0.03, 0.035]
+arms = true
+gold = [0.78, 0.48, 0.13]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 0.36, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.7, 0.08, 0.64]
+[[box]]
+material = "diffuse"
+albedo = 'cloth'
+pos = [0, 0.44, -0.01]
+anchor = [0.5, 0, 0.5]
+size = [0.62, 0.1, 0.58]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 0.4, 0.31]
+anchor = [0.5, 0, 0.5]
+size = [0.68, 0.98, 0.08]
+arch = 0.24
+rotate_x = 6
+[[box]]
+material = "diffuse"
+albedo = 'cloth'
+pos = [0, 0.52, 0.27]
+anchor = [0.5, 0, 0.5]
+size = [0.54, 0.78, 0.08]
+arch = 0.19
+rotate_x = 6
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 1.4, 0.35]
+radius = 0.075
+collision = false
+# for i in range(4)
+# let sx = i < 2 ? -1 : 1
+# let sz = i - 2 * floor(i / 2) == 0 ? -1 : 1
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['sx * 0.3', 0, 'sz * 0.27']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.05
+width_top = 0.11
+height = 0.37
+collision = false
+# endfor
+# if arms
+# for i in range(2)
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['(i * 2 - 1) * 0.36', 0.5, 0.02]
+major = 0.24
+minor = 0.035
+rotate_x = 90
+rotate_y = 90
+arc = [0, 180]
+collision = false
+# endfor
+# endif

@@ -1,0 +1,71 @@
+# Pilaster of red marble with a gilt base and capital. Origin: middle of its
+# back at the floor; it stands out toward -Z.
+[props]
+h = 4.5
+w = 0.5
+d = 0.14
+marble = [0.40, 0.15, 0.11]
+gold = [0.84, 0.52, 0.13]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(marble, 0.6)'
+texture = "marble_2"
+reflect = 0.06
+reflect_blur = 0.06
+pos = [0, 0, 0]
+anchor = [0.5, 0, 1]
+size = ['w + 0.12', 0.75, 'd + 0.06']
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'marble'
+texture = "marble_2"
+reflect = 0.1
+reflect_blur = 0.05
+pos = [0, 0.75, 0]
+anchor = [0.5, 0, 1]
+size = ['w', 'h - 0.75', 'd']
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 0.75, 0]
+anchor = [0.5, 0, 1]
+size = ['w + 0.08', 0.12, 'd + 0.04']
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 'h - w * 1.05', 0]
+anchor = [0.5, 0, 1]
+size = ['w + 0.04', 'w * 0.8', 'd + 0.03']
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 'h - w * 0.25', 0]
+anchor = [0.5, 0, 1]
+size = ['w + 0.22', 'w * 0.25', 'd + 0.1']
+collision = false
+# for i in range(2)
+[[torus]] # volutes
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['(i * 2 - 1) * w * 0.48', 'h - w * 0.42', '-d - 0.03']
+major = 'w * 0.13'
+minor = 'w * 0.07'
+rotate_x = 90
+collision = false
+# endfor

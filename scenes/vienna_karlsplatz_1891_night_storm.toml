@@ -7,7 +7,7 @@
 # block (objects/vienna-apartment.toml) and the historicist villa. Turn round
 # and look south (-Z) across the river:
 #
-#   +X = west     Freihaus | Technische Hochschule  |  Karlsgasse 4  |  Karlskirche    -X = east
+#   +X = west   Freihaus | Technische Hochschule | Karlsgasse 4 | Karlskirche | the Abbot's   -X = east
 #                 Elisabethbruecke
 #   ---------------------------- river Wien ------------------------------
 #                                the gate      the villa
@@ -17,7 +17,8 @@
 # shortened (church to Technische Hochschule: 157 m in truth, 100 m here).
 # The apartment block and the villa are inventions. Johannes Brahms lived at
 # Karlsgasse 4, third floor; the whole house is open (karlsgasse/), and so are the
-# Freihaus (freihaus/) and the school (hochschule/). They join up below the street
+# Freihaus (freihaus/), the school (hochschule/) and the Abbot's mansion (abtei/),
+# another invention. They join up below the street
 # and over the roofs: Freihaus cellar, tunnel, school, plank, Karlsgasse attic;
 # and from the Karlsgasse cellar into the crypt of the church, whose front door and
 # culvert are bolted from inside.
@@ -248,18 +249,23 @@ texture = "brick"
 pos = [137.5, 0, -114.4]
 size = [0.4, 3.2, 4]
 
-# houses closing the square to the east
-# for i in range(3)
+# The Abbot's mansion, between the church and the houses closing the square to the east
+[[include]]
+file = "abtei/abtei.toml"
+at = [-65.0, 0.0, -90.0]
+rotate_y = 180
+transform_origin = [0.0, 0.0, 0.0]
+# for i in range(2)
 [[include]]
 file = "objects/vienna-tenement.toml"
-at = ['-64 - i * 17', 0, '-90 + i * 5']
+at = ['-86.5 - i * 17.5', 0, '-85 + i * 5']
 rotate_y = 180
 transform_origin = [0, 0, 0]
 [include.props]
 width = 16
 bays = 5
-floors = 'i == 1 ? 5 : 4'
-seed = '20 + i'
+floors = 'i == 0 ? 5 : 4'
+seed = '21 + i'
 lit = 0.12
 plaster = [0.62, 0.56, 0.46]
 # endfor
@@ -430,7 +436,7 @@ transform_origin = [0, 0, 0]
 # for i in range(7)
 [[include]]
 file = "objects/poplar.toml"
-at = ['i == 0 ? 30 : (i == 1 ? 33.5 : (i == 2 ? 58 : (i == 3 ? 62 : (i == 4 ? -58 : (i == 5 ? -63 : 106)))))', 0, 'i < 2 ? -27 : -65.5']
+at = ['i == 0 ? 30 : (i == 1 ? 33.5 : (i == 2 ? 58 : (i == 3 ? 62 : (i == 4 ? -81 : (i == 5 ? -86 : 106)))))', 0, 'i < 2 ? -27 : -65.5']
 rotate_y = 'i * 71'
 instance = true
 transform_origin = [0, 0, 0]

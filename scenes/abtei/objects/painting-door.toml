@@ -1,0 +1,32 @@
+# A life-size portrait that is a door. From the room: a painting standing on the
+# skirting. From behind: boards and a latch.
+#
+# Origin: bottom centre of the opening, in the wall's centre plane; the wall runs
+# along X. The painting is on the -Z side and swings that way, hung on the -X jamb.
+# The wall needs a hole of width x height.
+[props]
+id = "painting_door"
+width = 0.95
+height = 2.05
+wall = 0.3
+image = "assets/paintings/untitled.jpg"
+hint = "PAINTING"
+bolt = 0
+[[door]]
+id = 'id'
+kind = "single"
+hinge = ['-width / 2 - 0.2', 0, '-wall / 2']
+axis = "y"
+open_angle = 100
+swing = "one_way"
+open_sign = 1
+speed = 0.9
+bolt = 'bolt'
+panel_file = "painting-leaf.toml"
+use_range = 2.2
+hint = 'hint'
+[door.panel_file_props]
+w = 'width + 0.14'
+h = 'height + 0.12'
+zf = '-wall / 2'
+image = 'image'

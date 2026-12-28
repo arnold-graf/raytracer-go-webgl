@@ -1,0 +1,45 @@
+# Leaf for bookcase-door.toml: shallow shelves with the spines of books.
+[props]
+w = 1.15
+h = 2.5
+zf = -0.1
+wood = [0.17, 0.085, 0.045]
+gold = [0.84, 0.52, 0.13]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.6)'
+texture = "wood"
+pos = [0, 0.02, 'zf - 0.012']
+anchor = [0.5, 0, 1]
+size = ['w', 'h - 0.02', 0.04]
+# for i in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['(i * 2 - 1) * (w / 2 - 0.03)', 0.02, 'zf - 0.012']
+anchor = [0.5, 0, 1]
+size = [0.06, 'h - 0.02', 0.24]
+collision = false
+# endfor
+# for s in range(6)
+[[box]] # shelves
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = [0, '0.02 + s * (h - 0.08) / 5', 'zf - 0.012']
+anchor = [0.5, 0, 1]
+size = ['w', 's == 5 ? 0.06 : 0.04', 's == 5 ? 0.28 : 0.23']
+collision = false
+# endfor
+# for s in range(5)
+# for k in range(8)
+[[box]] # books
+material = "diffuse"
+albedo = ['0.10 + 0.24 * hash01(s, k)', '0.05 + 0.09 * hash01(k, s + 7)', '0.035 + 0.05 * hash01(s + 3, k)']
+pos = ['-w / 2 + 0.125 + k * (w - 0.2) / 8', '0.06 + s * (h - 0.08) / 5', 'zf - 0.05']
+anchor = [0.5, 0, 1]
+size = ['(w - 0.2) / 8 - 0.012', '0.3 + 0.1 * hash01(k, s)', '0.13 + 0.03 * hash01(s, k + 9)']
+collision = false
+# endfor
+# endfor

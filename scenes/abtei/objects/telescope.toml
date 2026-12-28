@@ -1,0 +1,52 @@
+# Brass telescope. Origin: its pivot; it points toward -Z, a little down.
+[props]
+gold = [0.80, 0.52, 0.18]
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0.0, -0.45]
+width = 0.17
+height = 1.3
+rotate_x = 92
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0.0, -1.1]
+width = 0.21
+height = 0.1
+rotate_x = 92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.20, 0.06, 0.04]
+center = [0, 0.0, -0.35]
+width = 0.18
+height = 0.5
+rotate_x = 92
+collision = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, -0.01, 0.38]
+width = 0.1
+height = 0.4
+rotate_x = 92
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, -0.06, 0]
+radius = 0.13
+collision = false

@@ -1,0 +1,70 @@
+# Leaf for painting-door.toml: w x h is the canvas, zf the wall's face.
+[props]
+w = 1.09
+h = 2.17
+zf = -0.15
+image = "assets/paintings/untitled.jpg"
+gold = [0.84, 0.52, 0.13]
+[const]
+b = 0.17
+[[box]] # canvas, and the boards behind it
+material = "diffuse"
+albedo = [1, 1, 1]
+texture_back = '"image(" + image + ")"'
+texture = "wood"
+reflect = 0.03
+reflect_blur = 0.05
+pos = [0, 0.1, 'zf - 0.012']
+anchor = [0.5, 0, 1]
+size = ['w', 'h', 0.05]
+# for i in range(2)
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['(i * 2 - 1) * (w / 2 + b / 2 - 0.01)', 0.02, 'zf - 0.012']
+anchor = [0.5, 0, 1]
+size = ['b', 'h + b + 0.1', 0.13]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 'i * (h + 0.06) + 0.02', 'zf - 0.012']
+anchor = [0.5, 0, 1]
+size = ['w', 'b * 0.65', 0.12]
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['(i * 2 - 1) * (w / 2 + b / 2)', 'h + 0.14', 'zf - 0.14']
+radius = 0.1
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['(i * 2 - 1) * (w / 2 + b / 2)', 0.13, 'zf - 0.14']
+radius = 0.1
+collision = false
+# endfor
+[[box]] # shell on top
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 'h + 0.14', 'zf - 0.02']
+anchor = [0.5, 0, 1]
+size = [0.5, 0.26, 0.11]
+arch = 0.24
+collision = false

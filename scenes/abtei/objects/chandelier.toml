@@ -1,0 +1,112 @@
+# Gilt chandelier with candles and a few drops of crystal. Origin: centre of its
+# ring; the chain goes up from there.
+# Props: r radius, n candles, chain, brightness, range (0 brightness: no light)
+[props]
+r = 0.8
+n = 8
+chain = 2.0
+brightness = 0.1
+range = 14
+gold = [0.84, 0.52, 0.13]
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0, 0]
+major = 'r'
+minor = 'r * 0.05'
+collision = false
+shadow = false
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 'r * 0.75', 0]
+major = 'r * 0.45'
+minor = 'r * 0.045'
+collision = false
+shadow = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, '-r * 0.3', 0]
+radius = 'r * 0.2'
+collision = false
+shadow = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, '-r * 0.3', 0]
+anchor = [0.5, 0, 0.5]
+width = 'r * 0.11'
+height = 'r * 1.6'
+collision = false
+shadow = false
+[[cylinder]]
+material = "diffuse"
+albedo = [0.05, 0.045, 0.04]
+pos = [0, 'r * 1.2', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.045
+height = 'chain - r * 1.2'
+collision = false
+shadow = false
+# for i in range(3)
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, '-r * 0.04', 0]
+size = ['r * 2', 'r * 0.05', 'r * 0.05']
+rotate_y = 'i * 60'
+collision = false
+shadow = false
+# endfor
+# for i in range(n)
+[[cylinder]]
+material = "diffuse"
+albedo = [0.88, 0.82, 0.66]
+pos = ['cos(i * 360 / n) * r', 'r * 0.05', 'sin(i * 360 / n) * r']
+anchor = [0.5, 0, 0.5]
+width = 0.06
+height = 0.24
+collision = false
+shadow = false
+[[cone]]
+material = "emit"
+albedo = [9.0, 5.2, 1.8]
+pos = ['cos(i * 360 / n) * r', 'r * 0.05 + 0.25', 'sin(i * 360 / n) * r']
+anchor = [0.5, 0, 0.5]
+width = 0.055
+height = 0.13
+collision = false
+shadow = false
+[[sphere]] # drops
+material = "diffuse"
+albedo = [0.55, 0.52, 0.45]
+reflect = 0.6
+center = ['cos((i + 0.5) * 360 / n) * r', '-r * 0.17', 'sin((i + 0.5) * 360 / n) * r']
+radius = 0.05
+collision = false
+shadow = false
+# endfor
+# if brightness > 0
+[[light]]
+pos = [0, 'r * 0.4 + 0.2', 0]
+color = [2.0, 1.18, 0.48]
+brightness = 'brightness'
+range = 'range'
+radius = 'r * 0.35'
+# endif

@@ -1,0 +1,57 @@
+# Console table against a wall: marble slab on two gilt scrolls. Origin: middle
+# of its back on the floor; it faces -Z.
+[props]
+w = 1.5
+top = [0.34, 0.13, 0.10]
+gold = [0.84, 0.52, 0.13]
+[[box]]
+material = "diffuse"
+albedo = 'top'
+texture = "marble_2"
+reflect = 0.12
+reflect_blur = 0.03
+pos = [0, 0.86, 0]
+anchor = [0.5, 0, 1]
+size = ['w', 0.07, 0.5]
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0, 0.7, -0.03]
+anchor = [0.5, 0, 1]
+size = ['w - 0.12', 0.16, 0.4]
+# for i in range(2)
+# let s = i * 2 - 1
+[[torus]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = ['s * (w / 2 - 0.2)', 0.46, -0.2]
+major = 0.19
+minor = 0.055
+rotate_x = 90
+rotate_y = 90
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = ['s * (w / 2 - 0.2)', 0, -0.14]
+anchor = [0.5, 0, 0.5]
+size = [0.12, 0.34, 0.16]
+# endfor
+[[sphere]]
+material = "diffuse"
+albedo = 'gold'
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0, 0.7, -0.42]
+radius = 0.13
+collision = false
