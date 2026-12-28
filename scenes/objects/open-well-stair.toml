@@ -40,6 +40,7 @@ carpet = [0.26, 0.035, 0.035]
 wood = [0.20, 0.09, 0.045]
 iron = [0.045, 0.055, 0.05]
 gilt = [0.78, 0.54, 0.20]
+gilt_rough = 0.26       # blur of the reflections in the gilt balls and rings
 [const]
 r = 'height / (2 * side + across + 3)'          # one step's rise
 l = 'side * tread'
@@ -123,6 +124,7 @@ string = 's == 3 ? 0.45 : 0.64'     # deep enough to hide the underside's edge
 wood = 'wood'
 iron = 'iron'
 gilt = 'gilt'
+gilt_rough = 'gilt_rough'
 stone = 'stone'
 [[include]] # newels at the corners; the last stands where the next storey's rail starts
 file = "jugendstil-newel.toml"
@@ -132,6 +134,7 @@ at = ['s == 0 ? e : (s == 3 ? e : well - e)', '(s == 0 ? side + 1.5 : (s == 1 ? 
 drop = 0.6
 iron = 'iron'
 gilt = 'gilt'
+gilt_rough = 'gilt_rough'
 stone = 'stone'
 # endfor
 # if foot == 1
@@ -144,4 +147,5 @@ foot = 1
 drop = '0.5 * r'
 iron = 'iron'
 gilt = 'gilt'
+gilt_rough = 'gilt_rough'
 # endif

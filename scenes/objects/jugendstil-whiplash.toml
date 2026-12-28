@@ -6,6 +6,7 @@ w = 1.1
 hb = 0.33
 iron = [0.045, 0.055, 0.05]
 gilt = [0.78, 0.54, 0.20]
+gilt_rough = 0.26       # blur of the reflections in the gilt balls and rings
 [const]
 r = 'w * 0.25'      # tendrils from the foot
 c = 'w * 0.085'     # the curl they end in
@@ -19,14 +20,16 @@ width = 0.022
 height = '2 * hb'
 collision = false
 [[sphere]] # flower
-material = "diffuse"
-albedo = 'gilt'
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = [0, 0.04, 0]
 radius = 0.038
 collision = false
 [[torus]]
-material = "diffuse"
-albedo = 'gilt'
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = [0, 0.04, 0]
 major = 0.075
 minor = 0.012
@@ -52,8 +55,9 @@ rotate_x = 90
 arc = ['i == 0 ? 90 : -160', 'i == 0 ? 340 : 90']
 collision = false
 [[sphere]] # bud in the curl
-material = "diffuse"
-albedo = 'gilt'
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = ['(i * 2 - 1) * r', '-hb + r - c', 0]
 radius = 0.026
 collision = false
@@ -67,8 +71,9 @@ rotate_x = 90
 arc = ['i == 0 ? -90 : 180', 'i == 0 ? 0 : 270']
 collision = false
 [[sphere]]
-material = "diffuse"
-albedo = 'gilt'
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = ['(i * 2 - 1) * t', 'hb - t', 0]
 radius = 0.024
 collision = false

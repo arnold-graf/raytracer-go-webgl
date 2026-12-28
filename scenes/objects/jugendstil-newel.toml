@@ -10,6 +10,7 @@ drop = 0.5
 foot = 0
 iron = [0.045, 0.055, 0.05]
 gilt = [0.78, 0.54, 0.20]
+gilt_rough = 0.26       # blur of the reflections in the gilt balls and rings
 stone = [0.52, 0.49, 0.43]
 [const]
 d = 'foot == 1 ? 0.15 : 0.10'
@@ -26,10 +27,9 @@ width_top = 'd * 0.8'
 height = 'top + drop'
 # for i in range(2)
 [[torus]] # gilt collars
-material = "diffuse"
-albedo = 'gilt'
-reflect = 0.35
-reflect_blur = 0.08
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = [0, 'i == 0 ? 0.12 : height - 0.16', 0]
 major = 'd / 2'
 minor = 0.014
@@ -46,10 +46,9 @@ pos = [0, '-drop', 0]
 anchor = [0.5, 0, 0.5]
 size = [0.27, 0.16, 0.27]
 [[sphere]] # finial: a bud in three rings
-material = "diffuse"
-albedo = 'gilt'
-reflect = 0.35
-reflect_blur = 0.08
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = [0, 'top + 0.09', 0]
 radius = 0.10
 collision = false
@@ -76,10 +75,9 @@ anchor = [0.5, 1, 0.5]
 size = [0.24, 'drop + 0.10', 0.24]
 collision = false
 [[sphere]] # drop
-material = "diffuse"
-albedo = 'gilt'
-reflect = 0.35
-reflect_blur = 0.08
+material = "metal"
+albedo = 'vec3_scale(gilt, 1.28)'
+rough = 'gilt_rough'
 center = [0, '-drop - 0.03', 0]
 radius = 0.065
 collision = false

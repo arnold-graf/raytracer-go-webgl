@@ -20,6 +20,7 @@ string = 0.5
 wood = [0.20, 0.09, 0.045]
 iron = [0.045, 0.055, 0.05]
 gilt = [0.78, 0.54, 0.20]
+gilt_rough = 0.26       # blur of the reflections in the gilt balls and rings
 stone = [0.52, 0.49, 0.43]
 
 [const]
@@ -102,4 +103,5 @@ w = 'p'
 hb = 'hb'
 iron = 'iron'
 gilt = 'gilt'
+gilt_rough = 'gilt_rough'
 # endfor
