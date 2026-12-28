@@ -29,7 +29,8 @@
 #   archive's outer room         from inside; by way of the drafting hall
 # Hidden: a panel in the room of the bridge models, into the space under the
 # tiers of the lecture theatre. Other ways in: the corridor window that stands
-# open over the crates in the yard, and the plank.
+# ajar over the crates in the yard, and the plank. Every other window is latched
+# on the inside.
 #
 # Origin (0,0,0) is the middle of the front at grade; it faces -Z. 100 m wide,
 # 18 m deep; the middle stands 2.4 m forward. +X is the Karlsgasse side.

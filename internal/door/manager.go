@@ -347,17 +347,24 @@ func (a *Agent) frameBoxIndices() []int {
 	return rangeIndices(a.FrameBoxes)
 }
 
+// skipBoxFunc tells the doors' own boxes from the scene's. Only a moving leaf
+// asks, so the set is gathered on the first question.
 func (m *Manager) skipBoxFunc() func(int) bool {
-	doorBoxes := map[int]bool{}
-	for i := range m.agents {
-		for _, idx := range m.agents[i].boxIndices() {
-			doorBoxes[idx] = true
+	var doorBoxes map[int]bool
+	return func(i int) bool {
+		if doorBoxes == nil {
+			doorBoxes = map[int]bool{}
+			for i := range m.agents {
+				for _, idx := range m.agents[i].boxIndices() {
+					doorBoxes[idx] = true
+				}
+				for _, idx := range m.agents[i].frameBoxIndices() {
+					doorBoxes[idx] = true
+				}
+			}
 		}
-		for _, idx := range m.agents[i].frameBoxIndices() {
-			doorBoxes[idx] = true
-		}
+		return doorBoxes[i]
 	}
-	return func(i int) bool { return doorBoxes[i] }
 }
 
 func (m *Manager) stepAgent(sc *scene.Scene, a *Agent, playerPos vec.V, feetY, headY float64, dt float64, skip func(int) bool) bool {

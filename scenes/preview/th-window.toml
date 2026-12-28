@@ -1,0 +1,46 @@
+# The school's casements (hochschule/objects/window.toml), glass from even to
+# rippled: rough 0, 0.01, 0.015 (the default), 0.03.
+[[include]]
+file = "../hochschule/objects/window.toml"
+transform_origin = [0,0,0]
+at = [-2.7000000000000002, 0.6, 0]
+props = { id = "w0", w = 1.25, h = 2.4, bolt = 0, ajar = 0, rough = 0 }
+[[include]]
+file = "../hochschule/objects/window.toml"
+transform_origin = [0,0,0]
+at = [-0.90000000000000013, 0.6, 0]
+props = { id = "w1", w = 1.25, h = 2.4, bolt = 0, ajar = 0, rough = 0.01 }
+[[include]]
+file = "../hochschule/objects/window.toml"
+transform_origin = [0,0,0]
+at = [0.89999999999999991, 0.6, 0]
+props = { id = "w2", w = 1.25, h = 2.4, bolt = 0, ajar = 0, rough = 0.015 }
+[[include]]
+file = "../hochschule/objects/window.toml"
+transform_origin = [0,0,0]
+at = [2.7000000000000002, 0.6, 0]
+props = { id = "w3", w = 1.25, h = 2.4, bolt = 0, ajar = 60, rough = 0.03 }
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.38, 0.33]
+texture = "stone_wall"
+pos = [-6, -0.1, -14]
+size = [12, 0.1, 18]
+# for i in range(6)
+[[box]]
+material = "diffuse"
+albedo = ['0.2 + 0.1 * i', 0.3, 0.2]
+texture = "brick"
+pos = ['-5 + i * 1.8', 0, '-3 - i']
+size = [0.8, 3, 0.8]
+# endfor
+[[light]]
+pos = [1, 4, -3]
+color = [1, 0.8, 0.55]
+brightness = 6
+range = 20
+[[light]]
+pos = [0, 2.5, 3]
+color = [1, 0.8, 0.55]
+brightness = 2
+range = 9

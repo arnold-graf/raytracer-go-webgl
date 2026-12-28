@@ -1631,826 +1631,826 @@ size = [2.375, 2.1, 0.6]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [13.6, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_1", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [13.6, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_2", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [13.6, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_3", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [13.6, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_4", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [13.6, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_5", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [13.6, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_6", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [16.8, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_7", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [16.8, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_8", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [16.8, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_9", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [16.8, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_10", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [16.8, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_11", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [16.8, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_12", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [20, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_13", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [20, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_14", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [20, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_15", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [20, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_16", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [20, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_17", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [20, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_18", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [23.2, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_19", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [23.2, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_20", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [23.2, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_21", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [23.2, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_22", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [23.2, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_23", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [23.2, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_24", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [26.4, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_25", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [26.4, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_26", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [26.4, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_27", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [26.4, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_28", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [26.4, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_29", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [26.4, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_30", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [29.6, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_31", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [29.6, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_32", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [29.6, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_33", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [29.6, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_34", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [29.6, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_35", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [29.6, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_36", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [32.8, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_37", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [32.8, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_38", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [32.8, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_39", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [32.8, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_40", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [32.8, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_41", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [32.8, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_42", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [36, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_43", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [36, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_44", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [36, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_45", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [36, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_46", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [36, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_47", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [36, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_48", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [40.3, 1.7, -0.8]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_49", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [40.3, 6.9, -0.8]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_50", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [40.3, 11.2, -0.8]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_51", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [40.3, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_52", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [40.3, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_53", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [40.3, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_54", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [44, 1.7, -0.8]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_55", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [44, 6.9, -0.8]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_56", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [44, 11.2, -0.8]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_57", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [44, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_58", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [44, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_59", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [44, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_60", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [47.7, 1.7, -0.8]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_61", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [47.7, 6.9, -0.8]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_62", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [47.7, 11.2, -0.8]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_63", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-13.6, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_64", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-13.6, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_65", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-13.6, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_66", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-13.6, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_67", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-13.6, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_68", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-13.6, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_69", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-16.8, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_70", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-16.8, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_71", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-16.8, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_72", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-16.8, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_73", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-16.8, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_74", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-16.8, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_75", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-20, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_76", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-20, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_77", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-20, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_78", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-20, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_79", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-20, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_80", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-20, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_81", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-23.2, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_82", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-23.2, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, open = true, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_83", w = 1.25, h = 2.4, bolt = 0, ajar = 25, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-23.2, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_84", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-23.2, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_85", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-23.2, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_86", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-23.2, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_87", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-26.4, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_88", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-26.4, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_89", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-26.4, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_90", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-26.4, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_91", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-26.4, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_92", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-26.4, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_93", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-29.6, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_94", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-29.6, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_95", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-29.6, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_96", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-29.6, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_97", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-29.6, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_98", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-29.6, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_99", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-32.8, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_100", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-32.8, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_101", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-32.8, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_102", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-32.8, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_103", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-32.8, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_104", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-32.8, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_105", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-36, 1.7, 0]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_106", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-36, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_107", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-36, 6.9, 0]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_108", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-36, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_109", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-36, 11.2, 0]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_110", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-36, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_111", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-40.3, 1.7, -0.8]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_112", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-40.3, 6.9, -0.8]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_113", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-40.3, 11.2, -0.8]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_114", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-40.3, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_115", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-40.3, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_116", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-40.3, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_117", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-44, 1.7, -0.8]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_118", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-44, 6.9, -0.8]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_119", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-44, 11.2, -0.8]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_120", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-44, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_121", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-44, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_122", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-44, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_123", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-47.7, 1.7, -0.8]
-props = { w = 1.25, h = 2.4, head = 1 }
+props = { id = "th_window_124", w = 1.25, h = 2.4, head = 1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-47.7, 6.9, -0.8]
-props = { w = 1.25, h = 3, head = 2 }
+props = { id = "th_window_125", w = 1.25, h = 3, head = 2 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-47.7, 11.2, -0.8]
-props = { w = 1.25, h = 2.1 }
+props = { id = "th_window_126", w = 1.25, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-8.4, 6.4, -0.6]
-props = { w = 1.45, h = 3.5 }
+props = { id = "th_window_127", w = 1.45, h = 3.5 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-8.4, 11.2, -0.6]
-props = { w = 1.45, h = 2.1 }
+props = { id = "th_window_128", w = 1.45, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-8.4, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_129", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-8.4, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_130", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-8.4, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_131", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-4.2, 6.4, -0.6]
-props = { w = 1.45, h = 3.5 }
+props = { id = "th_window_132", w = 1.45, h = 3.5 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-4.2, 11.2, -0.6]
-props = { w = 1.45, h = 2.1 }
+props = { id = "th_window_133", w = 1.45, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-4.2, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_134", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-4.2, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_135", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [-4.2, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_136", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [0, 6.4, -0.6]
-props = { w = 1.45, h = 3.5 }
+props = { id = "th_window_137", w = 1.45, h = 3.5 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [0, 11.2, -0.6]
-props = { w = 1.45, h = 2.1 }
+props = { id = "th_window_138", w = 1.45, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [0, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_139", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [0, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_140", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [4.2, 6.4, -0.6]
-props = { w = 1.45, h = 3.5 }
+props = { id = "th_window_141", w = 1.45, h = 3.5 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [4.2, 11.2, -0.6]
-props = { w = 1.45, h = 2.1 }
+props = { id = "th_window_142", w = 1.45, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [4.2, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_143", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [4.2, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_144", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [4.2, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_145", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [8.4, 6.4, -0.6]
-props = { w = 1.45, h = 3.5 }
+props = { id = "th_window_146", w = 1.45, h = 3.5 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [8.4, 11.2, -0.6]
-props = { w = 1.45, h = 2.1 }
+props = { id = "th_window_147", w = 1.45, h = 2.1 }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [8.4, 6.9, 18]
 rotate_y = 180
-props = { w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_148", w = 1.25, h = 3, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [8.4, 11.2, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_149", w = 1.25, h = 2.1, trim = [0.74, 0.7, 0.58] }
 [[include]]
 file = "objects/window.toml"
 transform_origin = [0, 0, 0]
 at = [8.4, 1.7, 18]
 rotate_y = 180
-props = { w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
+props = { id = "th_window_150", w = 1.25, h = 2.4, trim = [0.74, 0.7, 0.58] }
 
 # ================================================= MOULDINGS AND RUSTICATION ===
 

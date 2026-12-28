@@ -1,15 +1,28 @@
-# Window of the Technische Hochschule, without glass: surround, sill and head
-# outside, sash bars that keep people out. The wall leaves the opening free.
-# Origin: bottom centre of the opening on the wall's outer face; faces -Z.
+# Window of the Technische Hochschule: surround, sill and head outside, and a
+# casement of two sashes that swing into the room, single panes of old uneven
+# glass in them. A tall one has a fixed light above. The wall leaves the opening
+# free. Origin: bottom centre of the opening on the wall's outer face; faces -Z.
+#   id     unique in the scene
 #   head   0 plain, 1 round (ground floor), 2 hood (main floor)
-#   open   true: the casement stands open and somebody can climb through
+#   bolt   1 latched: opens only from the room until somebody has opened it; 0 not
+#   ajar   degrees it stands open while shut
+#   rough  how much the old glass ripples the view; it does not blur it
 [props]
 w = 1.25
 h = 2.4
 wall = 0.6
 head = 0
-open = false
+id = "hochschule_window"
+bolt = 1
+ajar = 0
+rough = 0.015
 trim = [0.92, 0.89, 0.79]
+paint = [0.55, 0.53, 0.46]
+glass = [0.86, 0.91, 0.87]
+[const]
+rim = 0.06
+top = 'h > 2.3 ? h * 0.7 : h - rim'          # of the sashes
+lw = 'w / 2 - rim'
 [[box]]
 material = "diffuse"
 albedo = 'trim'
@@ -36,14 +49,14 @@ anchor = [0.5, 0, 1]
 size = ['w + 0.5', 0.22, 0.18]
 collision = false
 # if head == 1
-[[cylinder]]
+[[box]] # tympanum
 material = "diffuse"
 albedo = 'trim'
 texture = "cement"
-center = [0, 'h + 0.05', 0.01]
-width = 1.75
-height = 0.26
-rotate_x = 90
+pos = [0, 'h + 0.2', 0.04]
+anchor = [0.5, 0, 1]
+size = ['w + 0.5', 'w / 2 + 0.25', 0.18]
+arch = 'w / 2 + 0.25'
 collision = false
 # endif
 # if head == 2
@@ -56,28 +69,55 @@ anchor = [0.5, 0, 1]
 size = ['w + 0.85', 0.22, 0.54]
 collision = false
 # endif
-# if !open
-[[box]] # sash bars
+
+[[box]] # frame
 material = "diffuse"
-albedo = [0.55, 0.53, 0.46]
+albedo = 'paint'
 pos = [0, 0, 0.22]
 anchor = [0.5, 0, 0.5]
-size = [0.1, 'h', 0.08]
-[[box]]
-material = "diffuse"
-albedo = [0.55, 0.53, 0.46]
-pos = [0, 'h * 0.64', 0.22]
-anchor = [0.5, 0, 0.5]
-size = ['w', 0.1, 0.08]
-# endif
-# if open
+size = ['w', 'h', 0.09]
+[[box.hole]]
+pos = ['rim - w / 2', 0.05, 0]
+size = ['w - rim * 2', 'top - 0.05', 1]
+# if h > 2.3
 # for s in range(2)
-[[box]] # sashes folded into the room
-material = "diffuse"
-albedo = [0.55, 0.53, 0.46]
-pos = ['(s * 2 - 1) * (w / 2 + 0.05)', 0, 'wall + 0.3']
-anchor = [0.5, 0, 0.5]
-size = [0.05, 'h', 0.55]
-collision = false
+[[box.hole]]
+pos = ['s == 0 ? rim - w / 2 : 0.025', 'top + 0.08', 0]
+size = ['lw - 0.025', 'h - rim - top - 0.08', 1]
 # endfor
+[[box]] # the light above
+material = "glass"
+thin = true
+albedo = 'glass'
+transmit = 0.94
+ior = 1.5
+rough = 'rough'
+pos = [0, 'top + 0.04', 0.22]
+anchor = [0.5, 0, 0.5]
+size = ['w - rim', 'h - rim - top', 0.01]
 # endif
+
+[[door]]
+id = 'id'
+kind = "double"
+hinge_left = ['rim - w / 2', 0, 0.25]
+hinge_right = ['w / 2 - rim', 0, 0.25]
+axis = "y"
+open_angle = 'ajar > 0 ? 90 - ajar : 90'
+swing = "one_way"
+open_sign = 1
+speed = 1.3
+bolt = 'bolt'
+use_range = 2.0
+hint = "WINDOW"
+panel_left_file = "window-sash.toml"
+panel_right_file = "window-sash-right.toml"
+panel_closed_angle = ['-ajar', 'ajar']
+[door.panel_file_props]
+x = 'lw / 2'
+w = 'lw'
+y = 0.05
+h = 'top - 0.05'
+paint = 'paint'
+glass = 'glass'
+rough = 'rough'

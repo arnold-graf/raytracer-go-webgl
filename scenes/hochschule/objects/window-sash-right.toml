@@ -1,0 +1,43 @@
+# Right sash of window.toml, in its coordinates, with the handle.
+[props]
+x = 0.28
+y = 0.05
+w = 0.56
+h = 1.6
+paint = [0.55, 0.53, 0.46]
+glass = [0.86, 0.91, 0.87]
+rough = 0.015
+[const]
+n = 'h > 1.9 ? 3 : 2'
+ph = '(h - 0.13 - (n - 1) * 0.035) / n'
+
+[[box]] # sash with its glazing bars
+material = "diffuse"
+albedo = 'paint'
+pos = ['x', 'y + 0.005', 0.22]
+anchor = [0.5, 0, 0.5]
+size = ['w - 0.006', 'h - 0.01', 0.05]
+# for i in range(n)
+[[box.hole]]
+pos = ['x - w / 2 + 0.06', 'y + 0.065 + i * (ph + 0.035)', 0]
+size = ['w - 0.12', 'ph', 1]
+# endfor
+[[box]] # pane
+material = "glass"
+thin = true
+albedo = 'glass'
+transmit = 0.94
+ior = 1.5
+rough = 'rough'
+pos = ['x', 'y + 0.04', 0.22]
+anchor = [0.5, 0, 0.5]
+size = ['w - 0.08', 'h - 0.08', 0.01]
+[[box]] # espagnolette on the room's side
+material = "diffuse"
+albedo = [0.42, 0.3, 0.13]
+reflect = 0.12
+reflect_blur = 0.1
+pos = ['x - w / 2 + 0.03', 'y + h * 0.42', 0.26]
+anchor = [0.5, 0, 0.5]
+size = [0.025, 0.17, 0.035]
+collision = false
