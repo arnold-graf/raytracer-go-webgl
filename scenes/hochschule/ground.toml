@@ -2563,7 +2563,9 @@ collision = false
 [[box]] # floor
 material = "diffuse"
 albedo = [0.3, 0.29, 0.26]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 texture_scale = 0.3
 reflect = 0.05
 reflect_blur = 0.08
@@ -2572,7 +2574,9 @@ size = [12.85, 0.032, 13.4]
 [[box]] # dado
 material = "diffuse"
 albedo = [0.4, 0.4, 0.36]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 pos = [11.8, 0.15, 0.6]
 size = [12.85, 1.5, 0.025]
 collision = false
@@ -2585,14 +2589,18 @@ collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.4, 0.4, 0.36]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 pos = [11.8, 0.15, 13.975]
 size = [2.03, 1.5, 0.025]
 collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.4, 0.4, 0.36]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 pos = [14.97, 0.15, 13.975]
 size = [9.68, 1.5, 0.025]
 collision = false
@@ -2611,7 +2619,9 @@ collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.4, 0.4, 0.36]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 pos = [11.8, 0.15, 0.6]
 size = [0.025, 1.5, 13.4]
 collision = false
@@ -2624,14 +2634,18 @@ collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.4, 0.4, 0.36]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 pos = [24.625, 0.15, 0.6]
 size = [0.025, 1.5, 9.43]
 collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.4, 0.4, 0.36]
-texture = "tiles"
+texture = "tiles(0.1,0.1)"
+texture_normal_bump = 0.03
+texture_normal_map = true
 pos = [24.625, 0.15, 11.17]
 size = [0.025, 1.5, 2.83]
 collision = false
@@ -2688,166 +2702,86 @@ texture = "wood"
 pos = [21.87, 1.11, 4.3]
 size = [0.06, 0.56, 0.2]
 collision = false
-[[cylinder]] # reagents
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [14.7, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [15.17, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [15.64, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [16.11, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.41
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [16.58, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [17.05, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [17.52, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [17.99, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.41
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [18.46, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [18.93, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [19.4, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [19.87, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.41
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [20.34, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [20.81, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [21.28, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [21.75, 1.7, 4.4]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.41
-collision = false
+[[include]] # reagents
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [14.7, 1.7, 4.4]
+props = { w = 0.12, h = 0.2, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [15.17, 1.7, 4.4]
+props = { w = 0.15, h = 0.27, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [15.64, 1.7, 4.4]
+props = { w = 0.18, h = 0.34, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [16.11, 1.7, 4.4]
+props = { w = 0.12, h = 0.41, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [16.58, 1.7, 4.4]
+props = { w = 0.15, h = 0.2, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [17.05, 1.7, 4.4]
+props = { w = 0.18, h = 0.27, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [17.52, 1.7, 4.4]
+props = { w = 0.12, h = 0.34, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [17.99, 1.7, 4.4]
+props = { w = 0.15, h = 0.41, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [18.46, 1.7, 4.4]
+props = { w = 0.18, h = 0.2, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [18.93, 1.7, 4.4]
+props = { w = 0.12, h = 0.27, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [19.4, 1.7, 4.4]
+props = { w = 0.15, h = 0.34, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [19.87, 1.7, 4.4]
+props = { w = 0.18, h = 0.41, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [20.34, 1.7, 4.4]
+props = { w = 0.12, h = 0.2, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [20.81, 1.7, 4.4]
+props = { w = 0.15, h = 0.27, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [21.28, 1.7, 4.4]
+props = { w = 0.18, h = 0.34, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [21.75, 1.7, 4.4]
+props = { w = 0.12, h = 0.41, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
 [[cylinder]] # stands and flasks
 material = "diffuse"
 albedo = [0.1, 0.12, 0.12]
@@ -2856,24 +2790,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [15.46, 1.47, 3.98]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [15.46, 1.55, 3.98]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [15.46, 1.47, 3.98]
+props = { liquid = [0.05, 0.22, 0.4], full = 1 }
 [[cylinder]]
 material = "diffuse"
 albedo = [0.1, 0.12, 0.12]
@@ -2882,24 +2803,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [17.46, 1.47, 4.82]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [17.46, 1.55, 4.82]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [17.46, 1.47, 4.82]
+props = { liquid = [0.35, 0.4, 0.06], full = 1 }
 [[cylinder]] # burner left on
 material = "diffuse"
 albedo = [0.72, 0.47, 0.18]
@@ -2930,24 +2838,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [19.46, 1.47, 3.98]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [19.46, 1.55, 3.98]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [19.46, 1.47, 3.98]
+props = { liquid = [0.3, 0.03, 0.05], full = 0 }
 [[cylinder]]
 material = "diffuse"
 albedo = [0.1, 0.12, 0.12]
@@ -2956,24 +2851,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [21.46, 1.47, 4.82]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [21.46, 1.55, 4.82]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [21.46, 1.47, 4.82]
+props = { liquid = [0.5, 0.16, 0.03], full = 1 }
 [[box]] # bench
 material = "diffuse"
 albedo = [0.2, 0.13, 0.08]
@@ -3015,166 +2897,86 @@ texture = "wood"
 pos = [21.87, 1.11, 8.5]
 size = [0.06, 0.56, 0.2]
 collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [14.7, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [15.17, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [15.64, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [16.11, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.41
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [16.58, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [17.05, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [17.52, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [17.99, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.41
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [18.46, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [18.93, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [19.4, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [19.87, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.41
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.24, 0.12, 0.04]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [20.34, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.2
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.1, 0.2, 0.11]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [20.81, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.15
-height = 0.27
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.42, 0.42, 0.36]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [21.28, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.18
-height = 0.34
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.11, 0.16, 0.26]
-reflect = 0.12
-reflect_blur = 0.1
-pos = [21.75, 1.7, 8.6]
-anchor = [0.5, 0, 0.5]
-width = 0.12
-height = 0.41
-collision = false
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [14.7, 1.7, 8.6]
+props = { w = 0.12, h = 0.2, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [15.17, 1.7, 8.6]
+props = { w = 0.15, h = 0.27, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [15.64, 1.7, 8.6]
+props = { w = 0.18, h = 0.34, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [16.11, 1.7, 8.6]
+props = { w = 0.12, h = 0.41, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [16.58, 1.7, 8.6]
+props = { w = 0.15, h = 0.2, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [17.05, 1.7, 8.6]
+props = { w = 0.18, h = 0.27, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [17.52, 1.7, 8.6]
+props = { w = 0.12, h = 0.34, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [17.99, 1.7, 8.6]
+props = { w = 0.15, h = 0.41, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [18.46, 1.7, 8.6]
+props = { w = 0.18, h = 0.2, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [18.93, 1.7, 8.6]
+props = { w = 0.12, h = 0.27, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [19.4, 1.7, 8.6]
+props = { w = 0.15, h = 0.34, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [19.87, 1.7, 8.6]
+props = { w = 0.18, h = 0.41, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [20.34, 1.7, 8.6]
+props = { w = 0.12, h = 0.2, glass = [0.85, 0.5, 0.2], liquid = [0.2, 0.08, 0.02], fill = 0.5 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [20.81, 1.7, 8.6]
+props = { w = 0.15, h = 0.27, glass = [0.45, 0.8, 0.5], liquid = [0.06, 0.16, 0.08], fill = 0.6 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [21.28, 1.7, 8.6]
+props = { w = 0.18, h = 0.34, glass = [0.93, 0.97, 0.94], liquid = [0.5, 0.48, 0.38], fill = 0.45 }
+[[include]]
+file = "objects/reagent-bottle.toml"
+transform_origin = [0, 0, 0]
+at = [21.75, 1.7, 8.6]
+props = { w = 0.12, h = 0.41, glass = [0.4, 0.58, 0.95], liquid = [0.05, 0.12, 0.35], fill = 0.7 }
 [[cylinder]]
 material = "diffuse"
 albedo = [0.1, 0.12, 0.12]
@@ -3183,24 +2985,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [15.46, 1.47, 9.02]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [15.46, 1.55, 9.02]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [15.46, 1.47, 9.02]
+props = { liquid = [0.05, 0.22, 0.4], full = 1 }
 [[cylinder]]
 material = "diffuse"
 albedo = [0.1, 0.12, 0.12]
@@ -3209,24 +2998,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [17.46, 1.47, 8.18]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [17.46, 1.55, 8.18]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [17.46, 1.47, 8.18]
+props = { liquid = [0.35, 0.4, 0.06], full = 1 }
 [[cylinder]]
 material = "diffuse"
 albedo = [0.1, 0.12, 0.12]
@@ -3235,24 +3011,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [19.46, 1.47, 9.02]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [19.46, 1.55, 9.02]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [19.46, 1.47, 9.02]
+props = { liquid = [0.3, 0.03, 0.05], full = 0 }
 [[cylinder]] # burner left on
 material = "diffuse"
 albedo = [0.72, 0.47, 0.18]
@@ -3283,24 +3046,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.03
 height = 0.75
 collision = false
-[[sphere]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.25
-reflect_blur = 0.08
-center = [21.46, 1.47, 8.18]
-radius = 0.13
-collision = false
-[[cylinder]]
-material = "diffuse"
-albedo = [0.4, 0.46, 0.42]
-reflect = 0.2
-reflect_blur = 0.1
-pos = [21.46, 1.55, 8.18]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.24
-collision = false
+[[include]]
+file = "objects/flask.toml"
+transform_origin = [0, 0, 0]
+at = [21.46, 1.47, 8.18]
+props = { liquid = [0.5, 0.16, 0.03], full = 1 }
 [[box]] # fume cupboard
 material = "diffuse"
 albedo = [0.36, 0.36, 0.33]
@@ -3456,6 +3206,36 @@ file = "objects/electric-lamp.toml"
 transform_origin = [0, 0, 0]
 at = [18.2, 5.35, 6.5]
 props = { drop = 1.7, brightness = 0.55, range = 10 }
+[[include]] # test tubes
+file = "objects/test-tubes.toml"
+transform_origin = [0, 0, 0]
+at = [16.4, 1.11, 3.92]
+rotate_y = 6
+props = { seed = 0 }
+[[include]]
+file = "objects/test-tubes.toml"
+transform_origin = [0, 0, 0]
+at = [20.4, 1.11, 4.85]
+rotate_y = -8
+props = { seed = 1 }
+[[include]]
+file = "objects/test-tubes.toml"
+transform_origin = [0, 0, 0]
+at = [16.3, 1.11, 8.1]
+rotate_y = -5
+props = { seed = 2 }
+[[include]]
+file = "objects/test-tubes.toml"
+transform_origin = [0, 0, 0]
+at = [20.5, 1.11, 9.0]
+rotate_y = 10
+props = { seed = 3 }
+[[include]]
+file = "objects/test-tubes.toml"
+transform_origin = [0, 0, 0]
+at = [18.4, 1.11, 3.9]
+rotate_y = -14
+props = { seed = 4 }
 
 # ============================================================= TESTING HOUSE ===
 

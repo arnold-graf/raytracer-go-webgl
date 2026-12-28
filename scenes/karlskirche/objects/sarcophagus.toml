@@ -1,0 +1,215 @@
+# Bronze coffin of the crypt along X, its head towards -X, hollow. Origin: centre
+# of its footprint.
+#   open   1: the lid has been pushed aside
+[props]
+open = 0
+
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [-0.8049, 0, 0.3962]
+anchor = [0.5, 0, 0.5]
+size = [0.6562, 0.7, 0.05]
+rotate_y = -17.7447
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [-0.8049, 0, -0.3962]
+anchor = [0.5, 0, 0.5]
+size = [0.6562, 0.7, 0.05]
+rotate_y = 17.7447
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0.3084, 0, 0.3603]
+anchor = [0.5, 0, 0.5]
+size = [1.6473, 0.7, 0.05]
+rotate_y = 9.4337
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0.3084, 0, -0.3603]
+anchor = [0.5, 0, 0.5]
+size = [1.6473, 0.7, 0.05]
+rotate_y = -9.4337
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [-1.1, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.7, 0.628]
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [1.1, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.7, 0.488]
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [-0.8264, 0, 0.4313]
+anchor = [0.5, 0, 0.5]
+size = [0.6951, 0.09, 0.05]
+rotate_y = -17.7447
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [-0.8264, 0, -0.4313]
+anchor = [0.5, 0, 0.5]
+size = [0.6951, 0.09, 0.05]
+rotate_y = 17.7447
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0.3269, 0, 0.3978]
+anchor = [0.5, 0, 0.5]
+size = [1.6908, 0.09, 0.05]
+rotate_y = 9.4337
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [0.3269, 0, -0.3978]
+anchor = [0.5, 0, 0.5]
+size = [1.6908, 0.09, 0.05]
+rotate_y = -9.4337
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [-1.14, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.09, 0.6864]
+[[box]]
+material = "diffuse"
+albedo = [0.42, 0.26, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+pos = [1.14, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.09, 0.5558]
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [0, 0.005, 0]
+anchor = [0.5, 0, 0.5]
+size = [2.19, 0.04, 0.4491]
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [-0.2213, 0.0045, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.7475, 0.04, 0.5962]
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [-0.7233, 0.004, 0.1653]
+anchor = [0.5, 0, 0.5]
+size = [0.6271, 0.04, 0.4794]
+rotate_y = -17.7447
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [-0.7233, 0.003, -0.1653]
+anchor = [0.5, 0, 0.5]
+size = [0.6271, 0.04, 0.4794]
+rotate_y = 17.7447
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [0.2617, 0.002, 0.1346]
+anchor = [0.5, 0, 0.5]
+size = [1.6146, 0.04, 0.4508]
+rotate_y = 9.4337
+[[box]]
+material = "diffuse"
+albedo = [0.13, 0.085, 0.05]
+pos = [0.2617, 0.001, -0.1346]
+anchor = [0.5, 0, 0.5]
+size = [1.6146, 0.04, 0.4508]
+rotate_y = -9.4337
+[[torus]]
+material = "diffuse"
+albedo = [0.84, 0.52, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [-0.2, '0.42', 0.4872]
+major = 0.09
+minor = 0.017
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.84, 0.52, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [-0.2, '0.42', -0.4872]
+major = 0.09
+minor = 0.017
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.84, 0.52, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0.35, '0.42', 0.3958]
+major = 0.09
+minor = 0.017
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.84, 0.52, 0.13]
+reflect = 0.34
+reflect_blur = 0.07
+rough = 0.07
+center = [0.35, '0.42', -0.3958]
+major = 0.09
+minor = 0.017
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[include]]
+file = "sarcophagus-lid.toml"
+transform_origin = [0, 0, 0]
+at = ['open * 0.35', 0.7, 'open * 0.42']
+rotate_y = 'open * 13'

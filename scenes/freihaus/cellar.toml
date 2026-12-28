@@ -2817,8 +2817,9 @@ rotate_y = 90
 [[include]]
 file = "objects/coffin.toml"
 transform_origin = [0, 0, 0]
-at = [-14.6, -2.93, 11.2]
+at = [-14.6, -2.33, 11.2]
 rotate_y = 90
+props = { lift = 0 }
 [[include]]
 file = "objects/coffin.toml"
 transform_origin = [0, 0, 0]
@@ -2827,8 +2828,9 @@ rotate_y = 90
 [[include]]
 file = "objects/coffin.toml"
 transform_origin = [0, 0, 0]
-at = [-14.6, -2.93, 13.4]
+at = [-14.6, -2.33, 13.4]
 rotate_y = 90
+props = { lift = 0 }
 [[include]]
 file = "objects/coffin.toml"
 transform_origin = [0, 0, 0]

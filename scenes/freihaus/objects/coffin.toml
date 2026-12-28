@@ -1,30 +1,219 @@
-# Plain deal coffin along X on two trestles. Origin: centre of its footprint.
+# Plain deal coffin along X, its head towards -X: narrow at the head, wide at the
+# shoulders, tapering to the feet, hollow inside. Origin: centre of its footprint.
+#   lift   height of the trestles; 0 = none, to stack one on another 0.47 up
+#   open   1: the lid leans against the +Z side (needs lift 0.6); a pillow inside
 [props]
 lift = 0.6
 open = 0
+wood = [0.36, 0.295, 0.22]
+
 [[box]]
 material = "diffuse"
-albedo = [0.33, 0.27, 0.2]
+albedo = 'vec3_scale(wood, 1)'
 texture = "wood"
-pos = [0, 'lift', 0]
+pos = [-0.7141, 'lift', 0.2514]
 anchor = [0.5, 0, 0.5]
-size = [1.95, 0.4, 0.62]
+size = [0.5312, 0.4, 0.028]
+rotate_y = -14.1671
 [[box]]
 material = "diffuse"
-albedo = [0.38, 0.31, 0.23]
+albedo = 'vec3_scale(wood, 1)'
 texture = "wood"
-pos = ['open * 0.15', 'lift + 0.4', 'open * 0.34']
+pos = [-0.7141, 'lift', -0.2514]
 anchor = [0.5, 0, 0.5]
-size = [2.0, 0.07, 0.68]
-rotate_y = 'open * 9'
+size = [0.5312, 0.4, 0.028]
+rotate_y = 14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [0.2558, 'lift', 0.2261]
+anchor = [0.5, 0, 0.5]
+size = [1.4462, 0.4, 0.028]
+rotate_y = 7.1496
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [0.2558, 'lift', -0.2261]
+anchor = [0.5, 0, 0.5]
+size = [1.4462, 0.4, 0.028]
+rotate_y = -7.1496
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [-0.961, 'lift', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.028, 0.4, 0.388]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [0.961, 'lift', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.028, 0.4, 0.288]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = [0, 'lift + 0.004', 0]
+anchor = [0.5, 0, 0.5]
+size = [1.91, 0.024, 0.2647]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = [-0.2076, 'lift + 0.004 - 0.0003', 0]
+anchor = [0.5, 0, 0.5]
+size = [1.4949, 0.024, 0.3688]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = [-0.6697, 'lift + 0.004 - 0.0006', 0.0999]
+anchor = [0.5, 0, 0.5]
+size = [0.5118, 0.024, 0.3035]
+rotate_y = -14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = [-0.6697, 'lift + 0.004 - 0.0012', -0.0999]
+anchor = [0.5, 0, 0.5]
+size = [0.5118, 0.024, 0.3035]
+rotate_y = 14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = [0.2317, 'lift + 0.004 - 0.0018', 0.09]
+anchor = [0.5, 0, 0.5]
+size = [1.4248, 0.024, 0.2641]
+rotate_y = 7.1496
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.8)'
+texture = "wood"
+pos = [0.2317, 'lift + 0.004 - 0.0024', -0.09]
+anchor = [0.5, 0, 0.5]
+size = [1.4248, 0.024, 0.2641]
+rotate_y = -7.1496
+[[torus]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.075]
+center = [-0.2, 'lift + 0.25', 0.3094]
+major = 0.06
+minor = 0.012
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.075]
+center = [-0.2, 'lift + 0.25', -0.3094]
+major = 0.06
+minor = 0.012
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.075]
+center = [0.5, 'lift + 0.25', 0.2216]
+major = 0.06
+minor = 0.012
+rotate_x = 90
+arc = [180, 360]
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.075]
+center = [0.5, 'lift + 0.25', -0.2216]
+major = 0.06
+minor = 0.012
+rotate_x = 90
+arc = [180, 360]
+collision = false
+# if open == 0
+[[include]]
+file = "coffin-lid.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'lift + 0.4', 0]
+props = { wood = 'wood' }
+# endif
+# if open == 1
+[[include]]
+file = "coffin-lid.toml"
+transform_origin = [0, 0, 0]
+at = [0.04, 0.34, 0.47]
+rotate_x = 73
+props = { wood = 'wood' }
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [0, 'lift + 0.028', 0]
+anchor = [0.5, 0, 0.5]
+size = [1.86, 0.03, 0.2206]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [-0.2179, 'lift + 0.028 - 0.0003', 0]
+anchor = [0.5, 0, 0.5]
+size = [1.4243, 0.03, 0.3299]
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [-0.6595, 'lift + 0.028 - 0.0006', 0.0896]
+anchor = [0.5, 0, 0.5]
+size = [0.4876, 0.03, 0.2786]
+rotate_y = -14.1671
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [-0.6595, 'lift + 0.028 - 0.0012', -0.0896]
+anchor = [0.5, 0, 0.5]
+size = [0.4876, 0.03, 0.2786]
+rotate_y = 14.1671
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [0.2227, 'lift + 0.028 - 0.0018', 0.0881]
+anchor = [0.5, 0, 0.5]
+size = [1.3981, 0.03, 0.2201]
+rotate_y = 7.1496
+[[box]]
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [0.2227, 'lift + 0.028 - 0.0024', -0.0881]
+anchor = [0.5, 0, 0.5]
+size = [1.3981, 0.03, 0.2201]
+rotate_y = -7.1496
+[[box]] # pillow
+material = "diffuse"
+albedo = [0.4, 0.37, 0.3]
+pos = [-0.74, 'lift + 0.055', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.26, 0.07, 0.32]
+rotate_y = 4
+# endif
 # if lift > 0
 # for s in range(2)
+[[box]] # trestles
+material = "diffuse"
+albedo = [0.2, 0.17, 0.14]
+texture = "wood"
+pos = ['(s * 2 - 1) * 0.6', 'lift - 0.06', 0]
+anchor = [0.5, 0, 0.5]
+size = [0.08, 0.06, 0.66]
+# for k in range(2)
 [[box]]
 material = "diffuse"
 albedo = [0.2, 0.17, 0.14]
 texture = "wood"
-pos = ['(s * 2 - 1) * 0.65', 0, 0]
+pos = ['(s * 2 - 1) * 0.6', 0, '(k * 2 - 1) * 0.27']
 anchor = [0.5, 0, 0.5]
-size = [0.1, 'lift', 0.6]
+size = [0.07, 'lift - 0.06', 0.06]
+# endfor
 # endfor
 # endif

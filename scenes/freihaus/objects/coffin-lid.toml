@@ -1,0 +1,108 @@
+# Lid of coffin.toml: two tiers and a cross. Origin: middle of its underside.
+[props]
+wood = [0.38, 0.31, 0.23]
+
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.98, 0.032, 0.3265]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [-0.1931, -0.0003, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.5938, 0.032, 0.4234]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [-0.6841, -0.0006, 0.1144]
+anchor = [0.5, 0, 0.5]
+size = [0.5457, 0.032, 0.3383]
+rotate_y = -14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [-0.6841, -0.0012, -0.1144]
+anchor = [0.5, 0, 0.5]
+size = [0.5457, 0.032, 0.3383]
+rotate_y = 14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [0.2443, -0.0018, 0.0926]
+anchor = [0.5, 0, 0.5]
+size = [1.4623, 0.032, 0.3257]
+rotate_y = 7.1496
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1)'
+texture = "wood"
+pos = [0.2443, -0.0024, -0.0926]
+anchor = [0.5, 0, 0.5]
+size = [1.4623, 0.032, 0.3257]
+rotate_y = -7.1496
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.88)'
+texture = "wood"
+pos = [0, 0.031, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.8, 0.028, 0.1676]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.88)'
+texture = "wood"
+pos = [-0.2302, 0.0307, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.3395, 0.028, 0.2832]
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.88)'
+texture = "wood"
+pos = [-0.6472, 0.0304, 0.0771]
+anchor = [0.5, 0, 0.5]
+size = [0.4586, 0.028, 0.2487]
+rotate_y = -14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.88)'
+texture = "wood"
+pos = [-0.6472, 0.0298, -0.0771]
+anchor = [0.5, 0, 0.5]
+size = [0.4586, 0.028, 0.2487]
+rotate_y = 14.1671
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.88)'
+texture = "wood"
+pos = [0.2119, 0.0292, 0.0858]
+anchor = [0.5, 0, 0.5]
+size = [1.366, 0.028, 0.1673]
+rotate_y = 7.1496
+[[box]]
+material = "diffuse"
+albedo = 'vec3_scale(wood, 0.88)'
+texture = "wood"
+pos = [0.2119, 0.0286, -0.0858]
+anchor = [0.5, 0, 0.5]
+size = [1.366, 0.028, 0.1673]
+rotate_y = -7.1496
+[[box]] # cross
+material = "diffuse"
+albedo = [0.07, 0.07, 0.075]
+pos = [-0.12, 0.058, 0]
+anchor = [0.5, 0, 0.5]
+size = [1.1, 0.012, 0.045]
+[[box]]
+material = "diffuse"
+albedo = [0.07, 0.07, 0.075]
+pos = [-0.4, 0.058, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.045, 0.0125, 0.34]

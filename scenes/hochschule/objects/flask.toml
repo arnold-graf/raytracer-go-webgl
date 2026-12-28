@@ -1,0 +1,45 @@
+# Round flask with a long neck, thick uneven glass. Origin: middle of the bulb.
+[props]
+r = 0.13
+liquid = [0.5, 0.16, 0.03]
+full = 1
+glass = [0.9, 0.96, 0.92]
+
+[[sphere]]
+material = "glass"
+albedo = 'glass'
+transmit = 0.95
+ior = 1.25
+rough = 0.05
+center = [0, 0, 0]
+radius = 'r'
+collision = false
+# if full == 1
+[[sphere]]
+material = "diffuse"
+albedo = 'liquid'
+center = [0, '-r * 0.12', 0]
+radius = 'r * 0.72'
+collision = false
+# endif
+[[cylinder]]
+material = "glass"
+albedo = 'glass'
+transmit = 0.95
+ior = 1.25
+rough = 0.05
+pos = [0, 'r * 0.95', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.055
+height = 0.2
+collision = false
+[[torus]] # lip
+material = "glass"
+albedo = 'glass'
+transmit = 0.95
+ior = 1.25
+rough = 0.05
+center = [0, 'r * 0.95 + 0.2', 0]
+major = 0.028
+minor = 0.008
+collision = false

@@ -1,0 +1,64 @@
+# Rack of six test tubes along X. Origin: middle of its foot.
+[props]
+seed = 0
+glass = [0.9, 0.96, 0.92]
+
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.2, 0.11]
+texture = "wood"
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.025, 0.11]
+collision = false
+[[box]]
+material = "diffuse"
+albedo = [0.3, 0.2, 0.11]
+texture = "wood"
+pos = [0, 0.15, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.018, 0.09]
+collision = false
+# for s in range(2)
+[[box]]
+material = "diffuse"
+albedo = [0.26, 0.17, 0.1]
+texture = "wood"
+pos = ['(s * 2 - 1) * 0.24', 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.02, 0.17, 0.1]
+collision = false
+# endfor
+# for i in range(6)
+# let q = hash01(seed + 3, i)
+[[cylinder]]
+material = "glass"
+albedo = 'glass'
+transmit = 0.95
+ior = 1.25
+rough = 0.05
+pos = ['-0.18 + i * 0.072', 0.045, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.036
+height = 0.23
+collision = false
+[[sphere]]
+material = "glass"
+albedo = 'glass'
+transmit = 0.95
+ior = 1.25
+rough = 0.05
+center = ['-0.18 + i * 0.072', 0.045, 0]
+radius = 0.018
+collision = false
+# if q > 0.2
+[[cylinder]]
+material = "diffuse"
+albedo = ['q > 0.7 ? 0.6 : 0.08', 'q > 0.45 ? 0.3 * q : 0.35', 'q > 0.7 ? 0.03 : 0.4 * (1 - q)']
+pos = ['-0.18 + i * 0.072', 0.04, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.026
+height = '0.05 + 0.13 * hash01(seed + 9, i)'
+collision = false
+# endif
+# endfor
