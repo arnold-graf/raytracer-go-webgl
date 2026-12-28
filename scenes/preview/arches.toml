@@ -1,0 +1,162 @@
+# Curved primitives side by side: arch on [[box.hole]] and [[box]], arch-band.toml
+# round each opening, a barrel vault, and arc on [[torus]].
+#   go run ./cmd/preview -scene scenes/preview/arches.toml -w 1024 -h 640 -views 1 -cam=0,2.6,-11 -yaw=3.1416 -pitch=0 -o tmp/arches
+[environment]
+sky = "clear"
+ambient_sky = [0.35, 0.38, 0.45]
+ambient_ground = [0.12, 0.11, 0.10]
+sun_dir = [-0.35, -0.75, 0.55]
+sun_color = [1.0, 0.95, 0.88]
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.53, 0.48]
+texture = "stone_wall"
+pos = [-14, -0.5, -14]
+size = [28, 0.5, 28]
+[[box]] # the wall: flat, round, low pointed, equilateral, lancet
+material = "diffuse"
+albedo = [0.62, 0.42, 0.33]
+texture = "brick"
+pos = [-7.5, 0, 0]
+size = [15, 5, 0.8]
+
+[[box.hole]]
+pos = [-5.6, -1, -1]
+anchor = [0.5, 0, 0]
+size = [2.2, 3.600, 3]
+arch = 0.4
+arch_shape = "round"
+
+[[box.hole]]
+pos = [-2.6, -1, -1]
+anchor = [0.5, 0, 0]
+size = [2.0, 3.900, 3]
+arch = 1.0
+arch_shape = "round"
+
+[[box.hole]]
+pos = [0.3, -1, -1]
+anchor = [0.5, 0, 0]
+size = [2.0, 3.650, 3]
+arch = 0.75
+arch_shape = "pointed"
+
+[[box.hole]]
+pos = [3.1, -1, -1]
+anchor = [0.5, 0, 0]
+size = [2.0, 4.332, 3]
+arch = 1.732
+arch_shape = "pointed"
+
+[[box.hole]]
+pos = [5.6, -1, -1]
+anchor = [0.5, 0, 0]
+size = [1.1, 4.700, 3]
+arch = 1.9
+arch_shape = "pointed"
+
+[[include]]
+file = "../objects/arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [-5.6, 2.2, 0]
+props = { width = 2.2, rise = 0.4, shape = "round", band = 0.28, legs = 0, albedo = [0.80, 0.76, 0.66] }
+
+[[include]]
+file = "../objects/arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [-2.6, 1.9, 0]
+props = { width = 2.0, rise = 1.0, shape = "round", band = 0.28, legs = 0, albedo = [0.80, 0.76, 0.66] }
+
+[[include]]
+file = "../objects/arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [0.3, 1.9, 0]
+props = { width = 2.0, rise = 0.75, shape = "pointed", band = 0.28, legs = 1.9, albedo = [0.80, 0.76, 0.66] }
+
+[[include]]
+file = "../objects/arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [3.1, 1.6, 0]
+props = { width = 2.0, rise = 1.732, shape = "pointed", band = 0.28, legs = 1.6, albedo = [0.80, 0.76, 0.66] }
+
+[[include]]
+file = "../objects/arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [5.6, 1.8, 0]
+props = { width = 1.1, rise = 1.9, shape = "pointed", band = 0.28, legs = 1.8, albedo = [0.80, 0.76, 0.66] }
+
+[[box]] # glass that fills its arch
+material = "glass"
+albedo = [0.75, 0.85, 0.95]
+thin_glass = true
+pos = [5.6, 0, 0.4]
+anchor = [0.5, 0, 0]
+size = [1.1, 3.7, 0.03]
+arch = 1.9
+arch_shape = "pointed"
+arch_axis = "z"
+[[box]] # a barrel vault behind the round arch
+material = "diffuse"
+albedo = [0.66, 0.62, 0.54]
+texture = "cement"
+pos = [-4.1, 0, 0.8]
+size = [3, 3.4, 5]
+[[box.hole]]
+pos = [-3.6, -1, 0]
+size = [2, 3.9, 9]
+arch = 1.0
+[[box]] # a wall along z: the hole's arch turns with it
+material = "diffuse"
+albedo = [0.70, 0.66, 0.58]
+texture = "cement"
+pos = [-7.5, 0, -6]
+size = [0.5, 4, 6]
+[[box.hole]]
+pos = [-8, 0.9, -4.6]
+size = [2, 2.4, 1.6]
+arch = 1.3
+[[box]] # round-topped stone
+material = "diffuse"
+albedo = [0.45, 0.45, 0.43]
+texture = "cement"
+pos = [-2.2, 0, -3.4]
+size = [0.9, 1.3, 0.22]
+arch = 0.45
+[[torus]] # an upright half ring
+material = "diffuse"
+albedo = [0.75, 0.50, 0.16]
+reflect = 0.25
+center = [0.5, 0, -3.4]
+major = 0.8
+minor = 0.09
+rotate_x = 90
+arc = [0, 180]
+[[torus]] # a quarter bend joining two pipes
+material = "diffuse"
+albedo = [0.20, 0.26, 0.24]
+center = [2.6, 1.0, -3.4]
+major = 0.5
+minor = 0.1
+rotate_x = 90
+arc = [90, 180]
+[[cylinder]]
+material = "diffuse"
+albedo = [0.20, 0.26, 0.24]
+pos = [2.1, 0, -3.4]
+anchor = [0.5, 0, 0.5]
+width = 0.2
+height = 1.0
+[[cylinder]]
+material = "diffuse"
+albedo = [0.20, 0.26, 0.24]
+center = [3.1, 1.5, -3.4]
+width = 0.2
+height = 1.0
+rotate_z = 90
+[[torus]] # open end toward the camera
+material = "diffuse"
+albedo = [0.62, 0.20, 0.14]
+center = [4.6, 0.14, -3.4]
+major = 0.6
+minor = 0.14
+arc = [-60, 200]

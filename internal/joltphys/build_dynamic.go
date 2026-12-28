@@ -321,6 +321,11 @@ func torusCompoundParts(t scene.Torus, bodyInv *scene.Transform) ([]jolt.Compoun
 		// The chord at +Z, its capsule axis turned from Y onto X (the
 		// tangent there), then swung round the torus axis into place.
 		deg := float64(k) * 360 / torusColliderSegments
+		if mx, mz, c := t.ArcMid(); c > -1 {
+			if s, co := math.Sincos(deg * math.Pi / 180); s*mx+co*mz < c {
+				continue // outside a partial ring
+			}
+		}
 		pose := scene.NewRigidTransform(0, deg, 0, t.Center).
 			Compose(scene.NewRigidTransform(0, 0, 90, vec.New(0, 0, t.R*math.Cos(math.Pi/torusColliderSegments))))
 		if t.Xform != nil {

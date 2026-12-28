@@ -24,8 +24,8 @@ pitch = 'span + pier'
 rise = 2.0
 R = '(span * span / 4 + rise * rise) / (2 * rise)'
 crown = -1.15
-cy = 'crown - R'
-sweep = 'asin(span / 2 / R)'
+ring = 0.72         # depth of the arch stones
+ringw = 'sqrt((R + ring) * (R + ring) - (R - rise) * (R - rise))' # half width of their back
 end = 'pitch + span / 2'
 
 [[box]] # roadway
@@ -133,27 +133,35 @@ at = ['(i < 2 ? -1 : 1) * (hw - 1.0)', 0.16, '(i - 2 * floor(i / 2)) == 0 ? -pit
 # ---- arches ----
 # for j in range(3)
 # let zc = (j - 1) * pitch
-# for i in range(11)
-# let a = 90 - sweep + (i + 0.5) * sweep * 2 / 11
-[[box]] # wedge stones, right through under the road
-material = "diffuse"
-albedo = 'vec3_scale(stone, 0.94 + 0.1 * hash01(j, i))'
-texture = "cement"
-center = [0, 'cy + sin(a) * (R + 0.36)', 'zc + cos(a) * (R + 0.36)']
-size = ['width', 0.72, '(R + 0.72) * sweep * 2 / 11 * 0.01745 + 0.03']
-rotate_x = '90 - a'
-collision = false
-# endfor
-# for i in range(12)
-# let dz = (i - 5.5) * span / 12
-[[box]] # the wall above them
+[[box]] # ring of arch stones, right through under the road
 material = "diffuse"
 albedo = 'stone'
 texture = "cement"
-pos = [0, 'cy + sqrt((R + 0.4) * (R + 0.4) - dz * dz)', 'zc + dz']
+pos = [0, 'crown - rise', 'zc']
 anchor = [0.5, 0, 0.5]
-size = ['width - 0.3', '-0.3 - cy - sqrt((R + 0.4) * (R + 0.4) - dz * dz)', 'span / 12 + 0.01']
-# endfor
+size = ['width', 'rise + ring', '2 * ringw']
+arch = 'rise + ring'
+arch_axis = "x"
+collision = false
+[[box.hole]]
+pos = [0, 'crown - rise - 1', 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['width + 2', 'rise + 1', 'span']
+arch = 'rise'
+arch_axis = "x"
+[[box]] # the wall above it
+material = "diffuse"
+albedo = 'vec3_scale(stone, 0.94)'
+texture = "cement"
+pos = [0, 'crown - rise', 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['width - 0.3', '-0.3 - crown + rise', 'span + 0.6']
+[[box.hole]]
+pos = [0, 'crown - rise - 1', 'zc']
+anchor = [0.5, 0, 0.5]
+size = ['width + 2', 'rise + 1.15', 'span + 0.3']
+arch = 'rise + 0.15'
+arch_axis = "x"
 # endfor
 
 # ---- piers and abutments ----

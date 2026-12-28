@@ -251,7 +251,7 @@ func PackPrimitives(s *scene.Scene) []GPUPrimitive {
 	for i := range s.Boxes {
 		bx := &s.Boxes[i]
 		out = append(out, boxPrim(bx, holeStart))
-		holeStart += uint32(len(bx.Holes))
+		holeStart += holeRecords(bx)
 	}
 	for i := range s.Cylinders {
 		out = append(out, cylinderPrim(&s.Cylinders[i]))
@@ -304,7 +304,7 @@ func spherePrim(sp *scene.Sphere) GPUPrimitive {
 }
 
 func boxPrim(bx *scene.Box, holeStart uint32) GPUPrimitive {
-	holeCount := uint32(len(bx.Holes))
+	holeCount := holeRecords(bx)
 	alb, alb2 := surfaceColors(bx.Surface)
 	p := GPUPrimitive{
 		GeoA:    [4]float32{f(bx.Min.X), f(bx.Min.Y), f(bx.Min.Z), f32u(holeStart)},
@@ -358,10 +358,11 @@ func conePrim(c *scene.Cone) GPUPrimitive {
 }
 
 func torusPrim(t *scene.Torus) GPUPrimitive {
+	mx, mz, cosHalf := t.ArcMid()
 	alb, alb2 := surfaceColors(t.Surface)
 	p := GPUPrimitive{
 		GeoA:    [4]float32{f(t.Center.X), f(t.Center.Y), f(t.Center.Z), f(t.R)},
-		GeoB:    [4]float32{f(t.Rm), 0, 0, 0},
+		GeoB:    [4]float32{f(t.Rm), f(mx), f(mz), f(cosHalf)},
 		Albedo:  alb,
 		Albedo2: alb2,
 		Params:  surfaceParams(t.Surface),
@@ -410,6 +411,30 @@ func lensPrim(l *scene.Lens) GPUPrimitive {
 	return p
 }
 
+// holeRecords is how many hole records a box packs: one per hole, and one ahead
+// of them for the box's own arched top.
+func holeRecords(b *scene.Box) uint32 {
+	n := uint32(len(b.Holes))
+	if b.Arch.Rise > 0 {
+		n++
+	}
+	return n
+}
+
+// gpuHole packs one region. Its arch rides in the spare components: Min.w the
+// rise, negative when it runs along X, and Max.w scene.Arch.K, 0 for a plain
+// box. PackHoles negates Max.w on the record that is a box's own outline.
+func gpuHole(h scene.AABB) GPUHole {
+	rise := h.Arch.Rise
+	if h.Arch.AlongX {
+		rise = -rise
+	}
+	return GPUHole{
+		Min: [4]float32{f(h.Min.X), f(h.Min.Y), f(h.Min.Z), f(rise)},
+		Max: [4]float32{f(h.Max.X), f(h.Max.Y), f(h.Max.Z), f(h.Arch.K)},
+	}
+}
+
 // PackHoles flattens every box's CSG holes into one buffer in box order, so the
 // (holeStart, holeCount) ranges PackPrimitives and PackBlockers bake into each
 // box prim address the same slice. Holes are stored in the box's local space.
@@ -419,11 +444,14 @@ func PackHoles(s *scene.Scene) []GPUHole {
 	}
 	var out []GPUHole
 	for i := range s.Boxes {
-		for _, h := range s.Boxes[i].Holes {
-			out = append(out, GPUHole{
-				Min: [4]float32{f(h.Min.X), f(h.Min.Y), f(h.Min.Z), 0},
-				Max: [4]float32{f(h.Max.X), f(h.Max.Y), f(h.Max.Z), 0},
-			})
+		b := &s.Boxes[i]
+		if b.Arch.Rise > 0 {
+			rec := gpuHole(scene.AABB{Min: b.Min, Max: b.Max, Arch: b.Arch})
+			rec.Max[3] = -rec.Max[3]
+			out = append(out, rec)
+		}
+		for _, h := range b.Holes {
+			out = append(out, gpuHole(h))
 		}
 	}
 	if len(out) > maxHoles {
@@ -474,7 +502,7 @@ func PackBlockers(s *scene.Scene) []GPUPrimitive {
 		if bx.CastsShadow() {
 			out = append(out, boxPrim(bx, holeStart))
 		}
-		holeStart += uint32(len(bx.Holes))
+		holeStart += holeRecords(bx)
 	}
 	for i := range s.Cylinders {
 		cy := &s.Cylinders[i]
@@ -1067,12 +1095,12 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 	for i := range s.Boxes {
 		if omitDynamic {
 			if _, skip := box[i]; skip {
-				holeStart += uint32(len(s.Boxes[i].Holes))
+				holeStart += holeRecords(&s.Boxes[i])
 				continue
 			}
 		}
 		out = appendFaceSlots(out, &s.Boxes[i])
-		holeStart += uint32(len(s.Boxes[i].Holes))
+		holeStart += holeRecords(&s.Boxes[i])
 	}
 	for i := range s.Cylinders {
 		if omitDynamic {

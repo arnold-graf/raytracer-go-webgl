@@ -1,6 +1,10 @@
 package scene
 
-import "raytracer/internal/vec"
+import (
+	"slices"
+
+	"raytracer/internal/vec"
+)
 
 // CopyFragment overwrites dst span primitives with local (untransformed) content.
 func CopyFragment(dst *Scene, span ReactiveSpan, local *Scene) {
@@ -48,7 +52,7 @@ func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene) (needGen, n
 		old := dst.Boxes[span.Boxes[0]:span.Boxes[1]]
 		for i := range old {
 			n := local.Boxes[i]
-			if old[i].Min != n.Min || old[i].Max != n.Max || len(old[i].Holes) != len(n.Holes) {
+			if old[i].Min != n.Min || old[i].Max != n.Max || old[i].Arch != n.Arch || !slices.Equal(old[i].Holes, n.Holes) {
 				needGen = true
 				continue
 			}
@@ -93,7 +97,7 @@ func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene) (needGen, n
 		for i := range local.Tori {
 			o := dst.Tori[span.Tori[0]+i]
 			n := local.Tori[i]
-			if o.Center != n.Center || o.R != n.R || o.Rm != n.Rm || !surfaceShadingEqual(o.Surface, n.Surface) {
+			if o.Center != n.Center || o.R != n.R || o.Rm != n.Rm || o.ArcFrom != n.ArcFrom || o.ArcSweep != n.ArcSweep || !surfaceShadingEqual(o.Surface, n.Surface) {
 				needGen = true
 			}
 		}

@@ -2463,3 +2463,19 @@ asked for.
 The library is embedded. As with the naga backend, an edit does nothing until
 the script runs and the binary is rebuilt, and `pure.sha256` turns that into a
 startup warning.
+
+## Arches
+
+An arched box or hole is the box intersected with "below the springing line, or
+inside both arcs". That region is convex, so a ray still crosses it in one span
+and the box-with-holes code works on it unchanged. Two arcs cover every shape:
+their centres coincide for a round arch and move apart for a pointed one.
+
+- The shape rides in the spare components of `GPUHole`: `Min.w` is the rise
+  (negative: runs along X), `Max.w` the arc centre's position. A box's own arch
+  is the first record of its hole range, marked by a negative `Max.w`.
+- `FEAT_ARCH` (function constant 15) compiles it all out of scenes without one.
+- A torus's `arc` lives in its spare `GeoB` components.
+- `internal/scene/arch.go` is the same geometry for the CPU; `arch_test.go`
+  checks its spans and normals against brute force. Physics cuts arches into
+  slices of at most 20 cm.

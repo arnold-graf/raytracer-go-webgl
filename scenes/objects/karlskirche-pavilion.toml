@@ -33,18 +33,15 @@ size = ['w', 13, 'depth']
 [[box.hole]]
 pos = ['-aw', -1, -1]
 size = ['aw * 2', 'ay + 1 + aw', 'depth + 2']
+arch = 'aw'
 
-# the arch: wedges deep enough to fill the corners of the square hole
-# for i in range(9)
-# let a = (i + 0.5) * 20
-[[box]]
-material = "diffuse"
-albedo = 'trim'
-texture = "cement"
-center = ['cos(a) * (aw + 0.55)', 'ay + sin(a) * (aw + 0.55)', 'zc']
-size = [1.1, 1.26, 'depth + 0.3']
-rotate_z = 'a'
-collision = false
+# for e in range(2)
+[[include]] # the arch's moulding, front and back
+file = "arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'ay', 'e * depth']
+rotate_y = 'e * 180'
+props = { width = '2 * aw', rise = 'aw', band = 1.1, depth = 0.15, albedo = 'trim' }
 # endfor
 
 # for s in range(2)

@@ -218,23 +218,38 @@ size = [11.75, 0.15, 28.6]
 material = "diffuse"
 albedo = [0.37, 0.34, 0.285]
 texture = "brick"
-pos = [-1.2, -0.85, 10.03]
-size = [2.2, 0.52, 0.34]
+pos = [-1.2, -1.6, 10.03]
+size = [2.2, 1.27, 0.34]
 collision = false
+[[box.hole]]
+pos = [-1.2, -2.6, 9.03]
+size = [2.2, 1.82, 2.34]
+arch = 0.6
+arch_axis = "z"
 [[box]]
 material = "diffuse"
 albedo = [0.37, 0.34, 0.285]
 texture = "brick"
-pos = [-1.2, -0.85, 13.23]
-size = [2.2, 0.52, 0.34]
+pos = [-1.2, -1.6, 13.23]
+size = [2.2, 1.27, 0.34]
 collision = false
+[[box.hole]]
+pos = [-1.2, -2.6, 12.23]
+size = [2.2, 1.82, 2.34]
+arch = 0.6
+arch_axis = "z"
 [[box]]
 material = "diffuse"
 albedo = [0.37, 0.34, 0.285]
 texture = "brick"
-pos = [-1.2, -0.85, 16.43]
-size = [2.2, 0.52, 0.34]
+pos = [-1.2, -1.6, 16.43]
+size = [2.2, 1.27, 0.34]
 collision = false
+[[box.hole]]
+pos = [-1.2, -2.6, 15.43]
+size = [2.2, 1.82, 2.34]
+arch = 0.6
+arch_axis = "z"
 
 # ================================================== STAIR FROM THE STOREROOM ===
 

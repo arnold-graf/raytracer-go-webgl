@@ -113,23 +113,38 @@ size = [10.8, 0.12, 16.6]
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
-pos = [-46, -0.75, 4.3]
-size = [7.4, 0.5, 0.4]
+pos = [-46, -1.6, 4.3]
+size = [7.4, 1.35, 0.4]
 collision = false
+[[box.hole]]
+pos = [-46, -2.6, 3.30]
+size = [7.4, 2.00, 2.40]
+arch = 0.7
+arch_axis = "z"
 [[box]]
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
-pos = [-46, -0.75, 9.3]
-size = [7.4, 0.5, 0.4]
+pos = [-46, -1.6, 9.3]
+size = [7.4, 1.35, 0.4]
 collision = false
+[[box.hole]]
+pos = [-46, -2.6, 8.30]
+size = [7.4, 2.00, 2.40]
+arch = 0.7
+arch_axis = "z"
 [[box]]
 material = "diffuse"
 albedo = [0.2, 0.13, 0.1]
 texture = "brick"
-pos = [-46, -0.75, 13.3]
-size = [7.4, 0.5, 0.4]
+pos = [-46, -1.6, 13.3]
+size = [7.4, 1.35, 0.4]
 collision = false
+[[box.hole]]
+pos = [-46, -2.6, 12.30]
+size = [7.4, 2.00, 2.40]
+arch = 0.7
+arch_axis = "z"
 
 # =================================================================== BOILERS ===
 

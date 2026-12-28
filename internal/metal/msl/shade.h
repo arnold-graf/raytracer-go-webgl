@@ -27,6 +27,35 @@ float4 face_axis(float3 mn, float3 mx, float3 hp) {
     return float4(n, d);
 }
 
+// face_axis for an arched region: above the springing line the nearer arc
+// stands in for its sides and top. Mirrors scene.AABB.face.
+NOINLINE float4 arch_face(Hole h, float3 hp) {
+    const auto f = arch_frame(h);
+    if (hp.y <= f.spring) {
+        return face_axis(h.mn.xyz, h.mx.xyz, hp);
+    }
+    const auto along_x = h.mn.w < 0.0f;
+    const auto u = (along_x ? hp.z : hp.x) - f.c;
+    const auto v = float2(u - (u > 0.0f ? -f.cx : f.cx), hp.y - f.cy);
+    const auto l = max(length(v), 1e-9f);
+    auto best = along_x ? float4(0.0f, v.y / l, v.x / l, abs(l - f.r)) : float4(v.x / l, v.y / l, 0.0f, abs(l - f.r));
+    const auto end = along_x ? float3(1.0f, 0.0f, 0.0f) : float3(0.0f, 0.0f, 1.0f);
+    const auto e0 = abs(dot(hp - h.mn.xyz, end));
+    const auto e1 = abs(dot(hp - h.mx.xyz, end));
+    const auto b = abs(hp.y - h.mn.y); // the arc may start at the very bottom
+    if (b < best.w) { best = float4(0.0f, -1.0f, 0.0f, b); }
+    if (e0 < best.w) { best = float4(-end, e0); }
+    if (e1 < best.w) { best = float4(end, e1); }
+    return best;
+}
+
+float4 region_face(Hole h, float3 hp) {
+    if (FEAT_ARCH && h.mx.w != 0.0f) {
+        return arch_face(h, hp);
+    }
+    return face_axis(h.mn.xyz, h.mx.xyz, hp);
+}
+
 float3 box_normal(Prim p, float3 hp) {
     auto best = face_axis(p.geo_a.xyz, p.geo_b.xyz, hp);
     // On the inner face of a cutout the outward normal points into the opening
@@ -35,8 +64,10 @@ float3 box_normal(Prim p, float3 hp) {
     const auto start = to_u32(p.geo_a.w);
     for (auto i = 0u; i < count; i = i + 1u) {
         const auto hole = S.holes[start + i];
-        const auto fa = face_axis(hole.mn.xyz, hole.mx.xyz, hp);
-        if (fa.w < best.w) {
+        const auto fa = region_face(hole, hp);
+        if (FEAT_ARCH && hole.mx.w < 0.0f) { // the box's own outline
+            best = fa;
+        } else if (fa.w < best.w) {
             best = float4(-fa.xyz, fa.w);
         }
     }
@@ -107,6 +138,18 @@ float3 torus_normal(Prim p, float3 hp) {
     const auto e = hp - center;
     auto l = sqrt(e.x * e.x + e.z * e.z);
     if (l == 0.0) { l = 1e-9; }
+    const auto cos_half = p.geo_b.w;
+    if (cos_half > -1.0) { // a partial ring's flat ends
+        const auto tube = abs(length(float2(l - bigR, e.y)) - p.geo_b.x);
+        for (auto i = 0; i < 2; i++) {
+            const auto s = sqrt(max(1.0 - cos_half * cos_half, 0.0)) * (i == 0 ? 1.0 : -1.0);
+            const auto al = float2(p.geo_b.y * cos_half - p.geo_b.z * s, p.geo_b.z * cos_half + p.geo_b.y * s);
+            const auto n = i == 0 ? float2(-al.y, al.x) : float2(al.y, -al.x);
+            if (dot(e.xz, al) > 0.0 && abs(dot(e.xz, n)) < tube) {
+                return float3(n.x, 0.0, n.y);
+            }
+        }
+    }
     const auto c = float3(e.x / l * bigR, 0.0, e.z / l * bigR);
     return normalize(e - c);
 }

@@ -103,12 +103,84 @@ float hit_box(Prim p, float3 ro, float3 rd) {
     return box_holed_nearest(p, ro, rd, s.x, s.y, count);
 }
 
+// ArchFrame resolves an arched region: the coordinate across it runs from c-hw
+// to c+hw; (cx, cy) is the left arc's centre and r both arcs' radius. Mirrors
+// scene.archFrame.
+struct ArchFrame { float c, hw, spring, cx, cy, r; };
+
+ArchFrame arch_frame(Hole h) {
+    ArchFrame f;
+    const auto along_x = h.mn.w < 0.0f;
+    const auto rise = abs(h.mn.w);
+    const auto k = abs(h.mx.w);
+    const auto lo = along_x ? h.mn.z : h.mn.x;
+    const auto hi = along_x ? h.mx.z : h.mx.x;
+    f.c = 0.5f * (lo + hi);
+    f.hw = 0.5f * (hi - lo);
+    f.spring = h.mx.y - rise;
+    f.cx = k * rise - 0.5f * f.hw;
+    const auto dy = 0.5f * rise - k * f.hw;
+    f.cy = f.spring + dy;
+    f.r = length(float2(f.cx + f.hw, dy));
+    return f;
+}
+
+// arch_span is slab_interval for an arched region, given that interval: the
+// part below the springing line joined to the part under both arcs. They touch
+// and their union is convex, so one span covers it. A call of its own, so the
+// code stays out of hit_box in every leaf loop. Mirrors scene.AABB.span.
+NOINLINE float3 arch_span(Hole h, float3 s, float3 ro, float3 rd) {
+    const auto f = arch_frame(h);
+    const auto along_x = h.mn.w < 0.0f;
+    const auto u = (along_x ? ro.z : ro.x) - f.c;
+    const auto du = along_x ? rd.z : rd.x;
+    auto l = s.xy;
+    const auto dh = f.spring - ro.y;
+    if (rd.y > 0.0f) {
+        l.y = min(l.y, dh / rd.y);
+    } else if (rd.y < 0.0f) {
+        l.x = max(l.x, dh / rd.y);
+    } else if (dh < 0.0f) {
+        l.y = -T_MISS;
+    }
+    auto a = s.xy;
+    const auto qa = du * du + rd.y * rd.y;
+    const auto oy = ro.y - f.cy;
+    for (auto i = 0; i < 2; i++) {
+        const auto ox = i == 0 ? u - f.cx : u + f.cx;
+        if (qa < 1e-12f) {
+            if (ox * ox + oy * oy > f.r * f.r) { a.y = -T_MISS; }
+            continue;
+        }
+        // Distance of the line from the centre, not the raw discriminant:
+        // that loses a flat arch's large radius in f32.
+        const auto tc = -(ox * du + oy * rd.y) / qa;
+        const auto px = ox + tc * du;
+        const auto py = oy + tc * rd.y;
+        const auto d2 = f.r * f.r - (px * px + py * py);
+        if (d2 <= 0.0f) { a.y = -T_MISS; continue; }
+        const auto half_t = sqrt(d2 / qa);
+        a.x = max(a.x, tc - half_t);
+        a.y = min(a.y, tc + half_t);
+    }
+    const auto lok = l.y > l.x;
+    const auto aok = a.y > a.x;
+    if (lok && aok) { return float3(min(l.x, a.x), max(l.y, a.y), 1.0f); }
+    if (lok) { return float3(l, 1.0f); }
+    if (aok) { return float3(a, 1.0f); }
+    return float3(0.0f);
+}
+
 // hole_span returns the ray's parametric span inside hole `i`, as
 // slab_interval does: (enter, exit, hit). z == 0 or exit <= enter means the ray
 // misses the hole.
 float3 hole_span(uint i, float3 ro, float3 rd) {
     const auto hole = S.holes[i];
-    return slab_interval(hole.mn.xyz, hole.mx.xyz, ro, rd);
+    const auto s = slab_interval(hole.mn.xyz, hole.mx.xyz, ro, rd);
+    if (FEAT_ARCH && hole.mx.w != 0.0f && s.z != 0.0f) {
+        return arch_span(hole, s, ro, rd);
+    }
+    return s;
 }
 
 // box_holed_nearest performs the CSG difference of the box span [tmin,tmax]
@@ -128,7 +200,17 @@ float3 hole_span(uint i, float3 ro, float3 rd) {
 // containing the current t. Each step lands on that hole's far wall, which is
 // itself solid material, so `count` passes always converge.
 float box_holed_nearest(Prim p, float3 ro, float3 rd, float tmin, float tmax, uint count) {
-    const auto start = to_u32(p.geo_a.w);
+    auto start = to_u32(p.geo_a.w);
+    if (FEAT_ARCH && S.holes[start].mx.w < 0.0f) { // the box's own arched top
+        const auto os = hole_span(start, ro, rd);
+        if (os.z == 0.0f || os.y < RAY_EPSILON) {
+            return T_MISS;
+        }
+        tmin = os.x;
+        tmax = os.y;
+        start = start + 1u;
+        count = count - 1u;
+    }
     auto t = max(tmin, RAY_EPSILON);
     auto stepped = false;
 
@@ -334,6 +416,23 @@ float hit_torus(Prim p, float3 ro, float3 rd) {
     const auto a1 = 4.0 * ed * (ee - r2 - R2) + 8.0 * R2 * e.y * rd.y;
     const auto a0 = (ee - r2 - R2) * (ee - r2 - R2) - 4.0 * R2 * (r2 - e.y * e.y);
     const auto stepw = (t1 - ts) / 64.0;
+    // A partial ring's flat ends (scene.Torus.arcEnd), then only the roots
+    // inside its arc.
+    const auto cos_half = p.geo_b.w;
+    const auto mid = p.geo_b.yz;
+    auto best = T_MISS;
+    if (cos_half > -1.0) {
+        for (auto i = 0; i < 2; i++) {
+            const auto s = sqrt(max(1.0 - cos_half * cos_half, 0.0)) * (i == 0 ? 1.0 : -1.0);
+            const auto al = float2(mid.x * cos_half - mid.y * s, mid.y * cos_half + mid.x * s);
+            const auto out = float2(-al.y, al.x);
+            const auto dn = dot(rd.xz, out);
+            if (abs(dn) < 1e-9) { continue; }
+            const auto t = -dot(e0.xz, out) / dn;
+            const auto h = e0 + rd * t - float3(al.x, 0.0, al.y) * bigR;
+            if (t > RAY_EPSILON && t < best && dot(h, h) <= r2) { best = t; }
+        }
+    }
     auto prev = torus_poly(a4, a3, a2, a1, a0, 0.0);
     for (auto i = 1u; i <= 64u; i = i + 1u) {
         const auto t = float(i) * stepw;
@@ -351,12 +450,15 @@ float hit_torus(Prim p, float3 ro, float3 rd) {
             }
             const auto tr2 = ts + (lo + hi) * 0.5;
             if (tr2 > RAY_EPSILON) {
-                return tr2;
+                const auto h = e0.xz + rd.xz * tr2;
+                if (cos_half <= -1.0 || dot(h, mid) >= cos_half * length(h)) {
+                    return min(tr2, best);
+                }
             }
         }
         prev = v;
     }
-    return T_MISS;
+    return best;
 }
 
 float hit_ring(Prim p, float3 ro, float3 rd) {

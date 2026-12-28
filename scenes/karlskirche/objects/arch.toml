@@ -1,29 +1,25 @@
-# Half-round of wedge stones that turns a square hole in a wall into an arch,
-# with a gilded moulding on the face toward the axis. Origin: on the rotunda's
-# axis at the arch's springing height; the arch stands at z.
+# Gilded moulding round one of the rotunda's arches, on the face toward the
+# axis. Origin: on the rotunda's axis at the arch's springing height; the wall's
+# face is at z.
 [props]
 hw = 2.6
-z = -14.6
-stone = [0.46, 0.41, 0.33]
+z = -14.05
+band = 0.22
 
-# for j in range(9)
-# let t = (j + 0.5) * 20
-[[box]]
-material = "diffuse"
-albedo = 'stone'
-texture = "cement"
-center = ['cos(t) * (hw + 0.56)', 'sin(t) * (hw + 0.56)', 'z']
-size = [1.12, 1.32, 1.16]
-rotate_z = 't'
-collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.84, 0.52, 0.13]
 reflect = 0.34
 reflect_blur = 0.07
 rough = 0.07
-center = ['cos(t) * (hw + 0.2)', 'sin(t) * (hw + 0.2)', 'z + 0.6']
-size = [0.2, 0.99, 0.14]
-rotate_z = 't'
+pos = [0, 0, 'z - 0.02']
+anchor = [0.5, 0, 0]
+size = ['2 * (hw + band)', 'hw + band', 0.14]
+arch = 'hw + band'
+arch_axis = "z"
 collision = false
-# endfor
+[[box.hole]]
+pos = [0, -1, 'z - 1']
+anchor = [0.5, 0, 0]
+size = ['2 * hw', 'hw + 1', 2]
+arch = 'hw'

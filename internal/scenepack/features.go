@@ -23,6 +23,7 @@ type Features struct {
 	Terrain  bool
 	Water    bool
 	Campfire bool
+	Arch     bool // a box or a hole with an arched top
 	// Prim is indexed by primitive kind (primSphere..primLens): true when the
 	// scene packs at least one of that kind, in prims or blockers.
 	Prim [PrimKindCount]bool
@@ -33,7 +34,7 @@ const PrimKindCount = 8
 
 // AllFeatures is the generic shader: nothing stripped.
 func AllFeatures() Features {
-	f := Features{Terrain: true, Water: true, Campfire: true}
+	f := Features{Terrain: true, Water: true, Campfire: true, Arch: true}
 	for i := range f.Prim {
 		f.Prim[i] = true
 	}
@@ -51,6 +52,9 @@ func (f Features) Describe() string {
 	}
 	if !f.Campfire {
 		off = append(off, "campfire")
+	}
+	if !f.Arch {
+		off = append(off, "arches")
 	}
 	kinds := 0
 	for _, on := range f.Prim {

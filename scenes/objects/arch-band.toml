@@ -1,0 +1,54 @@
+# A curved band round an arched opening: an archivolt, a rib, a moulded frame.
+# Its inner edge is the opening's own curve, and it is equally wide all along,
+# whether the arch is flat, round or pointed.
+#
+# Origin: the middle of the springing line, at the band's back. The opening is
+# in the XY plane; the band stands out toward -Z.
+#
+# Props:
+#   width    of the opening                                          (2.0)
+#   rise     of its arch above the springing line                    (1.0)
+#   shape    "round" or "pointed"; as arch_shape on the opening    ("round")
+#   band     how wide the band is                                    (0.25)
+#   depth    how far it stands out                                   (0.15)
+#   legs     how far it goes down beside the opening                 (0)
+#   albedo, texture
+[props]
+width = 2.0
+rise = 1.0
+shape = "round"
+band = 0.25
+depth = 0.15
+legs = 0.0
+albedo = [0.62, 0.59, 0.52]
+texture = "cement"
+
+[const]
+hw = 'width / 2'
+# the opening's arcs, as scene.NewArch finds them
+round_k = 'hw / (2 * rise)'
+tall_k = 'rise / (2 * hw)'
+k = 'shape == "round" ? round_k : (tall_k > 1.5 * round_k ? tall_k : 1.5 * round_k)'
+cx = 'k * rise - hw / 2'
+cy = 'rise / 2 - k * hw'
+r = 'sqrt((cx + hw) * (cx + hw) + cy * cy)'
+# the same centres, a band further out, down to the same springing line
+hwo = 'sqrt((r + band) * (r + band) - cy * cy) - cx'
+top = 'cy + sqrt((r + band) * (r + band) - cx * cx)'
+
+[[box]]
+material = "diffuse"
+albedo = 'albedo'
+texture = 'texture'
+pos = [0, '-legs', 0]
+anchor = [0.5, 0, 1]
+size = ['2 * hwo', 'legs + top', 'depth']
+arch = 'top'
+arch_radius = 'r + band'
+arch_axis = "z"
+[[box.hole]]
+pos = [0, '-legs - 1', 1]
+anchor = [0.5, 0, 1]
+size = ['width', 'legs + 1 + rise', 'depth + 2']
+arch = 'rise'
+arch_shape = 'shape'

@@ -167,17 +167,22 @@ size = [0.5, 0.18, 0.6]
 # ============================================================ GATE PASSAGE ====
 
 # for e in range(2)
-# for j in range(7)
-# let t = (j + 0.5) * 180 / 7
-[[box]] # arch stones at both ends
+[[box]] # an arch at both ends
 material = "diffuse"
-albedo = [0.34, 0.31, 0.25]
+albedo = 'wall'
 texture = "cement"
-center = ['-5.2 + cos(t) * 2.0', '2.3 + sin(t) * 1.75', 'e == 0 ? 0.1 : 8.9']
-size = [0.5, 1.0, 0.5]
-rotate_z = 't'
-collision = false
-# endfor
+pos = [-7.0, 0, 'e == 0 ? 0 : 8.5']
+size = [3.6, 'y1', 0.5]
+[[box.hole]]
+pos = [-6.85, -1, 'e == 0 ? -1 : 7.5']
+size = [3.3, 4.75, 2.5]
+arch = 1.6
+[[include]]
+file = "../objects/arch-band.toml"
+transform_origin = [0, 0, 0]
+at = [-5.2, 2.15, 'e == 0 ? 0 : 9']
+rotate_y = 'e * 180'
+props = { width = 3.3, rise = 1.6, band = 0.34, depth = 0.1, legs = 2.15, albedo = [0.34, 0.31, 0.25] }
 # endfor
 [[box]] # one gate leaf, off its hinge and leaning
 material = "diffuse"

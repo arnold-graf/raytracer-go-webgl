@@ -116,6 +116,9 @@ func New(w, h int) (*Renderer, error) {
 // constant 14, msl/types.h): trace_main gathers the bounce itself.
 const featGatherBit = 1 << 13
 
+// featArchBit is FEAT_ARCH's (constant 15): arched boxes and holes.
+const featArchBit = 1 << 14
+
 // syncFeatures specializes the pipelines on the scene's features
 // (scenepack.Features): FEAT_* are function constants, so a feature the scene lacks is compiled out rather than skipped
 // at run time, which frees the registers it held in the megakernel.
@@ -168,6 +171,9 @@ func pureFeatureMask(f scenepack.Features) uint32 {
 		if on {
 			m |= 1 << i
 		}
+	}
+	if f.Arch {
+		m |= featArchBit
 	}
 	prims := os.Getenv("RT_SPECIALIZE_PRIMS") != ""
 	for i, on := range f.Prim {

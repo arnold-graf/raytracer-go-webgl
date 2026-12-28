@@ -156,10 +156,56 @@ type planeDTO struct {
 // width/height/depth.
 type holeDTO struct {
 	boxExtentDTO
+	archDTO
+}
+
+// archDTO curves the top of a box or a hole (scene.Arch): arch is the rise of
+// the curve, the part of the height above the springing line.
+type archDTO struct {
+	Arch      float64 `toml:"arch"`
+	ArchShape string  `toml:"arch_shape"`
+	ArchAxis  string  `toml:"arch_axis"`
+	// ArchRadius sets the arcs' radius, instead of a shape's default.
+	ArchRadius float64 `toml:"arch_radius"`
+}
+
+// build resolves the profile for a region min..max; alongX is the direction it
+// runs through when arch_axis does not say.
+func (d archDTO) build(min, max vec.V, alongX bool) (scene.Arch, error) {
+	if d.Arch == 0 {
+		if d.ArchShape != "" || d.ArchAxis != "" || d.ArchRadius != 0 {
+			return scene.Arch{}, fmt.Errorf("arch_shape, arch_axis and arch_radius need arch, the rise of the curve")
+		}
+		return scene.Arch{}, nil
+	}
+	switch d.ArchAxis {
+	case "":
+	case "x":
+		alongX = true
+	case "z":
+		alongX = false
+	default:
+		return scene.Arch{}, fmt.Errorf("unknown arch_axis %q (x, z)", d.ArchAxis)
+	}
+	if h := max.Y - min.Y; d.Arch > h+1e-6 {
+		return scene.Arch{}, fmt.Errorf("arch rises %.3g, more than the height %.3g", d.Arch, h)
+	}
+	hw := (max.X - min.X) / 2
+	if alongX {
+		hw = (max.Z - min.Z) / 2
+	}
+	if d.ArchRadius != 0 {
+		if d.ArchShape != "" {
+			return scene.Arch{}, fmt.Errorf("set arch_shape or arch_radius, not both")
+		}
+		return scene.NewArchRadius(hw, d.Arch, d.ArchRadius, alongX)
+	}
+	return scene.NewArch(hw, d.Arch, d.ArchShape, alongX)
 }
 
 type boxDTO struct {
 	boxExtentDTO
+	archDTO
 	Hole []holeDTO `toml:"hole"`
 	transformDTO
 	surfaceDTO
@@ -320,6 +366,8 @@ type torusDTO struct {
 	Center vec3    `toml:"center"`
 	Major  float64 `toml:"major"`
 	Minor  float64 `toml:"minor"`
+	// Arc keeps the ring from arc[0] to arc[1] degrees (scene.Torus.ArcFrom).
+	Arc *[2]float64 `toml:"arc"`
 	transformDTO
 	surfaceDTO
 	interactPropsDTO
@@ -1330,9 +1378,19 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			if err != nil {
 				return nil, fmt.Errorf("box[%d].hole[%d]: %w", i, j, err)
 			}
-			holes = append(holes, scene.AABB{Min: hmin, Max: hmax})
+			// A hole's arch runs along the axis it pierces the box on.
+			throughX := hmin.X <= min.X && hmax.X >= max.X && !(hmin.Z <= min.Z && hmax.Z >= max.Z)
+			arch, err := h.archDTO.build(hmin, hmax, throughX)
+			if err != nil {
+				return nil, fmt.Errorf("box[%d].hole[%d]: %w", i, j, err)
+			}
+			holes = append(holes, scene.AABB{Min: hmin, Max: hmax, Arch: arch})
 		}
-		s.Boxes = append(s.Boxes, scene.Box{Min: min, Max: max, Holes: holes, Surface: surf, FaceTex: faceTex})
+		arch, err := d.archDTO.build(min, max, max.X-min.X < max.Z-min.Z)
+		if err != nil {
+			return nil, fmt.Errorf("box[%d]: %w", i, err)
+		}
+		s.Boxes = append(s.Boxes, scene.Box{Min: min, Max: max, Holes: holes, Arch: arch, Surface: surf, FaceTex: faceTex})
 		if d.OnUse != "" {
 			iaIdx := s.RegisterInteractable(d.interactPropsDTO.build())
 			s.SetBoxInteract(len(s.Boxes)-1, iaIdx)
@@ -1383,7 +1441,14 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		center := d.Center.toV()
 		surf.Xform = d.transformDTO.buildPlacement(center)
 		surf.Src = dto.src.id("torus", i)
-		s.Tori = append(s.Tori, scene.Torus{Center: center, R: d.Major, Rm: d.Minor, Surface: surf})
+		tor := scene.Torus{Center: center, R: d.Major, Rm: d.Minor, Surface: surf}
+		if d.Arc != nil {
+			tor.ArcFrom, tor.ArcSweep = d.Arc[0], d.Arc[1]-d.Arc[0]
+			if tor.ArcSweep <= 0 || tor.ArcSweep > 360 {
+				return nil, fmt.Errorf("torus[%d]: arc must run from a smaller to a larger angle, at most 360 degrees apart", i)
+			}
+		}
+		s.Tori = append(s.Tori, tor)
 		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimTorus, Index: len(s.Tori) - 1})
 	}
 	for i, d := range dto.Ring {

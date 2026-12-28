@@ -232,11 +232,12 @@ func (p *Plane) AlbedoAt(hit vec.V) vec.V {
 	return p.Albedo
 }
 
-// AABB is an axis-aligned box region, used to carve rectangular openings out of
-// a Box (see Box.Holes).
+// AABB is an axis-aligned box region, used to carve openings out of a Box (see
+// Box.Holes). Arch, if set, curves its top.
 type AABB struct {
-	Min vec.V
-	Max vec.V
+	Min  vec.V
+	Max  vec.V
+	Arch Arch
 }
 
 // Box is an axis-aligned bounding box. When Holes is non-empty each listed AABB
@@ -248,6 +249,8 @@ type Box struct {
 	Min   vec.V
 	Max   vec.V
 	Holes []AABB
+	// Arch curves the top of the box itself; zero for a plain box.
+	Arch Arch
 	Surface
 	// FaceTex holds optional per-face texture ids (+X, -X, +Y, -Y, +Z, -Z).
 	// Zero means no texture on that face.
@@ -300,18 +303,18 @@ func (b *Box) WorldBounds() (vec.V, vec.V) {
 }
 
 // SolidFragments decomposes the box minus its holes into disjoint axis-aligned
-// solid pieces in local space. A box without holes returns a single fragment.
+// solid pieces in local space, arches cut into slices. A plain box returns a
+// single fragment.
 func (b *Box) SolidFragments() []AABB {
-	if len(b.Holes) == 0 {
-		return []AABB{{Min: b.Min, Max: b.Max}}
-	}
-	solids := []AABB{{Min: b.Min, Max: b.Max}}
+	solids := b.outline().slices()
 	for _, hole := range b.Holes {
-		var next []AABB
-		for _, s := range solids {
-			next = append(next, subtractAABB(s, hole)...)
+		for _, cut := range hole.slices() {
+			var next []AABB
+			for _, s := range solids {
+				next = append(next, subtractAABB(s, cut)...)
+			}
+			solids = next
 		}
-		solids = next
 	}
 	const eps = 1e-6
 	out := solids[:0]
@@ -397,7 +400,7 @@ func (b *Box) TopOpenAt(x, z float64) bool {
 	const eps = 1e-4
 	for i := range b.Holes {
 		h := b.Holes[i]
-		if h.Max.Y < b.Max.Y-eps {
+		if h.Max.Y < b.Max.Y-eps || h.Arch.Rise > 0 {
 			continue // hole does not reach the top face
 		}
 		if p.X > h.Min.X && p.X < h.Max.X && p.Z > h.Min.Z && p.Z < h.Max.Z {
@@ -433,7 +436,15 @@ func (b *Box) PassableThroughHole(x, z, bandLo, headY, radius float64) bool {
 	const eps = 1e-4
 	for i := range b.Holes {
 		h := b.Holes[i]
-		if h.Min.Y > yLo+eps || h.Max.Y < yHi-eps {
+		top := h.Max.Y
+		if h.Arch.Rise > 0 { // the head clears the curve at both shoulders
+			u := lo.X
+			if h.Arch.AlongX {
+				u = lo.Z
+			}
+			top = math.Min(h.topAt(u-radius), h.topAt(u+radius))
+		}
+		if h.Min.Y > yLo+eps || top < yHi-eps {
 			continue // a sill or lintel still crosses the player's body
 		}
 		// Along the travel (thin) axis the opening pierces the whole wall, so the
@@ -590,7 +601,7 @@ func slabInterval(min, max vec.V, r vec.Ray) (tmin, tmax float64, ok bool) {
 
 // Intersect returns the nearest positive hit distance, or Inf on a miss.
 func (b *Box) Intersect(r vec.Ray) float64 {
-	tmin, tmax, ok := slabInterval(b.Min, b.Max, r)
+	tmin, tmax, ok := b.outline().span(r)
 	if !ok || tmax < eps {
 		return Inf
 	}
@@ -609,7 +620,7 @@ func (b *Box) Intersect(r vec.Ray) float64 {
 	segs := [8]span{{tmin, tmax}}
 	n := 1
 	for hi := range b.Holes {
-		h0, h1, hok := slabInterval(b.Holes[hi].Min, b.Holes[hi].Max, r)
+		h0, h1, hok := b.Holes[hi].span(r)
 		if !hok || h1 <= h0 {
 			continue
 		}
@@ -682,9 +693,9 @@ func faceAxis(min, max, p vec.V) (vec.V, float64) {
 // point may lie on the inner face of a cutout, whose outward normal points into
 // the opening (the negative of the hole's own face normal).
 func (b *Box) Normal(p vec.V) vec.V {
-	bestN, bestD := faceAxis(b.Min, b.Max, p)
+	bestN, bestD := b.outline().face(p)
 	for i := range b.Holes {
-		if n, d := faceAxis(b.Holes[i].Min, b.Holes[i].Max, p); d < bestD {
+		if n, d := b.Holes[i].face(p); d < bestD {
 			bestN, bestD = n.Neg(), d
 		}
 	}
@@ -1414,11 +1425,63 @@ type Torus struct {
 	Center vec.V
 	R      float64 // major radius
 	Rm     float64 // minor radius
+	// Arc keeps only part of the ring: from ArcFrom through ArcSweep degrees,
+	// counted the way rotate_y turns (0 = +X, 90 = -Z), its ends closed flat.
+	// ArcSweep 0 is the whole ring.
+	ArcFrom, ArcSweep float64
 	Surface
+}
+
+// ArcMid returns the direction (x, z) of the arc's middle and the cosine of
+// half its sweep; -1 for a whole ring.
+func (tr *Torus) ArcMid() (x, z, cosHalf float64) {
+	if tr.ArcSweep <= 0 || tr.ArcSweep >= 360 {
+		return 1, 0, -1
+	}
+	m := (tr.ArcFrom + tr.ArcSweep/2) * math.Pi / 180
+	return math.Cos(m), -math.Sin(m), math.Cos(tr.ArcSweep * math.Pi / 360)
+}
+
+// arcEnd is one flat end of a partial ring: along is the radial direction the
+// end lies in, out the outward normal.
+func (tr *Torus) arcEnd(i int) (along, out vec.V) {
+	mx, mz, c := tr.ArcMid()
+	s := math.Sqrt(math.Max(1-c*c, 0))
+	if i == 1 {
+		s = -s
+	}
+	along = vec.V{X: mx*c - mz*s, Z: mz*c + mx*s}
+	if i == 1 {
+		return along, vec.V{X: along.Z, Z: -along.X}
+	}
+	return along, vec.V{X: -along.Z, Z: along.X}
+}
+
+// inArc reports whether e, relative to the centre, lies in the ring's arc.
+func (tr *Torus) inArc(e vec.V) bool {
+	mx, mz, c := tr.ArcMid()
+	return c <= -1 || e.X*mx+e.Z*mz >= c*math.Hypot(e.X, e.Z)
 }
 
 // LocalBounds is the torus's axis-aligned box in its own (pre-Xform) space.
 func (tr *Torus) LocalBounds() (vec.V, vec.V) {
+	if _, _, c := tr.ArcMid(); c > -1 { // the ends, and every axis the arc crosses
+		a0, _ := tr.arcEnd(0)
+		a1, _ := tr.arcEnd(1)
+		pts := []vec.V{a0, a1}
+		for _, ax := range [4]vec.V{{X: 1}, {X: -1}, {Z: 1}, {Z: -1}} {
+			if tr.inArc(ax) {
+				pts = append(pts, ax)
+			}
+		}
+		lo, hi := vec.New(1, 0, 1), vec.New(-1, 0, -1)
+		for _, p := range pts {
+			lo = vec.New(math.Min(lo.X, p.X), 0, math.Min(lo.Z, p.Z))
+			hi = vec.New(math.Max(hi.X, p.X), 0, math.Max(hi.Z, p.Z))
+		}
+		m := vec.New(tr.Rm, tr.Rm, tr.Rm)
+		return tr.Center.Add(lo.Scale(tr.R)).Sub(m), tr.Center.Add(hi.Scale(tr.R)).Add(m)
+	}
 	rxz := tr.R + tr.Rm
 	return vec.V{X: tr.Center.X - rxz, Y: tr.Center.Y - tr.Rm, Z: tr.Center.Z - rxz},
 		vec.V{X: tr.Center.X + rxz, Y: tr.Center.Y + tr.Rm, Z: tr.Center.Z + rxz}
@@ -1459,6 +1522,22 @@ func (tr *Torus) Intersect(r vec.Ray) float64 {
 	ed = e.Dot(r.Dir)
 	ee = e.LenSq()
 
+	best := Inf
+	if _, _, c := tr.ArcMid(); c > -1 {
+		for i := range 2 {
+			along, out := tr.arcEnd(i)
+			dn := r.Dir.Dot(out)
+			if math.Abs(dn) < 1e-12 {
+				continue
+			}
+			t := -r.Origin.Sub(tr.Center).Dot(out) / dn
+			h := r.Origin.Add(r.Dir.Scale(t)).Sub(tr.Center)
+			if t > eps && t < best && h.Sub(along.Scale(tr.R)).LenSq() <= tr.Rm*tr.Rm {
+				best = t
+			}
+		}
+	}
+
 	R2 := tr.R * tr.R
 	r2 := tr.Rm * tr.Rm
 	a4 := dd * dd
@@ -1488,18 +1567,26 @@ func (tr *Torus) Intersect(r vec.Ray) float64 {
 				}
 			}
 			tr2 := ts + (lo+hi)*0.5
-			if tr2 > eps {
-				return tr2
+			if tr2 > eps && tr.inArc(r.At(tr2).Sub(tr.Center)) {
+				return math.Min(tr2, best)
 			}
 		}
 		prev = v
 	}
-	return Inf
+	return best
 }
 
 // Normal returns the outward unit normal at surface point p.
 func (tr *Torus) Normal(p vec.V) vec.V {
 	e := p.Sub(tr.Center)
+	if _, _, c := tr.ArcMid(); c > -1 {
+		tube := math.Abs(math.Hypot(math.Hypot(e.X, e.Z)-tr.R, e.Y) - tr.Rm)
+		for i := range 2 {
+			if along, out := tr.arcEnd(i); e.Dot(along) > 0 && math.Abs(e.Dot(out)) < tube {
+				return out
+			}
+		}
+	}
 	l := math.Hypot(e.X, e.Z)
 	if l == 0 {
 		l = 1e-9

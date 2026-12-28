@@ -85,7 +85,7 @@ func (w *World) buildFromScene(sc *scene.Scene) error {
 		if !b.Collides() {
 			continue
 		}
-		if len(b.Holes) > 0 {
+		if !b.Plain() {
 			for _, frag := range b.SolidFragments() {
 				part := scene.Box{Min: frag.Min, Max: frag.Max, Surface: b.Surface}
 				p, s := boxCompoundPart(part, inv, true)

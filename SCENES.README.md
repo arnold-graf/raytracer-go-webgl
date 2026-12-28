@@ -253,6 +253,41 @@ size = [0.6, 2.0, 2.0]
 `[[box.hole]]` sub-tables subtract rectangular volumes from the box — used for
 windows and doorways. A box may have multiple holes.
 
+#### Arches
+
+`arch` curves the top of a hole, or of the box itself. It is the rise: how much
+of the height lies above the springing line, where the sides start to bend.
+
+```toml
+[[box]]                    # a wall
+pos = [-3, 0, 0]
+size = [6, 5, 0.5]
+[[box.hole]]               # a round-arched doorway, 3 m to the crown
+pos = [-1, -1, -1]
+size = [2, 4, 3]
+arch = 1.0
+```
+
+| `arch` | shape |
+|---|---|
+| less than half the width | a flat, segmental arch |
+| half the width | a semicircle |
+| more than half the width | a pointed, Gothic arch; `width * 0.866` is the equilateral one, more a lancet |
+
+- `arch_shape = "pointed"` gives a low arch a tip as well; `"round"` insists on
+  a round one. `arch_radius` sets the arcs' radius directly: larger is sharper.
+- `arch_axis = "x"` or `"z"` is the direction the arch runs through. By default a
+  hole takes the axis it pierces the box on, a box its thinner side.
+- A long hole is a barrel vault. An arched box makes a rounded door leaf or a
+  pane that fills an arched window, and with an arched hole in it a curved band;
+  `scenes/objects/arch-band.toml` is that band, for any of these arches.
+- Two long arched holes crossing in one box make a groin vault.
+  `scenes/objects/cellar-vault.toml` is one bay of it, or a barrel vault, with an
+  optional opening for a stair; `cellar-rib.toml` is the arch between two bays.
+- Collision follows the curve in slices of 20 cm or less.
+
+`scenes/preview/arches.toml` shows them all.
+
 ### Cylinder (finite, axis = Y)
 Placed like a box footprint: `pos` is the minimum corner of the square
 bounding the circular cross-section (so `anchor = [0.5, 0, 0.5]` puts `pos` on
@@ -303,6 +338,11 @@ minor = 0.22    # tube radius (so total height = 2*minor)
 material = "metal"
 albedo = [1.0, 0.6, 0.1]
 ```
+
+`arc = [from, to]` keeps part of the ring, in degrees, its ends closed flat: bent
+rails and pipes, handles, round mouldings. The angle counts as `rotate_y` turns
+(0 = +X, 90 = -Z). With `rotate_x = 90` the ring stands upright, 0 is right and
+90 is up, so `arc = [0, 180]` is a half ring standing on its ends.
 
 Spheres, boxes, cylinders, cones and tori are accelerated by a BVH. Planes,
 terrain and water are tested directly.

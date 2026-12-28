@@ -63,7 +63,7 @@
     },
     "box": {
       "type": "array",
-      "description": "TOML [[box]]. Axis-aligned boxes; optional [[box.hole]] sub-tables cut rectangular openings.",
+      "description": "TOML [[box]]. Axis-aligned boxes; optional [[box.hole]] sub-tables cut openings; arch curves the top of either.",
       "items": {
         "$ref": "#/definitions/box"
       }
@@ -772,8 +772,33 @@
       "additionalProperties": false
     },
     "box_hole": {
-      "description": "TOML [[box.hole]] nested under a [[box]]. Rectangular void subtracted from the parent box; should pierce fully through the faces it cuts.",
-      "$ref": "#/definitions/box_extent_pos_size"
+      "description": "TOML [[box.hole]] nested under a [[box]]. Void subtracted from the parent box, rectangular or arched (arch); should pierce fully through the faces it cuts.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/box_extent_pos_size"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arch": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Curves the top: the rise of the arch, the part of the height above its springing line. Up to half the width gives a round arch, more a pointed one (see arch_shape)."
+            },
+            "arch_shape": {
+              "type": "string",
+              "description": "\"round\" or \"pointed\" (Gothic), or an expression. Default: round while arch is at most half the width, pointed above that."
+            },
+            "arch_radius": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Radius of the arch's arcs, instead of arch_shape's default. Larger gives straighter sides and a sharper tip."
+            },
+            "arch_axis": {
+              "type": "string",
+              "description": "\"x\" or \"z\": the horizontal axis the arch runs along, or an expression. Default: for a hole the axis it pierces the box on, for a box its thinner side."
+            }
+          }
+        }
+      ]
     },
     "sphere": {
       "allOf": [
@@ -893,6 +918,22 @@
             "size": {
               "$ref": "#/definitions/vec3",
               "description": "Extent [width, height, depth] along +X, +Y, +Z. Replaces width/height/depth."
+            },
+            "arch": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Curves the top: the rise of the arch, the part of the height above its springing line. Up to half the width gives a round arch, more a pointed one (see arch_shape)."
+            },
+            "arch_shape": {
+              "type": "string",
+              "description": "\"round\" or \"pointed\" (Gothic), or an expression. Default: round while arch is at most half the width, pointed above that."
+            },
+            "arch_radius": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Radius of the arch's arcs, instead of arch_shape's default. Larger gives straighter sides and a sharper tip."
+            },
+            "arch_axis": {
+              "type": "string",
+              "description": "\"x\" or \"z\": the horizontal axis the arch runs along, or an expression. Default: for a hole the axis it pierces the box on, for a box its thinner side."
             },
             "hole": {
               "type": "array",
@@ -1111,6 +1152,15 @@
             "minor": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Minor radius (tube thickness)."
+            },
+            "arc": {
+              "description": "Keep only the ring from arc[0] to arc[1] degrees, with flat ends. Counted as rotate_y turns: 0 = +X, 90 = -Z; with rotate_x = 90 the ring stands upright and 90 is up.",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/number_or_expr"
+              },
+              "minItems": 2,
+              "maxItems": 2
             }
           },
           "required": [

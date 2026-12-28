@@ -26,7 +26,7 @@ func (s *Scene) StaticHits(pmin, pmax vec.V, skipBox func(int) bool) []StaticHit
 			continue
 		}
 		b := &s.Boxes[i]
-		if len(b.Holes) > 0 {
+		if !b.Plain() {
 			if b.OverlapsSolid(pmin, pmax, util.DefaultPenetration) {
 				hits = append(hits, StaticHit{Box: i})
 			}

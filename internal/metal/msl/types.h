@@ -314,7 +314,7 @@ struct Prim {
                                      // cylinder: cx, cz, radius, ymin | cone: cx, cz, rbase, ybase
                                      // torus: center.xyz, majorR
                                      // ring: cx, cz, radius, cy
-    float4 geo_b;                    // box: max.xyz, holeCount | sphere: cut_off | cylinder: ymax, radius_top | cone: ytip | torus: minorR | ring: height
+    float4 geo_b;                    // box: max.xyz, holeCount | sphere: cut_off | cylinder: ymax, radius_top | cone: ytip | torus: minorR, arc middle dir x, z, cos(half arc) | ring: height
     float4 albedo;                   // linear rgb in xyz
     float4 albedo2;                  // checker second color
     float4 surf;                     // rough, ior, reflect, transmit
@@ -328,6 +328,9 @@ static_assert(sizeof(Prim) == 160, "Prim must match the layout scenepack packs")
 
 // Hole mirrors GPUHole in scene.go (std430, 32-byte stride): one axis-aligned
 // region subtracted from a box (CSG difference) in the box's local space.
+// An arched top (scene.Arch) rides in w: mn.w its rise, negative when it runs
+// along X; mx.w its K, 0 for none, negative on the record that is the box's own
+// outline. That one comes first in the box's range.
 struct Hole {
     float4 mn;
     float4 mx;
@@ -997,7 +1000,7 @@ constant float GLOSSY_MIN_CONTRIB = 0.05;
 // these, such as add_point_light_raw: that one measured 33 ms.
 #define NOINLINE __attribute__((noinline))
 
-// The FEAT_* flags are function constants 1..14, set per scene at pipeline
+// The FEAT_* flags are function constants 1..15, set per scene at pipeline
 // creation (mtl_pure_set_features, from scenepack's
 // featuresFor). Undefined, each is true: everything compiled in.
 constant bool FEAT_TERRAIN_FC [[function_constant(1)]];
@@ -1070,6 +1073,10 @@ constant bool FEAT_PORTAL = !is_function_constant_defined(FEAT_PORTAL_FC) || FEA
 // bounce_quarter does all of it, so the megakernel carries no gather.
 constant bool FEAT_GATHER_FC [[function_constant(14)]];
 constant bool FEAT_GATHER = !is_function_constant_defined(FEAT_GATHER_FC) || FEAT_GATHER_FC;
+
+// Arched boxes and holes (scene.Arch): on only for a scene that has one.
+constant bool FEAT_ARCH_FC [[function_constant(15)]];
+constant bool FEAT_ARCH = !is_function_constant_defined(FEAT_ARCH_FC) || FEAT_ARCH_FC;
 
 // Point-light attenuation: att = 1 / (LIGHT_ATTEN_BASE + LIGHT_ATTEN_QUADRATIC × d²)
 constant float LIGHT_ATTEN_BASE = 0.5;        // Floor — stops singularity at d = 0

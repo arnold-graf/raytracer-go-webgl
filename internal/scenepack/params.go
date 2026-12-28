@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"math"
 	"os"
+	"slices"
 	"sync"
 
 	"raytracer/internal/camera"
@@ -258,6 +259,7 @@ func featuresFor(p *renderParams) Features {
 		Terrain:  len(p.terrains) > 0,
 		Water:    len(p.waters) > 0,
 		Campfire: len(p.campfireParams) > 0,
+		Arch:     slices.ContainsFunc(p.holes, func(h GPUHole) bool { return h.Max[3] != 0 }),
 	}
 	// Blockers go through the same hit_prim dispatch as prims, so a kind used
 	// only for shadow casting must keep its arm.

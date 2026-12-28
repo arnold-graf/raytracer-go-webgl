@@ -285,6 +285,7 @@ size = ['x1 - x0', 7.9, 6]
 [[box.hole]] # the culvert under the church
 pos = [-21, -5.7, -59.6]
 size = [2, 2.4, 3]
+arch = 1.0
 # endif
 [[box]]
 material = "diffuse"
@@ -312,17 +313,19 @@ anchor = [0.5, 0, 0.5]
 width = 2.0
 height = 2.3
 rotate_y = 180
-# for i in range(7)
-# let t = (i + 0.5) * 180 / 7
 [[box]] # stones round it
 material = "diffuse"
 albedo = [0.50, 0.47, 0.40]
 texture = "cement"
-center = ['-20 + cos(t) * 1.35', '-4.0 + sin(t) * 1.15', -57.4]
-size = [0.5, 0.62, 0.35]
-rotate_z = 't'
+pos = [-20, -6.2, -57.6]
+anchor = [0.5, 0, 0]
+size = [2.84, 3.32, 0.32]
+arch = 1.42
 collision = false
-# endfor
+[[box.hole]]
+pos = [-21, -7, -58]
+size = [2, 3.7, 1]
+arch = 1.0
 # for i in range(3)
 [[cylinder]] # what is left of the grating
 material = "diffuse"
