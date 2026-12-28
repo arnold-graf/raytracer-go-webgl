@@ -1,0 +1,75 @@
+# Wrought-iron ornament for a balustrade or grille: two tendrils spring from the
+# foot and roll up, two more fall from the top, a gilt flower between them.
+# Origin: its middle; it lies in the XY plane, w wide and 2 * hb high.
+[props]
+w = 1.1
+hb = 0.33
+iron = [0.045, 0.055, 0.05]
+gilt = [0.78, 0.54, 0.20]
+[const]
+r = 'w * 0.25'      # tendrils from the foot
+c = 'w * 0.085'     # the curl they end in
+t = 'w * 0.41'      # tendrils from the top
+[[cylinder]] # stem
+material = "diffuse"
+albedo = 'iron'
+pos = [0, '-hb', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.022
+height = '2 * hb'
+collision = false
+[[sphere]] # flower
+material = "diffuse"
+albedo = 'gilt'
+center = [0, 0.04, 0]
+radius = 0.038
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = 'gilt'
+center = [0, 0.04, 0]
+major = 0.075
+minor = 0.012
+rotate_x = 90
+collision = false
+# for i in range(2)
+[[torus]]
+material = "diffuse"
+albedo = 'iron'
+center = ['(i * 2 - 1) * r', '-hb', 0]
+major = 'r'
+minor = 0.013
+rotate_x = 90
+arc = ['i * 90', '90 + i * 90']
+collision = false
+[[torus]] # curl
+material = "diffuse"
+albedo = 'iron'
+center = ['(i * 2 - 1) * r', '-hb + r - c', 0]
+major = 'c'
+minor = 0.012
+rotate_x = 90
+arc = ['i == 0 ? 90 : -160', 'i == 0 ? 340 : 90']
+collision = false
+[[sphere]] # bud in the curl
+material = "diffuse"
+albedo = 'gilt'
+center = ['(i * 2 - 1) * r', '-hb + r - c', 0]
+radius = 0.026
+collision = false
+[[torus]]
+material = "diffuse"
+albedo = 'iron'
+center = ['(i * 2 - 1) * t', 'hb', 0]
+major = 't'
+minor = 0.013
+rotate_x = 90
+arc = ['i == 0 ? -90 : 180', 'i == 0 ? 0 : 270']
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gilt'
+center = ['(i * 2 - 1) * t', 'hb - t', 0]
+radius = 0.024
+collision = false
+# endfor

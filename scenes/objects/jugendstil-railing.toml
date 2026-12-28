@@ -1,0 +1,105 @@
+# One straight section of a wrought-iron Jugendstil railing: a stone string at the foot,
+# wrought-iron whiplash curves with gilt buds, a round mahogany handrail.
+#
+# It runs along +X from the origin, climbing `rise` over `run`, in the plane z = 0.
+# y = 0 is its base line, which the string's top stands 10 cm above. Sections that
+# start where another ends join without a gap: the rail's ends are rounded, and
+# newel posts (jugendstil-newel.toml) hide the corners of the ironwork.
+#
+#   run, rise    length on plan, and climb                  (3, 0)
+#   height       handrail above the base line               (0.98)
+#   panels       ornaments along it; about one a metre      (3)
+#   string       depth of the stone string, 0 for none      (0.5)
+#   wood, iron, gilt, stone   colours
+[props]
+run = 3
+rise = 0
+height = 0.98
+panels = 3
+string = 0.5
+wood = [0.20, 0.09, 0.045]
+iron = [0.045, 0.055, 0.05]
+gilt = [0.78, 0.54, 0.20]
+stone = [0.52, 0.49, 0.43]
+
+[const]
+len = 'hypot(run, rise)'
+pitch = 'atan_deg(rise / run)'
+co = 'run / hypot(run, rise)'
+low = 0.17                                      # the two iron rails
+high = 'height - 0.12'
+hb = '(height - 0.12 - 0.17) / 2 * run / hypot(run, rise) - 0.01'  # half the ornament's height
+mid = '(height - 0.12 + 0.17) / 2'
+p = 'hypot(run, rise) / panels'
+
+[[cylinder]] # handrail
+material = "diffuse"
+albedo = 'wood'
+reflect = 0.10
+reflect_blur = 0.06
+pos = ['run / 2', 'rise / 2 + height', 0]
+anchor = [0.5, 0.5, 0.5]
+width = 0.08
+height = 'len'
+rotate_z = 'pitch - 90'
+# for i in range(2)
+[[sphere]] # its rounded ends, where the next section joins
+material = "diffuse"
+albedo = 'wood'
+reflect = 0.10
+reflect_blur = 0.06
+center = ['i * run', 'i * rise + height', 0]
+radius = 0.04
+collision = false
+[[box]] # iron rails
+material = "diffuse"
+albedo = 'iron'
+center = ['run / 2', 'rise / 2 + (i == 0 ? low : high)', 0]
+size = ['len', 0.022, 0.034]
+rotate_z = 'pitch'
+collision = false
+# endfor
+# if string > 0
+[[box]] # string: covers the ends of the steps
+material = "diffuse"
+albedo = 'stone'
+texture = "marble"
+reflect = 0.05
+reflect_blur = 0.1
+center = ['run / 2', 'rise / 2 + 0.10 - string / 2', 0]
+size = ['len', 'string', 0.06]
+rotate_z = 'pitch'
+collision = false
+[[box]] # a gilt line along it
+material = "diffuse"
+albedo = 'gilt'
+center = ['run / 2', 'rise / 2 + 0.03', 0]
+size = ['len', 0.022, 0.074]
+rotate_z = 'pitch'
+collision = false
+shadow = false
+# endif
+
+# for i in range(panels + 1)
+[[cylinder]] # posts between the ornaments
+material = "diffuse"
+albedo = 'iron'
+pos = ['i * run / panels', 'i * rise / panels + 0.08', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.03
+height = 'height - 0.08'
+collision = false
+# endfor
+
+# for i in range(panels)
+[[include]]
+file = "jugendstil-whiplash.toml"
+transform_origin = [0, 0, 0]
+at = ['(i + 0.5) * run / panels', '(i + 0.5) * rise / panels + mid', 0]
+rotate_z = 'pitch'
+[include.props]
+w = 'p'
+hb = 'hb'
+iron = 'iron'
+gilt = 'gilt'
+# endfor
