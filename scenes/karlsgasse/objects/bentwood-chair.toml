@@ -31,9 +31,19 @@ collision = false
 [[torus]] # the bent back, a loop in a loop
 material = "diffuse"
 albedo = 'wood'
-center = [0, 0.74, 0.18]
+center = [0, 0.74, 0.16]
 major = '0.17 - i * 0.065'
 minor = 0.016
 rotate_x = 90
 collision = false
+[[sphere]]
+# if i == 0
+center = [-0.13, 0.75, 0.16]
+# endif
+# if i == 1
+center = [0.13, 0.75, 0.16]
+# endif
+material = "diffuse"
+albedo = 'wood'
+radius = 0.03
 # endfor
