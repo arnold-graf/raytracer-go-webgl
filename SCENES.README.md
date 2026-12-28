@@ -842,6 +842,14 @@ On wood the dark rings stand proud and fine fibres run along the grain; bricks
 stand out of the mortar, worn ones less. `scenes/preview/wood-bump.toml` and
 `scenes/preview/brick-bump.toml` show several depths side by side.
 
+`image(path)` puts a JPEG or PNG on a box, stretched over each face: a painting, a
+poster, a map. The path starts at the repo root. The file is cropped round its
+middle to the shape of the face and scaled to 1024 x 1024; `albedo` tints it. Use
+`texture_front`/`texture_back` for one face only. A missing file gives a dark
+placeholder picture and a line in the log, not an error, so a scene can name
+pictures that do not exist yet. Up to 48 different files at once.
+`scenes/abtei/objects/painting.toml` is a ready-made gilt frame.
+
 `stone_wall` is a natural rubble-stone masonry (irregular rounded stones in
 greys/beiges with sandy mortar gaps). It uses triplanar projection, so it keeps
 the stone pattern on walls facing any axis and blends smoothly on slanted or
@@ -865,7 +873,8 @@ generated on the CPU (`internal/texture`) and ported to the Metal shader.
 `wallpaper_navy`, `wallpaper_green`, `wallpaper_rose`, `floral_navy`,
 `floral_green`, `floral_rose` (and `none`).
 
-All are procedural (world-space Perlin/fBm), so there are no image files — they
+Plus `image(path)` for a picture from a file (see above). All the others are
+procedural (world-space Perlin/fBm), so there are no image files — they
 tint by `albedo` and cost nothing to "store". They're CPU/GPU bit-parity
 matched.
 

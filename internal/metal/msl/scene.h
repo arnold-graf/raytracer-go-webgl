@@ -120,6 +120,9 @@ constant float FOG_STAB = 16.0f;
 // fewer than FOG_STAB_MOVE are kept.
 constant float FOG_STAB_ANGLE = 0.07f;
 constant float FOG_STAB_MOVE = 4.0f;
+// The blur across the volume (fog_blur), in froxels: about a binomial of 8.
+constant int FOG_BLUR_R = 3;
+constant float FOG_BLUR[4] = {0.28f, 0.22f, 0.11f, 0.03f};
 // How strongly the froxel slices bunch up near the camera (fog_slice_t).
 constant float FOG_SLICE_K = 4.5f;
 // Rooms with haze of their own (scene [[fog_box]]). fog_air holds their media after
@@ -465,7 +468,8 @@ struct Scene {
     // fog_tex is the quarter-resolution result, one float4 a texel: rgb
     // in-scattered radiance, w the transmittance to the surface behind.
     // fog_vol is the haze itself: fog_vw x fog_vh columns of fog_tile pixels,
-    // fog_vd slices out to fog_far, two parity sets. A froxel holds the light
+    // fog_vd slices out to fog_far, four sets: this frame's and
+    // last frame's by parity, then fog_blur's two. A froxel holds the light
     // arriving there times the phase, and in w its level and history length
     // (fog_tag). The media are in fog_air, last frame's camera in fog_prev.
     device float4* fog_tex;                                    // offset 1472
@@ -490,7 +494,10 @@ struct Scene {
     // What haze is seen through from the clear air the camera stands in: the
     // first fog_gate_n of fog_gate. FOG_GATES_ALL: it stands in haze itself.
     uint fog_gate_n;                                           // offset 1536
-    uint fog_pad1[3];                                          // offset 1540
+    // Whether any level's air dims lights (attenuate_lights): asked once a frame by
+    // the host, or every light of every hit would look its level's air up.
+    uint fog_dim;                                              // offset 1540
+    uint fog_pad1[2];                                          // offset 1544
     // --- claymation face (msl/clay.h, clayface; 2026-11-15) -------------------
     // The SDF face and its ClayFrame, written whole by the host every frame
     // (mtl_clay). clay.on is 0 for every scene without [clay_face].
@@ -519,7 +526,8 @@ struct Scene {
     // The floral wallpaper's tile (internal/texture/floral.go), if a scene
     // names it: coverage of vine, leaf and petal, and a tone.
     texture2d<float, access::sample> floral;                   // offset 7168
-    ulong floral_pad;
+    // The pictures from files (internal/texture/image.go), if there are any.
+    texture2d_array<float, access::sample> images;             // offset 7176
     FogAir fog_air[CELL_MAX + FOG_BOX_MAX];                    // offset 7184
     float4 fog_prev[4]; // last frame's eye, forward, right, up: offset 7568
     FogBox fog_box[FOG_BOX_MAX];                               // offset 7632
@@ -561,13 +569,15 @@ constant float GI_DUP_ALPHA = 0.1f;
 // the paper's 17x17 at full resolution).
 constant int GI_DUP_R = 4;
 
-// Shadow visibility reuse. Slots per pixel: a light past the eighth one a hit
-// traces is traced every frame. SV_NO_SURFACE in SvGeo's count field: the pixel
-// had no diffuse hit of its own.
-constant uint SV_SLOTS = 8u;
-constant uint SV_NO_SURFACE = 15u;
+// Shadow visibility reuse. Slots per pixel: a light past the last one is traced
+// every frame, so this should cover what reaches a furnished room, walls or not
+// (metal.m's SV_SLOT_BYTES sizes the buffer). SV_NO_SURFACE in SvGeo's count
+// field: the pixel had no diffuse hit of its own. SV_EDGE is set in a slot's key
+// where a shadow edge runs (sv_edges).
+constant uint SV_SLOTS = 12u;
+constant uint SV_NO_SURFACE = 255u;
 constant uint SV_COUNT_SHIFT = 20u;
-constant uint SV_EDGE_SHIFT = 24u;
+constant uint SV_EDGE = 0x80000000u;
 // What counts as last frame's record of this surface point, once the camera
 // moved: normals within ~8 degrees, the old point within a quarter pixel of
 // this surface's plane and within 1.5 pixels of the new point along it.
@@ -675,4 +685,5 @@ static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay fac
 static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_rot at 7072");
 static_assert(__builtin_offsetof(Scene, sq_ray) == 7120, "sq_ray");
 static_assert(__builtin_offsetof(Scene, floral) == 7168, "host writes floral at 7168");
+static_assert(__builtin_offsetof(Scene, images) == 7176, "host writes images at 7176");
 static_assert(sizeof(Scene) == 8784, "host allocates 8784 bytes");

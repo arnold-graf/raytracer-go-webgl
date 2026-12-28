@@ -41,6 +41,11 @@ void mtl_clay(MTLBackend *b, const void *data, int n);
 // One mip level of the floral wallpaper's tile, whose level 0 is size x size
 // RGBA8. Level 0 first: it makes the texture.
 int mtl_floral(MTLBackend *b, int size, int level, const void *rgba);
+// The pictures from files (internal/texture/image.go): makes room for count
+// slices, size x size sRGB; then one slice's pixels; then their mip levels.
+int mtl_images(MTLBackend *b, int size, int count);
+void mtl_image(MTLBackend *b, int slice, const void *rgba);
+void mtl_images_done(MTLBackend *b);
 void mtl_portals(MTLBackend *b, const void *data, int n);
 // Whether anything moved this frame: the moving bodies' denoiser runs only then.
 void mtl_fx_mov_frame(MTLBackend *b, int moving);

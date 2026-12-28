@@ -254,6 +254,8 @@ func (r *Renderer) fogFrame(sc *scene.Scene, cam *camera.Camera, enabled []C.int
 		(*C.float)(&gate[0]), C.int(ngate), (*C.float)(&p[0]), C.float(far), cbool(reset))
 	if on {
 		enabled[chainIndex(chain, "fog_fill")] = 1
+		enabled[chainIndex(chain, "fog_blur_h")] = 1
+		enabled[chainIndex(chain, "fog_blur_v")] = 1
 		enabled[chainIndex(chain, "fog_march")] = 1
 	}
 }

@@ -809,7 +809,7 @@ float3 texture_eval_surface(Prim p, float3 lp, float3 ln, float3 tint) {
 }
 
 float3 texture_eval(uint tex, float3 p, float3 n, float3 tint) {
-    if (tex == TEX_NONE) { return tint; }
+    if (tex == TEX_NONE || is_image(tex)) { return tint; }
     if (tex == TEX_WOOD) { return tex_wood(p, tint); }
     if (tex == TEX_BRICK) { return tex_brick(p, n, tint); }
     if (tex == TEX_STONE) { return tex_stone(p, tint); }
@@ -829,6 +829,10 @@ float3 texture_eval(uint tex, float3 p, float3 n, float3 tint) {
 
 bool is_document(uint tex) {
     return tex >= TEX_DOCUMENT_BASE && tex < TEX_DOCUMENT_BASE + TEX_DOCUMENT_COUNT;
+}
+
+bool is_image(uint tex) {
+    return tex >= TEX_IMAGE_BASE && tex < TEX_IMAGE_BASE + TEX_IMAGE_COUNT;
 }
 
 bool is_capture(uint tex) {
@@ -966,6 +970,12 @@ float3 texture_eval_box(uint prim_idx, float3 lp, float3 ln, float3 bmin, float3
             return tint;
         }
         return sample_capture(tex, uv.x, uv.y, float3(1.0, 1.0, 1.0));
+    }
+    if (is_image(tex)) {
+        constexpr sampler smp(address::clamp_to_edge, filter::linear, mip_filter::linear);
+        const auto d = bmax - bmin;
+        const auto lod = log2(max(tex_px * IMAGE_SIZE / max(max(d.x, d.y), d.z), 1.0));
+        return S.images.sample(smp, uv, tex - TEX_IMAGE_BASE, level(lod)).xyz * tint;
     }
     if (is_document(tex)) {
         return texture_eval_document(tex, lp, ln, bmin, bmax, tint);

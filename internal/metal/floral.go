@@ -26,3 +26,23 @@ func (r *Renderer) floralFrame() {
 		}
 	}
 }
+
+// imageFrame uploads the pictures from files (internal/texture/image.go) when
+// one of them has changed.
+func (r *Renderer) imageFrame() {
+	px, ver := texture.Images()
+	if ver == r.imageVer {
+		return
+	}
+	r.imageVer = ver
+	if C.mtl_images(r.b, texture.ImageSize, C.int(len(px))) == 0 {
+		log.Printf("metal: image textures: no room for %d", len(px))
+		return
+	}
+	for i, p := range px {
+		if p != nil {
+			C.mtl_image(r.b, C.int(i), unsafe.Pointer(&p[0]))
+		}
+	}
+	C.mtl_images_done(r.b)
+}

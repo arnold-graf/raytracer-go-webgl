@@ -572,11 +572,11 @@ uint sv_light_key(float3 pos) {
     auto h = bounce_hash(as_type<uint>(pos.x));
     h = bounce_hash(h ^ as_type<uint>(pos.y));
     h = bounce_hash(h ^ as_type<uint>(pos.z));
-    return max(h, 1u);
+    return max(h & ~SV_EDGE, 1u);
 }
 
 uint sv_count(uint meta) {
-    return (meta >> SV_COUNT_SHIFT) & 15u;
+    return (meta >> SV_COUNT_SHIFT) & 255u;
 }
 
 // The sets this frame writes and last frame wrote, for the record being
@@ -765,10 +765,10 @@ float2 sv_shadow(float3 ep, float3 ln, float ldist, float3 lpos) {
         auto k = select(0u, sv_n, sv_n < cnt);
         for (auto i = 0u; i < cnt; i = i + 1u) {
             const auto s = S.sv_slot[sv_slot_at(prev, k, sv_src)];
-            if (s.x == key) {
+            if ((s.x & ~SV_EDGE) == key) {
                 // A point other than the one traced, beside a neighbour that
                 // disagreed: the shadow's edge may lie between the two.
-                const auto edge = sv_shift && ((sv_src_meta >> (SV_EDGE_SHIFT + k)) & 1u) != 0u;
+                const auto edge = sv_shift && (s.x & SV_EDGE) != 0u;
                 found = !edge;
                 why = select(PROF_SV_REUSED, PROF_SV_EDGE, edge);
                 nearest = as_type<float>(s.y);
@@ -836,8 +836,8 @@ bool q_push(float3 ep, float3 ln, float ldist, float3 total, float light_r, floa
 // sv_edges marks, in this frame's records, each slot whose light a neighbour
 // (of the 8) saw differently: where a shadow edge runs. Next frame, a hit
 // reusing a record from a point other than its own re-traces those lights.
-// Runs after trace_main; the count it reads from neighbours is never changed
-// by the edge bits it writes.
+// Runs after trace_main. It writes only the edge bit of its own keys, which it
+// masks off its neighbours'.
 void sv_edges(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height || S.sv_write == 0u) {
         return;
@@ -862,7 +862,7 @@ void sv_edges_of(uint3 gid, uint set) {
         keys[k] = 0u;
         if (k < cnt) {
             const auto s = S.sv_slot[sv_slot_at(set, k, idx)];
-            keys[k] = s.x;
+            keys[k] = s.x & ~SV_EDGE;
             blocked = blocked | (select(0u, 1u, as_type<float>(s.y) >= 0.0f) << k);
         }
     }
@@ -882,16 +882,23 @@ void sv_edges_of(uint3 gid, uint set) {
             for (auto j = 0u; j < min(nc, SV_SLOTS); j = j + 1u) {
                 const auto s = S.sv_slot[sv_slot_at(set, j, ni)];
                 const auto nb = select(0u, 1u, as_type<float>(s.y) >= 0.0f);
-                for (auto k = 0u; k < cnt; k = k + 1u) {
-                    if (keys[k] == s.x && ((blocked >> k) & 1u) != nb) {
-                        edge = edge | (1u << k);
+                const auto key = s.x & ~SV_EDGE;
+                // Neighbours shade the same lights in the same order, mostly.
+                auto k = j;
+                if (j >= cnt || keys[j] != key) {
+                    for (k = 0u; k < cnt && keys[k] != key; k = k + 1u) {
                     }
+                }
+                if (k < cnt && ((blocked >> k) & 1u) != nb) {
+                    edge = edge | (1u << k);
                 }
             }
         }
     }
-    if (edge != 0u) {
-        S.sv_geo[gb + idx].meta = me | (edge << SV_EDGE_SHIFT);
+    for (auto k = 0u; k < cnt; k = k + 1u) {
+        if (((edge >> k) & 1u) != 0u) {
+            S.sv_slot[sv_slot_at(set, k, idx)].x = keys[k] | SV_EDGE;
+        }
     }
 }
 

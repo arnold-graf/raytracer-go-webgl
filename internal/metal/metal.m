@@ -116,6 +116,7 @@ struct MTLBackend {
     // one a frame in flight still counts in.
     id<MTLBuffer> sq, sq_n;
     id<MTLTexture> floral; // mtl_floral
+    id<MTLTexture> images; // mtl_images
     size_t sq_px;
     uint32_t sq_frame;
     size_t sv_px;
@@ -169,7 +170,7 @@ struct MTLBackend {
     // Volumetric fog (msl/trace.h's fog_fill and fog_march, mtl_fog): the
     // result, the haze volume, and what the host last said about the air.
     id<MTLBuffer> fog_tex;
-    id<MTLBuffer> fog_vol;  // two parity sets of froxels
+    id<MTLBuffer> fog_vol;  // four sets of froxels: two of history by parity, two for the blur
     int fog_w, fog_h;
     int fog_on;
     int fog_reset;  // one-shot: the volume's history is invalid this frame
@@ -181,7 +182,7 @@ struct MTLBackend {
     float fog_box[FOG_BOX_FLOATS];  // Scene.fog_box
     uint32_t fog_box_n;
     float fog_gate[FOG_GATE_FLOATS];  // Scene.fog_gate
-    uint32_t fog_gate_n;
+    uint32_t fog_gate_n, fog_dim;
     int taa_scale;       // taa_hout's size over the frame's (RT_TAA_2X=0: 1)
     // Object motion: last frame's prims (binding 2) and instance records
     // (binding 15), copied at the end of every frame, and the per-pixel
@@ -367,6 +368,7 @@ void mtl_free(MTLBackend *b) {
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
         if (b->floral) CFRelease((__bridge CFTypeRef)b->floral);
+        if (b->images) CFRelease((__bridge CFTypeRef)b->images);
         if (b->sq) CFRelease((__bridge CFTypeRef)b->sq);
         if (b->sq_n) CFRelease((__bridge CFTypeRef)b->sq_n);
         if (b->sv_slot) CFRelease((__bridge CFTypeRef)b->sv_slot);
@@ -639,6 +641,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     for (int i = 0; i < 5; i++)
         if (b->sf[i]) [enc useResource:b->sf[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->floral) [enc useResource:b->floral usage:MTLResourceUsageRead];
+    if (b->images) [enc useResource:b->images usage:MTLResourceUsageRead];
     if (b->sq) [enc useResource:b->sq usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sq_n) [enc useResource:b->sq_n usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->sv_slot) [enc useResource:b->sv_slot usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -1068,7 +1071,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
 #define SQ_FRAMES 8
 // sv_slot: SV_SLOTS uint2s per pixel and set; sv_geo: one SvGeo (msl/scene.h).
 // Four sets: sv_set_now/sv_set_prev in msl/shade.h.
-#define SV_SLOT_BYTES (8 * 8)
+#define SV_SLOT_BYTES (12 * 8)
 #define SV_GEO_BYTES 16
 // GiRes, GiSurf in msl/scene.h; GI_PAIRS float4s per texel in gi_pair, and the
 // pairing textures' sizes.
@@ -1087,6 +1090,7 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_ACCEL_ROT 7072
 #define SCENE_SQ 7120
 #define SCENE_FLORAL 7168
+#define SCENE_IMAGES 7176
 #define SCENE_FOG_AIR 7184
 #define SCENE_BYTES 8784
 
@@ -1309,6 +1313,10 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             if (b->floral) {
                 MTLResourceID fl = [b->floral gpuResourceID];
                 memcpy(sc + SCENE_FLORAL, &fl, 8);
+            }
+            if (b->images) {
+                MTLResourceID im = [b->images gpuResourceID];
+                memcpy(sc + SCENE_IMAGES, &im, 8);
             }
             // Postponed shadow rays: rays, lights, own-hit records, list heads.
             const size_t px = (size_t)gx * 8 * (size_t)gy * 8;
@@ -1534,7 +1542,7 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                 }
                 b->fog_w = fw;
                 b->fog_h = fh;
-                const size_t vneed = (size_t)vw * vh * vd * 2u * 16u;
+                const size_t vneed = (size_t)vw * vh * vd * 4u * 16u;
                 if (!b->fog_vol || [b->fog_vol length] != vneed) {
                     if (b->fog_vol) CFRelease((__bridge CFTypeRef)b->fog_vol);
                     b->fog_vol = keep([b->dev newBufferWithLength:vneed options:MTLResourceStorageModePrivate]);
@@ -1546,10 +1554,10 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             struct {
                 uint64_t tex; uint32_t w, h;
                 uint64_t vol; uint32_t vw, vh, vd, tile; float far_t; uint32_t pad0;
-                uint32_t on, reset, res, frame, gates, pad1[3];
+                uint32_t on, reset, res, frame, gates, dim, pad1[2];
             } fb = { fog_on ? [b->fog_tex gpuAddress] : 0, (uint32_t)b->fog_w, (uint32_t)b->fog_h,
                      fog_on ? [b->fog_vol gpuAddress] : 0, vw, vh, vd, (uint32_t)ftile, b->fog_far, b->fog_box_n,
-                     fog_on ? 1u : 0u, b->fog_reset ? 1u : 0u, (uint32_t)b->fog_res, b->fog_frame, b->fog_gate_n, {0, 0, 0} };
+                     fog_on ? 1u : 0u, b->fog_reset ? 1u : 0u, (uint32_t)b->fog_res, b->fog_frame, b->fog_gate_n, fog_on ? b->fog_dim : 0u, {0, 0} };
             _Static_assert(sizeof(fb) == 80, "Scene.fog_tex .. fog_pad1");
             memcpy(sc + SCENE_FOG, &fb, sizeof(fb));
             memcpy(sc + SCENE_FOG_AIR, b->fog_air, sizeof(b->fog_air));
@@ -1930,6 +1938,10 @@ void mtl_fog(MTLBackend *b, int on, const float *air, const float *boxes, int nb
     b->fog_box_n = (uint32_t)nbox;
     memcpy(b->fog_gate, gates, sizeof(b->fog_gate));
     b->fog_gate_n = (uint32_t)ngate; // -1: FOG_GATES_ALL
+    // FogAir: sigma at float 4, atten at 6; the levels' come first, and only they dim.
+    b->fog_dim = 0;
+    for (int i = 0; i < 4 /* CELL_MAX */; i++)
+        if (air[8 * i + 4] > 0.0f && air[8 * i + 6] != 0.0f) b->fog_dim = 1;
     if (reset) b->fog_reset = 1;
 }
 
@@ -1961,6 +1973,37 @@ int mtl_floral(MTLBackend *b, int size, int level, const void *rgba) {
         const NSUInteger n = MAX(size >> level, 1);
         [b->floral replaceRegion:MTLRegionMake2D(0, 0, n, n) mipmapLevel:level withBytes:rgba bytesPerRow:4 * n];
         return 1;
+    }
+}
+
+int mtl_images(MTLBackend *b, int size, int count) {
+    @autoreleasepool {
+        if (b->images && (int)b->images.width == size && (int)b->images.arrayLength >= count) return 1;
+        MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB
+                                                                                      width:size height:size mipmapped:YES];
+        td.textureType = MTLTextureType2DArray;
+        td.arrayLength = count;
+        td.usage = MTLTextureUsageShaderRead;
+        id<MTLTexture> t = [b->dev newTextureWithDescriptor:td];
+        if (!t) return 0;
+        if (b->images) CFRelease((__bridge CFTypeRef)b->images);
+        b->images = keep(t);
+        return 1;
+    }
+}
+
+void mtl_image(MTLBackend *b, int slice, const void *rgba) {
+    const NSUInteger n = b->images.width;
+    [b->images replaceRegion:MTLRegionMake2D(0, 0, n, n) mipmapLevel:0 slice:slice withBytes:rgba bytesPerRow:4 * n bytesPerImage:4 * n * n];
+}
+
+void mtl_images_done(MTLBackend *b) {
+    @autoreleasepool {
+        id<MTLCommandBuffer> cb = [b->queue commandBuffer];
+        id<MTLBlitCommandEncoder> enc = [cb blitCommandEncoder];
+        [enc generateMipmapsForTexture:b->images];
+        [enc endEncoding];
+        [cb commit];
     }
 }
 

@@ -132,6 +132,8 @@ kernel void fog_fill(constant Scene& S [[buffer(0)]],
     Tracer t(S, &rt);
     t.fog_fill(gid);
 }
+KERNEL_8x8(fog_blur_h)
+KERNEL_8x8(fog_blur_v)
 kernel void fog_march(constant Scene& S [[buffer(0)]],
                       constant RTTables& rt [[buffer(1)]],
                       uint3 gid [[thread_position_in_grid]]) {

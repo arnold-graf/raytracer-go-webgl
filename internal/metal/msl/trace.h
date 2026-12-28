@@ -2057,7 +2057,7 @@ float3 aa_tap_correct(TraceResult res, ShadowAux aux) {
 // a few pixels wide and thicker with distance. Each frame it takes one jittered
 // sample per froxel -- a random point in it, a light drawn in proportion to what
 // it adds there, a random point on that light -- and averages it into what the
-// same spot in the air held last frame. fog_march then sums the volume along
+// same spot in the air held last frame. fog_blur smooths it, fog_march sums it along
 // each quarter-resolution ray, and write_pixel composites it.
 //
 // Before 2026-12-27 each ray was marched on its own, with visibility at six
@@ -2072,7 +2072,7 @@ constant FogAir& fog_here() {
 
 // Whether that air dims direct light and bounce rays, not only the camera's.
 bool fog_dims() {
-    return S.fog_on != 0u && fog_here().atten != 0.0f && fog_here().sigma > 0.0f;
+    return S.fog_dim != 0u && fog_here().atten != 0.0f && fog_here().sigma > 0.0f;
 }
 
 float fog_atten(float t) {
@@ -2206,8 +2206,11 @@ float2 fog_box_span(constant FogBox& B, float3 o, float3 d, float grow) {
 }
 
 // Whether a camera ray can meet any haze: always from inside some, else only
-// through one of Scene.fog_gate. Saves the clear part of the frame its rays.
-bool fog_ahead(float3 o, float3 d) {
+// through one of Scene.fog_gate that begins nearer than `far`, the first thing
+// the ray cannot pass (negative: not known). Saves the clear part of the frame its
+// rays. fog_fill passes no `far`: haze behind a wall is kept ready for when the
+// camera comes round it.
+bool fog_ahead(float3 o, float3 d, float far) {
     if (S.fog_gate_n == FOG_GATES_ALL) {
         return true;
     }
@@ -2218,7 +2221,7 @@ bool fog_ahead(float3 o, float3 d) {
         const auto lo = float3(dot(B.r0.xyz, o) + B.r0.w, dot(B.r1.xyz, o) + B.r1.w, dot(B.r2.xyz, o) + B.r2.w);
         const auto dist = length(lo / float3(length(B.r0.xyz), length(B.r1.xyz), length(B.r2.xyz)));
         const auto s = fog_box_span(B, o, d, 0.1f + spread * dist);
-        if (s.y > max(s.x, 0.0f)) {
+        if (s.y > max(s.x, 0.0f) && (far < 0.0f || s.x < far)) {
             return true;
         }
     }
@@ -2396,7 +2399,7 @@ void fog_fill(uint3 gid) {
     const auto mid = pixel_ray_dir(at.x, at.y, 0.5f * tile, 0.5f * tile);
     const auto set = S.fog_frame & 1u;
     const auto layer = S.fog_vw * S.fog_vh;
-    if (!fog_ahead(ro, mid)) {
+    if (!fog_ahead(ro, mid, -1.0f)) {
         for (auto z = 0u; z < S.fog_vd; z = z + 1u) {
             S.fog_vol[(set * S.fog_vd + z) * layer + gid.y * S.fog_vw + gid.x] = float4(0.0f);
         }
@@ -2440,6 +2443,50 @@ void fog_fill(uint3 gid) {
     }
 }
 
+// Smooths the volume across the view for fog_march: a froxel's own samples are few,
+// and what noise they leave is as big as the froxel, which reads as blotches. Each
+// froxel is weighed by the samples behind it and mixes only with the same air. The
+// result goes to sets of its own: the history itself stays unblurred, or it would
+// spread a little further every frame.
+void fog_blur(uint3 gid, uint from, uint to, int2 step) {
+    if (S.fog_on == 0u || S.fog_vol == nullptr || gid.x >= S.fog_vw || gid.y >= S.fog_vh) {
+        return;
+    }
+    const auto dim = int2(int(S.fog_vw), int(S.fog_vh));
+    const auto layer = S.fog_vw * S.fog_vh;
+    const auto here = int2(gid.xy);
+    for (auto z = 0u; z < S.fog_vd; z = z + 1u) {
+        const auto src = S.fog_vol + (from * S.fog_vd + z) * layer;
+        const auto v = src[gid.y * S.fog_vw + gid.x];
+        auto out = v;
+        const auto air = uint(v.w / 64.0f);
+        if (air != 0u) {
+            const auto len = v.w - 64.0f * float(air);
+            auto w = FOG_BLUR[0] * len;
+            auto sum = v.xyz * w;
+            for (auto i = 1; i <= FOG_BLUR_R; i = i + 1) {
+                for (auto s = -1; s <= 1; s = s + 2) {
+                    const auto q = here + step * (i * s);
+                    if (any(q < int2(0)) || any(q >= dim)) {
+                        continue;
+                    }
+                    const auto n = src[uint(q.y) * S.fog_vw + uint(q.x)];
+                    if (uint(n.w / 64.0f) != air) {
+                        continue;
+                    }
+                    const auto nw = FOG_BLUR[i] * (n.w - 64.0f * float(air));
+                    sum = sum + n.xyz * nw;
+                    w = w + nw;
+                }
+            }
+            out = float4(sum / max(w, 1.0e-6f), v.w);
+        }
+        S.fog_vol[(to * S.fog_vd + z) * layer + gid.y * S.fog_vw + gid.x] = out;
+    }
+}
+void fog_blur_h(uint3 gid) { fog_blur(gid, S.fog_frame & 1u, 2u, int2(1, 0)); }
+void fog_blur_v(uint3 gid) { fog_blur(gid, 2u, 3u, int2(0, 1)); }
+
 // One quarter-resolution texel of the result: the volume summed along the ray.
 void fog_march(uint3 gid) {
     if (S.fog_on == 0u || S.fog_tex == nullptr || gid.x >= S.fog_w || gid.y >= S.fog_h) {
@@ -2447,13 +2494,13 @@ void fog_march(uint3 gid) {
     }
     const auto p = min(gid.xy * max(S.fog_res, 1u), uint2(params.width - 1u, params.height - 1u));
     const auto pr = primary_ray(p);
-    if (!fog_ahead(params.cam_pos.xyz, pr.xyz)) {
+    if (!fog_ahead(params.cam_pos.xyz, pr.xyz, pr.w)) {
         S.fog_tex[gid.y * S.fog_w + gid.x] = float4(0.0f, 0.0f, 0.0f, 1.0f);
         return;
     }
     const auto P = fog_path(params.cam_pos.xyz, pr.xyz, pr.w);
     const auto col = (float2(p) + 0.5f + primary_jit(p)) / float(S.fog_tile) - 0.5f;
-    const auto set = S.fog_frame & 1u;
+    const auto set = 3u; // fog_blur_v's
     auto acc = float3(0.0f);
     auto T = 1.0f;
     for (auto s = 0u; s < P.n; s = s + 1u) {

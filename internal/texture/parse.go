@@ -8,7 +8,7 @@ import (
 
 // Parse resolves a texture name, including parameterized forms such as
 // tiles(0.3, 0.1). param0 and param1 are texture-specific (tile width/height for
-// tiles); both default to 1 when omitted.
+// tiles); both default to 1 when omitted. image(path) is a picture from a file.
 func Parse(s string) (id int, param0, param1 float64, err error) {
 	s = strings.TrimSpace(s)
 	param0, param1 = 1, 1
@@ -28,6 +28,9 @@ func Parse(s string) (id int, param0, param1 float64, err error) {
 				return 0, 0, 0, err
 			}
 			return Tiles, w, h, nil
+		case "image":
+			id, err := imageID(args)
+			return id, 1, 1, err
 		default:
 			return 0, 0, 0, fmt.Errorf("unknown parameterized texture %q", name)
 		}

@@ -794,6 +794,10 @@ constant uint TEX_CAPTURE_BASE = 50u;
 constant uint TEX_CAPTURE_COUNT = 6u;
 
 constant uint TEX_DOCUMENT_BASE = 56u;
+// internal/texture ImageBase, ImageCount and ImageSize.
+constant uint TEX_IMAGE_BASE = 128u;
+constant uint TEX_IMAGE_COUNT = 48u;
+constant float IMAGE_SIZE = 1024.0;
 
 constant uint TEX_DOCUMENT_COUNT = 16u;
 

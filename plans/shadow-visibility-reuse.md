@@ -90,7 +90,7 @@ Both must be reused, or soft shadows change. Per light slot, store:
 
 | Option | How | Trade-off |
 |---|---|---|
-| A (recommended to start) | A fixed number of slots, K = 8 (a pixel in the doorway sees 4–6 lights), each keyed by global light index. A light beyond K is always traced. | Robust to the light grid changing between frames and to the pixel moving into another grid cell. Lookup is a short linear scan. About K × 4 bytes per pixel. |
+| A (recommended to start; K = 12 since 2026-12-28, see below) | A fixed number of slots, K = 8 (a pixel in the doorway sees 4–6 lights), each keyed by global light index. A light beyond K is always traced. | Robust to the light grid changing between frames and to the pixel moving into another grid cell. Lookup is a short linear scan. About K × 4 bytes per pixel. |
 | B | A bitmask indexed by position in the pixel's light-grid span. | Compact, but wrong whenever the reprojected pixel came from a different grid cell, so every cell crossing must re-trace. |
 
 Start with A. Store it as its own double-buffered set of buffers (this frame
@@ -231,3 +231,16 @@ by N and by how much of the view is disoccluded or near an edge.
   velocity, and be zero when still.
 - **AA taps (not started).** About half the taps (17% of pixels) are
   "shading" taps that re-trace every light. Stage 4 above covers them.
+
+## Slots: 8 to 12 (2026-12-28)
+
+A light past the last slot is re-traced by every pixel every frame, so a room
+falls off a cliff when one more lamp reaches it, walls and floors in between or
+not. A hall in Karlsgasse 4 had 10 lights a pixel; lamps added on another floor and
+in the next yard took the share without a slot from 16.5% to 22.8% and the frame
+from 18.8 to 21 ms, with the same picture. `gpuprof -profile` prints that share as
+"no slot": look there first when a furnished room gets slower.
+
+12 slots brought it to 19.6 ms; 16 were no faster. Cost: 21 MB more at 512x320.
+The edge marks moved from the record's 8 spare bits into the top bit of each
+slot's key (`SV_EDGE`), so the count can grow again without a new layout.

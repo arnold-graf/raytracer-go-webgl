@@ -71,7 +71,7 @@ in `pure.go`. To time or dump this state with gpuprof, pass
 | `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
 | MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
 | `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
-| `fog_fill`, `fog_march` | Only with a level with `[fog]` in view: a volume of the light in the air, then its sum along each ray at quarter resolution, composited by `write_pixel`. | `RT_FOG`, see [Volumetric fog](#volumetric-fog-rebuilt-2026-12-27) |
+| `fog_fill`, `fog_blur_h/v`, `fog_march` | Only with a level with `[fog]` in view: a volume of the light in the air, then its sum along each ray at quarter resolution, composited by `write_pixel`. | `RT_FOG`, see [Volumetric fog](#volumetric-fog-rebuilt-2026-12-27) |
 | `shadow_pack` | Packs the soft-shadow filter's neighbour reads. | |
 | `bounce_resolve` | Upsamples 2×, only from samples on the same surface (`fx_quarter_upsample`), remodulates albedo, adds to the frame. Bounce hits shade with albedo at most 1. | `RT_BOUNCE_ALB_CAP=0` lifts the cap |
 | `shadow_radius_h/v`, `shadow_soften_h/v` | Contact-hardening soft shadows, one tap per pixel below 30 px. | `RAYTRACER_SOFT_SHADOWS=0` gives hard shadows |
@@ -2171,7 +2171,7 @@ It is opt-in: only a level with `[fog]` and a positive `density` has any.
 `scenes/karlskirche/index.toml` is the level that uses it,
 `scenes/test/fog-shafts.toml` the plain test case.
 
-**Two passes** (`msl/trace.h`), run only when haze can be in view (`fogSeen` in
+**Four passes** (`msl/trace.h`), run only when haze can be in view (`fogSeen` in
 `internal/metal/fog.go`: the camera stands in some, or a haze box or a portal that
 leads to some is ahead). From clear air, a pixel whose ray misses those
 (`Scene.fog_gate`, `fog_ahead`) is skipped without tracing:
@@ -2183,7 +2183,11 @@ leads to some is ahead). From clear air, a pixel whose ray misses those
    and a random point *on* that light, with one shadow ray. It is averaged into
    what the same spot in the air held last frame, over up to `FOG_STAB` (16)
    samples. Every other slice is refreshed each frame.
-2. `fog_march` sums the volume along each quarter-resolution ray. `write_pixel`
+2. `fog_blur_h`, `fog_blur_v` smooth it across the view (7 taps each way, weighed by
+   the samples behind each froxel, same air only) into sets of their own; the
+   history stays unblurred. Without this (until 2026-12-28) the noise left in a
+   froxel was as big as the froxel and showed as blotches in the church's beams.
+3. `fog_march` sums the smoothed volume along each quarter-resolution ray. `write_pixel`
    composites the result last, as `col * fog.w + fog.xyz`.
 
 **Why it is a volume.** Until 2026-12-27 every ray was marched on its own. That
@@ -2218,6 +2222,12 @@ Haze is brighter toward a light, so what a froxel should hold depends on where i
 seen from. Its samples therefore span at most `FOG_STAB_ANGLE` (0.07 rad) of viewing
 angle while the camera moves, and at least `FOG_STAB_MOVE` (4) are kept. Without it, a
 walk under a lamp in the Gasthaus was 3% darker than standing there, now under 1%.
+
+**Haze out of sight** still runs the passes when its box is ahead behind a wall;
+`fog_march` then stops at the depth the frame already has. `Scene.fog_dim` says once
+a frame whether any level's air dims lights. While every light of every hit looked
+that up, haze in some other house cost a clear room 1.2 ms in `trace_main` and the
+bounce pass.
 
 **`attenuate_lights`** also cuts lights and bounce rays at `t_vis`, past which the
 medium has taken all but 5% (`fog_dims`, `fog_ray_limit`, `fog_atten`).
@@ -2479,3 +2489,12 @@ their centres coincide for a round arch and move apart for a pointed one.
 - `internal/scene/arch.go` is the same geometry for the CPU; `arch_test.go`
   checks its spans and normals against brute force. Physics cuts arches into
   slices of at most 20 cm.
+
+## Pictures from files
+
+`image(path)` textures are slices of one 1024 x 1024 sRGB texture array, ids
+`TEX_IMAGE_BASE`.. + 48. `internal/texture/image.go` hands out the ids, crops each
+file to the aspect of the box face it hangs on (known only once the scene is
+loaded) and paints the placeholder for a missing one; `imageFrame` in `floral.go`
+uploads the array when that set changes. The shader stretches a slice over the
+box face, so a picture has no scale of its own.

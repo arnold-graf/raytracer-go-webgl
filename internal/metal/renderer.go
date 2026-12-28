@@ -111,6 +111,8 @@ type Renderer struct {
 	clay clayState
 	// The floral wallpaper's tile is on the GPU (floralFrame).
 	floralUp bool
+	// The version of the pictures from files on the GPU (imageFrame).
+	imageVer uint64
 
 	// Shader workload counters (SetProfiling): profiling arms the next frames,
 	// profInflight says the frame in flight was armed, prof holds the last
@@ -226,6 +228,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 
 	r.syncFeatures(fv, f.Features)
 	r.floralFrame()
+	r.imageFrame()
 	r.clayFrame(fv.Scene)
 	r.portalFrame(fv.Scene)
 	gx, gy := C.int((r.w+7)/8), C.int((r.h+7)/8)
