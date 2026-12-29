@@ -522,6 +522,75 @@ func (p *AccelPack) GroupRotations(prims, blockers []GPUPrimitive, minSavedSA fl
 	p.frame, p.rotated = frames[base], base != 0
 }
 
+// ringLeaves is how many boxes SplitRings lays round a whole ring.
+const ringLeaves = 16
+
+// SplitRings bounds every static solid ring by a box per arc instead of one.
+// A cornice round a dome has a box as big as the room under it, and every ray
+// in there would test the ring; its arcs' boxes hold little but the ring. All
+// of them name the same primitive, and whichever a ray enters first finds the
+// ring's nearest hit. Glass stays whole: a shadow ray counts it once per box.
+// Call it after GroupRotations and before MergeDynamic.
+func (p *AccelPack) SplitRings(prims, blockers []GPUPrimitive) {
+	g := p.frame
+	if !p.rotated {
+		g = [3][3]float32{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+	}
+	split := func(set []AccelLeaf, src []GPUPrimitive) []AccelLeaf {
+		var out []AccelLeaf
+		for i, l := range set {
+			if int(l.Prim) >= len(src) || l.Dyn || src[l.Prim].Meta[0] != primRing ||
+				src[l.Prim].GeoB[1] <= 0 || src[l.Prim].Meta[1] == uint32(scene.MatGlass) {
+				if out != nil {
+					out = append(out, l)
+				}
+				continue
+			}
+			if out == nil {
+				out = append(make([]AccelLeaf, 0, len(set)+ringLeaves), set[:i]...)
+			}
+			q := &src[l.Prim]
+			toFrame, world := frameMaps(q, placementXf(p.placed, l.Inst), g)
+			r, w, h := float64(q.GeoA[2]), float64(q.GeoB[1])/2, float64(q.GeoB[0])/2
+			mx, mz, c := ringArc(q)
+			from, sweep := math.Atan2(mz, mx)-math.Acos(c), 2*math.Acos(c)
+			n := int(math.Ceil(sweep/(2*math.Pi/ringLeaves) - 1e-6))
+			step := sweep / float64(n)
+			outer := (r + w) / math.Cos(step/2) // the chord clears the arc
+			for k := 0; k < n; k++ {
+				a := l
+				for c := 0; c < 8; c++ {
+					sin, cos := math.Sincos(from + step*float64(k+c&1))
+					d, y := r-w, h
+					if c&2 != 0 {
+						d = outer
+					}
+					if c&4 != 0 {
+						y = -h
+					}
+					o := toFrame(world(vec.V{X: float64(q.GeoA[0]) + d*cos, Y: float64(q.GeoA[3]) + y, Z: float64(q.GeoA[1]) + d*sin}))
+					for x := range o {
+						v := float32(o[x])
+						if c == 0 || v < a.Min[x] {
+							a.Min[x] = v
+						}
+						if c == 0 || v > a.Max[x] {
+							a.Max[x] = v
+						}
+					}
+				}
+				out = append(out, a)
+			}
+		}
+		if out == nil {
+			return set
+		}
+		return out
+	}
+	p.Geom[0].Leaves = split(p.Geom[0].Leaves, prims)
+	p.Blockers[0].Leaves = split(p.Blockers[0].Leaves, blockers)
+}
+
 // MergeDynamic moves the dynamic bodies' leaves into the static structure, so
 // that one structure holds the whole scene and a ray walks a single tree. Call
 // it last. A moving body is then re-bounded in place (LeafFor) and the
@@ -609,12 +678,10 @@ func leafSA(mn, mx [3]float32) float64 {
 	return 2 * (dx*dy + dy*dz + dz*dx)
 }
 
-// frameLeaf bounds primitive q in the frame of rotation g (frame point
-// o = g w): a sphere exactly, anything else by its local box's eight corners
-// carried through the world into the frame. inst, if not nil, is the placement
-// (object to world, rigid) of the template q belongs to.
-func frameLeaf(q *GPUPrimitive, inst *[12]float32, g [3][3]float32) (AccelLeaf, bool) {
-	toFrame := func(w vec.V) [3]float64 {
+// frameMaps returns the maps from the world into the frame of rotation g, and
+// from q's own space into the world; inst as in frameLeaf.
+func frameMaps(q *GPUPrimitive, inst *[12]float32, g [3][3]float32) (toFrame func(vec.V) [3]float64, world func(vec.V) vec.V) {
+	toFrame = func(w vec.V) [3]float64 {
 		return [3]float64{
 			float64(g[0][0])*w.X + float64(g[0][1])*w.Y + float64(g[0][2])*w.Z,
 			float64(g[1][0])*w.X + float64(g[1][1])*w.Y + float64(g[1][2])*w.Z,
@@ -622,7 +689,7 @@ func frameLeaf(q *GPUPrimitive, inst *[12]float32, g [3][3]float32) (AccelLeaf, 
 		}
 	}
 	xf := q.Meta[3]&primFlagTransformed != 0
-	world := func(l vec.V) vec.V {
+	world = func(l vec.V) vec.V {
 		if xf {
 			l = xfToWorld(q, l)
 		}
@@ -636,8 +703,18 @@ func frameLeaf(q *GPUPrimitive, inst *[12]float32, g [3][3]float32) (AccelLeaf, 
 		}
 		return l
 	}
+	return toFrame, world
+}
+
+// frameLeaf bounds primitive q in the frame of rotation g (frame point
+// o = g w): a sphere exactly, anything else by its local box's eight corners
+// carried through the world into the frame. inst, if not nil, is the placement
+// (object to world, rigid) of the template q belongs to.
+func frameLeaf(q *GPUPrimitive, inst *[12]float32, g [3][3]float32) (AccelLeaf, bool) {
+	toFrame, world := frameMaps(q, inst, g)
 	var lo, hi [3]float64
-	round := q.Meta[0] == primCylinder || q.Meta[0] == primCone || q.Meta[0] == primTorus || q.Meta[0] == primRing
+	round := q.Meta[0] == primCylinder || q.Meta[0] == primCone || q.Meta[0] == primTorus ||
+		q.Meta[0] == primRing && q.GeoB[2] == 0 && q.GeoB[3] == 0
 	if round {
 		// Round about its local y axis: if that axis stays vertical in the
 		// frame, the frame box is the disc's, exactly -- the corner method

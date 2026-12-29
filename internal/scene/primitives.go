@@ -1186,12 +1186,16 @@ const RingShell = 0.01
 const DefaultRingHeight = 0.03
 
 // Ring is a horizontal hoop centred at (CX, CY, CZ) with radius Radius and
-// vertical extent Height. It has no radial wall thickness; RingShell gives
-// rays a finite hit band on the side and cap edges.
+// vertical extent Height. With a Thickness it is a solid washer that wide,
+// centred on Radius. Without one it has no wall; RingShell gives rays a finite
+// hit band on the side and cap edges, and nothing collides with it.
 type Ring struct {
 	CX, CY, CZ float64
 	Radius     float64
 	Height     float64
+	Thickness  float64
+	// Arc keeps only part of a solid ring, its ends closed flat: as Torus.ArcFrom.
+	ArcFrom, ArcSweep float64
 	Surface
 }
 
@@ -1202,11 +1206,50 @@ func (r *Ring) height() float64 {
 	return DefaultRingHeight
 }
 
+// arcEnd is one end of a partial ring: the direction out to it, and its flat
+// face's outward normal, both in xz.
+type arcEnd struct{ ax, az, nx, nz float64 }
+
+func arcEnds(mx, mz, cosHalf float64) [2]arcEnd {
+	s := math.Sqrt(math.Max(1-cosHalf*cosHalf, 0))
+	a := arcEnd{ax: mx*cosHalf - mz*s, az: mz*cosHalf + mx*s}
+	b := arcEnd{ax: mx*cosHalf + mz*s, az: mz*cosHalf - mx*s}
+	a.nx, a.nz = -a.az, a.ax
+	b.nx, b.nz = b.az, -b.ax
+	return [2]arcEnd{a, b}
+}
+
+// ArcBounds bounds, in xz about the centre, the part of a flat ring between the
+// radii in and out that lies within an arc as ArcMid describes it.
+func ArcBounds(mx, mz, cosHalf, in, out float64) (x0, z0, x1, z1 float64) {
+	if cosHalf <= -1 {
+		return -out, -out, out, out
+	}
+	x0, z0, x1, z1 = Inf, Inf, -Inf, -Inf
+	add := func(x, z float64) {
+		x0, x1 = math.Min(x0, x), math.Max(x1, x)
+		z0, z1 = math.Min(z0, z), math.Max(z1, z)
+	}
+	for _, e := range arcEnds(mx, mz, cosHalf) {
+		add(e.ax*in, e.az*in)
+		add(e.ax*out, e.az*out)
+	}
+	for _, a := range [4][2]float64{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} { // every axis it crosses
+		if a[0]*mx+a[1]*mz >= cosHalf {
+			add(a[0]*out, a[1]*out)
+		}
+	}
+	return x0, z0, x1, z1
+}
+
 func (r *Ring) HalfHeight() float64 {
 	return r.height() * 0.5
 }
 
 func (r *Ring) Shell() float64 {
+	if r.Thickness > 0 {
+		return r.Thickness / 2
+	}
 	s := RingShell
 	if min := r.Radius * 0.02; s < min {
 		s = min
@@ -1219,6 +1262,11 @@ func (r *Ring) Shell() float64 {
 func (r *Ring) LocalBounds() (vec.V, vec.V) {
 	sh := r.Shell()
 	half := r.HalfHeight()
+	if r.Thickness > 0 {
+		mx, mz, c := r.ArcMid()
+		x0, z0, x1, z1 := ArcBounds(mx, mz, c, r.Radius-sh, r.Radius+sh)
+		return vec.V{X: r.CX + x0, Y: r.CY - half, Z: r.CZ + z0}, vec.V{X: r.CX + x1, Y: r.CY + half, Z: r.CZ + z1}
+	}
 	return vec.V{X: r.CX - r.Radius - sh, Y: r.CY - half - sh, Z: r.CZ - r.Radius - sh},
 		vec.V{X: r.CX + r.Radius + sh, Y: r.CY + half + sh, Z: r.CZ + r.Radius + sh}
 }
@@ -1236,6 +1284,46 @@ func (r *Ring) Intersect(ray vec.Ray) float64 {
 	ox, oz := ray.Origin.X-r.CX, ray.Origin.Z-r.CZ
 	dx, dy, dz := ray.Dir.X, ray.Dir.Y, ray.Dir.Z
 	best := Inf
+
+	if r.Thickness > 0 {
+		mx, mz, cosHalf := r.ArcMid()
+		hit := func(t float64) {
+			if t < eps || t >= best {
+				return
+			}
+			y := ray.Origin.Y + dy*t - r.CY
+			x, z := ox+dx*t, oz+dz*t
+			l := math.Hypot(x, z)
+			if math.Abs(y) <= half+1e-6 && math.Abs(l-r.Radius) <= sh+1e-6 && x*mx+z*mz >= cosHalf*l-1e-6 {
+				best = t
+			}
+		}
+		if a := dx*dx + dz*dz; a > 1e-12 {
+			b := ox*dx + oz*dz
+			for _, rad := range []float64{r.Radius + sh, r.Radius - sh} {
+				if disc := b*b - a*(ox*ox+oz*oz-rad*rad); disc >= 0 {
+					sq := math.Sqrt(disc)
+					hit((-b - sq) / a)
+					hit((-b + sq) / a)
+				}
+			}
+		}
+		if cosHalf > -1 {
+			for _, e := range arcEnds(mx, mz, cosHalf) {
+				if v := dx*e.nx + dz*e.nz; math.Abs(v) > 1e-12 {
+					// The end's own half of its plane, not the one across the ring.
+					if t := -(ox*e.nx + oz*e.nz) / v; (ox+dx*t)*e.ax+(oz+dz*t)*e.az > 0 {
+						hit(t)
+					}
+				}
+			}
+		}
+		if math.Abs(dy) > 1e-9 {
+			hit((ymin - ray.Origin.Y) / dy)
+			hit((ymax - ray.Origin.Y) / dy)
+		}
+		return best
+	}
 
 	// Side wall: solve for |xz - centre| = Radius while y is inside the band.
 	a := dx*dx + dz*dz
@@ -1281,6 +1369,24 @@ func (r *Ring) Intersect(ray vec.Ray) float64 {
 // Normal returns the outward unit normal at surface point p.
 func (r *Ring) Normal(p vec.V) vec.V {
 	half := r.HalfHeight()
+	if r.Thickness > 0 {
+		x, y, z := p.X-r.CX, p.Y-r.CY, p.Z-r.CZ
+		l := math.Hypot(x, z)
+		d := l - r.Radius
+		if mx, mz, c := r.ArcMid(); c > -1 {
+			near := math.Min(half-math.Abs(y), r.Thickness/2-math.Abs(d))
+			for _, e := range arcEnds(mx, mz, c) {
+				if x*e.ax+z*e.az > 0 && math.Abs(x*e.nx+z*e.nz) < near {
+					return vec.V{X: e.nx, Z: e.nz}
+				}
+			}
+		}
+		if half-math.Abs(y) < r.Thickness/2-math.Abs(d) {
+			return vec.V{Y: math.Copysign(1, y)}
+		}
+		s := math.Copysign(1/math.Max(l, 1e-9), d)
+		return vec.V{X: x * s, Z: z * s}
+	}
 	if p.Y <= r.CY-half+1e-4 {
 		return vec.V{Y: -1}
 	}
@@ -1435,11 +1541,20 @@ type Torus struct {
 // ArcMid returns the direction (x, z) of the arc's middle and the cosine of
 // half its sweep; -1 for a whole ring.
 func (tr *Torus) ArcMid() (x, z, cosHalf float64) {
-	if tr.ArcSweep <= 0 || tr.ArcSweep >= 360 {
+	return arcMid(tr.ArcFrom, tr.ArcSweep)
+}
+
+// ArcMid is Torus.ArcMid for the ring.
+func (r *Ring) ArcMid() (x, z, cosHalf float64) {
+	return arcMid(r.ArcFrom, r.ArcSweep)
+}
+
+func arcMid(from, sweep float64) (x, z, cosHalf float64) {
+	if sweep <= 0 || sweep >= 360 {
 		return 1, 0, -1
 	}
-	m := (tr.ArcFrom + tr.ArcSweep/2) * math.Pi / 180
-	return math.Cos(m), -math.Sin(m), math.Cos(tr.ArcSweep * math.Pi / 360)
+	m := (from + sweep/2) * math.Pi / 180
+	return math.Cos(m), -math.Sin(m), math.Cos(sweep * math.Pi / 360)
 }
 
 // arcEnd is one flat end of a partial ring: along is the radial direction the

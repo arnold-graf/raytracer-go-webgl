@@ -379,6 +379,10 @@ type ringDTO struct {
 	CY     float64 `toml:"cy"`
 	Radius float64 `toml:"radius"`
 	Height float64 `toml:"height"`
+	// Thickness makes the hoop a solid washer (scene.Ring.Thickness).
+	Thickness float64 `toml:"thickness"`
+	// Arc keeps a solid ring from arc[0] to arc[1] degrees, as torusDTO.Arc.
+	Arc *[2]float64 `toml:"arc"`
 	transformDTO
 	surfaceDTO
 	interactPropsDTO
@@ -1459,10 +1463,23 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		if d.Radius <= 0 {
 			return nil, fmt.Errorf("ring[%d]: radius must be > 0", i)
 		}
+		if d.Thickness < 0 || d.Thickness >= 2*d.Radius {
+			return nil, fmt.Errorf("ring[%d]: thickness must be from 0 to twice the radius", i)
+		}
+		var from, sweep float64
+		if d.Arc != nil {
+			from, sweep = d.Arc[0], d.Arc[1]-d.Arc[0]
+			if sweep <= 0 || sweep > 360 {
+				return nil, fmt.Errorf("ring[%d]: arc must run from a smaller to a larger angle, at most 360 degrees apart", i)
+			}
+			if d.Thickness == 0 {
+				return nil, fmt.Errorf("ring[%d]: arc needs a thickness", i)
+			}
+		}
 		center := vec.New(d.CX, d.CY, d.CZ)
 		surf.Xform = d.transformDTO.buildPlacement(center)
 		surf.Src = dto.src.id("ring", i)
-		s.Rings = append(s.Rings, scene.Ring{CX: d.CX, CZ: d.CZ, CY: d.CY, Radius: d.Radius, Height: d.Height, Surface: surf})
+		s.Rings = append(s.Rings, scene.Ring{CX: d.CX, CZ: d.CZ, CY: d.CY, Radius: d.Radius, Height: d.Height, Thickness: d.Thickness, ArcFrom: from, ArcSweep: sweep, Surface: surf})
 		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimRing, Index: len(s.Rings) - 1})
 	}
 	for i, d := range dto.Lens {

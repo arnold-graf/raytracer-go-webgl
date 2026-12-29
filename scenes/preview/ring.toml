@@ -1,0 +1,42 @@
+# A solid ring (thickness), a hoop without a wall, and a cylinder, with their shadows.
+#   go run ./cmd/preview -scene scenes/preview/ring.toml -cam=0,6,9 -yaw=0 -pitch=-0.56 -views 1 -w 1024 -h 640 -o tmp/ring
+[environment]
+sky = "clear"
+ambient_sky = [0.15, 0.16, 0.2]
+ambient_ground = [0.05, 0.05, 0.05]
+sun_dir = [0, -1, 0]
+sun_color = [0, 0, 0]
+[[light]]
+pos = [0, 6, 0]
+color = [1, 0.95, 0.9]
+brightness = 12
+range = 0
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.53, 0.48]
+pos = [-14, -0.5, -14]
+size = [28, 0.5, 28]
+[[ring]]
+cx = 0
+cy = 1
+cz = 0
+radius = 1.5
+height = 0.5
+thickness = 0.6
+material = "diffuse"
+albedo = [0.7, 0.4, 0.2]
+[[ring]]
+cx = 5
+cy = 1
+cz = 0
+radius = 1.5
+height = 0.5
+material = "diffuse"
+albedo = [0.2, 0.4, 0.7]
+[[cylinder]]
+pos = [-5, 0.75, 0]
+anchor = [0.5, 0, 0.5]
+width = 3
+height = 0.5
+material = "diffuse"
+albedo = [0.2, 0.7, 0.2]

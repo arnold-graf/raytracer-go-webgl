@@ -107,6 +107,12 @@ func (w *World) buildFromScene(sc *scene.Scene) error {
 		p, s := cylinderCompoundPart(*c, inv, true)
 		w.appendStaticCompoundPart(batch, p, s)
 	}
+	for i := range sc.Rings {
+		for _, part := range ringSegments(&sc.Rings[i]) {
+			p, s := boxCompoundPart(part, inv, true)
+			w.appendStaticCompoundPart(batch, p, s)
+		}
+	}
 	w.flushStaticCompound(batch)
 	for i := range sc.Terrains {
 		w.addTerrainCollider(&sc.Terrains[i])

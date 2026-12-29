@@ -299,6 +299,11 @@ func packBlockersOmitDynamic(s *scene.Scene, skipFrom *scene.Scene) []GPUPrimiti
 		}
 		out = append(out, conePrim(co))
 	}
+	for i := range s.Rings {
+		if rg := &s.Rings[i]; rg.CastsShadow() {
+			out = append(out, ringPrim(rg))
+		}
+	}
 	for i := range s.Lenses {
 		if _, skip := lens[i]; skip {
 			continue

@@ -373,15 +373,32 @@ func torusPrim(t *scene.Torus) GPUPrimitive {
 	return p
 }
 
+// ringArc unpacks ringPrim's arc, as scene.Ring.ArcMid.
+func ringArc(p *GPUPrimitive) (mx, mz, cosHalf float64) {
+	x, z := float64(p.GeoB[2]), float64(p.GeoB[3])
+	l := math.Hypot(x, z)
+	if l == 0 {
+		return 1, 0, -1
+	}
+	return x / l, z / l, l - 2
+}
+
 func ringPrim(r *scene.Ring) GPUPrimitive {
 	h := r.Height
 	if h <= 0 {
 		h = scene.DefaultRingHeight
 	}
+	// The arc: its middle's direction, as long as 2 + the cosine of half its
+	// sweep, or 0 for all of the ring.
+	mx, mz, cosHalf := r.ArcMid()
+	arc := cosHalf + 2
+	if cosHalf <= -1 {
+		arc = 0
+	}
 	alb, alb2 := surfaceColors(r.Surface)
 	p := GPUPrimitive{
 		GeoA:    [4]float32{f(r.CX), f(r.CZ), f(r.Radius), f(r.CY)},
-		GeoB:    [4]float32{f(h), 0, 0, 0},
+		GeoB:    [4]float32{f(h), f(r.Thickness), f(mx * arc), f(mz * arc)},
 		Albedo:  alb,
 		Albedo2: alb2,
 		Params:  surfaceParams(r.Surface),

@@ -103,7 +103,7 @@ A scene file is a single TOML document. These top-level keys are recognized
 | `[[fog_box]]` | array | Haze in one room (see [Fog](#fog-fog)) |
 | `[clay_face]` | table | clayface's SDF head (see [Clay face](#clay-face-clay_face)) |
 | `[[npc]]` | array | NPC spawns (see [NPCs](#npcs-npc)) |
-| `[[ring]]` | array | Vertical annulus (washer) in the XZ plane |
+| `[[ring]]` | array | Flat ring in the XZ plane, square in profile: cornices, hoops |
 | `[[lens]]` | array | Biconvex optical lens along +Y |
 | `[[point]]` | array | Named locations (player spawn, NPC targets) |
 | `[[door]]` | array | Swinging door panels, E to open; or opened by state (see [State-driven doors](#state-driven-doors)) |
@@ -344,7 +344,25 @@ rails and pipes, handles, round mouldings. The angle counts as `rotate_y` turns
 (0 = +X, 90 = -Z). With `rotate_x = 90` the ring stands upright, 0 is right and
 90 is up, so `arc = [0, 180]` is a half ring standing on its ends.
 
-Spheres, boxes, cylinders, cones and tori are accelerated by a BVH. Planes,
+### Ring (flat ring in XZ plane, axis = Y)
+```toml
+[[ring]]
+cx = 0.0
+cy = 17.0         # middle of its height
+cz = 0.0
+radius = 13.5     # to the middle of its wall
+height = 0.9
+thickness = 2.0   # the wall, here from 12.5 to 14.5
+material = "diffuse"
+albedo = [0.5, 0.45, 0.35]
+```
+
+A washer with a square profile: round cornices, ledges, steps, tyres. It is solid
+and collides. Without `thickness` it is a hoop with no wall, which does not.
+`arc` keeps part of a solid ring, as for the torus: with `rotate_x = 90`, a curved
+rib or beam.
+
+Spheres, boxes, cylinders, cones, tori and rings are accelerated by a BVH. Planes,
 terrain and water are tested directly.
 
 ---

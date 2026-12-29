@@ -8,6 +8,21 @@ other scene loaders), **always update** the matching JSON Schema in
 config). IDE diagnostics and `schemas/cmd/validate` depend on it — if the
 schema lags the parser, authors see false squiggles or miss real errors.
 
+## Round and bent shapes
+
+If a round or bent element can represent an object, use it. Never approximate a
+curve with a row of boxes: it looks jagged up close and costs more primitives.
+
+- Round step, ledge, cornice, moulding: `[[ring]]` with `thickness`.
+- Curved rib, beam or band: `[[ring]]` with `thickness` and `arc`, stood upright
+  with `rotate_x = 90`.
+- Bent pipe, rail, handle, wire: `[[torus]]`, with `arc` for part of the ring.
+- Arch, vault, round-headed opening: `arch` on a `[[box]]` or its hole
+  (`scenes/objects/arch-band.toml`, `cellar-vault.toml`, `cellar-rib.toml`).
+- Tubes, tapers, domes, balls: `[[cylinder]]`, `[[cone]]`, `[[sphere]]`.
+
+If none of them fits, consider extending a primitive before falling back to boxes.
+
 ## Visual verification
 
 When creating or editing scene objects (`scenes/objects/*.toml`, included props,

@@ -2498,3 +2498,20 @@ file to the aspect of the box face it hangs on (known only once the scene is
 loaded) and paints the placeholder for a missing one; `imageFrame` in `floral.go`
 uploads the array when that set changes. The shader stretches a slice over the
 box face, so a picture has no scale of its own.
+
+## Solid rings (2026-12-29)
+
+`[[ring]]` with a `thickness` is a solid washer (`hit_washer`), for round
+cornices and ledges: the Karlskirche's were 16 straight boxes a course. Two
+things to know:
+
+- **One box per ring was too slow.** A cornice's box is as big as the room under
+  it, so every ray in the nave tested all six: looking up the dome went from 15.6
+  to 17.2 ms. `AccelPack.SplitRings` bounds each static ring by 16 arcs instead,
+  all naming the same primitive, and the view is back at 15.7 ms.
+- **Rings cast no shadows in levels with moving bodies** until now:
+  `packBlockersOmitDynamic` left them out. The Art Deco ring lamp's hoops
+  therefore say `shadow = false`, which keeps the office as it was lit.
+- **`arc` keeps part of one**, packed into `geo_b.zw` as the direction of its
+  middle, 2 + cos(half the sweep) long. The dome's ribs are such arcs, on the
+  same sphere as the shell; they were six straight bars each.

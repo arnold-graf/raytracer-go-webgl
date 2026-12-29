@@ -461,6 +461,63 @@ float hit_torus(Prim p, float3 ro, float3 rd) {
     return best;
 }
 
+// A solid ring centred on the origin: the wall from radius - w to radius + w,
+// h up and down. arc keeps a part of it with flat ends: the direction of its
+// middle in xz, as long as 2 + the cosine of half its sweep; 0 keeps it all.
+float hit_washer(float3 ro, float3 rd, float radius, float w, float h, float2 arc) {
+    const auto arc_l = length(arc);
+    const auto part = arc_l > 0.0;
+    const auto mid = part ? arc / arc_l : float2(1.0, 0.0);
+    const auto cos_half = arc_l - 2.0;
+    // The slab first: most rays under a dome never cross a cornice's height.
+    const auto iy = 1.0 / (abs(rd.y) > 1e-9 ? rd.y : 1e-9);
+    const auto ta = (-h - ro.y) * iy;
+    const auto tb = (h - ro.y) * iy;
+    const auto t0 = min(ta, tb);
+    const auto t1 = max(ta, tb);
+    if (t1 < RAY_EPSILON) { return T_MISS; }
+    const auto a = dot(rd.xz, rd.xz);
+    const auto b = dot(ro.xz, rd.xz);
+    const auto rr = dot(ro.xz, ro.xz);
+    const auto ro2 = (radius + w) * (radius + w);
+    const auto ri2 = (radius - w) * (radius - w);
+    auto best = T_MISS;
+    // Top and bottom.
+    for (auto k = 0u; k < 2u; k = k + 1u) {
+        const auto t = k == 0u ? t0 : t1;
+        const auto d2 = rr + t * (2.0 * b + t * a);
+        if (t >= RAY_EPSILON && t < best && d2 <= ro2 && d2 >= ri2 &&
+            (!part || dot(ro.xz + rd.xz * t, mid) >= cos_half * sqrt(d2))) { best = t; }
+    }
+    // Outer and inner wall, between them.
+    if (a > 1e-12) {
+        for (auto k = 0u; k < 2u; k = k + 1u) {
+            const auto disc = b * b - a * (rr - (k == 0u ? ro2 : ri2));
+            if (disc < 0.0) { break; }
+            const auto sq = sqrt(disc);
+            const auto n = (-b - sq) / a;
+            const auto f = (-b + sq) / a;
+            const auto lim = cos_half * (k == 0u ? radius + w : radius - w);
+            if (n >= RAY_EPSILON && n >= t0 && n <= t1 && (!part || dot(ro.xz + rd.xz * n, mid) >= lim)) { best = min(best, n); }
+            if (f >= RAY_EPSILON && f >= t0 && f <= t1 && (!part || dot(ro.xz + rd.xz * f, mid) >= lim)) { best = min(best, f); }
+        }
+    }
+    if (part) {
+        const auto s = sqrt(max(1.0 - cos_half * cos_half, 0.0));
+        for (auto k = 0u; k < 2u; k = k + 1u) {
+            const auto sk = k == 0u ? s : -s;
+            const auto al = float2(mid.x * cos_half - mid.y * sk, mid.y * cos_half + mid.x * sk);
+            const auto n = float2(-al.y, al.x);
+            const auto v = dot(rd.xz, n);
+            if (abs(v) < 1e-12) { continue; }
+            const auto t = -dot(ro.xz, n) / v;
+            const auto u = dot(ro.xz + rd.xz * t, al);
+            if (t >= RAY_EPSILON && t < best && t >= t0 && t <= t1 && u >= radius - w && u <= radius + w) { best = t; }
+        }
+    }
+    return best;
+}
+
 float hit_ring(Prim p, float3 ro, float3 rd) {
     const auto cx = p.geo_a.x;
     const auto cz = p.geo_a.y;
@@ -473,6 +530,7 @@ float hit_ring(Prim p, float3 ro, float3 rd) {
     const auto band_half = height * 0.5;
     const auto ymin = cy - band_half;
     const auto ymax = cy + band_half;
+    if (p.geo_b.y > 0.0) { return hit_washer(ro - float3(cx, cy, cz), rd, radius, p.geo_b.y * 0.5, band_half, p.geo_b.zw); }
     auto shell = RING_SHELL;
     const auto min_shell = radius * 0.02;
     if (shell < min_shell) {

@@ -6,6 +6,7 @@ import (
 	"unsafe"
 
 	"raytracer/internal/gpuscene"
+	"raytracer/internal/scene"
 	"raytracer/internal/texture"
 	"raytracer/internal/vec"
 )
@@ -281,6 +282,13 @@ func localBounds(p *GPUPrimitive) (min, max vec.V, ok bool) {
 			sh = minR
 		}
 		half := h * 0.5
+		if w := float64(p.GeoB[1]) / 2; w > 0 { // solid (scene.Ring.Thickness)
+			mx, mz, c := ringArc(p)
+			x0, z0, x1, z1 := scene.ArcBounds(mx, mz, c, r-w, r+w)
+			min = vec.V{X: cx + x0, Y: cy - half, Z: cz + z0}
+			max = vec.V{X: cx + x1, Y: cy + half, Z: cz + z1}
+			break
+		}
 		min = vec.V{X: cx - r - sh, Y: cy - half - sh, Z: cz - r - sh}
 		max = vec.V{X: cx + r + sh, Y: cy + half + sh, Z: cz + r + sh}
 	case primLens:

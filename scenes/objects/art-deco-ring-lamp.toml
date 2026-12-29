@@ -58,6 +58,7 @@ cz = 0.0
 cy = '-(stem_len + (i + 1) * ring_spacing)'
 radius = 'ring_lerp(i, rings, top_radius, bottom_radius)'
 height = 'ring_height'
+shadow = false      # they would swallow most of the bulb's light
 albedo = 'copper'
 material = "diffuse"
 reflect = 0.7

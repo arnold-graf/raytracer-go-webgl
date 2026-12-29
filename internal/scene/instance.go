@@ -274,10 +274,7 @@ func forEachTemplateBounds(tmpl *Scene, blockersOnly bool, fn func(lmin, lmax ve
 		if blockersOnly && !rg.CastsShadow() {
 			continue
 		}
-		sh := rg.Shell()
-		half := rg.HalfHeight()
-		lmin := vec.V{X: rg.CX - rg.Radius - sh, Y: rg.CY - half - sh, Z: rg.CZ - rg.Radius - sh}
-		lmax := vec.V{X: rg.CX + rg.Radius + sh, Y: rg.CY + half + sh, Z: rg.CZ + rg.Radius + sh}
+		lmin, lmax := rg.LocalBounds()
 		if rg.Xform != nil {
 			lmin, lmax = transformAABB(rg.Xform, lmin, lmax)
 		}

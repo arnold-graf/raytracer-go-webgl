@@ -163,6 +163,26 @@ float3 ring_normal(Prim p, float3 hp) {
         height = 0.03;
     }
     const auto band_half = height * 0.5;
+    if (p.geo_b.y > 0.0) {
+        // Solid: the face hp is nearest to, sure of itself far from the origin too.
+        const auto e = hp - float3(cx, cy, cz);
+        const auto l = max(length(e.xz), 1e-9);
+        const auto d = l - p.geo_a.z;
+        const auto arc_l = length(p.geo_b.zw);
+        if (arc_l > 0.0) { // a partial ring's flat ends
+            const auto mid = p.geo_b.zw / arc_l;
+            const auto ch = arc_l - 2.0;
+            const auto near = min(band_half - abs(e.y), p.geo_b.y * 0.5 - abs(d));
+            for (auto i = 0; i < 2; i++) {
+                const auto s = sqrt(max(1.0 - ch * ch, 0.0)) * (i == 0 ? 1.0 : -1.0);
+                const auto al = float2(mid.x * ch - mid.y * s, mid.y * ch + mid.x * s);
+                const auto n = i == 0 ? float2(-al.y, al.x) : float2(al.y, -al.x);
+                if (dot(e.xz, al) > 0.0 && abs(dot(e.xz, n)) < near) { return float3(n.x, 0.0, n.y); }
+            }
+        }
+        if (band_half - abs(e.y) < p.geo_b.y * 0.5 - abs(d)) { return float3(0.0, e.y < 0.0 ? -1.0 : 1.0, 0.0); }
+        return float3(e.x, 0.0, e.z) * ((d < 0.0 ? -1.0 : 1.0) / l);
+    }
     if (hp.y <= cy - band_half + 1e-4) {
         return float3(0.0, -1.0, 0.0);
     }

@@ -1213,6 +1213,17 @@
             "height": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Vertical extent along Y."
+            },
+            "thickness": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Radial width of a solid ring, centred on radius: a round cornice, step or moulding you can stand on. Omit for a hoop without a wall."
+            },
+            "arc": {
+              "description": "Keep only a solid ring from arc[0] to arc[1] degrees, with flat ends. Counted as rotate_y turns: 0 = +X, 90 = -Z; with rotate_x = 90 the ring stands upright and 90 is up.",
+              "type": "array",
+              "items": { "$ref": "#/definitions/number_or_expr" },
+              "minItems": 2,
+              "maxItems": 2
             }
           },
           "required": [

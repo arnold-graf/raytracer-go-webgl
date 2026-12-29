@@ -567,6 +567,7 @@ func (r *Renderer) syncAccel(f *scenepack.Frame) error {
 	if r.accelRot > 0 {
 		pack.GroupRotations(f.Prims, f.Blockers, r.accelRot)
 	}
+	pack.SplitRings(f.Prims, f.Blockers)
 	pack.MergeDynamic(f.Prims, f.Blockers)
 	r.sv.reset = true
 	if err := r.uploadAccel(pack); err != nil {
