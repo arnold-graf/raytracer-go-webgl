@@ -2,6 +2,7 @@
 [props]
 height = 1.9
 seed = 1
+fronds = 8
 pot = [0.08, 0.20, 0.22]
 leaf = [0.045, 0.085, 0.035]
 [[cylinder]]
@@ -28,27 +29,53 @@ pos = [0, 0.38, 0]
 anchor = [0.5, 0, 0.5]
 width = 0.07
 height = 'height * 0.55 - 0.38'
-# for i in range(11)
+# Fronds: a bent stem that rises and droops along one circle, with bent leaflets
+# along it. A leaf that sets off at an upward angle t on a circle of radius r has
+# the circle's centre r * sin(t) ahead of its foot and r * cos(t) below it.
+# for i in range(fronds)
 # let a = i * 137.5 + seed * 40
-# let tilt = 62 - i * 9
-[[box]] # fronds: the first half rises, the second droops
+# let t = 82 - i * 56 / fronds
+# let r = 0.60 + 0.10 * hash01(seed, i + 50)
+# let green = 0.8 + 0.6 * hash01(seed, i)
+# let ca = cos(a)
+# let sa = sin(a)
+# let cu = r * sin(t)
+# let cv = height * 0.55 - r * cos(t)
+[[ring]] # stem
 material = "diffuse"
-albedo = 'vec3_scale(leaf, 0.8 + 0.5 * hash01(seed, i))'
-pos = [0, 'height * 0.55', 0]
-anchor = [0, 0.5, 0.5]
-size = [0.62, 0.012, 0.13]
-rotate_z = 'tilt'
+albedo = 'vec3_scale(leaf, green * 1.3)'
+cx = 'cu * ca'
+cy = 'cv'
+cz = '-cu * sa'
+radius = 'r'
+height = 0.02
+thickness = 0.02
+arc = ['90 + t - 88', '90 + t']
+rotate_x = 90
 rotate_y = 'a'
-transform_origin = [0, 'height * 0.55', 0]
 collision = false
-[[box]]
+# for j in range(7)
+# let pair = floor(j / 2)
+# let side = 1 - 2 * (j - 2 * pair)
+# let tip = floor(j / 6)
+# let p = 90 + t - 24 - pair * 20
+# let u = cu + r * cos(p)
+# let b = a + side * (1 - tip) * (58 - pair * 8)
+# let q = (p - 90) * (0.55 + 0.45 * tip) + 12 * (1 - tip)
+# let lr = 0.30
+# let ls = 78 - pair * 6 - tip * 4
+[[ring]]
 material = "diffuse"
-albedo = 'vec3_scale(leaf, 1.0 + 0.5 * hash01(seed, i))'
-pos = [0.6, 'height * 0.55', 0]
-anchor = [0, 0.5, 0.5]
-size = [0.42, 0.012, 0.09]
-rotate_z = 'tilt'
-rotate_y = 'a'
-transform_origin = [0, 'height * 0.55', 0]
+albedo = 'vec3_scale(leaf, green * (1 + 0.25 * hash01(seed + i, j)))'
+cx = 'u * ca + lr * sin(q) * cos(b)'
+cy = 'cv + r * sin(p) - lr * cos(q)'
+cz = '-u * sa - lr * sin(q) * sin(b)'
+radius = 'lr'
+height = 0.07
+thickness = 0.010
+arc = ['90 + q - ls', '90 + q']
+rotate_x = 90
+rotate_y = 'b'
 collision = false
+# endfor
 # endfor

@@ -1,0 +1,33 @@
+# Parlour palms of three sizes, with bent stems and leaflets.
+#   go run ./cmd/preview -scene scenes/preview/palm.toml -cam=0,1.7,4.6 -yaw=0 -pitch=-0.12 -views 1 -w 1024 -h 640 -o tmp/palm
+[environment]
+sky = "clear"
+ambient_sky = [0.25, 0.26, 0.3]
+ambient_ground = [0.1, 0.1, 0.1]
+sun_dir = [0, -1, 0]
+sun_color = [0, 0, 0]
+[[light]]
+pos = [2, 4, 3]
+color = [1, 0.95, 0.9]
+brightness = 3
+range = 0
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.53, 0.48]
+pos = [-14, -0.5, -14]
+size = [28, 0.5, 28]
+[[include]]
+file = "../karlsgasse/objects/palm.toml"
+transform_origin = [0, 0, 0]
+at = [-1.9, 0, 0]
+props = { height = 1.4, seed = 3 }
+[[include]]
+file = "../karlsgasse/objects/palm.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { height = 1.9, seed = 1 }
+[[include]]
+file = "../karlsgasse/objects/palm.toml"
+transform_origin = [0, 0, 0]
+at = [1.9, 0, 0]
+props = { height = 2.6, seed = 2 }
