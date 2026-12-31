@@ -2509,6 +2509,41 @@ The library is embedded. As with the naga backend, an edit does nothing until
 the script runs and the binary is rebuilt, and `pure.sha256` turns that into a
 startup warning.
 
+## The profile counters are compiled out (2026-12-31)
+
+The workload counters and the cost heatmap (`msl/profile.h`) sat behind a
+runtime test. Never taken, it still kept their atomics in every tracing pass.
+They are now behind `FEAT_PROFILE` (function constant 16), which
+`syncFeatures` sets only while `SetProfiling` or `SetHeatmap` is on. The switch
+waits for the pipelines, so the frame that counts really counts, and drops them
+again afterwards.
+
+512x320, app settings, three alternating runs:
+
+| view | before | after |
+|---|---|---|
+| Karlsplatz, arriving | 15.0 ms | **14.1** |
+| Karlsgasse 4, stairwell | 15.7 | **13.8** |
+| Gasthaus | 12.6 | **11.5** |
+| Karlskirche nave | 13.0 | **11.9** |
+| office skyway | 16.6 | **15.9** |
+| boardroom | 18.3 | **17.5** |
+| villa | 13.3 | 13.4 |
+
+Same picture (mean difference under 0.05 of 255) and the same counts from
+`-profile`. An old note in `megakernel-optimization.md` has the villa *slower*
+without counters; that was the WGSL renderer.
+
+**Measured in the same experiment** (`trace_main` 6.9 ms arriving, 5.7 ms at the
+stair):
+
+- Not tracing reflected and refracted rays at all: 3.5 and 1.7 ms. The
+  largest single part, for about a third more segments. Not shippable, a ceiling.
+- Taking the switched-off ReSTIR code out of `bounce_quarter`, its second gather
+  for moving bodies, or `dyn_probe_ray`: within 0.1 ms.
+- Taking out the `RT_TAA_STABLE=2` pre-trace: 0.2 ms faster arriving, 0.15 slower at
+  the stair. Left in.
+
 ## Arches
 
 An arched box or hole is the box intersected with "below the springing line, or

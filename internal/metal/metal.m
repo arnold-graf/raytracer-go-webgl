@@ -22,7 +22,7 @@
 // FEAT_* function constants in msl/types.h: terrain, water, campfire, the
 // eight primitive kinds, the clay face, portals, the
 // gather inside trace_main, arches.
-#define PURE_FEAT_COUNT 15
+#define PURE_FEAT_COUNT 16
 // Scene.clay (msl/clay_decl.h ClayFace).
 #define CLAY_BYTES 4736
 // The portal block: Scene.portal_n to the end (msl/scene.h; metal/portal.go).

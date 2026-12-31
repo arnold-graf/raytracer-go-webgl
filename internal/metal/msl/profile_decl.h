@@ -6,7 +6,7 @@
 
 // Optional performance counters.
 // Atomic counters read back by gpuprof and the in-game HUD (~once per second).
-// When params.profile_enabled is 0 the helpers compile to no-ops at runtime.
+// Compiled out (FEAT_PROFILE, types.h) unless a profiled frame is armed.
 
 constant uint PROF_PIXELS = 0u;
 

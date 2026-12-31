@@ -1002,7 +1002,7 @@ constant float GLOSSY_MIN_CONTRIB = 0.05;
 // these, such as add_point_light_raw: that one measured 33 ms.
 #define NOINLINE __attribute__((noinline))
 
-// The FEAT_* flags are function constants 1..15, set per scene at pipeline
+// The FEAT_* flags are function constants 1..16, set per scene at pipeline
 // creation (mtl_pure_set_features, from scenepack's
 // featuresFor). Undefined, each is true: everything compiled in.
 constant bool FEAT_TERRAIN_FC [[function_constant(1)]];
@@ -1079,6 +1079,12 @@ constant bool FEAT_GATHER = !is_function_constant_defined(FEAT_GATHER_FC) || FEA
 // Arched boxes and holes (scene.Arch): on only for a scene that has one.
 constant bool FEAT_ARCH_FC [[function_constant(15)]];
 constant bool FEAT_ARCH = !is_function_constant_defined(FEAT_ARCH_FC) || FEAT_ARCH_FC;
+
+// The workload counters and the cost heatmap (msl/profile.h): on only while
+// one is armed. Behind the runtime test alone their atomics still cost the
+// tracing passes 1-2 ms a frame.
+constant bool FEAT_PROFILE_FC [[function_constant(16)]];
+constant bool FEAT_PROFILE = !is_function_constant_defined(FEAT_PROFILE_FC) || FEAT_PROFILE_FC;
 
 // Point-light attenuation: att = 1 / (LIGHT_ATTEN_BASE + LIGHT_ATTEN_QUADRATIC × d²)
 constant float LIGHT_ATTEN_BASE = 0.5;        // Floor — stops singularity at d = 0

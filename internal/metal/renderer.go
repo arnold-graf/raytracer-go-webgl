@@ -95,8 +95,10 @@ type Renderer struct {
 
 	// The FEAT_* set asked of the pipelines for featScene;
 	// see syncFeatures.
-	featMask  uint32
-	featScene *scene.Scene
+	featMask uint32
+	// featProfile: the pipelines were last asked for with the counters in.
+	featProfile bool
+	featScene   *scene.Scene
 
 	// Shadow visibility reuse (shadowreuse.go).
 	sv svState

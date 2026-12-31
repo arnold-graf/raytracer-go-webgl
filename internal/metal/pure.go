@@ -119,6 +119,10 @@ const featGatherBit = 1 << 13
 // featArchBit is FEAT_ARCH's (constant 15): arched boxes and holes.
 const featArchBit = 1 << 14
 
+// featProfileBit is FEAT_PROFILE's (constant 16): the workload counters and
+// the cost heatmap, in only while SetProfiling or SetHeatmap is on.
+const featProfileBit = 1 << 15
+
 // syncFeatures specializes the pipelines on the scene's features
 // (scenepack.Features): FEAT_* are function constants, so a feature the scene lacks is compiled out rather than skipped
 // at run time, which frees the registers it held in the megakernel.
@@ -148,11 +152,22 @@ func (r *Renderer) syncFeatures(v *render.View, f scenepack.Features) {
 	} else {
 		r.featMask |= mask
 	}
-	if C.mtl_pure_set_features(r.b, C.uint32_t(r.featMask)) == 1 {
+	mask = r.featMask
+	// Outside the widening set: counters left compiled in would slow every
+	// later frame.
+	profile := r.profiling || r.heat
+	if profile {
+		mask |= featProfileBit
+	}
+	// The frame that counts must run on the pipelines that can, and the next
+	// plain one on those that don't.
+	wait := profile != r.featProfile || os.Getenv("RT_SPECIALIZE_WAIT") != ""
+	r.featProfile = profile
+	if C.mtl_pure_set_features(r.b, C.uint32_t(mask)) == 1 {
 		log.Printf("metal: specializing pipelines for %s (in the background)", f.Describe())
 		// A benchmark must not time the generic pipelines while the
 		// specialized ones compile.
-		if os.Getenv("RT_SPECIALIZE_WAIT") != "" {
+		if wait {
 			C.mtl_pure_wait_features(r.b)
 		}
 	}

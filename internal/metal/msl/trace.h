@@ -548,7 +548,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
     while (true) {
         // Sampled before the pop, so this is the stack's high-water mark.
         // Guarded: normal frames must not pay for the diagnostic.
-        if ((params.profile_enabled & PROF_COUNTERS) != 0u) {
+        if (FEAT_PROFILE && (params.profile_enabled & PROF_COUNTERS) != 0u) {
             max_sp = max(max_sp, sp);
         }
         if (sp == 0u) {
