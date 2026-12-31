@@ -23,6 +23,7 @@ type View struct {
 	Time   float64 // animation clock in seconds (e.g. water ripples)
 	Shadow bool    // cast shadow rays
 	Mirror bool    // trace mirror/glass reflections
+	NoFog  bool    // leave out every [fog] and [[fog_box]] (key 9)
 	AO     bool    // apply the baked ambient-occlusion volume
 
 	// AOData is the baked ambient-occlusion volume; AOok is false when the scene

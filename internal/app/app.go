@@ -33,7 +33,6 @@ import (
 	"raytracer/internal/scenestate"
 	"raytracer/internal/screen"
 	"raytracer/internal/vec"
-	"raytracer/internal/vpl"
 )
 
 // Game is the Ebiten game implementing the render loop and input handling.
@@ -59,6 +58,7 @@ type Game struct {
 	basePlayerCfg  camera.Config
 	shadow         bool
 	mirror         bool
+	fogOff         bool
 	thinGlassGhost bool
 	ao             bool
 	aaMode         int // aaOwn, aaMetalFX or aaOff; key 7 cycles them
@@ -374,6 +374,7 @@ func (g *Game) view() *render.View {
 		Time:           g.elapsed,
 		Shadow:         g.shadow,
 		Mirror:         g.mirror,
+		NoFog:          g.fogOff,
 		ThinGlassGhost: g.thinGlassGhost,
 		AO:             g.ao,
 		AOData:         aoData,
@@ -1044,15 +1045,7 @@ func (g *Game) handleToggles() {
 		log.Printf("bounce light sampling: %s", onOff(g.bounceLS))
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit9) {
-		// Virtual point lights on/off. The set is generated once and attached or
-		// detached, so the two states are the same lights and differ only in
-		// whether the scene is carrying them.
-		on, n := vpl.Toggle(g.sc)
-		if n == 0 {
-			log.Printf("vpl: nothing to toggle (no bounce found in this scene)")
-		} else {
-			log.Printf("vpl: %d virtual lights %s", n, map[bool]string{true: "on", false: "off"}[on])
-		}
+		g.fogOff = !g.fogOff
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyDigit0) {
 		g.hudHidden = !g.hudHidden
@@ -1257,8 +1250,8 @@ func (g *Game) backendName() string {
 
 func (g *Game) statusLine() string {
 	if g.locked {
-		return fmt.Sprintf("AA[7]:%s mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s gbuf[6]:%s npc[N]:%s bounce[8]:%s ls[L]:%s vpl[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
-			aaLabel(g.aaMode), onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), gbufLabels[g.gbufView], onOff(g.npcDebug), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(vpl.Active(g.sc)), g.pixSize, capLabel(g.fpsCap))
+		return fmt.Sprintf("AA[7]:%s mirror[1]:%s shadow[2]:%s FI[3]:%s noclip[4]:%s color[5]:%s gbuf[6]:%s npc[N]:%s bounce[8]:%s ls[L]:%s fog[9]:%s px[-/+]:%d fps[H]:%s  HUD[0]  ESC release",
+			aaLabel(g.aaMode), onOff(g.mirror), onOff(g.shadow), fiLabel(g.fiAuto, g.fiActive, g.fiSupported), onOff(g.cam.NoClip), quantLabel(g.colorQuant), gbufLabels[g.gbufView], onOff(g.npcDebug), bounceLabel(g.bounce, g.bounceRays, g.bounceTemporal), onOff(g.bounceLS), onOff(!g.fogOff), g.pixSize, capLabel(g.fpsCap))
 	}
 	return "click to capture mouse"
 }

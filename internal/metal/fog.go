@@ -173,19 +173,22 @@ func fogEnv(name string, def float64) float64 {
 // a frame before the chain runs.
 //
 // Haze is opt-in: a place has it only with [fog] or [[fog_box]] and a positive density, or for
-// RT_FOG=1, which gives every clear level a neutral medium. RT_FOG=0 forces it
-// off. RT_FOG_DENSITY, RT_FOG_TAU, RT_FOG_LIGHTS and RT_FOG_TRUNC=0 override
+// RT_FOG=1, which gives every clear level a neutral medium. RT_FOG=0 or off
+// (View.NoFog) leaves it out. RT_FOG_DENSITY, RT_FOG_TAU, RT_FOG_LIGHTS and RT_FOG_TRUNC=0 override
 // the media, for A/B.
 //
 // The volume's history is thrown away for a scene rebuild, an edit to a medium,
 // or after frames without haze. A light that changes or a body that moves does
 // not: the average follows within FOG_STAB frames, and a reset every frame is
 // the no-filter case, which is what made the villa's haze swim until 2026-11-05.
-func (r *Renderer) fogFrame(sc *scene.Scene, cam *camera.Camera, enabled []C.int, sceneChanged bool) {
+func (r *Renderer) fogFrame(sc *scene.Scene, cam *camera.Camera, enabled []C.int, sceneChanged, off bool) {
 	fwd, right, up := cam.Basis()
 	eye := fogEye{cam.Pos, fwd, right, up}
 	media := fogMedia(sc)
 	force := fogEnv("RT_FOG", -1)
+	if off {
+		force = 0
+	}
 	if force > 0 {
 		for i := range media {
 			if media[i] == nil {

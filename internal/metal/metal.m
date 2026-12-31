@@ -170,6 +170,7 @@ struct MTLBackend {
     // Volumetric fog (msl/trace.h's fog_fill and fog_march, mtl_fog): the
     // result, the haze volume, and what the host last said about the air.
     id<MTLBuffer> fog_tex;
+    id<MTLBuffer> fog_way;  // one float4 a texel of fog_tex, as it is itself
     id<MTLBuffer> fog_vol;  // four sets of froxels: two of history by parity, two for the blur
     int fog_w, fog_h;
     int fog_on;
@@ -364,6 +365,7 @@ void mtl_free(MTLBackend *b) {
         if (b->dyn_probe) CFRelease((__bridge CFTypeRef)b->dyn_probe);
         if (b->fog_tex) CFRelease((__bridge CFTypeRef)b->fog_tex);
         if (b->fog_vol) CFRelease((__bridge CFTypeRef)b->fog_vol);
+        if (b->fog_way) CFRelease((__bridge CFTypeRef)b->fog_way);
         if (b->fxq_hist) CFRelease((__bridge CFTypeRef)b->fxq_hist);
         for (int i = 0; i < 5; i++)
             if (b->sf[i]) CFRelease((__bridge CFTypeRef)b->sf[i]);
@@ -636,6 +638,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     if (b->dyn_probe) [enc useResource:b->dyn_probe usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fog_tex) [enc useResource:b->fog_tex usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fog_vol) [enc useResource:b->fog_vol usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fog_way) [enc useResource:b->fog_way usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_hist)
         [enc useResource:b->fxq_hist usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     for (int i = 0; i < 5; i++)
@@ -1537,12 +1540,14 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                 const size_t need = (size_t)fw * (size_t)fh * 16u;
                 if (!b->fog_tex || [b->fog_tex length] != need) {
                     if (b->fog_tex) CFRelease((__bridge CFTypeRef)b->fog_tex);
+                    if (b->fog_way) CFRelease((__bridge CFTypeRef)b->fog_way);
                     b->fog_tex = keep([b->dev newBufferWithLength:need options:MTLResourceStorageModePrivate]);
-                    if (!b->fog_tex) { set_err(err, errn, @"create fog buffer"); return 0; }
+                    b->fog_way = keep([b->dev newBufferWithLength:need options:MTLResourceStorageModePrivate]);
+                    if (!b->fog_tex || !b->fog_way) { set_err(err, errn, @"create fog buffer"); return 0; }
                 }
                 b->fog_w = fw;
                 b->fog_h = fh;
-                const size_t vneed = (size_t)vw * vh * vd * 4u * 16u;
+                const size_t vneed = (size_t)vw * vh * vd * 4u * 8u;
                 if (!b->fog_vol || [b->fog_vol length] != vneed) {
                     if (b->fog_vol) CFRelease((__bridge CFTypeRef)b->fog_vol);
                     b->fog_vol = keep([b->dev newBufferWithLength:vneed options:MTLResourceStorageModePrivate]);
@@ -1554,11 +1559,11 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             struct {
                 uint64_t tex; uint32_t w, h;
                 uint64_t vol; uint32_t vw, vh, vd, tile; float far_t; uint32_t pad0;
-                uint32_t on, reset, res, frame, gates, dim, pad1[2];
+                uint32_t on, reset, res, frame, gates, dim; uint64_t way;
             } fb = { fog_on ? [b->fog_tex gpuAddress] : 0, (uint32_t)b->fog_w, (uint32_t)b->fog_h,
                      fog_on ? [b->fog_vol gpuAddress] : 0, vw, vh, vd, (uint32_t)ftile, b->fog_far, b->fog_box_n,
-                     fog_on ? 1u : 0u, b->fog_reset ? 1u : 0u, (uint32_t)b->fog_res, b->fog_frame, b->fog_gate_n, fog_on ? b->fog_dim : 0u, {0, 0} };
-            _Static_assert(sizeof(fb) == 80, "Scene.fog_tex .. fog_pad1");
+                     fog_on ? 1u : 0u, b->fog_reset ? 1u : 0u, (uint32_t)b->fog_res, b->fog_frame, b->fog_gate_n, fog_on ? b->fog_dim : 0u, fog_on ? [b->fog_way gpuAddress] : 0 };
+            _Static_assert(sizeof(fb) == 80, "Scene.fog_tex .. fog_way");
             memcpy(sc + SCENE_FOG, &fb, sizeof(fb));
             memcpy(sc + SCENE_FOG_AIR, b->fog_air, sizeof(b->fog_air));
             memcpy(sc + SCENE_FOG_AIR + sizeof(b->fog_air), b->fog_prev, sizeof(b->fog_prev));

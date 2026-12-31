@@ -113,6 +113,11 @@ struct FogAir {
 };
 static_assert(sizeof(FogAir) == 32, "host packs 32 bytes per medium");
 constant uint FOG_MAX_RAYS = 4u;
+// fog_vol's w is a froxel's air (fog_air index + 1) times this plus its history
+// length: 0.25 is still exact in a half float for all 12 of them. Its light is
+// stored FOG_HALF times brighter, clear of a half's denormals.
+constant float FOG_TAG = 32.0f;
+constant float FOG_HALF = 16.0f;
 // Samples a froxel's light is averaged over, one every other frame.
 constant float FOG_STAB = 16.0f;
 // Haze looks brighter toward a light, so a walk past one changes what a froxel
@@ -140,7 +145,6 @@ constant uint FOG_GATES_ALL = 0xffffffffu;
 // Runs of one level's or box's air along a camera ray, and surfaces (portals, panes of
 // glass) it may cross on the way (fog_path).
 constant uint FOG_SEGS = 8u;
-constant uint FOG_CROSS_MAX = 8u;
 struct FogPath {
     uint n;
     float t_end;
@@ -480,7 +484,7 @@ struct Scene {
     device float4* fog_tex;                                    // offset 1472
     uint fog_w;                                                // offset 1480
     uint fog_h;                                                // offset 1484
-    device float4* fog_vol;                                    // offset 1488
+    device half4* fog_vol;                                     // offset 1488
     uint fog_vw;                                               // offset 1496
     uint fog_vh;                                               // offset 1500
     uint fog_vd;                                               // offset 1504
@@ -502,7 +506,11 @@ struct Scene {
     // Whether any level's air dims lights (attenuate_lights): asked once a frame by
     // the host, or every light of every hit would look its level's air up.
     uint fog_dim;                                              // offset 1540
-    uint fog_pad1[2];                                          // offset 1544
+    // Where the camera ray of each fog_tex texel's pixel went, from trace_main, so
+    // that the haze passes trace none: x the distance to what stopped it, panes of
+    // glass passed; y and z the distances at which it went through its first two
+    // portals; w (as uint) their slots as RaySeg's tag has them, 0 for none.
+    device float4* fog_way;                                    // offset 1544
     // --- claymation face (msl/clay.h, clayface; 2026-11-15) -------------------
     // The SDF face and its ClayFrame, written whole by the host every frame
     // (mtl_clay). clay.on is 0 for every scene without [clay_face].
@@ -685,6 +693,7 @@ static_assert(__builtin_offsetof(Scene, fog_air) == 7184, "host writes fog_air a
 static_assert(__builtin_offsetof(Scene, fog_prev) == 7568, "host writes fog_prev at 7568");
 static_assert(__builtin_offsetof(Scene, fog_box) == 7632, "host writes fog_box at 7632");
 static_assert(__builtin_offsetof(Scene, fog_gate_n) == 1536, "host writes fog_gate_n at 1536");
+static_assert(__builtin_offsetof(Scene, fog_way) == 1544, "host writes fog_way at 1544");
 static_assert(__builtin_offsetof(Scene, fog_gate) == 8016, "host writes fog_gate at 8016");
 static_assert(__builtin_offsetof(Scene, clay) == 1552, "host writes the clay face at 1552");
 static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_rot at 7072");

@@ -106,6 +106,7 @@ struct TraceResult {
                                      // an AA tap. Everywhere else the bounce replaced it and this is zero.
                                      // supersample_edge needs it to put the tap on the centre's footing.
     float3 ambient;
+    float4 way;                      // Where the camera ray went, past panes and portals (Scene.fog_way).
 };
 
 // MAX_SEGS bounds the ray tree work stack. `stack` is a dynamically indexed

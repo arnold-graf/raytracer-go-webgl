@@ -462,23 +462,10 @@ VPLs on, or you are paying for the same light twice.**
 
 ## Toggling it at runtime
 
-Key **9** in the app attaches and detaches the set on a live scene, and the HUD
-status line carries `vpl[9]`. The set is generated once and kept, so the two
-states are the same lights and differ only in whether the scene is carrying
-them — pressing it repeatedly cannot grow the light list.
-
-The key toggles **what the scene asked for, and invents nothing.** On a scene
-that declared `[vpl]` regions the set already exists at load, so the first press
-detaches it — the quickest A/B for whether a region is earning its cost. Launch
-with `RAYTRACER_VPL=24` and the key toggles those twenty-four as well.
-
-On a scene with no `[vpl]` anywhere and no flag, **the key does nothing**. It used
-to fall back to the default count and generate a scene-wide set on the spot, so
-that it would demonstrate the bounce on a scene that had never opted in. That
-made it the one path which could place lights nobody asked for, contradicting the
-unflagged launch rule directly: on office-sunset, which authors no `[vpl]` at all,
-a keypress conjured twenty-four globally-ranked VPLs. Pass `RAYTRACER_VPL` at
-launch to get that set back.
+There is no key for it any more: **9** switches the fog now (`View.NoFog`, see
+[metal-pure.md](metal-pure.md)). `vpl.Toggle` still attaches and detaches a
+scene's set from code. It toggles what the scene asked for and invents nothing:
+without a `[vpl]` region or `RAYTRACER_VPL` it does nothing.
 
 ## Knobs
 

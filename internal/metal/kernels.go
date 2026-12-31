@@ -62,7 +62,7 @@ var chain = []kernelSpec{
 	{"fog_fill", 8, 8, -1, true},
 	{"fog_blur_h", 8, 8, -1, false},
 	{"fog_blur_v", 8, 8, -1, false},
-	{"fog_march", 8, 8, -1, true},
+	{"fog_march", 8, 8, -1, false},
 	// Packs the soft-shadow filter's neighbour reads (msl/trace.h); ahead of
 	// bounce_resolve, whose upsample reads the same normals and depths.
 	{"shadow_pack", 8, 8, -1, false},

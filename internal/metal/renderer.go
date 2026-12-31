@@ -240,7 +240,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	r.fiFrame(enabled)
 	r.svFrame(cam, enabled)
 	r.dynFrame(f)
-	r.fogFrame(fv.Scene, cam, enabled, f.StaticChanged)
+	r.fogFrame(fv.Scene, cam, enabled, f.StaticChanged, fv.NoFog)
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)
 	if r.pipelined && r.presented {

@@ -2257,7 +2257,8 @@ the same. Levels without haze in view pay nothing.
   `FOG_WALK` a frame through haze.
 
 **Haze behind glass.** `trace_main` marks a pixel whose first hit is glass in the lowest
-bit of `motion_ws.w` (`primary_glass`); `fog_march` then follows the ray through the pane
+bit of `motion_ws.w` (`primary_glass`); `fog_march` then goes on to where
+`Scene.fog_way` says the ray ended behind the pane
 instead of stopping at that distance, as it did 2026-12-28 to 31. The haze behind a pane
 must not dim the pane's own reflection, so for such pixels `fog_tex.w` covers only the air
 before the pane, and `ray_color` dims what came through (`RAYSEG_AIR`, `fog_clear`).
@@ -2267,7 +2268,19 @@ the moon disc. Haze is drawn along the camera's ray only, so reflections show
 none. A shadow that moves through a beam leaves a soft trail while the average
 catches up.
 
-**Overrides:** `RT_FOG=0` off, `RT_FOG=1` on in every level, `RT_FOG_DENSITY`,
+**Cost (2026-12-31):** on Karlsplatz the four passes went from 2.14 to 0.88 ms, with
+the picture inside its own frame-to-frame noise.
+- `trace_main` records where each camera ray went (`Scene.fog_way`: its end behind any
+  panes, and its first two portals), so the haze passes no longer trace it again.
+  Merely having a ray query compiled in made `fog_march` five times slower (0.52
+  against 0.11 ms), for every texel; a second pass for only the few that need one cost
+  as much again, waiting for its longest chain of panes.
+- With the camera at rest a froxel reads its own history instead of eight; a hidden one
+  always reads one, drawn by its weight. `fog_march` reads each slice once.
+- The volume is `half4` (`FOG_TAG`, `FOG_HALF`).
+- What is left of `fog_fill` (0.64 ms) is half shadow rays.
+
+**Overrides:** key 9 (`View.NoFog`) or `RT_FOG=0` off, `RT_FOG=1` on in every level, `RT_FOG_DENSITY`,
 `RT_FOG_TAU` (3), `RT_FOG_LIGHTS`, `RT_FOG_TRUNC=0` (as `attenuate_lights = false`),
 `RT_FOG_TILE` (4), `RT_FOG_RES` (2).
 
