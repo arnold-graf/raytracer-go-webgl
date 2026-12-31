@@ -53,6 +53,9 @@ constant uint RAYSEG_LOBE = 6u;
 // and nothing else. `inherit` drops it from every child; only a glass
 // transmission that is not held out as a lobe carries it on.
 constant uint RAYSEG_THRU = 16u;
+// The camera ray and what continues it through any glass: the haze behind the
+// glass dims these segments (fog_clear).
+constant uint RAYSEG_AIR = 8u;
 
 // How a ray_color call should treat the primary glossy lobe.
 //

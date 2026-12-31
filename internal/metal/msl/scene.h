@@ -123,6 +123,11 @@ constant float FOG_STAB_MOVE = 4.0f;
 // The blur across the volume (fog_blur), in froxels: about a binomial of 8.
 constant int FOG_BLUR_R = 3;
 constant float FOG_BLUR[4] = {0.28f, 0.22f, 0.11f, 0.03f};
+// A texel of fog_tex whose depth is off by a share d weighs 1 / (FOG_EDGE + d * d)
+// in fog_lookup.
+constant float FOG_EDGE = 1.0e-3f;
+// Metres a frame from which the camera counts as walking through haze (taa_post).
+constant float FOG_WALK = 0.002f;
 // How strongly the froxel slices bunch up near the camera (fog_slice_t).
 constant float FOG_SLICE_K = 4.5f;
 // Rooms with haze of their own (scene [[fog_box]]). fog_air holds their media after

@@ -522,7 +522,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
     auto shimmered = false;
     array<RaySeg, MAX_SEGS> stack = {};
     stack[0] = RaySeg{origin, dir0, float3(1.0, 1.0, 1.0), 0u,
-                      select(0u, RAYSEG_THRU, (params.bounce_flags & BOUNCE_FLAG_GLASS) != 0u)};
+                      RAYSEG_AIR | select(0u, RAYSEG_THRU, (params.bounce_flags & BOUNCE_FLAG_GLASS) != 0u)};
     auto sp = 1u;
     auto primary = Hit{0.0, 0xffffffffu, 0u, HIT_NO_INSTANCE};
     auto got_primary = false;
@@ -554,7 +554,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         sp = sp - 1u;
         const auto seg = stack[sp];
         const auto ro = seg.ro;
-        const auto tw = seg.w;
+        auto tw = seg.w;
         const auto depth = seg.depth;
         const auto seg_tag = seg.tag & RAYSEG_TAG_MASK;
         const auto seg_hops = (seg.tag >> RAYSEG_HOP_SHIFT) & 0xffu;
@@ -576,6 +576,11 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         primary_pre_ok = false;
         hit = pre_ok ? primary_pre : nearest_hit(ro, rd);
         ray_mask = 0xffu;
+        if (S.fog_on != 0u && depth > 0u && (seg_tag & RAYSEG_AIR) != 0u) {
+            // The haze behind a pane dims what is seen through it, and not the pane's
+            // reflection: fog_march leaves that part of the dimming to this.
+            tw = tw * fog_clear(ro, rd, hit.t);
+        }
         if (FEAT_CAMPFIRE && depth == 0u && !shimmered && params.campfire_count != 0u) {
             const auto rd_new = heat_shimmer_dir(ro, rd, scene_time(), hit.t, hit.idx != 0xffffffffu);
             if (dot(rd_new, rd) < 0.99999) {
@@ -802,7 +807,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                             if ((seg_tag & RAYSEG_THRU) != 0u && (ttag & RAYSEG_LOBE) == 0u) {
                                 ttag = ttag | RAYSEG_THRU;
                             }
-                            stack[sp] = RaySeg{exit_hp + exit_n * surf_eps, rd_out, tw * alb * (1.0 - reflectance), depth + 1u, ttag | path_tag};
+                            stack[sp] = RaySeg{exit_hp + exit_n * surf_eps, rd_out, tw * alb * (1.0 - reflectance), depth + 1u, ttag | (seg_tag & RAYSEG_AIR) | path_tag};
                             sp = sp + 1u;
                         }
                     }
@@ -830,7 +835,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                         if ((seg_tag & RAYSEG_THRU) != 0u && (ttag & RAYSEG_LOBE) == 0u) {
                             ttag = ttag | RAYSEG_THRU;
                         }
-                        stack[sp] = RaySeg{t_hp - n * surf_eps, rr, tw * alb * (1.0 - reflectance), depth + 1u, ttag | path_tag};
+                        stack[sp] = RaySeg{t_hp - n * surf_eps, rr, tw * alb * (1.0 - reflectance), depth + 1u, ttag | (seg_tag & RAYSEG_AIR) | path_tag};
                         sp = sp + 1u;
                     }
                 }
@@ -1339,7 +1344,7 @@ void taa_post(uint3 gid) {
     // pixel's motion, so a still frame is left as MetalFX resolved it: what
     // MetalFX loses in motion is history-resampling blur, which sets in at any
     // speed (docs/metal-pure.md, MetalFX AA).
-    const auto motion_px = length(S.taa_mv.read(gid.xy).xy);
+    auto motion_px = length(S.taa_mv.read(gid.xy).xy);
     const auto sharp = S.taa_sharp * saturate(motion_px / TAA_SHARP_MOTION_PX);
     if (sharp > 0.0) {
         const auto g = int2(gid.xy);
@@ -1363,6 +1368,11 @@ void taa_post(uint3 gid) {
         rgb = clamp(rgb + float3(n * (255.0 / 31.0) * TAA_POST_DITHER), float3(0.0), float3(255.0));
     } else if (params.color_quant != 3u) {
         rgb = clamp(rgb + float3(bayer_offset(gid.xy, params.color_quant)), float3(0.0), float3(255.0));
+    }
+    if (S.fog_on != 0u && distance(params.cam_pos.xyz, S.fog_prev[0].xyz) >= FOG_WALK) {
+        // The haze in front of a pixel changes as the camera walks, though the sky
+        // behind it stands still: held, its slow gradients froze into bands.
+        motion_px = max(motion_px, TAA_HYST_MOTION_PX);
     }
     rgb = taa_hysteresis(idx, rgb, motion_px);
     rgb = quantize_rgb(rgb, params.color_quant);
@@ -1674,6 +1684,21 @@ float4 primary_ray(uint2 p) {
         }
     }
     return float4(pixel_ray_dir(float(p.x), float(p.y), sx, sy), t);
+}
+
+// primary_ray's distance alone.
+float primary_ray_t(uint2 p) {
+    if (S.motion_ws == nullptr) {
+        return -1.0f;
+    }
+    const auto t = S.motion_ws[pixel_index(p.x, p.y)].w;
+    return t < -1.0f ? -1.0f - t : t;
+}
+
+// Whether that distance is a glass surface's, with more to see behind it.
+bool primary_glass(uint2 p) {
+    return S.motion_ws != nullptr && (as_type<uint>(S.motion_ws[pixel_index(p.x, p.y)].w) & 1u) != 0u &&
+           primary_ray_t(p) >= 0.0f;
 }
 
 // The sub-pixel offset from the pixel centre that primary_ray(p) went through.
@@ -2228,6 +2253,17 @@ bool fog_ahead(float3 o, float3 d, float far) {
     return false;
 }
 
+// What the air leaves of light from distance t (a miss: from beyond the haze).
+float fog_clear(float3 o, float3 d, float t) {
+    constant auto& air = S.fog_air[cell_of(o)];
+    auto tau = air.sigma > 0.0f ? air.sigma * min(t, air.t_vis) : 0.0f;
+    for (auto i = 0u; i < S.fog_box_n; i = i + 1u) {
+        const auto s = fog_box_span(S.fog_box[i], o, d, 0.0f);
+        tau = tau + (S.fog_air[CELL_MAX + i].sigma - air.sigma) * max(min(s.y, t) - max(s.x, 0.0f), 0.0f);
+    }
+    return exp(-max(tau, 0.0f));
+}
+
 // Adds the stretch t0..t1 of a camera ray, o its start, through one level: its air,
 // cut where the ray passes through haze boxes.
 void fog_stretch(thread FogPath& P, float3 o, float3 d, float t0, float t1) {
@@ -2494,15 +2530,22 @@ void fog_march(uint3 gid) {
     }
     const auto p = min(gid.xy * max(S.fog_res, 1u), uint2(params.width - 1u, params.height - 1u));
     const auto pr = primary_ray(p);
-    if (!fog_ahead(params.cam_pos.xyz, pr.xyz, pr.w)) {
+    // Through a pane, however far the ray gets.
+    const auto pane = primary_glass(p);
+    const auto far = pane ? -1.0f : pr.w;
+    if (!fog_ahead(params.cam_pos.xyz, pr.xyz, far)) {
         S.fog_tex[gid.y * S.fog_w + gid.x] = float4(0.0f, 0.0f, 0.0f, 1.0f);
         return;
     }
-    const auto P = fog_path(params.cam_pos.xyz, pr.xyz, pr.w);
+    const auto P = fog_path(params.cam_pos.xyz, pr.xyz, far);
     const auto col = (float2(p) + 0.5f + primary_jit(p)) / float(S.fog_tile) - 0.5f;
     const auto set = 3u; // fog_blur_v's
     auto acc = float3(0.0f);
     auto T = 1.0f;
+    // What the pixel itself is dimmed by: the air before the pane, if there is one.
+    // Behind it ray_color dims what comes through (fog_clear).
+    const auto t_dim = pane ? pr.w : T_MISS;
+    auto dim = 1.0f;
     for (auto s = 0u; s < P.n; s = s + 1u) {
         const auto air = S.fog_air[P.air[s]];
         if (air.sigma <= 0.0f) {
@@ -2512,7 +2555,10 @@ void fog_march(uint3 gid) {
         auto l = float3(0.0f);
         auto t = P.t0[s];
         for (auto k = 0u; k <= S.fog_vd && t < P.t1[s]; k = k + 1u) {
-            const auto tn = min(fog_slice_t(floor(fog_slice_of(t) + 1.0e-3f) + 1.0f), P.t1[s]);
+            auto tn = min(fog_slice_t(floor(fog_slice_of(t) + 1.0e-3f) + 1.0f), P.t1[s]);
+            if (t < t_dim) {
+                tn = min(tn, t_dim);
+            }
             const auto v = fog_vol_at(set, float3(col, fog_slice_of(0.5f * (t + tn)) - 0.5f), want);
             if (v.w > 0.0f) {
                 l = v.xyz;
@@ -2520,6 +2566,7 @@ void fog_march(uint3 gid) {
             const auto a = exp(-air.sigma * (tn - t));
             acc = acc + T * (1.0f - a) / air.sigma * air.scatter.xyz * l;
             T = T * a;
+            dim = t < t_dim ? T : dim;
             t = max(tn, t + 1.0e-4f);
         }
         if (s + 1u == P.n && P.t_end >= S.fog_far && P.air[s] < CELL_MAX) {
@@ -2529,13 +2576,22 @@ void fog_march(uint3 gid) {
             T = T * a;
         }
     }
-    S.fog_tex[gid.y * S.fog_w + gid.x] = float4(acc, T);
+    S.fog_tex[gid.y * S.fog_w + gid.x] = float4(acc, pane ? dim : T);
+}
+
+// How far the haze in front of pixel p goes: to its surface, or the volume's end.
+float fog_depth(uint2 p) {
+    const auto t = primary_ray_t(p);
+    return t < 0.0f ? S.fog_far : min(t, S.fog_far);
 }
 
 // The fog's bilinear read for a full-resolution pixel: the texel grid covers
 // the frame at one sample per 2x2 pixels, so a pixel centre sits at
-// (px + 0.5) / 2 - 0.5 in texel coordinates.
+// (px + 0.5) / 2 - 0.5 in texel coordinates. Texels that reached another depth
+// count for almost nothing: a sky pixel with a roof's short, thin haze over it
+// kept its full brightness, and drew a bright line round every building.
 float4 fog_lookup(uint2 px) {
+    const auto here = fog_depth(px);
     const auto res = max(to_i32(S.fog_res), 1);
     const auto fw = to_i32(S.fog_w);
     const auto fh = to_i32(S.fog_h);
@@ -2543,14 +2599,20 @@ float4 fog_lookup(uint2 px) {
     const auto b0 = int2(floor(uv));
     const auto f = uv - floor(uv);
     auto sum = float4(0.0f);
+    auto total = 0.0f;
     for (auto dy = 0; dy <= 1; dy = dy + 1) {
         for (auto dx = 0; dx <= 1; dx = dx + 1) {
             const auto b = clamp(b0 + int2(dx, dy), int2(0), int2(fw - 1, fh - 1));
-            const auto w = (dx == 1 ? f.x : 1.0f - f.x) * (dy == 1 ? f.y : 1.0f - f.y);
+            // The pixel fog_march traced for this texel.
+            const auto q = min(uint2(b * res), uint2(params.width - 1u, params.height - 1u));
+            const auto there = fog_depth(q);
+            const auto off = (there - here) / max(min(there, here), 1.0e-3f);
+            const auto w = ((dx == 1 ? f.x : 1.0f - f.x) * (dy == 1 ? f.y : 1.0f - f.y) + 1.0e-3f) / (FOG_EDGE + off * off);
             sum = sum + S.fog_tex[b.y * fw + b.x] * w;
+            total = total + w;
         }
     }
-    return sum;
+    return sum / total;
 }
 
 void write_pixel(uint2 gid, float3 col) {
@@ -2810,6 +2872,9 @@ void trace_main(uint3 gid) {
         auto w = -1.0f;
         if (tr.primary.idx != 0xffffffffu) {
             w = all(dir0 == lobe_dir0) ? -1.0f - tr.primary.t : tr.primary.t;
+            // Its lowest bit: that was glass (primary_glass).
+            const auto pane = tr.primary.kind == 0u && S.prims[tr.primary.idx].info.y == MAT_GLASS;
+            w = as_type<float>((as_type<uint>(w) & ~1u) | select(0u, 1u, pane));
         }
         S.motion_ws[idx] = float4(mo, w);
     }

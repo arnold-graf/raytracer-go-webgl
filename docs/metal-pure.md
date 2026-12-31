@@ -2245,6 +2245,23 @@ medium has taken all but 5% (`fog_dims`, `fog_ray_limit`, `fog_atten`).
 Three samples per froxel, all slices every frame, cost +4.7 and +6.4 ms and looked
 the same. Levels without haze in view pay nothing.
 
+**Haze under an open sky** (2026-12-31, the first level with both) showed two faults:
+
+- *Bright lines round every roof.* `fog_lookup` blended the half-resolution haze across
+  outlines, so a sky pixel took a wall's short, thin haze and kept its full brightness.
+  Texels are now weighed by depth (`fog_depth`, `FOG_EDGE`). Mean error against
+  `RT_FOG_RES=1`: 0.351 to 0.046 levels of 255.
+- *Bands in the glow while walking, gone when turning.* `taa_hysteresis` holds a pixel's
+  colour while it does not move, and the sky does not move when the camera walks, though
+  the haze before it changes. `taa_post` now holds nothing while the camera covers
+  `FOG_WALK` a frame through haze.
+
+**Haze behind glass.** `trace_main` marks a pixel whose first hit is glass in the lowest
+bit of `motion_ws.w` (`primary_glass`); `fog_march` then follows the ray through the pane
+instead of stopping at that distance, as it did 2026-12-28 to 31. The haze behind a pane
+must not dim the pane's own reflection, so for such pixels `fog_tex.w` covers only the air
+before the pane, and `ray_color` dims what came through (`RAYSEG_AIR`, `fog_clear`).
+
 **Known limits.** Only `[[light]]` lights light the haze, not campfires, the sky or
 the moon disc. Haze is drawn along the camera's ray only, so reflections show
 none. A shadow that moves through a beam leaves a soft trail while the average
