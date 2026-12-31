@@ -3588,7 +3588,7 @@ size = [0.86, 2.05, 1]
 [[include]]
 file = "objects/damage.toml"
 transform_origin = [0, 0, 0]
-at = [-14.96, 9, 15.426]
+at = [-12.96, 9, 15.426]
 rotate_y = 180
 props = { seed = 630, size = 0.7 }
 [[box]]

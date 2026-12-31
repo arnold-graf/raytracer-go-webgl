@@ -206,15 +206,15 @@ texture_normal_map = true
 pos = [-10.64, -3.4, 15]
 anchor = [0.5, 0, 0.5]
 size = [0.28, 3.1, 0.45]
-[[box]]
-material = "diffuse"
-albedo = [0.27, 0.17, 0.125]
-texture = "brick"
-texture_normal_map = true
-pos = [13, -0.58, 15]
-anchor = [0.5, 0, 0.5]
-size = [5, 0.28, 0.45]
-collision = false
+# [[box]]
+# material = "diffuse"
+# albedo = [0.27, 0.17, 0.125]
+# texture = "brick"
+# texture_normal_map = true
+# pos = [13, -0.58, 15]
+# anchor = [0.5, 0, 0.5]
+# size = [5, 0.28, 0.45]
+# collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.27, 0.17, 0.125]
