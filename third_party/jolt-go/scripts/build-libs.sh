@@ -81,6 +81,8 @@ build_darwin_arm64() {
 
     BUILD_DIR="$JOLT_SRC/Build/macos_arm64_release"
 
+    # No link-time optimization: it leaves LLVM bitcode in the library, which every
+    # app link compiles again, and which a newer Xcode warns about.
     info "  Building Jolt library..."
     mkdir -p "$BUILD_DIR"
     cd "$BUILD_DIR"
@@ -89,6 +91,7 @@ build_darwin_arm64() {
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_CXX_COMPILER=clang++ \
         -DDISABLE_CUSTOM_ALLOCATOR=ON \
+        -DINTERPROCEDURAL_OPTIMIZATION=OFF \
         -DTARGET_UNIT_TESTS=OFF \
         -DTARGET_HELLO_WORLD=OFF \
         -DTARGET_PERFORMANCE_TEST=OFF \

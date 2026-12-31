@@ -1790,7 +1790,7 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
         MTLTextureDescriptor *rd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
                                                                                        width:qw height:qh mipmapped:NO];
         rd.storageMode = MTLStorageModePrivate;
-        rd.usage = q.reactiveTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+        rd.usage = q.reactiveMaskTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
         b->fx_q_reactive = keep([b->dev newTextureWithDescriptor:rd]);
         if (!b->fx_q_reactive) { set_err(err, errn, @"create MetalFX reactive texture"); return 0; }
         q.reactiveMaskTexture = b->fx_q_reactive;
@@ -1842,7 +1842,7 @@ int mtl_fx_init(MTLBackend *b, int w, int h, int fx_after, char *err, int errn) 
             MTLTextureDescriptor *mrd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR16Float
                                                                                             width:qw height:qh mipmapped:NO];
             mrd.storageMode = MTLStorageModePrivate;
-            mrd.usage = m.reactiveTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            mrd.usage = m.reactiveMaskTextureUsage | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
             b->fx_m_reactive = keep([b->dev newTextureWithDescriptor:mrd]);
             if (!b->fx_m_reactive) { set_err(err, errn, @"create moving-body reactive texture"); return 0; }
             m.reactiveMaskTexture = b->fx_m_reactive;
@@ -2137,7 +2137,7 @@ int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int er
         struct { MTLPixelFormat fmt; MTLTextureUsage use; int sc; id<MTLTexture> *dst; } tex[] = {
             { MTLPixelFormatRGBA16Float, s.colorTextureUsage, 1, &b->taa_hin },
             { MTLPixelFormatRGBA16Float, s.outputTextureUsage, b->taa_scale, &b->taa_hout },
-            { MTLPixelFormatR16Float, s.reactiveTextureUsage, 1, &b->taa_react },
+            { MTLPixelFormatR16Float, s.reactiveMaskTextureUsage, 1, &b->taa_react },
         };
         for (int i = 0; i < 3; i++) {
             MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:tex[i].fmt
