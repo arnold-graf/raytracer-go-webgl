@@ -545,6 +545,7 @@ file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [-1.6, 12, 1.6]
 rotate_y = 170
+props = { fixed = 1 }
 [[include]]
 file = "../freihaus/objects/mattress.toml"
 transform_origin = [0, 0, 0]
@@ -633,12 +634,14 @@ props = { scale = 0.7, albedo = [0.6, 0.56, 0.46] }
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [7.4, 12, 4]
-rotate_y = 70
+rotate_y = -110
+props = { inside = 2 }
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [7.2, 12, 5.2]
-rotate_y = 95
+rotate_y = -85
+props = { inside = 2 }
 [[box]] # rail
 material = "diffuse"
 albedo = [0.17, 0.085, 0.045]

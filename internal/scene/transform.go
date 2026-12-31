@@ -89,16 +89,30 @@ func Translation(delta vec.V) *Transform {
 	}
 }
 
-// RotationAboutAxis builds a rotation (degrees) about pivot on a principal axis.
-func RotationAboutAxis(axis string, deg float64, pivot vec.V) *Transform {
+// AxisDir is the unit vector of a principal axis name; "" and "y" are up.
+func AxisDir(axis string) vec.V {
 	switch axis {
 	case "x":
-		return NewTransform(deg, 0, 0, pivot)
+		return vec.V{X: 1}
 	case "z":
-		return NewTransform(0, 0, deg, pivot)
+		return vec.V{Z: 1}
 	default:
-		return NewTransform(0, deg, 0, pivot)
+		return vec.V{Y: 1}
 	}
+}
+
+// RotationAbout builds a rotation (degrees) about the line through pivot along
+// the unit vector dir.
+func RotationAbout(dir vec.V, deg float64, pivot vec.V) *Transform {
+	s, c := math.Sincos(deg * math.Pi / 180)
+	k := 1 - c
+	x, y, z := dir.X, dir.Y, dir.Z
+	fwd := mat3{
+		c + x*x*k, x*y*k - z*s, x*z*k + y*s,
+		y*x*k + z*s, c + y*y*k, y*z*k - x*s,
+		z*x*k - y*s, z*y*k + x*s, c + z*z*k,
+	}
+	return &Transform{fwd: fwd, inv: fwd.transpose(), t: pivot.Sub(fwd.mul(pivot)), anchorLocal: pivot}
 }
 
 // NewRigidTransform builds a world transform with Euler rotation (degrees,

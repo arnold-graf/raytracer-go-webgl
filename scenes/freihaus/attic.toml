@@ -268,26 +268,28 @@ file = "objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [-14.7, 11.6, 20.4]
 rotate_y = 84
+props = { inside = 2 }
 [[include]]
 file = "objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [-11.5, 11.6, 21]
-rotate_y = 97
+rotate_y = -83
 [[include]]
 file = "objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [14.6, 11.6, 20.5]
-rotate_y = 88
+rotate_y = -92
+props = { inside = 0 }
 [[include]]
 file = "objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [-7.5, 11.6, 29.8]
-rotate_y = 6
+rotate_y = -174
 [[include]]
 file = "objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [7, 11.6, 30]
-rotate_y = -9
+rotate_y = 171
 [[include]]
 file = "../objects/simple-chair.toml"
 transform_origin = [0, 0, 0]

@@ -2234,13 +2234,14 @@ collision = false
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
-at = [5, 0.3, 10.1]
-rotate_y = 180
+at = [5, 0.3, 10.24]
+props = { inside = 2 }
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
-at = [6.3, 0.3, 10.15]
-rotate_y = 170
+at = [6.284, 0.3, 10.239]
+rotate_y = -10
+props = { inside = 2 }
 [[cylinder]] # coins
 material = "diffuse"
 albedo = [0.84, 0.52, 0.13]

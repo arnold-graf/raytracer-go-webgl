@@ -142,7 +142,7 @@ func applyPanelXform(sc *scene.Scene, a *Agent, p *Panel, offset float64) {
 		applySlidePanelXform(sc, a, p, offset)
 		return
 	}
-	rot := scene.RotationAboutAxis(a.Axis, offset*180/math.Pi, p.Hinge)
+	rot := scene.RotationAbout(a.HingeDir, offset*180/math.Pi, p.Hinge)
 	for i, base := range p.closed.boxes {
 		if i < 0 || i >= len(sc.Boxes) {
 			continue

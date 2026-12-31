@@ -2664,4 +2664,5 @@ rotate_y = 180
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [44.8, 10.6, 12.6]
-rotate_y = 90
+rotate_y = -90
+props = { inside = 2 }

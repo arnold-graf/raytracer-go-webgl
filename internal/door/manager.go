@@ -28,7 +28,7 @@ func NewManager() *Manager {
 	return &Manager{}
 }
 
-func snapshotClosedBase(xf *scene.Transform, axis string, closedOffset float64, hinge vec.V) *scene.Transform {
+func snapshotClosedBase(xf *scene.Transform, axis vec.V, closedOffset float64, hinge vec.V) *scene.Transform {
 	var base *scene.Transform
 	if xf != nil {
 		cpy := *xf
@@ -36,13 +36,13 @@ func snapshotClosedBase(xf *scene.Transform, axis string, closedOffset float64, 
 	}
 	if closedOffset != 0 {
 		deg := closedOffset * 180 / math.Pi
-		off := scene.RotationAboutAxis(axis, deg, hinge)
+		off := scene.RotationAbout(axis, deg, hinge)
 		base = off.Compose(base)
 	}
 	return base
 }
 
-func snapshotPanelXforms(sc *scene.Scene, geom scene.DoorPanelGeom, axis string, closedOffset float64, hinge vec.V) panelXforms {
+func snapshotPanelXforms(sc *scene.Scene, geom scene.DoorPanelGeom, axis vec.V, closedOffset float64, hinge vec.V) panelXforms {
 	out := panelXforms{
 		boxes:     map[int]*scene.Transform{},
 		spheres:   map[int]*scene.Transform{},
@@ -60,6 +60,25 @@ func snapshotPanelXforms(sc *scene.Scene, geom scene.DoorPanelGeom, axis string,
 	return out
 }
 
+// uniqueIDs renames repeated door ids (an object included several times) to
+// id#2, id#3 and so on, in scene order. Bodies, colliders and collision state
+// are all found by id, so copies sharing one would share the first's collider.
+func uniqueIDs(sc *scene.Scene) {
+	seen := make(map[string]int, len(sc.DoorSpecs))
+	for i := range sc.DoorSpecs {
+		spec := &sc.DoorSpecs[i]
+		seen[spec.ID]++
+		if n := seen[spec.ID]; n > 1 {
+			spec.ID = fmt.Sprintf("%s#%d", spec.ID, n)
+			if spec.Interact != nil {
+				ia := *spec.Interact
+				ia.DoorID = spec.ID
+				spec.Interact = &ia
+			}
+		}
+	}
+}
+
 // Instantiate spawns doors from scene DoorSpecs, registers panel DynamicBodies,
 // and snapshots each panel's closed transform.
 func (m *Manager) Instantiate(sc *scene.Scene) error {
@@ -67,6 +86,7 @@ func (m *Manager) Instantiate(sc *scene.Scene) error {
 		return nil
 	}
 	m.agents = m.agents[:0]
+	uniqueIDs(sc)
 	for i, spec := range sc.DoorSpecs {
 		a := newAgent(spec)
 		if a == nil {
@@ -81,10 +101,9 @@ func (m *Manager) Instantiate(sc *scene.Scene) error {
 			if j < len(spec.PanelClosedAngles) {
 				closedOffset = spec.PanelClosedAngles[j]
 			}
-			axis := a.Axis
+			axis := a.HingeDir
 			hinge := p.Hinge
 			if a.isSliding() {
-				axis = ""
 				hinge = vec.V{}
 			}
 			p.closed = snapshotPanelXforms(sc, p.Geom, axis, closedOffset, hinge)

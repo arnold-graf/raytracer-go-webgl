@@ -41,6 +41,7 @@ type Agent struct {
 	ID             string
 	Kind           string
 	Axis           string
+	HingeDir vec.V // Axis as a world direction
 	ClosedAngle    float64
 	OpenAngle      float64
 	OpenDistance   float64
@@ -72,6 +73,7 @@ func newAgent(spec scene.DoorSpec) *Agent {
 		ID:             spec.ID,
 		Kind:           spec.Kind,
 		Axis:           spec.Axis,
+		HingeDir:       spec.HingeDir,
 		ClosedAngle:    spec.ClosedAngle,
 		OpenAngle:      spec.OpenAngle,
 		OpenDistance:   spec.OpenDistance,
@@ -90,6 +92,9 @@ func newAgent(spec scene.DoorSpec) *Agent {
 	}
 	if a.Axis == "" {
 		a.Axis = "y"
+	}
+	if a.HingeDir == (vec.V{}) {
+		a.HingeDir = scene.AxisDir(a.Axis)
 	}
 	if a.Speed <= 0 {
 		a.Speed = 1.5

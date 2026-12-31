@@ -728,6 +728,12 @@ other side the prompt reads "BOLTED FROM THE OTHER SIDE" and the door stays
 shut; opening it from the bolt's side draws the bolt for good. Use it for
 shortcuts that have to be earned: every room behind one needs a second way in.
 
+## Lids
+
+A `[[door]]` with `axis = "x"` or `"z"` is a lid or hatch: it swings about a
+horizontal edge, and the axis turns with the object it is in. See
+`scenes/freihaus/objects/trunk.toml`.
+
 ## State-driven doors
 
 A `[[door]]` with `open_when` follows a `[state]` key instead of the player:

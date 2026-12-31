@@ -2208,7 +2208,7 @@
             "y",
             "z"
           ],
-          "description": "Rotation axis through the hinge (swing doors). Default: y."
+          "description": "Rotation axis through the hinge (swing doors), in the object's own axes. x or z make a lid or hatch. Default: y."
         },
         "direction": {
           "type": "string",

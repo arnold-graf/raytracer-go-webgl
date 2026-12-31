@@ -62,6 +62,7 @@ func (d doorDTO) baseSpec() scene.DoorSpec {
 		Hinge:        hinge,
 		HingeRight:   hingeRight,
 		Axis:         d.Axis,
+		HingeDir:     scene.AxisDir(d.Axis),
 		ClosedAngle:  0,
 		OpenAngle:    openAngle * math.Pi / 180,
 		OpenDistance: openDistance,
@@ -252,6 +253,7 @@ func mergeDoorSpecs(dst *scene.Scene, sub *scene.Scene, xf *scene.Transform, box
 		if xf != nil {
 			spec.Hinge = xf.ToWorld(spec.Hinge)
 			spec.HingeRight = xf.ToWorld(spec.HingeRight)
+			spec.HingeDir = xf.RotateDir(spec.HingeDir).Normalize()
 			if spec.SlideDir.LenSq() > 0 {
 				spec.SlideDir = xf.RotateDir(spec.SlideDir).Normalize()
 			}

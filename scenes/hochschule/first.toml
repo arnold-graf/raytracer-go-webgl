@@ -3460,7 +3460,8 @@ props = { brightness = 0.34, range = 7 }
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [36.9, 5.7, 11.4]
-rotate_y = 90
+rotate_y = -90
+props = { inside = 2 }
 [[include]]
 file = "../freihaus/objects/mug.toml"
 transform_origin = [0, 0, 0]

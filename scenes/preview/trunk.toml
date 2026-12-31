@@ -1,0 +1,22 @@
+# The lodgers' trunk: linen, books, empty, and one that stays shut.
+[environment]
+sky = "clear"
+ambient_sky = [0.22, 0.18, 0.14]
+[[light]]
+pos = [-1.5, 3, 3]
+color = [1.1, 1.0, 0.92]
+brightness = 3
+range = 18
+[[plane]]
+normal = [0, 1, 0]
+d = 0
+material = "diffuse"
+albedo = [0.4, 0.38, 0.35]
+# for i in range(4)
+[[include]]
+file = "../freihaus/objects/trunk.toml"
+transform_origin = [0, 0, 0]
+at = ['(i - 1.5) * 1.25', 0, 0]
+rotate_y = '(i - 1.5) * -12'
+props = { inside = 'i == 0 ? 1 : (i == 1 ? 2 : 0)', fixed = 'i == 3' }
+# endfor

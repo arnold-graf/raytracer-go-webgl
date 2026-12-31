@@ -157,22 +157,25 @@ rotate_y = 10
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [0.9, 18, 1.6]
-rotate_y = -15
+rotate_y = 165
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [-1.6, 18, 1.7]
-rotate_y = 80
+rotate_y = -100
+props = { inside = 2 }
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [4.6, 18, 3]
 rotate_y = 15
+props = { fixed = 1 }
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [4.5, 18, 4.2]
 rotate_y = -8
+props = { inside = 0 }
 [[include]]
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
@@ -547,6 +550,7 @@ props = { albedo = [0.2, 0.15, 0.1] }
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [2, 18, 22.05]
+rotate_y = 180
 [[box]] # a letter
 material = "diffuse"
 albedo = [0.42, 0.1, 0.09]
@@ -961,7 +965,8 @@ rotate_y = 140
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [-4.6, 18, 28.4]
-rotate_y = 15
+rotate_y = -165
+props = { inside = 2 }
 [[include]]
 file = "../freihaus/objects/oil-lamp.toml"
 transform_origin = [0, 0, 0]

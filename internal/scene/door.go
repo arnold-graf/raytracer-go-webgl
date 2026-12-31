@@ -27,6 +27,9 @@ type DoorSpec struct {
 	Hinge      vec.V  // hinge edge in scene/object space (single / left panel)
 	HingeRight vec.V  // right panel hinge for double doors
 	Axis       string // "x", "y", or "z" (swing doors)
+	// HingeDir is Axis as a direction, turned with the object the door is in.
+	// Zero means Axis itself.
+	HingeDir vec.V
 	ClosedAngle float64 // radians
 	OpenAngle   float64 // radians (max swing)
 	OpenDistance float64 // metres (sliding doors)

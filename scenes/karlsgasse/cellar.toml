@@ -1645,7 +1645,7 @@ props = { hour = 6, minute = 20 }
 file = "../freihaus/objects/trunk.toml"
 transform_origin = [0, 0, 0]
 at = [2.6, -3.4, 10.4]
-rotate_y = 10
+rotate_y = -170
 [[include]]
 file = "../freihaus/objects/candle.toml"
 transform_origin = [0, 0, 0]
