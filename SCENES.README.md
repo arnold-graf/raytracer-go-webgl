@@ -231,8 +231,7 @@ a single-quoted expression: `pos = ['-half', 0, 'z']`.
 
 Older files spell the same thing per axis (`pos_x`, `center_y`, `width`, …;
 `pos_*` and `center_*` may be mixed across axes). That spelling still loads,
-but a table uses one or the other, not both. `go run ./cmd/migrate-vectors
-<dir>` converts files to the vector form without changing what they render.
+but a table uses one or the other, not both.
 
 ### Box (with optional CSG holes)
 ```toml

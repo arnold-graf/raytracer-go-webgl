@@ -8,9 +8,9 @@ import (
 )
 
 func TestArtDecoDoorFrameLegsGrounded(t *testing.T) {
-	s, err := LoadIncludeSubScene("../../scenes/office-sunset/objects/art-deco-door-frame.toml", map[string]any{
+	s, err := load("../../scenes/office-sunset/objects/art-deco-door-frame.toml", map[string]any{
 		"width": 8.0, "height": 4.5, "depth": 1.0,
-	})
+	}, map[string]bool{}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
