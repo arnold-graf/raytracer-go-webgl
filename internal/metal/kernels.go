@@ -57,13 +57,13 @@ var chain = []kernelSpec{
 	{"fxq_stab", 8, 8, -1, false},
 	// The duplication map, from this frame's final reservoirs for the next.
 	{"gi_dup", 8, 8, -1, false},
-	// The haze (msl/trace.h): the light in its volume, smoothed across, then
+	// The haze (msl/fog.h): the light in its volume, smoothed across, then
 	// summed along each quarter-resolution ray.
 	{"fog_fill", 8, 8, -1, true},
 	{"fog_blur_h", 8, 8, -1, false},
 	{"fog_blur_v", 8, 8, -1, false},
 	{"fog_march", 8, 8, -1, false},
-	// Packs the soft-shadow filter's neighbour reads (msl/trace.h); ahead of
+	// Packs the soft-shadow filter's neighbour reads (msl/shadow_filter.h); ahead of
 	// bounce_resolve, whose upsample reads the same normals and depths.
 	{"shadow_pack", 8, 8, -1, false},
 	{"bounce_resolve", 8, 8, -1, false},

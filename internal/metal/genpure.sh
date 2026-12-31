@@ -15,7 +15,7 @@ xcrun -sdk macosx metallib "$TMP/pure.air" -o "$OUT/pure.metallib"
 
 # A staleness stamp over msl/, so an unbuilt edit is a startup warning rather than a shader change that silently
 # does nothing. Mirrors pureSourcesSHA256 in pure.go -- byte order, hence
-# LC_ALL=C: a locale-aware sort puts trace_decl.h before trace.h.
+# LC_ALL=C: a locale-aware sort puts trace_decl.h before trace_main.h.
 ( cd "$OUT/msl" && for f in $(ls *.h *.metal | LC_ALL=C sort); do printf '%s\n' "$f"; cat "$f"; done ) \
     | shasum -a 256 | cut -d' ' -f1 > "$OUT/pure.sha256"
 printf 'wrote %s (%s) and %s\n' "$OUT/pure.metallib" \

@@ -473,7 +473,7 @@ struct Scene {
     // thin geometry. RT_BOUNCE_ALB_CAP=0 turns it off.
     uint bounce_alb_cap;                                       // offset 1464
     uint bounce_alb_cap_pad;                                   // offset 1468 (alignment)
-    // --- volumetric fog (msl/trace.h's fog_fill and fog_march) ---------------
+    // --- volumetric fog (msl/fog.h's fog_fill and fog_march) ---------------
     // fog_tex is the quarter-resolution result, one float4 a texel: rgb
     // in-scattered radiance, w the transmittance to the surface behind.
     // fog_vol is the haze itself: fog_vw x fog_vh columns of fog_tile pixels,

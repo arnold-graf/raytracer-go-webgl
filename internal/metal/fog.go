@@ -169,7 +169,7 @@ func fogEnv(name string, def float64) float64 {
 }
 
 // fogFrame hands every level's [fog] and every [[fog_box]] to the backend and arms the haze passes
-// (msl/trace.h's fog_fill and fog_march) when there is some to see. Called once
+// (msl/fog.h's fog_fill and fog_march) when there is some to see. Called once
 // a frame before the chain runs.
 //
 // Haze is opt-in: a place has it only with [fog] or [[fog_box]] and a positive density, or for

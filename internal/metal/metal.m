@@ -167,7 +167,7 @@ struct MTLBackend {
     size_t dyn_fade_cap;
     uint32_t dyn_proxy_n;
     int dyn_on;
-    // Volumetric fog (msl/trace.h's fog_fill and fog_march, mtl_fog): the
+    // Volumetric fog (msl/fog.h's fog_fill and fog_march, mtl_fog): the
     // result, the haze volume, and what the host last said about the air.
     id<MTLBuffer> fog_tex;
     id<MTLBuffer> fog_way;  // one float4 a texel of fog_tex, as it is itself

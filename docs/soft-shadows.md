@@ -5,7 +5,7 @@
 A/B-ing against hard shadows.
 **Backends:** built on the WGSL renderer (removed 2026-12-27) and ported to pure
 Metal (`shadow_pack`, `shadow_radius_*`, `shadow_soften_*` in
-`internal/metal/msl/trace.h`), where narrow gathers take one tap per pixel
+`internal/metal/msl/shadow_filter.h`), where narrow gathers take one tap per pixel
 since 2026-10-29. Costs and file names below are the WGSL renderer's.
 **Cost, measured at the default:** **+11.5%** on office-sunset (9.98 -> 11.12 ms,
 four views interleaved, best of three) and **+6.4%** on outdoors-night-villa

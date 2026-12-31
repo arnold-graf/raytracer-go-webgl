@@ -49,6 +49,16 @@ struct Tracer {
 #include "light_sample.h"
 #include "shade.h"
 #include "trace.h"
+#include "motion.h"
+#include "trace_main.h"
+#include "shadow_filter.h"
+#include "lobe_blur.h"
+#include "bounce.h"
+#include "fog.h"
+#include "aa.h"
+#include "metalfx.h"
+#include "restir.h"
+#include "post.h"
 };
 
 // --- kernels --------------------------------------------------------------------

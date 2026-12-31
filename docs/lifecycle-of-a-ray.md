@@ -295,19 +295,19 @@ unless noted):
 | Stage | Where |
 |---|---|
 | Pass order and which passes run | `internal/metal/pure.go` (`chain`), `internal/metal/kernels.go` (`enabledChain`) |
-| Camera ray, per-pixel entry point | `trace.h`: `trace_main`, `pixel_ray_dir` |
+| Camera ray, per-pixel entry point | `trace_main.h`: `trace_main`, `pixel_ray_dir` |
 | Nearest hit and the hardware BVH | `bvh.h`: `rt_nearest`; shape tests in `intersect.h` |
 | The ray tree and materials | `trace.h`: `ray_color`; stack size `MAX_SEGS` in `trace_decl.h` |
 | Direct light, the gate, shadow rays | `shade.h`: `shade_diffuse`, `add_point_light_raw`, `shadow_blocker_t` |
 | Shadow reuse | `shade.h`: `sv_*`; host side `internal/metal/shadowreuse.go`; [plan](../plans/shadow-visibility-reuse.md) |
-| Soft-shadow filter | `trace.h`: `shadow_pack`, `shadow_radius_*`, `shadow_soften_*`; [soft-shadows.md](soft-shadows.md) |
-| Bounce gather and resolve | `trace.h`: `bounce_quarter`, `bounce_gather`, `bounce_resolve`; [metal-pure.md](metal-pure.md) |
+| Soft-shadow filter | `shadow_filter.h`: `shadow_pack`, `shadow_radius_*`, `shadow_soften_*`; [soft-shadows.md](soft-shadows.md) |
+| Bounce gather and resolve | `metalfx.h`: `bounce_quarter`; `trace.h`: `bounce_gather`; `bounce.h`: `bounce_resolve`; [metal-pure.md](metal-pure.md) |
 | Light sampling at bounce hits | `light_sample.h`, `light_sample_decl.h` |
 | Clay face (sphere tracing) | `clay.h`, `clay_decl.h`; host side `internal/metal/clay.go`, `internal/clay` |
-| MetalFX anti-aliasing | jitter in `trace.h`: `trace_main`, `fi_gbuffer`; `trace.h`: `taa_post`; the scaler in `metal.m`; [metal-pure.md](metal-pure.md#metalfx-aa-2026-101314) |
-| Adaptive anti-aliasing (key 7) | `trace.h`: `aa_classify`, `aa_resolve`, `supersample_edge` |
-| Fog | `trace.h`: `fog_march`; host side `internal/metal/fog.go`; [metal-pure.md](metal-pure.md#volumetric-fog-2026-10-19-temporal-fix-2026-11-05) |
-| Tone mapping and output | `math.h`: `tonemap`; `trace.h`: `write_pixel`, `taa_post` |
+| MetalFX anti-aliasing | jitter in `trace_main.h`: `trace_main`; `metalfx.h`: `fi_gbuffer`; `post.h`: `taa_post`; the scaler in `metal.m`; [metal-pure.md](metal-pure.md#metalfx-aa-2026-101314) |
+| Adaptive anti-aliasing (key 7) | `aa.h`: `aa_classify`, `aa_resolve`, `supersample_edge` |
+| Fog | `fog.h`: `fog_march`; host side `internal/metal/fog.go`; [metal-pure.md](metal-pure.md#volumetric-fog-2026-10-19-temporal-fix-2026-11-05) |
+| Tone mapping and output | `math.h`: `tonemap`; `post.h`: `write_pixel`, `taa_post` |
 
 Related reading: [metal-pure.md](metal-pure.md) (what runs today, and how it
 got there), [restir-gi.md](restir-gi.md) (an opt-in alternative for the

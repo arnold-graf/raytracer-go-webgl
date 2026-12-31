@@ -1,4 +1,4 @@
-// trace_decl.h -- declarations for trace.h.
+// trace_decl.h -- declarations for trace.h and the pass files split from it.
 // Structs and constants. Namespace scope, ahead of struct Tracer, because a
 // type or constant named in a member's signature must be declared first.
 

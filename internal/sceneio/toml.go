@@ -825,7 +825,7 @@ type environmentDTO struct {
 }
 
 // fogDTO is the [fog] table: a homogeneous participating medium along camera
-// rays (scene.Fog; msl/trace.h's fog_march).
+// rays (scene.Fog; msl/fog.h's fog_march).
 type fogDTO struct {
 	// Density is the extinction sigma_t per world unit.
 	Density float64 `toml:"density"`

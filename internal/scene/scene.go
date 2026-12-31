@@ -189,7 +189,7 @@ func (e Environment) HasSun() bool { return e.SunColor != (vec.V{}) }
 
 // Fog is a homogeneous participating medium along camera rays: single
 // scattering with a Henyey-Greenstein phase function, rendered at quarter
-// resolution and composited before tonemapping (msl/trace.h's fog_fill and
+// resolution and composited before tonemapping (msl/fog.h's fog_fill and
 // fog_march).
 //
 // Density is the extinction sigma_t per world unit; Albedo the

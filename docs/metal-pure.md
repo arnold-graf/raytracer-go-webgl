@@ -2171,7 +2171,7 @@ It is opt-in: only a level with `[fog]` and a positive `density` has any.
 `scenes/karlskirche/index.toml` is the level that uses it,
 `scenes/test/fog-shafts.toml` the plain test case.
 
-**Four passes** (`msl/trace.h`), run only when haze can be in view (`fogSeen` in
+**Four passes** (`msl/fog.h`), run only when haze can be in view (`fogSeen` in
 `internal/metal/fog.go`: the camera stands in some, or a haze box or a portal that
 leads to some is ahead). From clear air, a pixel whose ray misses those
 (`Scene.fog_gate`, `fog_ahead`) is skipped without tracing:
