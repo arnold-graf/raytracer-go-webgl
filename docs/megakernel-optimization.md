@@ -428,7 +428,7 @@ Everything below was implemented and measured. None of it landed.
 | `MAX_SEGS` 4 / 6 / 8 / 12 | 19.7 / 19.9 / 19.9 / 20.1 ms. The ray-tree stack is not a factor; high-water is 5 |
 | Remove every profile counter from the hot loop | **Worse**: villa 17.0 → 18.1 ms |
 | Light grid `cellsPerLight` 8 → 16 → 32 | 18.3 / 18.3 / 18.3 atrium; villa *worse* at 32. Already tuned |
-| Terrain mip stack (12 parallel arrays × 12 entries) | Correctly sized: the deepest terrain in `scenes/` is 11 levels (island) |
+| Terrain mip stack (12 parallel arrays × 12 entries) | Correctly sized: the deepest terrain in `scenes/` is 11 levels (island)  (Removed altogether on 2026-12-31, 2-6 ms: [terrain-cost.md](terrain-cost.md)) |
 | Fold `albedo + spec` into `LIGHT_CULL_EPS` | −2% villa, consistent — but moved **10.8% of the night villa by up to 49 levels**. On a dark surface the threshold is absolute and the pixel is dark too, so scaling it by a small albedo culls light the eye still sees |
 | The same, restricted to the albedo-zero specular pass where it is provably safe | Neutral. The 0.9 ms it was chasing is the `shade_specular` *loop*, not the per-light work |
 | Thin-glass ghost off | 0.1 ms |

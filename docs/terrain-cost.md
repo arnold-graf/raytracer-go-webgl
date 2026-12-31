@@ -89,6 +89,34 @@ Recalibrating honestly needs per-event measurements for the other classes too
 (prim hit, instance hit, shadow ray), which nobody has taken. Only the terrain
 step weight is currently known to be wrong.
 
+## Update 2026-12-31 (native Metal): the march was free, its stack was not
+
+"Not worth pursuing: anything aimed at the heightfield" was wrong. The probes
+above varied how much was *marched*. None touched the walk down the min/max
+pyramid, which kept a stack of twelve arrays of twelve entries, 576 bytes per
+thread, inside every pass that traces.
+
+`hit_terrain_mip` now walks without a stack: cross a cell the ray misses, climb
+when that leaves the parent, open a cell the ray may touch. Flat cells (pads) are
+met as a plane instead of marched.
+
+512x320, app settings, two alternating runs:
+
+| view | before | after |
+|---|---|---|
+| Karlsplatz, arriving | 14.0 ms | **11.6** |
+| villa across the pond (`0,2,14`) | 18.3 | **12.0** |
+| villa valley, facing the mountain (`-14,9,22`) | 13.0 | **8.8** |
+| `outdoors.toml` | 8.7 | **5.9** |
+
+March steps are the same as before. Eight views, five in the villa's valley,
+were compared with a reference marching in 3 cm steps: the new walk is as close to
+it as the old one.
+
+**Tried first, slower:** the old walk never read pyramid level 0 (4 m cells). Reading
+it cut steps by 7-31% and cost 0.4 ms on Karlsplatz and 3 ms at the villa: fewer
+steps, more stack traffic. Without the stack it neither helps nor hurts.
+
 ## Reduced-resolution water reflections (built, then removed)
 
 Implemented and measured, then removed at the author's call as not worth its
@@ -140,8 +168,8 @@ failure again.
 - **Drop the transmitted lobe** (`transmit = 0`). Only 3.8%, and it removes the
   pond's depth cue.
 
-Not worth pursuing: anything aimed at the heightfield. The three probes above
-bound that work at a few percent.
+Not worth pursuing: marching the heightfield less. (The walk above the march was
+another matter; see the 2026-12-31 update.)
 
 ---
 

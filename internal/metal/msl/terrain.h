@@ -238,28 +238,6 @@ uint mip_level_off(uint base, uint l0nx, uint l0nz, uint level) {
     return off;
 }
 
-float2 mip_cell_minmax(uint i, uint level, uint2 cell) {
-    const auto tr = S.terrains[i];
-    const auto dims = mip_level_dims(tr.mip.y, tr.mip.z, level);
-    const auto off = mip_level_off(tr.mip.x, tr.mip.y, tr.mip.z, level);
-    return S.terrain_mip[off + cell.y * dims.x + cell.x];
-}
-
-uint2 mip_world_cell(uint i, uint level, float x, float z) {
-    const auto tr = S.terrains[i];
-    const auto scale = float(1u << level);
-    const auto cwx = tr.coarse.x * scale;
-    const auto cwz = tr.coarse.y * scale;
-    const auto dims = mip_level_dims(tr.mip.y, tr.mip.z, level);
-    auto cx = to_u32(floor((x - tr.bounds0.x) / cwx));
-    auto cz = to_u32(floor((z - tr.bounds0.y) / cwz));
-    const auto mx = dims.x - 1u;
-    const auto mz = dims.y - 1u;
-    if (cx > mx) { cx = mx; }
-    if (cz > mz) { cz = mz; }
-    return uint2(cx, cz);
-}
-
 // terrain_seg_near reports whether any point of the ray segment [t0,t1] passes
 // within nearEnd of the camera in XZ — i.e. whether hybrid heights can differ
 // from the baked grid anywhere on the segment.
@@ -342,192 +320,42 @@ float hit_terrain_fine(uint i, float3 ro, float3 rd, float t_enter, float t_exit
     return T_MISS;
 }
 
-void mip_init_dda(uint i, uint level, float3 ro, float3 rd, float tc, thread int* cx, thread int* cz, thread float* t_next_x, thread float* t_delta_x, thread int* step_x, thread float* t_next_z, thread float* t_delta_z, thread int* step_z) {
-    const auto tr = S.terrains[i];
-    const auto scale = float(1u << level);
-    const auto cwx = tr.coarse.x * scale;
-    const auto cwz = tr.coarse.y * scale;
-    const auto cell = mip_world_cell(i, level, ro.x + rd.x * tc, ro.z + rd.z * tc);
-    *cx = to_i32(cell.x);
-    *cz = to_i32(cell.y);
-
-    *t_next_x = TERRAIN_MIP_DDA_HUGE_T;
-    *t_delta_x = TERRAIN_MIP_DDA_HUGE_T;
-    *step_x = 0;
-    if (rd.x > TERRAIN_MIP_DDA_RD_EPS) {
-        *step_x = 1;
-        *t_next_x = (tr.bounds0.x + float(*cx + 1) * cwx - ro.x) / rd.x;
-        *t_delta_x = cwx / rd.x;
-    } else if (rd.x < -TERRAIN_MIP_DDA_RD_EPS) {
-        *step_x = -1;
-        *t_next_x = (tr.bounds0.x + float(*cx) * cwx - ro.x) / rd.x;
-        *t_delta_x = -cwx / rd.x;
-    }
-
-    *t_next_z = TERRAIN_MIP_DDA_HUGE_T;
-    *t_delta_z = TERRAIN_MIP_DDA_HUGE_T;
-    *step_z = 0;
-    if (rd.z > TERRAIN_MIP_DDA_RD_EPS) {
-        *step_z = 1;
-        *t_next_z = (tr.bounds0.y + float(*cz + 1) * cwz - ro.z) / rd.z;
-        *t_delta_z = cwz / rd.z;
-    } else if (rd.z < -TERRAIN_MIP_DDA_RD_EPS) {
-        *step_z = -1;
-        *t_next_z = (tr.bounds0.y + float(*cz) * cwz - ro.z) / rd.z;
-        *t_delta_z = -cwz / rd.z;
-    }
-}
-
+// hit_terrain_mip walks the min/max pyramid without a stack: a cell the ray
+// misses is crossed in one go, and leaving its parent goes one level up; a cell
+// the ray may touch is opened one level down, until the march takes over at
+// TERRAIN_MIP_LEAF.
 float hit_terrain_mip(uint i, float3 ro, float3 rd, float t_enter, float t_exit, bool refine, bool shadow_ray) {
     const auto tr = S.terrains[i];
-    array<uint, TERRAIN_MIP_STACK_DEPTH> stk_level = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_t_exit = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_tc = {};
-    array<int, TERRAIN_MIP_STACK_DEPTH> stk_cx = {};
-    array<int, TERRAIN_MIP_STACK_DEPTH> stk_cz = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_t_next_x = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_t_delta_x = {};
-    array<int, TERRAIN_MIP_STACK_DEPTH> stk_step_x = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_t_next_z = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_t_delta_z = {};
-    array<int, TERRAIN_MIP_STACK_DEPTH> stk_step_z = {};
-    array<float, TERRAIN_MIP_STACK_DEPTH> stk_resume = {};
-    auto sp = 0u;
-
-    auto level = tr.mip.w - 1u;
-    auto seg_exit = t_exit;
+    const auto org = tr.bounds0.xy;
+    const auto o = ro.xz - org;
+    const auto d = rd.xz;
+    const auto moves = abs(d) > TERRAIN_MIP_DDA_RD_EPS;
+    const auto inv = select(float2(0.0), 1.0 / d, moves);
+    const auto dir = select(int2(-1), int2(1), d > 0.0);
+    const auto hybrid = tr.island1.z >= HYBRID_LOD_THRESHOLD;
+    const auto top = tr.mip.w - 1u;
+    const auto leaf = min(top, TERRAIN_MIP_LEAF);
+    auto level = min(top, TERRAIN_MIP_START);
     auto tc = t_enter;
-    int cx = 0;
-    int cz = 0;
-    float t_next_x = TERRAIN_MIP_DDA_HUGE_T;
-    float t_delta_x = TERRAIN_MIP_DDA_HUGE_T;
-    int step_x = 0;
-    float t_next_z = TERRAIN_MIP_DDA_HUGE_T;
-    float t_delta_z = TERRAIN_MIP_DDA_HUGE_T;
-    int step_z = 0;
-    auto need_init = true;
-
     for (auto guard = 0u; guard < TERRAIN_MIP_WALK_GUARD_MAX; guard = guard + 1u) {
-        if (level == 0u) {
-            if (tc + TERRAIN_MIP_SEGMENT_EPS >= seg_exit) {
-                if (sp == 0u) {
-                    return T_MISS;
-                }
-                sp = sp - 1u;
-                level = stk_level[sp];
-                seg_exit = stk_t_exit[sp];
-                tc = stk_resume[sp];
-                cx = stk_cx[sp];
-                cz = stk_cz[sp];
-                t_next_x = stk_t_next_x[sp];
-                t_delta_x = stk_t_delta_x[sp];
-                step_x = stk_step_x[sp];
-                t_next_z = stk_t_next_z[sp];
-                t_delta_z = stk_t_delta_z[sp];
-                step_z = stk_step_z[sp];
-                const auto cross_x = t_next_x <= t_next_z;
-                const auto cross_z = t_next_z <= t_next_x;
-                if (cross_x) {
-                    cx += step_x;
-                    t_next_x += t_delta_x;
-                }
-                if (cross_z) {
-                    cz += step_z;
-                    t_next_z += t_delta_z;
-                }
-                need_init = false;
-                continue;
-            }
-            const auto hit = hit_terrain_fine(i, ro, rd, tc, seg_exit, refine, shadow_ray);
-            if (hit < T_MISS) {
-                return hit;
-            }
-            if (sp == 0u) {
-                return T_MISS;
-            }
-            sp = sp - 1u;
-            level = stk_level[sp];
-            seg_exit = stk_t_exit[sp];
-            tc = stk_resume[sp];
-            cx = stk_cx[sp];
-            cz = stk_cz[sp];
-            t_next_x = stk_t_next_x[sp];
-            t_delta_x = stk_t_delta_x[sp];
-            step_x = stk_step_x[sp];
-            t_next_z = stk_t_next_z[sp];
-            t_delta_z = stk_t_delta_z[sp];
-            step_z = stk_step_z[sp];
-            const auto cross_x = t_next_x <= t_next_z;
-            const auto cross_z = t_next_z <= t_next_x;
-            if (cross_x) {
-                cx += step_x;
-                t_next_x += t_delta_x;
-            }
-            if (cross_z) {
-                cz += step_z;
-                t_next_z += t_delta_z;
-            }
-            need_init = false;
-            continue;
+        if (tc >= t_exit) {
+            return T_MISS;
         }
+        const auto cw = tr.coarse.xy * float(1u << level);
+        const auto dims = int2(mip_level_dims(tr.mip.y, tr.mip.z, level));
+        auto cell = clamp(int2(floor((o + d * tc) / cw)), int2(0), dims - 1);
+        auto tx = select(float2(TERRAIN_MIP_DDA_HUGE_T), (float2(cell + max(dir, 0)) * cw - o) * inv, moves);
+        // On a border the position may round into the cell just left: step on
+        // by the index, or the walk would stand still.
+        const auto behind = tx <= tc;
+        cell = select(cell, cell + dir, behind);
+        tx = select(tx, (float2(cell + max(dir, 0)) * cw - o) * inv, behind);
+        if (any(cell < 0) || any(cell >= dims)) {
+            return T_MISS;
+        }
+        const auto tn = max(min(min(tx.x, tx.y), t_exit), tc);
 
-        const auto dims = mip_level_dims(tr.mip.y, tr.mip.z, level);
-        if (need_init) {
-            mip_init_dda(i, level, ro, rd, tc, &cx, &cz, &t_next_x, &t_delta_x, &step_x, &t_next_z, &t_delta_z, &step_z);
-            need_init = false;
-        }
-
-        if (tc >= seg_exit) {
-            if (sp == 0u) {
-                return T_MISS;
-            }
-            sp = sp - 1u;
-            level = stk_level[sp];
-            seg_exit = stk_t_exit[sp];
-            tc = stk_resume[sp];
-            cx = stk_cx[sp];
-            cz = stk_cz[sp];
-            t_next_x = stk_t_next_x[sp];
-            t_delta_x = stk_t_delta_x[sp];
-            step_x = stk_step_x[sp];
-            t_next_z = stk_t_next_z[sp];
-            t_delta_z = stk_t_delta_z[sp];
-            step_z = stk_step_z[sp];
-            need_init = true;
-            continue;
-        }
-        if (cx < 0 || cz < 0 || cx >= to_i32(dims.x) || cz >= to_i32(dims.y)) {
-            if (sp == 0u) {
-                return T_MISS;
-            }
-            sp = sp - 1u;
-            level = stk_level[sp];
-            seg_exit = stk_t_exit[sp];
-            tc = stk_resume[sp];
-            cx = stk_cx[sp];
-            cz = stk_cz[sp];
-            t_next_x = stk_t_next_x[sp];
-            t_delta_x = stk_t_delta_x[sp];
-            step_x = stk_step_x[sp];
-            t_next_z = stk_t_next_z[sp];
-            t_delta_z = stk_t_delta_z[sp];
-            step_z = stk_step_z[sp];
-            need_init = true;
-            continue;
-        }
-
-        auto tn = t_next_x;
-        if (t_next_z < tn) {
-            tn = t_next_z;
-        }
-        if (tn > seg_exit) {
-            tn = seg_exit;
-        }
-        if (tn < tc) {
-            tn = tc;
-        }
-
-        const auto mm = mip_cell_minmax(i, level, uint2(to_u32(cx), to_u32(cz)));
+        const auto mm = S.terrain_mip[mip_level_off(tr.mip.x, tr.mip.y, tr.mip.z, level) + uint(cell.y * dims.x + cell.x)];
         const auto y0 = ro.y + rd.y * tc;
         const auto y1 = ro.y + rd.y * tn;
         const auto seg_min = min(y0, y1);
@@ -536,67 +364,37 @@ float hit_terrain_mip(uint i, float3 ro, float3 rd, float t_enter, float t_exit,
         // amplitude; only borderline cells whose segment passes near the
         // camera need that padding (far cells march baked, bounded by mm).
         auto overlap = seg_max >= mm.x && seg_min <= mm.y;
-        if (!overlap && tr.island1.z >= HYBRID_LOD_THRESHOLD) {
+        if (!overlap && hybrid) {
             const auto mm_pad = tr.analytic.y * TERRAIN_MIP_HYBRID_BOUNDS_PAD_FRAC;
-            if (seg_max >= mm.x - mm_pad && seg_min <= mm.y + mm_pad
-                && terrain_seg_near(ro, rd, tc, tn, tr.island1.y)) {
-                overlap = true;
+            overlap = seg_max >= mm.x - mm_pad && seg_min <= mm.y + mm_pad
+                && terrain_seg_near(ro, rd, tc, tn, tr.island1.y);
+        }
+        if (overlap) {
+            // Started a hair early, so a crossing exactly on a cell border is
+            // not lost between two cells.
+            const auto t0 = max(tc - TERRAIN_MIP_SEGMENT_EPS, t_enter);
+            if (!hybrid && mm.y - mm.x <= TERRAIN_FLAT_RANGE) {
+                // Flat ground (a pad): the plane is the surface. Only a
+                // crossing from above counts, as in the march.
+                const auto tf = ((mm.x + mm.y) * 0.5 - ro.y) / rd.y;
+                if (rd.y < 0.0 && tf >= t0 && tf <= tn) {
+                    return tf;
+                }
+            } else if (level > leaf) {
+                level = level - 1u;
+                continue;
+            } else {
+                const auto hit = hit_terrain_fine(i, ro, rd, t0, tn, refine, shadow_ray);
+                if (hit < T_MISS) {
+                    return hit;
+                }
             }
         }
-        if (overlap && tn > tc + TERRAIN_MIP_SEGMENT_EPS) {
-            if (sp >= TERRAIN_MIP_STACK_DEPTH) {
-                return T_MISS;
-            }
-            stk_level[sp] = level;
-            stk_t_exit[sp] = seg_exit;
-            stk_tc[sp] = tc;
-            stk_cx[sp] = cx;
-            stk_cz[sp] = cz;
-            stk_t_next_x[sp] = t_next_x;
-            stk_t_delta_x[sp] = t_delta_x;
-            stk_step_x[sp] = step_x;
-            stk_t_next_z[sp] = t_next_z;
-            stk_t_delta_z[sp] = t_delta_z;
-            stk_step_z[sp] = step_z;
-            stk_resume[sp] = tn + TERRAIN_MIP_RESUME_EPS;
-            sp = sp + 1u;
-            level = level - 1u;
-            seg_exit = tn;
-            need_init = true;
-            continue;
+        const auto next = select(cell, cell + dir, tx <= tn);
+        if (level < top && any((next >> 1) != (cell >> 1))) {
+            level = level + 1u;
         }
-
-        if (tn >= seg_exit) {
-            if (sp == 0u) {
-                return T_MISS;
-            }
-            sp = sp - 1u;
-            level = stk_level[sp];
-            seg_exit = stk_t_exit[sp];
-            tc = stk_resume[sp];
-            cx = stk_cx[sp];
-            cz = stk_cz[sp];
-            t_next_x = stk_t_next_x[sp];
-            t_delta_x = stk_t_delta_x[sp];
-            step_x = stk_step_x[sp];
-            t_next_z = stk_t_next_z[sp];
-            t_delta_z = stk_t_delta_z[sp];
-            step_z = stk_step_z[sp];
-            need_init = true;
-            continue;
-        }
-
-        const auto cross_x = t_next_x <= t_next_z;
-        const auto cross_z = t_next_z <= t_next_x;
-        if (cross_x) {
-            cx += step_x;
-            t_next_x += t_delta_x;
-        }
-        if (cross_z) {
-            cz += step_z;
-            t_next_z += t_delta_z;
-        }
-        tc = tn + TERRAIN_MIP_RESUME_EPS;
+        tc = tn;
     }
     return T_MISS;
 }

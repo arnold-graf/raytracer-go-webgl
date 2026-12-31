@@ -44,13 +44,20 @@ constant float TERRAIN_REFINE_REMAIN_ABOVE = 0.02;
 constant float TERRAIN_SHADOW_UPWARD_EPS = 1e-4;
 
 // ---- Mip pyramid empty-space walk (hit_terrain_mip) ----
-constant uint TERRAIN_MIP_STACK_DEPTH = 12u;
+// Pyramid level the march takes over at. Not 0: opening 8 m cells into 4 m ones
+// saves march steps but no time.
+constant uint TERRAIN_MIP_LEAF = 1u;
+
+// Level the walk starts on; it climbs from there as it leaves parents.
+constant uint TERRAIN_MIP_START = 2u;
+
+// A cell whose min/max differ by no more than this is flat: twice the 1 mm
+// margin buildCoarse adds on each side, and rounding.
+constant float TERRAIN_FLAT_RANGE = 2.1e-3;
 
 constant uint TERRAIN_MIP_WALK_GUARD_MAX = 8192u;
 
 constant float TERRAIN_MIP_SEGMENT_EPS = 1e-4;
-
-constant float TERRAIN_MIP_RESUME_EPS = 1e-5;
 
 constant float TERRAIN_MIP_HYBRID_BOUNDS_PAD_FRAC = 0.5; // fraction of fBm amplitude
 
