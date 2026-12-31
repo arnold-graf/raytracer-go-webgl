@@ -22,6 +22,8 @@ shininess = 60
 pos = [0, 0, 0]
 anchor = [0.5, 0, 0.5]
 width_bottom = 0.46
+reflect = 0.02
+rough = 0.03
 width_top = 0.3
 height = 0.7
 [[cylinder]] # post
@@ -29,6 +31,8 @@ material = "diffuse"
 albedo = 'iron'
 specular = 0.4
 shininess = 60
+reflect = 0.02
+rough = 0.03
 pos = [0, 0.6, 0]
 anchor = [0.5, 0, 0.5]
 width_bottom = 0.17
@@ -38,12 +42,16 @@ height = 'height - 0.6'
 material = "diffuse"
 albedo = 'iron'
 center = [0, 1.25, 0]
+reflect = 0.02
+rough = 0.03
 major = 0.09
 minor = 0.05
 [[box]] # ladder bar
 material = "diffuse"
 albedo = 'iron'
 center = [0, 'height - 0.35', 0]
+reflect = 0.02
+rough = 0.03
 size = [0.75, 0.05, 0.05]
 collision = false
 [[cylinder]] # cup under the lantern
@@ -53,6 +61,8 @@ pos = [0, 'height - 0.12', 0]
 anchor = [0.5, 0, 0.5]
 width_bottom = 0.1
 width_top = 0.34
+reflect = 0.02
+rough = 0.03
 height = 0.16
 # for i in range(4)
 [[cylinder]] # corner bars, leaning out

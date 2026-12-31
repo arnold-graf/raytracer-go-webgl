@@ -3,6 +3,8 @@
 [props]
 wood = [0.16, 0.075, 0.035]
 seat = [0.46, 0.33, 0.17]
+wood_reflect = 0.05
+wood_rough = 0.02
 [[cylinder]]
 material = "diffuse"
 albedo = 'seat'
@@ -13,6 +15,8 @@ height = 0.035
 [[torus]]
 material = "diffuse"
 albedo = 'wood'
+reflect = 'wood_reflect'
+rough = 'wood_rough'
 center = [0, 0.45, 0]
 major = 0.205
 minor = 0.022
@@ -21,6 +25,8 @@ collision = false
 [[cylinder]]
 material = "diffuse"
 albedo = 'wood'
+reflect = 'wood_reflect'
+rough = 'wood_rough'
 pos = ['(i - 2 * floor(i / 2)) * 0.32 - 0.16', 0, 'floor(i / 2) * 0.32 - 0.16']
 anchor = [0.5, 0, 0.5]
 width = 0.035
@@ -31,6 +37,8 @@ collision = false
 [[torus]] # the bent back, a loop in a loop
 material = "diffuse"
 albedo = 'wood'
+reflect = 'wood_reflect'
+rough = 'wood_rough'
 center = [0, 0.74, 0.16]
 major = '0.17 - i * 0.065'
 minor = 0.016
@@ -43,6 +51,8 @@ center = [-0.13, 0.75, 0.16]
 # if i == 1
 center = [0.13, 0.75, 0.16]
 # endif
+# reflect = 'wood_reflect'
+rough = 'wood_rough'
 material = "diffuse"
 albedo = 'wood'
 radius = 0.03
