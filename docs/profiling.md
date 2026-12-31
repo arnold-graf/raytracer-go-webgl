@@ -134,7 +134,7 @@ pipeline compile of about 3 minutes (see AGENTS.md).
 ## Cost heatmap (`-heat`)
 
 The pure backend traverses with Apple's intersector, so there is no BVH step
-count to read (`-profile`'s BVH steps are always 0 there). The cost signal is
+count to read (`-profile` counts the calls of our intersection functions). The cost signal is
 ray casts: every call through `rt_nearest` (hits) and `blocker_bvh_any_hit`
 (shadows) counts toward its pixel, in two layers -- the main pass, which
 includes reflections, refractions, the bounce gather and all their shadow

@@ -480,20 +480,6 @@ float3 tex_cobble_2d(float3 p, float u_in, float v_in, float cell) {
     return mix3(mortar_col, face, mask);
 }
 
-float3 tex_cobble(float3 p, float3 n, float3 tint) {
-    const auto cell = 0.34;
-    auto w = abs(n);
-    w = w * w * w * w;
-    const auto sum = w.x + w.y + w.z;
-    if (sum <= 0.0) {
-        return tex_cobble_2d(p, p.x, p.y, cell) * tint;
-    }
-    const auto x_proj = tex_cobble_2d(p, p.z, p.y, cell) * w.x;
-    const auto y_proj = tex_cobble_2d(p, p.x, p.z, cell) * w.y;
-    const auto z_proj = tex_cobble_2d(p, p.x, p.y, cell) * w.z;
-    return (x_proj + y_proj + z_proj) / sum * tint;
-}
-
 float3 tex_stone_wall(float3 p, float3 n, float3 tint, float cell) {
     auto w = abs(n);
     // Sharpen the weights so box-like surfaces stay crisp near edges while still

@@ -506,12 +506,6 @@ Two things that look like fixes and are not, both measured:
   base becomes "what this floor would get if the roof were gone", against which
   every real lamp is negligible.
 
-The per-light `shadow_levels` override (`Light.ShadowLevels`, raised to 16 for
-VPLs) still applies, and carries the same cost: wherever it fires, that light is
-absent from the record. That is now an explicit authored trade — a bounce light
-told not to bother with a shadow — rather than a silent global one. Expect the
-same banding if it is raised on a light whose penumbra is wanted.
-
 ## Handing the correction to the AA tap
 
 `aa_resolve` runs *after* both soften passes and overwrites the softened pixel

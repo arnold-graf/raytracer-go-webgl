@@ -3,12 +3,6 @@
 
 
     // --- from profile.h
-    // BVH traversal-quality accumulators (Representative-Ray-Set style): node visits
-    // and leaf primitive intersection tests are summed per-invocation in private
-    // memory to avoid per-node atomic contention, then flushed once per pixel in
-    // main(). Guarded by profile_enabled so normal frames pay nothing.
-    uint bvh_steps_acc = 0u;
-    uint prim_tests_acc = 0u;
     // Cost heatmap (profile_enabled bit PROF_HEAT): rays this invocation cast
     // through Apple's intersector, all of them and the shadow rays among them.
     // The hardware walk has no step count to read, so casts are the cost

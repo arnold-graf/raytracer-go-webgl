@@ -15,18 +15,6 @@ void prof_max(uint idx, uint v) {
     }
 }
 
-void prof_step() {
-    if ((params.profile_enabled & PROF_COUNTERS) != 0u) {
-        bvh_steps_acc = bvh_steps_acc + 1u;
-    }
-}
-
-void prof_tests(uint n) {
-    if ((params.profile_enabled & PROF_COUNTERS) != 0u) {
-        prim_tests_acc = prim_tests_acc + n;
-    }
-}
-
 // heat_cast counts one ray through the intersector, for the cost heatmap.
 void heat_cast(bool shadow) {
     if ((params.profile_enabled & PROF_HEAT) != 0u) {

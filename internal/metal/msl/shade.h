@@ -922,12 +922,6 @@ void sv_edges_of(uint3 gid, uint set) {
     }
 }
 
-// Blocked at all, whatever the transmittance. Callers of this want a yes/no and
-// have no way to spend a fraction.
-bool shadowed(float3 origin, float3 dir, float max_t) {
-    return shadow_blocker_t(origin, dir, max_t).x >= 0.0;
-}
-
 float tw_peak(float3 tw) {
     return max(tw.x, max(tw.y, tw.z));
 }
@@ -968,7 +962,7 @@ float light_atten(float d2) {
     return 1.0 / (0.5 * (u + 1.0 + sqrt(e * e + LIGHT_ATTEN_KNEE)));
 }
 
-float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float3 ep, float3 pos, float3 color, float cull_r2, float inv_r2, float3 tw, float3 spot_axis, float cos_outer, float3 rd, float spec, float shine, bool shadow, float light_r, float pen_weight_scale, float shadow_levels, float no_spec) {
+float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float3 ep, float3 pos, float3 color, float cull_r2, float inv_r2, float3 tw, float3 spot_axis, float cos_outer, float3 rd, float spec, float shine, bool shadow, float light_r, float pen_weight_scale, float no_spec) {
     const auto twm = tw_peak(tw);
     const auto ld = pos - hp;
     const auto d2 = dot(ld, ld);
@@ -1074,16 +1068,6 @@ float3 add_point_light_raw(float3 lit, float3 hp, float3 albedo, float3 n, float
     if (sh_record) {
         skip_levels = 0.0;
     }
-    // A per-light threshold still overrides it. Bounce lights raise it: a shadow
-    // ray is the expensive part of a light, and a virtual point light is already
-    // a point standing in for a lit patch, so its shadow is the least defensible
-    // detail it carries. It buys that the same way the global gate did, by
-    // leaving the light out of the record wherever it fires, so it is an
-    // explicit trade rather than a silent one — raise it only for lights whose
-    // penumbra is not wanted at all.
-    if (shadow_levels > 0.0) {
-        skip_levels = shadow_levels;
-    }
     if (gate_under.x >= 0.0 && step_levels >= skip_levels) {
         // A reflected or refracted hit lands on what the pixel already holds:
         // on lit wood with a 1% sheen, not on black. Per channel, because the
@@ -1168,9 +1152,8 @@ float3 add_point_light(float3 lit, float3 hp, float3 albedo, float3 n, float3 ep
     if (light.shape.y > 0.5) {
         vote = 0.0;
     }
-    // shape.z is the per-light shadow threshold in display levels (0 inherits);
-    // shape.w is 1 when the light is excluded from specular highlights.
-    return add_point_light_raw(lit, hp, albedo, n, ep, light.pos.xyz, light.color.xyz, light.falloff.x, light.falloff.y, tw, axis, cos_outer, rd, spec, shine, shadow, lr, vote, light.shape.z, light.shape.w);
+    // shape.z is free; shape.w is 1 when the light is excluded from specular highlights.
+    return add_point_light_raw(lit, hp, albedo, n, ep, light.pos.xyz, light.color.xyz, light.falloff.x, light.falloff.y, tw, axis, cos_outer, rd, spec, shine, shadow, lr, vote, light.shape.w);
 }
 
 float2 ao_cell_frac(float fc, uint ncell) {
@@ -1456,7 +1439,7 @@ NOINLINE float3 shade_diffuse(float3 hp, float3 alb, float3 n, float3 ep, float3
         const auto nlights = campfire_light_count(cf);
         for (auto j = 0u; j < nlights; j = j + 1u) {
             const auto sl = campfire_sublight(cf, j, ts);
-            lit = add_point_light_raw(lit, hp, alb, n, ep, sl.pos, sl.col, cull.x, cull.y, tw, float3(0.0, 1.0, 0.0), 0.0, rd, spec, shine, true, campfire_light_radius(sl), campfire_steady_scale(cf, sl), 0.0, 0.0);
+            lit = add_point_light_raw(lit, hp, alb, n, ep, sl.pos, sl.col, cull.x, cull.y, tw, float3(0.0, 1.0, 0.0), 0.0, rd, spec, shine, true, campfire_light_radius(sl), campfire_steady_scale(cf, sl), 0.0);
         }
     }
     // The lights the sampler took -- the light grid's and, at a bounce hit,
@@ -1520,7 +1503,7 @@ NOINLINE float3 shade_specular(float3 hp, float3 n, float3 ep, float3 tw, float3
         const auto nlights = campfire_light_count(cf);
         for (auto j = 0u; j < nlights; j = j + 1u) {
             const auto sl = campfire_sublight(cf, j, ts);
-            lit = add_point_light_raw(lit, hp, no_diffuse, n, ep, sl.pos, sl.col, cull.x, cull.y, tw, float3(0.0, 1.0, 0.0), 0.0, rd, spec, shine, true, campfire_light_radius(sl), campfire_steady_scale(cf, sl), 0.0, 0.0);
+            lit = add_point_light_raw(lit, hp, no_diffuse, n, ep, sl.pos, sl.col, cull.x, cull.y, tw, float3(0.0, 1.0, 0.0), 0.0, rd, spec, shine, true, campfire_light_radius(sl), campfire_steady_scale(cf, sl), 0.0);
         }
     }
     return lit;

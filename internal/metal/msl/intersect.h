@@ -63,17 +63,6 @@ float hit_plane(Prim p, float3 ro, float3 rd) {
     return t;
 }
 
-// slab_interval returns the parametric span [tmin, tmax] over which the ray is
-// inside the AABB [bmin, bmax]; ok is false on a miss. tmax may be negative.
-// Mirrors scene.slabInterval (used by the box CSG difference).
-float2 slab_lohi(float3 bmin, float3 bmax, float3 ro, float3 inv) {
-    const auto ta = (bmin - ro) * inv;
-    const auto tb = (bmax - ro) * inv;
-    const auto lo = min(ta, tb);
-    const auto hi = max(ta, tb);
-    return float2(max(max(lo.x, lo.y), lo.z), min(min(hi.x, hi.y), hi.z));
-}
-
 float3 slab_interval(float3 bmin, float3 bmax, float3 ro, float3 rd) {
     const auto inv = float3(1.0) / rd;
     const auto ta = (bmin - ro) * inv;
@@ -743,35 +732,3 @@ float intersect_blocker(uint idx, float3 ro, float3 rd) {
     return hit_prim(S.blockers[idx], ro, rd);
 }
 
-bool slab_hit(float3 bmin, float3 bmax, float3 ro, float3 inv, float t_max) {
-    const auto r = slab_lohi(bmin, bmax, ro, inv);
-    const auto tn = r.x;
-    const auto tf = r.y;
-    return !(tf < tn || tf < RAY_EPSILON || tn > t_max);
-}
-
-// slab_range returns both slab parameters at once as (entry, exit), or
-// (T_MISS, -1) on a miss. The widest search needs both -- the entry to cull a
-// box that starts past the ray's end, the exit to order the pair and to prune
-// one that ends nearer than the best blocker so far -- and calling slab_near and
-// slab_far separately repeated all six divisions and the min/max chain.
-float2 slab_range(float3 bmin, float3 bmax, float3 ro, float3 inv) {
-    const auto r = slab_lohi(bmin, bmax, ro, inv);
-    const auto tn = r.x;
-    const auto tf = r.y;
-    if (tf < tn || tf < RAY_EPSILON) {
-        return float2(T_MISS, -1.0);
-    }
-    return float2(tn, tf);
-}
-
-// slab_near returns the ray entry parameter into the AABB, or T_MISS when absent.
-float slab_near(float3 bmin, float3 bmax, float3 ro, float3 inv) {
-    const auto r = slab_lohi(bmin, bmax, ro, inv);
-    const auto tn = r.x;
-    const auto tf = r.y;
-    if (tf < tn || tf < RAY_EPSILON) {
-        return T_MISS;
-    }
-    return tn;
-}

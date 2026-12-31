@@ -1172,15 +1172,6 @@ float grain_u01(uint seed) {
     return max(float(grain_pcg(seed)) * (1.0 / 4294967296.0), 1e-7);
 }
 
-// Two independent standard normals from one seed.
-float2 grain_gauss2(uint seed) {
-    const auto u1 = grain_u01(seed);
-    const auto u2 = grain_u01(seed ^ 0x9e3779b9u);
-    const auto r = sqrt(-2.0 * log(u1));
-    const auto a = 6.2831853 * u2;
-    return float2(r * cos(a), r * sin(a));
-}
-
 // Unit-variance triangular noise, from two uniforms. Used only for the chroma
 // terms: they carry a small share of the variance and sit under a common-mode
 // term that is a true gaussian, so the shape of the sum is set by that one. It
@@ -2859,9 +2850,6 @@ void trace_main(uint3 gid) {
         sv2_dst = 0xffffffffu;
     }
 
-    prof_inc(PROF_BVH_STEPS, bvh_steps_acc);
-    prof_inc(PROF_PRIM_TESTS, prim_tests_acc);
-
     const auto soft = params.soft_shadows != 0u;
     const auto filt = (params.refl_filter & 1u) != 0u;
 
@@ -4039,12 +4027,6 @@ float shadow_radius(float pen) {
     return SHADOW_SOFTEN_KNEE_PX + s * e / (e + s);
 }
 
-ShadowAux shadow_tap(int x, int y) {
-    const auto cx = to_u32(clamp(x, 0, to_i32(params.width) - 1));
-    const auto cy = to_u32(clamp(y, 0, to_i32(params.height) - 1));
-    return S.shadow_aux[pixel_index(cx, cy)];
-}
-
 // The index shadow_tap would read, for the packed sf_* buffers.
 uint shadow_tap_idx(int x, int y) {
     const auto cx = to_u32(clamp(x, 0, to_i32(params.width) - 1));
@@ -4918,10 +4900,6 @@ bool gi_footprint_ok(GiSurf s, GiRes r) {
     const auto c1 = max(dot(s.n.xyz, d), 1e-4f);
     const auto c2 = max(-dot(r.n.xyz, d), 1e-4f);
     return 3.14159265f * d2 / (c1 * c2) >= s.n.w;
-}
-
-uint gi_texels() {
-    return fxq_stab_texels();
 }
 
 float gi_u01(uint i, uint salt) {

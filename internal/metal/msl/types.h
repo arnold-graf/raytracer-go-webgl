@@ -680,8 +680,6 @@ constant float SHADOW_WIDTH_MEAN_POWER = 0.25;
 // instead of dividing by something near zero.
 constant float SHADOW_WIDTH_FLOOR = 0.25;
 
-constant uint BVH_TAG_TLAS = 1u;
-
 constant uint PRIM_FLAG_TRANSFORMED = 1u;
 
 constant uint PRIM_FLAG_GLASS_THIN = 2u;
