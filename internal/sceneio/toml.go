@@ -23,7 +23,6 @@ import (
 	"raytracer/internal/sceneparam"
 	"raytracer/internal/texture"
 	"raytracer/internal/vec"
-	"raytracer/internal/vpl"
 )
 
 // defaultIOR is applied when a surface omits "ior", matching scene.surf.
@@ -1055,9 +1054,6 @@ type sceneDTO struct {
 	Document        []documentDTO        `toml:"document"`
 	Screen          []screenDTO          `toml:"screen"`
 	Physics         *physicsDTO          `toml:"physics"`
-	// VPL is the `[vpl]` table: a bounce-light budget scoped to this file's
-	// own volume. See internal/sceneio/vplregion.go.
-	VPL *vplDTO `toml:"vpl"`
 
 	// src holds each [[table]] entry's authored line, for scene.Surface.Src.
 	src sourceLines
@@ -1115,11 +1111,6 @@ func LoadDeps(path string) (*scene.Scene, []string, error) {
 	s.ApplyTerrainFollow(followPlacements)
 	s.ApplyInstanceTerrainFollow()
 	s.FinalizeInstancing()
-	// Virtual point lights standing in for the first bounce, when RAYTRACER_VPL
-	// asks for them. Last, so the photon tracer sees the finished scene, and
-	// here rather than in a renderer so the app, gpuprof and the path tracer all
-	// get the same lights to compare.
-	vpl.Inject(s)
 	return s, deps, nil
 }
 
@@ -1187,7 +1178,6 @@ func load(path string, params map[string]any, seen map[string]bool, deps *[]stri
 		base.ApplyTerrainFollow(extendPlacements)
 		base.ApplyInstanceTerrainFollow()
 		base.FinalizeInstancing()
-		appendVPLRegion(base, dto.VPL, path)
 		if err := loadClayFaceModel(base, dto.ClayFace, path, deps); err != nil {
 			return nil, err
 		}
@@ -1630,10 +1620,6 @@ func (dto sceneDTO) buildWithIncludes(path string, parentResolved map[string]any
 			return nil, err
 		}
 	}
-	// After the includes, so an auto-bounded region covers the whole object —
-	// the villa's staircase and lamps are [[include]]s, and a box drawn before
-	// they land would miss them.
-	appendVPLRegion(s, dto.VPL, path)
 	return s, nil
 }
 
@@ -1844,15 +1830,6 @@ func mergeScene(dst, sub *scene.Scene, xf *scene.Transform) {
 		o := sub.Lenses[i]
 		o.Xform = xf.Compose(o.Xform)
 		dst.Lenses = append(dst.Lenses, o)
-	}
-	// Each [[include]] of an object carrying [vpl] becomes its own region, so
-	// two villas get two budgets rather than sharing one.
-	for i := range sub.VPLRegions {
-		r := sub.VPLRegions[i]
-		if xf != nil {
-			r.Min, r.Max = xformBounds(xf, r.Min, r.Max)
-		}
-		dst.VPLRegions = append(dst.VPLRegions, r)
 	}
 	for _, b := range sub.FogBoxes {
 		dst.FogBoxes = append(dst.FogBoxes, b.Placed(xf))

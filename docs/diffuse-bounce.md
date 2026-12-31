@@ -64,10 +64,6 @@ bounce reads too bright or too dim against `cmd/pathtrace`, the bug is
 elsewhere. This is the same cancellation `pt_linked.wgsl` relies on when it
 writes `beta = beta * s.alb` beside `rd = pt_cosine_dir(s.n)`.
 
-Contrast `internal/vpl`, which needs a measured `Gain` precisely because it
-converts emitted flux into point lights under a falloff curve that is not
-inverse-square.
-
 ## Ambient is taken back out
 
 `scene_ambient_at` is the constant that has been standing in for indirect light
@@ -773,8 +769,6 @@ docs/metal-backend.md on the binding wall.
   reads darker than the `1/(1-albedo)` series it should sum to.
 - **Diffuse and checker materials only.**
 - No importance sampling toward bright regions, no MIS, no reuse between pixels.
-  Every one of those is what `internal/vpl` buys instead by precomputing the
-  same first bounce as a few dozen point lights, at a cost that does not scale
-  with pixel count. See `docs/vpl.md`. Pure Metal has reuse between pixels
+  Pure Metal has reuse between pixels
   and frames as an option: ReSTIR GI on the quarter-resolution samples
   ([restir-gi.md](restir-gi.md)).

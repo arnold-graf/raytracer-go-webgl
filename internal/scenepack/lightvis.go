@@ -118,8 +118,7 @@ func lightVisBlocked(s *scene.Scene, b *bvh.BVH, from, to vec.V) bool {
 }
 
 // lightVisSurface returns the material of a primitive the blocker tree hit.
-// Only the material is wanted, so unlike internal/vpl's version this needs no
-// normal and no transform work. An unrecognised kind reports false, which the
+// Only the material is wanted, so this needs no normal and no transform work. An unrecognised kind reports false, which the
 // caller reads as "not known to be opaque" and so keeps the light.
 func lightVisSurface(s *scene.Scene, kind, idx int) (scene.Surface, bool) {
 	switch kind {

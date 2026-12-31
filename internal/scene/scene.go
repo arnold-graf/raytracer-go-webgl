@@ -28,7 +28,6 @@ type Scene struct {
 	Terrains      []Terrain
 	Waters        []WaterPool
 	Lights        []Light
-	VPLRegions    []VPLRegion
 	Campfires     []Campfire
 	Ambiences     []Ambience
 	Interactables []Interactable

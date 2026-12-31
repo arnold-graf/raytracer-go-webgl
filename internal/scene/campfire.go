@@ -92,8 +92,7 @@ var campfireBase = [CampfireLights]vec.V{
 }
 
 // LightCount is how many sub-lights this campfire emits, after the clamp. It is
-// exported for callers that enumerate the sub-lights through LightAt rather than
-// re-deriving the count (internal/vpl).
+// exported for callers that enumerate the sub-lights through LightAt.
 func (f *Campfire) LightCount() int { return f.lightCount() }
 
 func (f *Campfire) lightCount() int {

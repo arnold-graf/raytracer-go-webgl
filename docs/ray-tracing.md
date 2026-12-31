@@ -86,9 +86,8 @@ lit *= baked_AO_sample   // if AO toggle on
 
 So a typical wall pixel is: ambient + campfire/light contribution − shadows − crevice darkening from AO.
 
-**Indirect light, optional.** Two features add light that bounced off other surfaces:
+**Indirect light, optional.** One feature adds light that bounced off other surfaces:
 - **The traced diffuse bounce** (key 8, on at startup): primary diffuse hits cast a few random cosine-weighted rays, shade what they hit, and add it back, denoised over frames. This *is* Monte Carlo sampling, one bounce deep. See [diffuse-bounce.md](diffuse-bounce.md), and [metal-pure.md](metal-pure.md) for the quarter-resolution MetalFX version on the pure-Metal backend.
-- **Virtual point lights**: photons shot from the emitters leave point lights where they land, so the first bounce reuses the direct-lighting loop. See [vpl.md](vpl.md).
 
 **5. Tonemap + output**
 

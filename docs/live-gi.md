@@ -3,7 +3,8 @@
 > **Removed from the code (2026-09-18).** The live probe field, the DDGI
 > cascades, the baked volume and their tools (`cmd/probebake`, `cmd/ptlive`,
 > `internal/gibake`, `shaders/modules/gi.wesl`) are gone. Nothing here ships any
-> more; virtual point lights are the GI that remained — see [vpl.md](vpl.md).
+> more; the traced bounce is the GI that remained — see
+> [diffuse-bounce.md](diffuse-bounce.md).
 > This file is kept because what it measured is why, and every reason it gives
 > still applies to anything that would replace it.
 

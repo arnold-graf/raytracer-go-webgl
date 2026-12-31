@@ -98,7 +98,6 @@ A scene file is a single TOML document. These top-level keys are recognized
 | `[[light]]` | array | Point lights |
 | `[[light_flickering]]` | array | Animated flickering light cluster |
 | `[[sound]]` | array | Spatial ambient emitters |
-| `[vpl]` | table | Bounce-light budget for this file's volume (see [docs/vpl.md](docs/vpl.md)) |
 | `[fog]` | table | Volumetric fog (see [Fog](#fog-fog)) |
 | `[[fog_box]]` | array | Haze in one room (see [Fog](#fog-fog)) |
 | `[clay_face]` | table | clayface's SDF head (see [Clay face](#clay-face-clay_face)) |

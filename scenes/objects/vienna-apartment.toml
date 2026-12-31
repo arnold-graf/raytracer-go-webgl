@@ -22,12 +22,6 @@
 #   at = [20.0, 0.0, 42.0]
 #   rotate_y = -18.0
 
-# [vpl]
-# lights = 48
-# expand = 2
-# gain = 2
-# shadow_levels = 1000
-
 [[terrain]]
 
 [props]

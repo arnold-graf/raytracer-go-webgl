@@ -124,10 +124,6 @@
         "$ref": "#/definitions/light"
       }
     },
-    "vpl": {
-      "$ref": "#/definitions/vpl",
-      "description": "TOML [vpl]. Per-object virtual-point-light budget; see definitions/vpl."
-    },
     "light_flickering": {
       "type": "array",
       "description": "TOML [[light_flickering]]. Flickering warm light cluster; optional flame = true adds a procedural volumetric flame at the core.",
@@ -2782,58 +2778,6 @@
         }
       ],
       "description": "Screen-space blur applied to this surface's transmitted lobe, in the same angular units as `rough` (0 = off). Glass only. Frosts what is seen through the surface while leaving its reflections as sharp as `rough` makes them."
-    },
-    "vpl": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "lights"
-      ],
-      "description": "TOML [vpl]. A virtual-point-light budget scoped to this file's own volume, used when VPLs are enabled with RAYTRACER_VPL. Without it the budget is ranked across the whole scene, so the strongest bounces win every slot wherever they are; a region lets a building's own bounces compete only with each other. Placed on an object file it travels with the object, so each [[include]] of it becomes its own region with its own budget. Candidates are selected by where a photon LANDED, not by where its emitter sits, so a light outside the box still lights what it shines into. See docs/vpl.md.",
-      "properties": {
-        "lights": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "How many VPLs this region keeps, ranked against each other. 0 disables the region."
-        },
-        "gain": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Bounce brightness inside the region; absolute, like RAYTRACER_VPL_GAIN. Omitted (or 0) inherits the generator default of 2*pi."
-        },
-        "reach": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Cap in metres on how far a VPL in this region carries. Omitted (or 0) inherits RAYTRACER_VPL_REACH. This is the cost knob: render cost scales with reach more than with count."
-        },
-        "shadow_levels": {
-          "type": "number",
-          "minimum": 0,
-          "description": "How many display levels a bounce light in this region must be worth before its shadow is traced. This is the cost knob: a shadow ray is what a light actually costs, and a bounce light's shadow is the detail it is least entitled to. 0 or omitted inherits RAYTRACER_VPL_SHADOW_LEVELS (default 16); a large value turns these shadows off. See docs/vpl.md."
-        },
-        "min": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 3,
-          "maxItems": 3,
-          "description": "Lower corner of the region, in this FILE's local coordinates; transformed by the [[include]] that places it. Omit min/max to use the AABB of the file's own geometry."
-        },
-        "max": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 3,
-          "maxItems": 3,
-          "description": "Upper corner of the region, in this FILE's local coordinates. Omit min/max to use the AABB of the file's own geometry."
-        },
-        "expand": {
-          "type": "number",
-          "description": "Grow the box by this many metres on every side. Bounce belonging to a room often lands just outside its shell (a porch, a step), and an exact box drops it into the global pool."
-        }
-      }
     }
   }
 }

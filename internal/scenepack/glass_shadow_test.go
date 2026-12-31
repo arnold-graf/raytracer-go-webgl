@@ -11,10 +11,7 @@ import (
 
 // The `shadow` key decides whether a primitive is packed as a shadow blocker.
 // These live in package scenepack rather than sceneio because PackBlockers is the
-// predicate that matters, and because the sceneio test binary does not build
-// (terrain_grass_bump_test.go and vplregion_test.go reference fields and
-// signatures that no longer exist) — unrelated to this key, but it would make
-// these unrunnable.
+// predicate that matters.
 
 func loadShadowScene(t *testing.T, body string) *scene.Scene {
 	t.Helper()

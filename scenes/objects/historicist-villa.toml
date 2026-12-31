@@ -62,27 +62,6 @@
 #
 # Plaster pale ochre, white stucco trim, stone base, dark tile roofs.
 
-# Bounce-light budget for this building (see docs/vpl.md).
-#
-# Without it the budget is ranked scene-wide, and on the night villa that sends
-# eleven of twenty-four slots to a campfire on the mountain 160 m away. This
-# claims `lights` of them for the villa's own volume, ranked against each other,
-# so the budget lands in the rooms instead of on the skyline.
-#
-# These are generated whether or not RAYTRACER_VPL is set: an authored budget is
-# scene data, and RAYTRACER_VPL only sets the scene-wide pool for bounce landing
-# outside every region. The villa is included twice, so this is per building.
-#
-# The box is this file's geometry, grown by `expand` so bounce landing on the
-# porch and entrance steps counts as the villa's. Selection is by where a photon
-# landed, not where its emitter is: the campfire out in the garden still lights
-# the entrance hall, because the bounce it leaves on the hall floor is in here.
-# [vpl]
-# lights = 100
-# expand = 2.0
-# gain = 2
-# shadow_levels = 1000
-
 # Flatten the ground under the house. Parent scenes declare [[terrain.pad]] on
 # their [[terrain]] table (absolute fixed elevation for valley sites, relative
 # level for raised sites on hills). The stub [[terrain]] header exists only so

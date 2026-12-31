@@ -2,8 +2,8 @@
 
 > **Removed from the code (2026-09-18).** `[[ambient_zone]]`, `cmd/ambientbake`
 > and `RAYTRACER_AMBIENT_ZONES` are gone; no scene had adopted them. Kept as the
-> record of the approach and what it measured. See [vpl.md](vpl.md) for what
-> shipped instead.
+> record of the approach and what it measured. The traced
+> bounce ([diffuse-bounce.md](diffuse-bounce.md)) is what shipped instead.
 
 **Status (before removal):** shipped behind `RAYTRACER_AMBIENT_ZONES=1`, **off by default**. With
 the flag off the megakernel renders byte-identically to before the feature
