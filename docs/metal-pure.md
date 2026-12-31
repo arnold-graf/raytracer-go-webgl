@@ -2256,6 +2256,11 @@ the same. Levels without haze in view pay nothing.
   the haze before it changes. `taa_post` now holds nothing while the camera covers
   `FOG_WALK` a frame through haze.
 
+**Thin panes bent the view until 2026-12-31.** The refraction on leaving a `thin` pane had
+a wrong sign, so a slanted ray came out turned towards the pane's normal instead of
+parallel to how it went in, and what stood close behind a pane could vanish.
+`TestThinGlassDoesNotBendTheView` holds it.
+
 **Haze behind glass.** `trace_main` marks a pixel whose first hit is glass in the lowest
 bit of `motion_ws.w` (`primary_glass`); `fog_march` then goes on to where
 `Scene.fog_way` says the ray ended behind the pane

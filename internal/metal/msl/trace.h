@@ -803,7 +803,7 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                     const auto k_out = 1.0 - eta_out * eta_out * (1.0 - cosi_out * cosi_out);
                     if (k_out >= 0.0) {
                         const auto cost_out = sqrt(k_out);
-                        auto rd_out = jitter_dir(normalize(rd_in * eta_out + exit_n * (eta_out * cosi_out - cost_out)), exit_hp, rough * 0.35);
+                        auto rd_out = jitter_dir(normalize(rd_in * eta_out - exit_n * (eta_out * cosi_out - cost_out)), exit_hp, rough * 0.35);
                         auto ttag = inherit;
                         auto t_skip = false;
                         if (depth == 0u && blur.y > 0.0 && refr_chan_on()) {
