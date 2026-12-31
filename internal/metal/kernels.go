@@ -76,6 +76,9 @@ var chain = []kernelSpec{
 	// Frame interpolation's depth and motion; the interpolator itself is
 	// encoded after the whole chain (mtl_fi_init).
 	{"fi_gbuffer", 8, 8, -1, true},
+	// Sub-pixel detail under MetalFX AA (msl/thin.h).
+	{"thin_find", 8, 8, -1, false},
+	{"thin_fix", 64, 1, aaDispatchBinding, true},
 	// MetalFX AA's dither and quantization, encoded after the scaler
 	// (mtl_taa_init), never as part of the chain.
 	{"taa_post", 8, 8, -1, false},
@@ -113,7 +116,7 @@ func enabledChain(ks []kernelSpec, f *scenepack.Frame) []C.int {
 			v = f.BounceFilter && f.BounceAtrous > 2
 		case "bounce_atrous_3":
 			v = f.BounceFilter && f.BounceAtrous > 3
-		case "fxq_grad", "bounce_quarter", "fxq_stab", "fxq_pairs", "fi_gbuffer", "gi_temporal", "gi_pair", "gi_spatial", "gi_dup", "sv_edges", "taa_post", "gbuf_show", "fog_fill", "fog_blur_h", "fog_blur_v", "fog_march":
+		case "fxq_grad", "bounce_quarter", "fxq_stab", "fxq_pairs", "fi_gbuffer", "gi_temporal", "gi_pair", "gi_spatial", "gi_dup", "sv_edges", "thin_find", "thin_fix", "taa_post", "gbuf_show", "fog_fill", "fog_blur_h", "fog_blur_v", "fog_march":
 			// Set per frame by fxFrame, svFrame and the like, which know whether MetalFX, frame interpolation or shadow reuse is
 			// running.
 			v = false

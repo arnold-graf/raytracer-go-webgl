@@ -503,6 +503,10 @@ func (r *Renderer) taaFrame(v *render.View, enabled []C.int) {
 	r.taaN++
 	r.taaJ = [2]float32{taaHalton(k, 2) - 0.5, taaHalton(k, 3) - 0.5}
 	enabled[chainIndex(chain, "fi_gbuffer")] = 1
+	if os.Getenv("RT_THIN") != "0" {
+		enabled[chainIndex(chain, "thin_find")] = 1
+		enabled[chainIndex(chain, "thin_fix")] = 1
+	}
 	C.mtl_taa_frame(r.b, 1, C.float(r.taaJ[0]), C.float(r.taaJ[1]))
 }
 

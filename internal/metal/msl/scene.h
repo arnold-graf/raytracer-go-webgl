@@ -545,6 +545,16 @@ struct Scene {
     float4 fog_prev[4]; // last frame's eye, forward, right, up: offset 7568
     FogBox fog_box[FOG_BOX_MAX];                               // offset 7632
     FogBox fog_gate[FOG_BOX_MAX + PORTAL_MAX];                 // offset 8016
+    // Sub-pixel detail (msl/thin.h), two sets each by thin_par: the surface
+    // each pixel's ray met, and its luma and how much it flips.
+    device uint* thin_id;                                      // offset 8784
+    device float2* thin_st;                                    // offset 8792
+    uint thin_on;                                              // offset 8800
+    uint thin_par;                                             // offset 8804
+    uint thin_cap;                                             // offset 8808
+    float thin_thr;                                            // offset 8812
+    device uint2* thin_mem;                                    // offset 8816
+    uint thin_pad[2];
 };
 // What a nearest-hit ray may meet (NearPayload.mask): the dynamic bodies are
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -700,4 +710,5 @@ static_assert(__builtin_offsetof(Scene, accel_rot) == 7072, "host writes accel_r
 static_assert(__builtin_offsetof(Scene, sq_ray) == 7120, "sq_ray");
 static_assert(__builtin_offsetof(Scene, floral) == 7168, "host writes floral at 7168");
 static_assert(__builtin_offsetof(Scene, images) == 7176, "host writes images at 7176");
-static_assert(sizeof(Scene) == 8784, "host allocates 8784 bytes");
+static_assert(__builtin_offsetof(Scene, thin_id) == 8784, "host writes thin_id at 8784");
+static_assert(sizeof(Scene) == 8832, "host allocates 8832 bytes");

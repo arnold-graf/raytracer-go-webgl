@@ -72,6 +72,7 @@ in `pure.go`. To time or dump this state with gpuprof, pass
 | MetalFX | Temporal denoiser at quarter resolution, 1:1 (no upscale). | |
 | `fxq_stab` | Running mean of MetalFX's answer per texel; the gradient cuts its history. | `RT_FXQ_STAB` (16), `RT_FXQ_STAB_MOVE` (8), `RT_FXQ_STAB_CLAMP` (1) |
 | `fog_fill`, `fog_blur_h/v`, `fog_march` | Only with a level with `[fog]` in view: a volume of the light in the air, then its sum along each ray at quarter resolution, composited by `write_pixel`. | `RT_FOG`, see [Volumetric fog](#volumetric-fog-rebuilt-2026-12-27) |
+| `thin_find`, `thin_fix` | Under MetalFX AA: find pixels whose surface keeps changing with the jitter and give each its fixed mix of surfaces. | `RT_THIN`, see [Detail finer than a pixel](#detail-finer-than-a-pixel-2026-12-31) |
 | `shadow_pack` | Packs the soft-shadow filter's neighbour reads. | |
 | `bounce_resolve` | Upsamples 2×, only from samples on the same surface (`fx_quarter_upsample`), remodulates albedo, adds to the frame. Bounce hits shade with albedo at most 1. | `RT_BOUNCE_ALB_CAP=0` lifts the cap |
 | `shadow_radius_h/v`, `shadow_soften_h/v` | Contact-hardening soft shadows, one tap per pixel below 30 px. | `RAYTRACER_SOFT_SHADOWS=0` gives hard shadows |
@@ -2153,6 +2154,30 @@ by 1.07 codes on average, nearly all of it on a one-pixel line along the block
 edges (`glassdiff.png`). There, the centre's point on the pane's plane falls
 past the block's edge, so the view through starts just outside it. The other
 poses (refl, glass, blinds, villa floor) are unchanged.
+
+### Detail finer than a pixel (2026-12-31)
+
+A lit far window with 8 cm glazing bars, 0.3 px wide, jumped by up to 80 of 255
+levels between frames. One jittered ray per pixel shows all bar or all pane, and
+MetalFX takes the jumps for new content; hysteresis hides about 2 levels.
+`msl/thin.h`, on by default (`RT_THIN=0` turns it off):
+
+- `thin_find` keeps a reprojected score per pixel: how much its luma changes in
+  frames where the surface its ray met (`thin_id`) changed too. Over
+  `RT_THIN_THR` (20 levels) it is listed, up to `RT_THIN_CAP` pixels a frame.
+- `thin_fix` sends 8 rays in a pattern that ignores the jitter, only to see which
+  surfaces they meet. Colours come from the pixel or its 3x3 neighbours.
+- **A surface no ray met this frame** keeps the colour it last had in that 8x8
+  tile (`thin_mem`). The jitter shifts all pixels alike, so whole bars are missed
+  at once; left out, the window was 12% too bright and its bars faded. Shading
+  them instead put the whole shader into the pass: 4.1 ms rather than 2.5.
+- **Haze goes on each surface before mixing.** On the mix, the sky got the wall's
+  thin haze and roofs had bright rims.
+
+Mean change per frame in the window: 3.5 to 0.1 still, 4.3 to 0.4 walking. Cost
+0.8-1.4 ms a frame (Karlsplatz, villa mountain, office skyway). 16 rays cost
+1.2 ms more for slightly evener bars. Listing fewer pixels hardly made it
+cheaper, so part of the cost is fixed.
 
 ## Volumetric fog (rebuilt 2026-12-27)
 

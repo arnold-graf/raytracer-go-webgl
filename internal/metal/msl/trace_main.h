@@ -212,11 +212,14 @@ void trace_main(uint3 gid) {
     // scratch is written whenever it runs even if adaptive AA is off. It carries
     // its own normal and depth for surface continuity and does not read aa_hits.
     // shadow_apply adds to it too.
-    if (params.adaptive_aa != 0u || soft || filt || bfilt || q_head != 0xffffffffu) {
+    if (params.adaptive_aa != 0u || soft || filt || bfilt || q_head != 0xffffffffu || S.thin_on != 0u) {
         S.hdr_pixels[idx] = float4(col, display_luma(col));
     }
     if (params.adaptive_aa != 0u) {
         S.aa_hits[idx] = pack_hit(tr.primary);
+    }
+    if (S.thin_on != 0u) {
+        S.thin_id[S.thin_par * params.width * params.height + idx] = pack_hit(tr.primary);
     }
     if (S.motion_ws != nullptr) {
         auto mo = float3(0.0);

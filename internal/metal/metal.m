@@ -160,6 +160,8 @@ struct MTLBackend {
     // it is -- and taa_react its reactive mask, written by fi_gbuffer.
     id<MTLFXTemporalScaler> taa;
     id<MTLTexture> taa_hin, taa_hout, taa_exp, taa_react;
+    id<MTLBuffer> thin;     // Scene.thin_id, then thin_st
+    uint32_t thin_par;
     id<MTLBuffer> taa_hold; // Scene.taa_hold: taa_post's quantization hysteresis
     // Moving bodies (mtl_dyn_frame): Scene.dyn_fade, one float per prims[]
     // entry, and Scene.dyn_proxy. dyn_on: this frame has any.
@@ -360,6 +362,7 @@ void mtl_free(MTLBackend *b) {
         if (b->fx_m_reactive) CFRelease((__bridge CFTypeRef)b->fx_m_reactive);
         if (b->fxq_pair) CFRelease((__bridge CFTypeRef)b->fxq_pair);
         if (b->taa_hold) CFRelease((__bridge CFTypeRef)b->taa_hold);
+        if (b->thin) CFRelease((__bridge CFTypeRef)b->thin);
         if (b->dyn_fade) CFRelease((__bridge CFTypeRef)b->dyn_fade);
         if (b->dyn_proxy) CFRelease((__bridge CFTypeRef)b->dyn_proxy);
         if (b->dyn_probe) CFRelease((__bridge CFTypeRef)b->dyn_probe);
@@ -632,6 +635,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
         if (b->fx_m[i]) [enc useResource:b->fx_m[i] usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fx_m_reactive) [enc useResource:b->fx_m_reactive usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_pair) [enc useResource:b->fxq_pair usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->thin) [enc useResource:b->thin usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->taa_hold) [enc useResource:b->taa_hold usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->dyn_fade) [enc useResource:b->dyn_fade usage:MTLResourceUsageRead];
     if (b->dyn_proxy) [enc useResource:b->dyn_proxy usage:MTLResourceUsageRead];
@@ -1095,7 +1099,9 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_FLORAL 7168
 #define SCENE_IMAGES 7176
 #define SCENE_FOG_AIR 7184
-#define SCENE_BYTES 8784
+#define SCENE_THIN 8784
+#define THIN_MEM 32768 // msl/thin.h
+#define SCENE_BYTES 8832
 
 // A pipeline and, if it traces, its own intersection function tables and the
 // RTTables buffer that names them. Tables are valid only for the pipeline that
@@ -1490,6 +1496,18 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_TAA_TEX + 32, &hyst, 4);
             uint64_t ho = b->taa_hold ? [b->taa_hold gpuAddress] : 0;
             memcpy(sc + SCENE_TAA_HOLD, &ho, 8);
+            {
+                const char *te = getenv("RT_THIN");
+                const char *tt = getenv("RT_THIN_THR");
+                const char *tc = getenv("RT_THIN_CAP");
+                const uint64_t ta = b->thin ? [b->thin gpuAddress] : 0;
+                b->thin_par ^= 1u;
+                struct { uint64_t id, st; uint32_t on, par, cap; float thr; uint64_t mem; } th = {
+                    ta, ta + (uint64_t)b->fi_w * b->fi_h * 8, (!(te && te[0] == '0') && taa_on && b->thin) ? 1u : 0u,
+                    b->thin_par, tc ? (uint32_t)atoi(tc) : 16384u, tt ? (float)atof(tt) : 20.0f,
+                    ta + (uint64_t)b->fi_w * b->fi_h * 24 };
+                memcpy(sc + SCENE_THIN, &th, sizeof th);
+            }
             const char *tab = getenv("RT_TRAIL_AB");
             uint32_t trail_ab = tab ? (uint32_t)atoi(tab) : 0u;
             memcpy(sc + SCENE_TRAIL_AB, &trail_ab, 4);
@@ -2165,6 +2183,9 @@ int mtl_taa_init(MTLBackend *b, int w, int h, int post_kernel, char *err, int er
         b->taa_hold = keep([b->dev newBufferWithLength:(NSUInteger)w * h * 16 options:MTLResourceStorageModeShared]);
         if (!b->taa_hold) { set_err(err, errn, @"create MetalFX AA hold"); return 0; }
         memset([b->taa_hold contents], 0, (size_t)w * h * 16);
+        b->thin = keep([b->dev newBufferWithLength:(NSUInteger)w * h * 24 + THIN_MEM * 8 options:MTLResourceStorageModeShared]);
+        if (!b->thin) { set_err(err, errn, @"create sub-pixel detail state"); return 0; }
+        memset([b->thin contents], 0, (size_t)w * h * 24 + THIN_MEM * 8);
         return 1;
     }
 }

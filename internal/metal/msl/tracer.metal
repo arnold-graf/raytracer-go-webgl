@@ -57,6 +57,7 @@ struct Tracer {
 #include "fog.h"
 #include "aa.h"
 #include "metalfx.h"
+#include "thin.h"
 #include "restir.h"
 #include "post.h"
 };
@@ -156,6 +157,13 @@ kernel void fi_gbuffer(constant Scene& S [[buffer(0)]],
                        uint3 gid [[thread_position_in_grid]]) {
     Tracer t(S, &rt);
     t.fi_gbuffer(gid);
+}
+KERNEL_8x8(thin_find)
+kernel void thin_fix(constant Scene& S [[buffer(0)]],
+                     constant RTTables& rt [[buffer(1)]],
+                     uint3 gid [[thread_position_in_grid]]) {
+    Tracer t(S, &rt);
+    t.thin_fix(gid);
 }
 KERNEL_8x8(taa_post)
 // The G-buffer debug view traces the pixel centre's primary ray itself.
