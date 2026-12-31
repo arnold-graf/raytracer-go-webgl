@@ -42,7 +42,7 @@ func main() {
 	h := flag.Int("h", defaultRenderH, "render height")
 	pix := flag.Int("pix", 1, "pixel block size (1 = full quality)")
 	out := flag.String("o", "preview", "output path prefix (writes prefix-00.png … prefix-11.png)")
-	scenePath := flag.String("scene", "", "path to a TOML scene file (default: built-in scene)")
+	scenePath := flag.String("scene", "scenes/default.toml", "path to a TOML scene file")
 	atTime := flag.Float64("time", 0, "animation time in seconds (e.g. for water ripples)")
 	skyName := flag.String("sky", "", "override sky variant: clear|cloudy|night_stars|night_storm|sunset")
 	views := flag.Int("views", camera.PreviewViewCount, "number of orbit screenshots (use 1 with -view)")
@@ -57,46 +57,42 @@ func main() {
 	npcPhysics := flag.Bool("npc-physics", false, "simulate NPC ragdolls in a Jolt world (otherwise the clip pose is drawn)")
 	flag.Parse()
 
-	sc := scene.Default()
+	sc, err := sceneio.Load(*scenePath)
+	if err != nil {
+		log.Fatal(err)
+	}
 	var npcs *npc.Manager
-	if *scenePath != "" {
-		loaded, err := sceneio.Load(*scenePath)
-		if err != nil {
+	if *doorsOpen {
+		if err := door.OpenAll(sc); err != nil {
 			log.Fatal(err)
 		}
-		sc = loaded
-		if *doorsOpen {
-			if err := door.OpenAll(sc); err != nil {
-				log.Fatal(err)
-			}
+	}
+	if len(sc.NPCSpawns) > 0 {
+		npcs = npc.NewManager()
+		defer npcs.Destroy()
+		footWorld := npc.FootWorld(sc)
+		if err := npcs.Instantiate(sc, footWorld); err != nil {
+			log.Fatal(err)
 		}
-		if len(sc.NPCSpawns) > 0 {
-			npcs = npc.NewManager()
-			defer npcs.Destroy()
-			footWorld := npc.FootWorld(sc)
-			if err := npcs.Instantiate(sc, footWorld); err != nil {
+		var world *joltphys.World
+		if *npcPhysics {
+			world, err = joltphys.NewWorldFromScene(sc, vec.V{Y: -100}, camera.DefaultConfig())
+			if err != nil {
 				log.Fatal(err)
 			}
-			var world *joltphys.World
-			if *npcPhysics {
-				world, err = joltphys.NewWorldFromScene(sc, vec.V{Y: -100}, camera.DefaultConfig())
-				if err != nil {
-					log.Fatal(err)
-				}
-				defer world.Destroy()
-				if err := npcs.AttachPhysics(world.PhysicsSystem()); err != nil {
-					log.Fatal(err)
-				}
-				defer npcs.DetachPhysics()
+			defer world.Destroy()
+			if err := npcs.AttachPhysics(world.PhysicsSystem()); err != nil {
+				log.Fatal(err)
 			}
-			for i := 0; i < *npcFrames; i++ {
-				npcs.Update(sc, footWorld, 1.0/60.0)
-				world.Step(sc)
-			}
-			if world != nil {
-				// Show the bodies of the last step, not the pose aimed at the next.
-				npcs.Update(sc, footWorld, 0)
-			}
+			defer npcs.DetachPhysics()
+		}
+		for i := 0; i < *npcFrames; i++ {
+			npcs.Update(sc, footWorld, 1.0/60.0)
+			world.Step(sc)
+		}
+		if world != nil {
+			// Show the bodies of the last step, not the pose aimed at the next.
+			npcs.Update(sc, footWorld, 0)
 		}
 	}
 	if *skyName != "" {

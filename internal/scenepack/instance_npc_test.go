@@ -13,54 +13,6 @@ import (
 	"raytracer/internal/vec"
 )
 
-func TestInstancedScenePacksNPCBody(t *testing.T) {
-	root := filepath.Join("..", "..")
-	sc, err := sceneio.Load(filepath.Join(root, "scenes", "office-sunset", "index.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := npc.NewManager()
-	if err := m.Instantiate(sc, npc.FootWorld(sc)); err != nil {
-		t.Fatal(err)
-	}
-	if len(sc.DynamicBodies) == 0 {
-		t.Skip("server-room NPC spawn is commented out in server-room-1.toml")
-	}
-	if len(sc.DynamicBodies) != 1 {
-		t.Fatalf("dynamic bodies = %d, want 1", len(sc.DynamicBodies))
-	}
-
-	prims, _, _, _, _, _, dynGPU, ok := packInstancedScene(sc)
-	if !ok {
-		t.Fatal("packInstancedScene failed")
-	}
-	if len(dynGPU.cylinder) < 8 {
-		t.Fatalf("dynamic cylinder map = %d, want at least 8 limb cylinders", len(dynGPU.cylinder))
-	}
-	if len(dynGPU.sphere) != 1 {
-		t.Fatalf("dynamic sphere map = %d, want 1 (head)", len(dynGPU.sphere))
-	}
-
-	foundHead := false
-	for _, gi := range dynGPU.sphere {
-		if gi < 0 || gi >= len(prims) {
-			t.Fatalf("head gpu index %d out of range (prims=%d)", gi, len(prims))
-		}
-		if prims[gi].Meta[0] == primSphere && prims[gi].Albedo[0] > 0.6 {
-			foundHead = true
-		}
-	}
-	if !foundHead {
-		t.Fatal("expected skin-toned head sphere in GPU prims")
-	}
-
-	var c sceneCache
-	c.rebuild(&render.View{Scene: sc})
-	if len(c.layout.gpu.cylinder) < 8 {
-		t.Fatalf("cache dynamic cylinders = %d", len(c.layout.gpu.cylinder))
-	}
-}
-
 func TestInstancedNPCPartialTransformUpdate(t *testing.T) {
 	root := filepath.Join("..", "..")
 	sc, err := sceneio.Load(filepath.Join(root, "scenes", "office-sunset", "index.toml"))

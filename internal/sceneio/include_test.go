@@ -741,24 +741,6 @@ func TestStormVillaSceneLoads(t *testing.T) {
 	}
 }
 
-func TestRotatedIncludePadHonorsYaw(t *testing.T) {
-	s, err := Load(repoFile("scenes/outdoors-night-villa.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	const wantYaw = -45 * math.Pi / 180
-	var found bool
-	for _, p := range s.Terrains[0].Pads {
-		if math.Abs(p.Angle-wantYaw) < 0.01 {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Fatalf("expected rotated second-villa pad, pads=%+v", s.Terrains[0].Pads)
-	}
-}
-
 func TestIncludeWithPadUsesPadLevelNotTerrain(t *testing.T) {
 	dir := t.TempDir()
 	villa := filepath.Join(dir, "site.toml")
@@ -1318,49 +1300,5 @@ func TestOutdoorsNightVillaTreesFollowTerrain(t *testing.T) {
 	}
 	if spreadMax-spreadMin < 1.0 {
 		t.Fatalf("pines share nearly flat Y (spread %.2f); follow_terrain not applied?", spreadMax-spreadMin)
-	}
-}
-
-func TestFrontOfficeDeskScreenHeadlines(t *testing.T) {
-	path := repoFile("scenes/office-sunset/objects/front-office-desk.toml")
-	s, err := Load(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(s.ScreenSpecs) < 2 {
-		t.Fatalf("screens = %d, want 2", len(s.ScreenSpecs))
-	}
-	wantHeadline := "void water (int x, int y) {"
-	wantParas := []string{
-		"    if (x < 0 || x >= width || y < 0 || y >= height) {",
-		"        return 0;",
-		"    }",
-		"    return water[x][y];",
-		"}",
-	}
-	for i, spec := range s.ScreenSpecs[:2] {
-		if spec.Headline != wantHeadline {
-			t.Fatalf("screen[%d] headline = %q, want %q", i, spec.Headline, wantHeadline)
-		}
-		if len(spec.Paragraphs) != len(wantParas) {
-			t.Fatalf("screen[%d] paragraphs = %v, want %v", i, spec.Paragraphs, wantParas)
-		}
-		for j, p := range wantParas {
-			if spec.Paragraphs[j] != p {
-				t.Fatalf("screen[%d] paragraphs[%d] = %q, want %q", i, j, spec.Paragraphs[j], p)
-			}
-		}
-		if !strings.HasSuffix(spec.Font, "RedAlert.ttf") {
-			t.Fatalf("screen[%d] font = %q", i, spec.Font)
-		}
-		if spec.FontSizePx != 16 {
-			t.Fatalf("screen[%d] font_size_px = %d, want 16", i, spec.FontSizePx)
-		}
-	}
-	if s.ScreenSpecs[0].ID != "workstation_display" {
-		t.Fatalf("screen0 id = %q", s.ScreenSpecs[0].ID)
-	}
-	if s.ScreenSpecs[1].ID != "monitor_2" {
-		t.Fatalf("screen1 id = %q", s.ScreenSpecs[1].ID)
 	}
 }

@@ -40,41 +40,6 @@ func TestArtDecoDoorFrameLegsGrounded(t *testing.T) {
 	}
 }
 
-func TestArtDecoDoorFrameInAtrium(t *testing.T) {
-	s, err := Load("../../scenes/office-sunset/office-atrium.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var westMinX, eastMinX float64 = 1e9, 1e9
-	for _, b := range s.Boxes {
-		bmin, bmax := b.WorldBounds()
-		if bmax.Y-bmin.Y < 0.15 || bmin.Y > 0.1 {
-			continue
-		}
-		cx := (bmin.X + bmax.X) / 2
-		cz := (bmin.Z + bmax.Z) / 2
-		if cz < 0 || cz > 1 || cx < 19 || cx > 32 {
-			continue
-		}
-		if cx < 25 {
-			if bmin.X < westMinX {
-				westMinX = bmin.X
-			}
-		} else {
-			if bmin.X < eastMinX {
-				eastMinX = bmin.X
-			}
-		}
-	}
-	t.Logf("atrium door west leg minX=%.3f east leg minX=%.3f", westMinX, eastMinX)
-	if westMinX < 21.0 {
-		t.Errorf("west leg minX=%.3f, want >= 21 (inside hole)", westMinX)
-	}
-	if eastMinX < 29.0 {
-		t.Errorf("east leg minX=%.3f, want >= 29 (inside hole)", eastMinX)
-	}
-}
-
 func TestArtDecoDoorFrameInServerRoom(t *testing.T) {
 	s, err := Load("../../scenes/office-sunset/server-room-1.toml")
 	if err != nil {

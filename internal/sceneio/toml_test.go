@@ -2,9 +2,7 @@ package sceneio
 
 import (
 	"math"
-	"os"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"testing"
 
@@ -31,25 +29,6 @@ func TestPineTreeConesUncapped(t *testing.T) {
 		if c.Capped {
 			t.Fatalf("cone[%d]: pine-tree cones should set capped = false", i)
 		}
-	}
-}
-
-// TestDefaultTOMLMatchesDefaultScene guarantees scenes/default.toml is a 1:1
-// representation of scene.Default(): if either drifts, this fails.
-func TestDefaultTOMLMatchesDefaultScene(t *testing.T) {
-	data, err := os.ReadFile(repoFile("scenes/default.toml"))
-	if err != nil {
-		t.Fatalf("read default.toml: %v", err)
-	}
-
-	got, err := Decode(data)
-	if err != nil {
-		t.Fatalf("decode default.toml: %v", err)
-	}
-	want := scene.Default()
-
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("decoded scene does not match scene.Default()\n got: %+v\nwant: %+v", got, want)
 	}
 }
 

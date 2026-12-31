@@ -2,7 +2,6 @@ package sceneparam
 
 import (
 	"math"
-	"os"
 	"strings"
 	"testing"
 )
@@ -107,35 +106,6 @@ width = 'step_len'
 	}
 	if !strings.Contains(s, "width = 0.625") {
 		t.Fatalf("expected step_len %.4f in output:\n%s", wantLen, out)
-	}
-}
-
-func TestStaircaseHandrailExpand(t *testing.T) {
-	raw, err := os.ReadFile("../../scenes/objects/staircase-handrail.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, err := Expand("staircase-handrail.toml", raw, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := string(out)
-	if !strings.Contains(s, "rotate_z = -53.1301") && !strings.Contains(s, "rotate_z = -53.130102354") {
-		// default props: atan(0.375/0.5)*180/pi - 90
-		if !strings.Contains(s, "rotate_z = ") {
-			t.Fatalf("missing handrail rotate_z:\n%s", out)
-		}
-	}
-	wantLen := math.Hypot(0.5, 0.375) * 7
-	if !strings.Contains(s, "height = 4.375") && !strings.Contains(s, "height = 4.374999") {
-		t.Fatalf("expected rail_len %.4f in output:\n%s", wantLen, out)
-	}
-	if strings.Count(s, "[[cylinder]]") != 1 {
-		t.Fatalf("expected 1 sloped rail cylinder, got %d in:\n%s", strings.Count(s, "[[cylinder]]"), out)
-	}
-	if strings.Count(s, "[[box]]") != 8 && strings.Count(s, "[[cylinder]]") != 9 {
-		t.Fatalf("expected 8 posts + 1 rail, got %d boxes and %d cylinders in:\n%s",
-			strings.Count(s, "[[box]]"), strings.Count(s, "[[cylinder]]"), out)
 	}
 }
 

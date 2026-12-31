@@ -27,6 +27,7 @@ func testDoorScene(t *testing.T) (*scene.Scene, *Manager) {
 			Swing:     "one_way",
 			OpenSign:  1,
 			Speed:     3,
+			CanClose:  true,
 			Panels:    []scene.DoorPanelGeom{{Boxes: [2]int{1, 2}}},
 			Interact: &scene.Interactable{
 				Hint:    "press E",

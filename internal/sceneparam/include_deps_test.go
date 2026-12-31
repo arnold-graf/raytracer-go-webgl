@@ -1,31 +1,38 @@
 package sceneparam
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 )
 
 func TestIncludeStatePropDeps(t *testing.T) {
-	deps, err := IncludeStatePropDeps("../../scenes/office-sunset/server-room-front-office.toml", 2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(deps) != 1 || deps[0].Prop != "on" || deps[0].StateKey != "is_ceiling_light_on" {
-		t.Fatalf("light switch deps = %+v", deps)
-	}
+	path := filepath.Join(t.TempDir(), "scene.toml")
+	if err := os.WriteFile(path, []byte(`
+[state]
+lit = true
 
-	deps, err = IncludeStatePropDeps("../../scenes/office-sunset/server-room-front-office.toml", 3)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(deps) != 1 || deps[0].Prop != "on" || deps[0].StateKey != "is_ceiling_light_on" {
-		t.Fatalf("grid[0] deps = %+v", deps)
-	}
+[[include]]
+file = "chair.toml"
 
-	deps, err = IncludeStatePropDeps("../../scenes/office-sunset/server-room-front-office.toml", 4)
+[[include]]
+file = "lamp.toml"
+props = { on = 'lit', height = 2.0 }
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deps, err := IncludeStatePropDeps(path, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(deps) != 1 || deps[0].Prop != "on" || deps[0].StateKey != "is_ceiling_light_on" {
-		t.Fatalf("grid[1] deps = %+v", deps)
+	if len(deps) != 0 {
+		t.Fatalf("chair deps = %+v, want none", deps)
+	}
+	deps, err = IncludeStatePropDeps(path, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(deps) != 1 || deps[0].Prop != "on" || deps[0].StateKey != "lit" {
+		t.Fatalf("lamp deps = %+v, want on <- lit", deps)
 	}
 }
