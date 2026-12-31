@@ -24,3 +24,8 @@ sessions/
 
 # ONNX Runtime for clayface, unpacked by tools/clayface/fetch_models.sh.
 third_party/onnxruntime-*/
+
+# binaries of a bare `go build`
+/raytracer
+/gpuprof
+/preview
