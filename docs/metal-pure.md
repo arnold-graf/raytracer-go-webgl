@@ -2155,7 +2155,18 @@ edges (`glassdiff.png`). There, the centre's point on the pane's plane falls
 past the block's edge, so the view through starts just outside it. The other
 poses (refl, glass, blinds, villa floor) are unchanged.
 
-### Detail finer than a pixel (2026-12-31)
+### Flames in haze (2027-01-01)
+
+`write_pixel` lays the haze over a whole pixel, as far as its surface. A flame
+has no surface, so one held up against the sky was dimmed by all the air behind
+it and all but vanished. `ray_color` now keeps the flames the camera ray meets
+before its first surface out of the pixel's colour (`fire_own`), dims them by
+the air in front of them (`fog_clear`), and `trace_main` stores them in
+`Scene.fire`; `write_pixel` and `thin_fix` add them over the haze. Flames behind
+a pane stay in the colour, dimmed up to the flame instead of to what is behind.
+Without haze nothing is stored. `TestHazeBehindAFlameDoesNotHideIt` checks it.
+
+## Detail finer than a pixel (2026-12-31)
 
 A lit far window with 8 cm glazing bars, 0.3 px wide, jumped by up to 80 of 255
 levels between frames. One jittered ray per pixel shows all bar or all pane, and

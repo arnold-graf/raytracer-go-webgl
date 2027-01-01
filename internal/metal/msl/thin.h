@@ -143,5 +143,5 @@ void thin_fix(uint3 gid) {
     if (sum.w == 0.0f) {
         return;
     }
-    S.taa_in.write(float4(sum.xyz / sum.w, 1.0f), p);
+    S.taa_in.write(float4(sum.xyz / sum.w + fire_at(p), 1.0f), p);
 }

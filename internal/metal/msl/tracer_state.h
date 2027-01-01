@@ -12,6 +12,10 @@
     // sub-lights, a flame, heat shimmer, water -- so its tap is never reused.
     bool tap_volatile = false;
     uint heat_rays = 0u;
+    // The flames the camera ray met before its first surface (Scene.fire), and
+    // what the air of the levels already crossed through portals leaves of them.
+    float3 fire_own = float3(0.0);
+    float fire_clear = 1.0;
     uint heat_shadow = 0u;
 
     // --- from shade.h

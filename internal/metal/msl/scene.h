@@ -554,7 +554,9 @@ struct Scene {
     uint thin_cap;                                             // offset 8808
     float thin_thr;                                            // offset 8812
     device uint2* thin_mem;                                    // offset 8816
-    uint thin_pad[2];
+    // The flames each pixel sees directly, hazed by the air in front of them
+    // (Tracer.fire_own); write_pixel adds them over the haze. Null without fog.
+    device half4* fire;                                        // offset 8824
 };
 // What a nearest-hit ray may meet (NearPayload.mask): the dynamic bodies are
 // RT_MASK_DYN, everything else RT_MASK_STATIC.
@@ -711,4 +713,5 @@ static_assert(__builtin_offsetof(Scene, sq_ray) == 7120, "sq_ray");
 static_assert(__builtin_offsetof(Scene, floral) == 7168, "host writes floral at 7168");
 static_assert(__builtin_offsetof(Scene, images) == 7176, "host writes images at 7176");
 static_assert(__builtin_offsetof(Scene, thin_id) == 8784, "host writes thin_id at 8784");
+static_assert(__builtin_offsetof(Scene, fire) == 8824, "host writes fire at 8824");
 static_assert(sizeof(Scene) == 8832, "host allocates 8832 bytes");

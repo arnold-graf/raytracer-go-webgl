@@ -99,7 +99,8 @@ float2 flame_bounds_t(float3 ro, float3 rd, CampfireParams cf, float max_t) {
     return float2(t0, t1);
 }
 
-float3 accumulate_flame(float3 ro, float3 rd, float max_t, float ts) {
+// hazed: dimmed by the air between ro and each flame.
+float3 accumulate_flame(float3 ro, float3 rd, float max_t, float ts, bool hazed) {
     auto accum = float3(0.0, 0.0, 0.0);
     const auto n = params.campfire_count;
     for (auto ci = 0u; ci < n; ci = ci + 1u) {
@@ -114,15 +115,20 @@ float3 accumulate_flame(float3 ro, float3 rd, float max_t, float ts) {
         const auto span = bounds.y - bounds.x;
         const auto step_len = span / float(FLAME_MARCH_STEPS);
         auto pos = ro + rd * (bounds.x + step_len * 0.5);
+        auto own = float3(0.0);
         const auto flick_gain = 0.85 + 0.25 * flame_flicker(cf, ts) * cf.param.z;
         for (auto s = 0u; s < FLAME_MARCH_STEPS; s = s + 1u) {
             const auto d = flame_density_at(pos, cf, ts);
             if (d > 0.002) {
                 const auto col = flame_color_at(pos, cf);
-                accum = accum + col * d * step_len * flick_gain * FLAME_BRIGHTNESS;
+                own = own + col * d * step_len * flick_gain * FLAME_BRIGHTNESS;
             }
             pos = pos + rd * step_len;
         }
+        if (hazed && any(own != float3(0.0))) {
+            own = own * fog_clear(ro, rd, 0.5 * (bounds.x + bounds.y));
+        }
+        accum = accum + own;
     }
     return accum;
 }

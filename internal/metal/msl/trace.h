@@ -580,9 +580,12 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
         primary_pre_ok = false;
         hit = pre_ok ? primary_pre : nearest_hit(ro, rd);
         ray_mask = 0xffu;
-        if (S.fog_on != 0u && depth > 0u && (seg_tag & RAYSEG_AIR) != 0u) {
+        const auto hazed = S.fog_on != 0u && (seg_tag & RAYSEG_AIR) != 0u;
+        const auto tw_fire = tw;
+        if (hazed && depth > 0u) {
             // The haze behind a pane dims what is seen through it, and not the pane's
             // reflection: fog_march leaves that part of the dimming to this.
+            // A flame is nearer than what is behind it, and dimmed by less.
             tw = tw * fog_clear(ro, rd, hit.t);
         }
         if (FEAT_CAMPFIRE && depth == 0u && !shimmered && params.campfire_count != 0u) {
@@ -615,6 +618,9 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
                                        dot(L.r2.xyz, p) + L.r2.w) + rd_far * PORTAL_STEP;
             if (depth == 0u) {
                 pri_hop_t = pri_hop_t + hit.t + PORTAL_STEP;
+                if (fire_shown()) {
+                    fire_clear = fire_clear * fog_clear(ro, rd, hit.t);
+                }
                 const auto cd = path != 0u ? eye_dir : lobe_dir0;
                 eye_dir = float3(dot(L.r0.xyz, cd), dot(L.r1.xyz, cd), dot(L.r2.xyz, cd));
                 shimmered = false; // the far side's air bends it anew
@@ -655,8 +661,14 @@ TraceResult ray_color(float3 origin, float3 dir0, uint gloss_mode) {
             got_primary = true;
         }
         if (seg_tag != RAYSEG_GHOST) {
-            const auto c_flame = tw * accumulate_flame(ro, rd, hit.t, scene_time());
+            auto c_flame = tw_fire * accumulate_flame(ro, rd, hit.t, scene_time(), hazed);
             tap_volatile = tap_volatile || any(c_flame != float3(0.0));
+            if (depth == 0u && fire_shown()) {
+                // In front of the haze behind it, which write_pixel lays over
+                // the whole pixel: against the sky it hid the flame.
+                fire_own = fire_own + c_flame * fire_clear;
+                c_flame = float3(0.0);
+            }
             accum = accum + c_flame;
             refl_acc = refl_acc + c_flame * rmask;
             refr_acc = refr_acc + c_flame * tmask;

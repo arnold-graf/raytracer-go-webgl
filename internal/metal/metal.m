@@ -172,6 +172,7 @@ struct MTLBackend {
     // Volumetric fog (msl/fog.h's fog_fill and fog_march, mtl_fog): the
     // result, the haze volume, and what the host last said about the air.
     id<MTLBuffer> fog_tex;
+    id<MTLBuffer> fire;     // Scene.fire, one half4 a pixel
     id<MTLBuffer> fog_way;  // one float4 a texel of fog_tex, as it is itself
     id<MTLBuffer> fog_vol;  // four sets of froxels: two of history by parity, two for the blur
     int fog_w, fog_h;
@@ -363,6 +364,7 @@ void mtl_free(MTLBackend *b) {
         if (b->fxq_pair) CFRelease((__bridge CFTypeRef)b->fxq_pair);
         if (b->taa_hold) CFRelease((__bridge CFTypeRef)b->taa_hold);
         if (b->thin) CFRelease((__bridge CFTypeRef)b->thin);
+        if (b->fire) CFRelease((__bridge CFTypeRef)b->fire);
         if (b->dyn_fade) CFRelease((__bridge CFTypeRef)b->dyn_fade);
         if (b->dyn_proxy) CFRelease((__bridge CFTypeRef)b->dyn_proxy);
         if (b->dyn_probe) CFRelease((__bridge CFTypeRef)b->dyn_probe);
@@ -636,6 +638,7 @@ static void make_resident(MTLBackend *b, id<MTLComputeCommandEncoder> enc) {
     if (b->fx_m_reactive) [enc useResource:b->fx_m_reactive usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->fxq_pair) [enc useResource:b->fxq_pair usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->thin) [enc useResource:b->thin usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    if (b->fire) [enc useResource:b->fire usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->taa_hold) [enc useResource:b->taa_hold usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     if (b->dyn_fade) [enc useResource:b->dyn_fade usage:MTLResourceUsageRead];
     if (b->dyn_proxy) [enc useResource:b->dyn_proxy usage:MTLResourceUsageRead];
@@ -1101,6 +1104,7 @@ static const size_t sf_bytes[5] = { 16, 8, 8, 24, 24 };
 #define SCENE_FOG_AIR 7184
 #define SCENE_THIN 8784
 #define THIN_MEM 32768 // msl/thin.h
+#define SCENE_FIRE 8824
 #define SCENE_BYTES 8832
 
 // A pipeline and, if it traces, its own intersection function tables and the
@@ -1563,6 +1567,12 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                     b->fog_way = keep([b->dev newBufferWithLength:need options:MTLResourceStorageModePrivate]);
                     if (!b->fog_tex || !b->fog_way) { set_err(err, errn, @"create fog buffer"); return 0; }
                 }
+                const size_t fire_need = (size_t)fpw * (size_t)fph * 8u;
+                if (!b->fire || [b->fire length] != fire_need) {
+                    if (b->fire) CFRelease((__bridge CFTypeRef)b->fire);
+                    b->fire = keep([b->dev newBufferWithLength:fire_need options:MTLResourceStorageModePrivate]);
+                    if (!b->fire) { set_err(err, errn, @"create flame buffer"); return 0; }
+                }
                 b->fog_w = fw;
                 b->fog_h = fh;
                 const size_t vneed = (size_t)vw * vh * vd * 4u * 8u;
@@ -1583,6 +1593,8 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
                      fog_on ? 1u : 0u, b->fog_reset ? 1u : 0u, (uint32_t)b->fog_res, b->fog_frame, b->fog_gate_n, fog_on ? b->fog_dim : 0u, fog_on ? [b->fog_way gpuAddress] : 0 };
             _Static_assert(sizeof(fb) == 80, "Scene.fog_tex .. fog_way");
             memcpy(sc + SCENE_FOG, &fb, sizeof(fb));
+            const uint64_t fire = fog_on ? [b->fire gpuAddress] : 0;
+            memcpy(sc + SCENE_FIRE, &fire, 8);
             memcpy(sc + SCENE_FOG_AIR, b->fog_air, sizeof(b->fog_air));
             memcpy(sc + SCENE_FOG_AIR + sizeof(b->fog_air), b->fog_prev, sizeof(b->fog_prev));
             memcpy(sc + SCENE_FOG_AIR + sizeof(b->fog_air) + sizeof(b->fog_prev), b->fog_box, sizeof(b->fog_box));

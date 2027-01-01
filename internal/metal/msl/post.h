@@ -270,6 +270,15 @@ float bayer_offset(uint2 gid, uint quant_mode) {
     return n * 6.0;
 }
 
+// Whether flames are kept apart from the pixel's colour, to go over the haze.
+bool fire_shown() {
+    return FEAT_CAMPFIRE && S.fog_on != 0u && S.fire != nullptr && params.campfire_count != 0u;
+}
+
+float3 fire_at(uint2 p) {
+    return fire_shown() ? float3(S.fire[pixel_index(p.x, p.y)].xyz) : float3(0.0);
+}
+
 void write_pixel(uint2 gid, float3 col) {
     // Fog last, on the pixel's final radiance: one bilinear read of the
     // quarter-resolution in-scatter. Every writer of the frame goes through
@@ -277,7 +286,7 @@ void write_pixel(uint2 gid, float3 col) {
     // applied twice or skipped at one of them.
     if (S.fog_on != 0u && S.fog_tex != nullptr) {
         const auto fog = fog_lookup(gid);
-        col = col * fog.w + fog.xyz;
+        col = col * fog.w + fog.xyz + fire_at(gid);
     }
     if (S.taa_on != 0u) {
         // MetalFX AA in linear light: the colour as traced, before grain,

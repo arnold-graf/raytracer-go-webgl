@@ -241,6 +241,9 @@ void trace_main(uint3 gid) {
     if (S.fog_on != 0u && all(g2 % S.fog_res == 0u)) {
         S.fog_way[g2.y / S.fog_res * S.fog_w + g2.x / S.fog_res] = tr.way;
     }
+    if (fire_shown()) {
+        S.fire[idx] = half4(half3(fire_own), 0.0h);
+    }
     if (soft || filt || bfilt || bon) {
         S.shadow_aux[idx] = aux;
     }
