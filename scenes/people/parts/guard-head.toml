@@ -1,0 +1,604 @@
+# A guard of the city watch: head
+# Written by tools/people/gen.py.
+
+[[rounded_cone]]
+from = [0, 0.05, 0.03]
+to = [0, 0.036, -0.014]
+width_from = 0.158
+width_to = 0.14626
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [0, 0.018, -0.02]
+to = [0, -0.079, -0.05]
+width_from = 0.13596
+width_to = 0.07128
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.04635, -0.0325, -0.006]
+to = [-0.01716, -0.079, -0.046]
+width_from = 0.06336
+width_to = 0.05544
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [-0.02781, -0.016, -0.04]
+radius = 0.0405
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.011, 0.036, -0.0745]
+to = [-0.04532, 0.031, -0.06]
+width_from = 0.0247
+width_to = 0.0234
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[rounded_cone]]
+from = [0.04635, -0.0325, -0.006]
+to = [0.01716, -0.079, -0.046]
+width_from = 0.06336
+width_to = 0.05544
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [0.02781, -0.016, -0.04]
+radius = 0.0405
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [0.011, 0.036, -0.0745]
+to = [0.04532, 0.031, -0.06]
+width_from = 0.0247
+width_to = 0.0234
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[rounded_cone]]
+from = [-0.01545, -0.054, -0.05]
+to = [0.01545, -0.054, -0.05]
+width_from = 0.069
+width_to = 0.069
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [0, -0.055, 0.018]
+to = [0, -0.15, 0.026]
+width_from = 0.1
+width_to = 0.1
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [0, 0.02, -0.081359]
+to = [0, 0, -0.093791]
+width_from = 0.0136
+width_to = 0.015
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[rounded_cone]]
+from = [0, 0, -0.093791]
+to = [0, -0.025, -0.097824]
+width_from = 0.015
+width_to = 0.022
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.16
+shininess = 20
+shadow = false
+
+[[sphere]]
+center = [-0.01045, -0.028, -0.087374]
+radius = 0.00792
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.16
+shininess = 20
+shadow = false
+
+[[sphere]]
+center = [0.01045, -0.028, -0.087374]
+radius = 0.00792
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.16
+shininess = 20
+shadow = false
+
+[[sphere]]
+center = [-0.032445, 0.01, -0.068523]
+radius = 0.014208
+cut_off = 0.5
+rotate_x = 160
+rotate_z = -4
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.012875, 0.0256, -0.085733]
+to = [-0.03399, 0.0388, -0.0792]
+width_from = 0.0092
+width_to = 0.00966
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.12
+shininess = 16
+shadow = false
+
+[[rounded_cone]]
+from = [-0.03399, 0.0388, -0.0792]
+to = [-0.05356, 0.0316, -0.068297]
+width_from = 0.00966
+width_to = 0.0046
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.12
+shininess = 16
+shadow = false
+
+[[torus]]
+center = [-0.079825, -0.002, 0.014]
+major = 0.0165
+minor = 0.0052
+rotate_y = 22
+rotate_z = 90
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [-0.075825, -0.002, 0.015]
+radius = 0.0155
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [-0.077825, -0.023, 0.008]
+radius = 0.0072
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[sphere]]
+center = [0.032445, 0.01, -0.068523]
+radius = 0.014208
+cut_off = 0.5
+rotate_x = 160
+rotate_z = 4
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[rounded_cone]]
+from = [0.012875, 0.0256, -0.085733]
+to = [0.03399, 0.0388, -0.0792]
+width_from = 0.0092
+width_to = 0.00966
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.12
+shininess = 16
+shadow = false
+
+[[rounded_cone]]
+from = [0.03399, 0.0388, -0.0792]
+to = [0.05356, 0.0316, -0.068297]
+width_from = 0.00966
+width_to = 0.0046
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.12
+shininess = 16
+shadow = false
+
+[[torus]]
+center = [0.079825, -0.002, 0.014]
+major = 0.0165
+minor = 0.0052
+rotate_y = -22
+rotate_z = 90
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [0.075825, -0.002, 0.015]
+radius = 0.0155
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [0.077825, -0.023, 0.008]
+radius = 0.0072
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[rounded_cone]]
+from = [-0.0035, -0.05212, -0.083949]
+to = [-0.021, -0.057, -0.083727]
+width_from = 0.00608
+width_to = 0.0032
+material = "diffuse"
+albedo = [0.52, 0.25, 0.2]
+specular = 0.2
+shininess = 40
+shadow = false
+
+[[rounded_cone]]
+from = [0, -0.05884, -0.083765]
+to = [-0.01722, -0.0574, -0.084088]
+width_from = 0.00768
+width_to = 0.0036
+material = "diffuse"
+albedo = [0.52, 0.25, 0.2]
+specular = 0.2
+shininess = 40
+shadow = false
+
+[[rounded_cone]]
+from = [0, -0.055, -0.086566]
+to = [-0.021, -0.057, -0.084927]
+width_from = 0.0022
+width_to = 0.002
+material = "diffuse"
+albedo = [0.03, 0.025, 0.02]
+specular = 0.3
+shininess = 40
+shadow = false
+
+[[torus]]
+center = [-0.0075012, -0.051312, -0.083616]
+major = 0.027228
+minor = 0.003
+arc = [0, 89.517]
+rotate_x = 105.3
+rotate_y = -9.3893
+rotate_z = 109.57
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [-0.0165, -0.026, -0.079174]
+radius = 0.003
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[sphere]]
+center = [-0.03193, -0.061, -0.076492]
+radius = 0.003
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[rounded_cone]]
+from = [0.0035, -0.05212, -0.083949]
+to = [0.021, -0.057, -0.083727]
+width_from = 0.00608
+width_to = 0.0032
+material = "diffuse"
+albedo = [0.52, 0.25, 0.2]
+specular = 0.2
+shininess = 40
+shadow = false
+
+[[rounded_cone]]
+from = [0, -0.05884, -0.083765]
+to = [0.01722, -0.0574, -0.084088]
+width_from = 0.00768
+width_to = 0.0036
+material = "diffuse"
+albedo = [0.52, 0.25, 0.2]
+specular = 0.2
+shininess = 40
+shadow = false
+
+[[rounded_cone]]
+from = [0, -0.055, -0.086566]
+to = [0.021, -0.057, -0.084927]
+width_from = 0.0022
+width_to = 0.002
+material = "diffuse"
+albedo = [0.03, 0.025, 0.02]
+specular = 0.3
+shininess = 40
+shadow = false
+
+[[torus]]
+center = [0.0075012, -0.051312, -0.083616]
+major = 0.027228
+minor = 0.003
+arc = [0, 89.517]
+rotate_x = -105.3
+rotate_y = -9.3893
+rotate_z = 70.429
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+
+[[sphere]]
+center = [0.0165, -0.026, -0.079174]
+radius = 0.003
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[sphere]]
+center = [0.03193, -0.061, -0.076492]
+radius = 0.003
+material = "diffuse"
+albedo = [0.74, 0.5, 0.38]
+specular = 0.1
+shininess = 14
+shadow = false
+
+[[sphere]]
+center = [0, 0.04, 0.03]
+radius = 0.0845
+cut_off = 0.38
+rotate_x = 18
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+
+[[rounded_cone]]
+from = [-0.0745, 0.034, -0.018]
+to = [-0.0715, -0.022, -0.022]
+width_from = 0.017
+width_to = 0.01
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [-0.004, -0.041, -0.086104]
+to = [-0.026, -0.046, -0.085859]
+width_from = 0.013
+width_to = 0.0144
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [-0.026, -0.046, -0.085859]
+to = [-0.044, -0.043, -0.082]
+width_from = 0.0144
+width_to = 0.0076
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [-0.044, -0.043, -0.082]
+to = [-0.055, -0.03, -0.079]
+width_from = 0.0076
+width_to = 0.0028
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [0.0745, 0.034, -0.018]
+to = [0.0715, -0.022, -0.022]
+width_from = 0.017
+width_to = 0.01
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [0.004, -0.041, -0.086104]
+to = [0.026, -0.046, -0.085859]
+width_from = 0.013
+width_to = 0.0144
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [0.026, -0.046, -0.085859]
+to = [0.044, -0.043, -0.082]
+width_from = 0.0144
+width_to = 0.0076
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[rounded_cone]]
+from = [0.044, -0.043, -0.082]
+to = [0.055, -0.03, -0.079]
+width_from = 0.0076
+width_to = 0.0028
+material = "diffuse"
+albedo = [0.085, 0.05, 0.03]
+specular = 0.3
+shininess = 26
+shadow = false
+
+[[cylinder]]
+pos = [0, 0.105, 0.006]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.176
+width_top = 0.17
+height = 0.05
+rotate_x = 4
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[cylinder]]
+pos = [0, 0.083, 0.008]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.18
+width_top = 0.18
+height = 0.02
+rotate_x = 4
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+
+[[cylinder]]
+pos = [0, 0.139, 0.008]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.17
+width_top = 0.196
+height = 0.026
+rotate_x = 4
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[torus]]
+center = [0, 0.152, 0.009]
+major = 0.097
+minor = 0.0035
+rotate_x = 4
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+
+[[cylinder]]
+pos = [0, 0.069, -0.034]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.172
+width_top = 0.172
+height = 0.005
+rotate_x = -20
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.9
+shininess = 110
+reflect = 0.12
+shadow = false
+
+[[torus]]
+center = [0, 0.081, 0.007]
+major = 0.0915
+minor = 0.0024
+arc = [10, 170]
+rotate_x = 4
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+
+[[cylinder]]
+pos = [0, 0.113, -0.083]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.03
+width_top = 0.03
+height = 0.006
+rotate_x = 94
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0, 0.113, -0.085]
+radius = 0.008
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.9
+shininess = 110
+reflect = 0.12
+shadow = false
+
+[[sphere]]
+center = [-0.0905, 0.078, -0.008]
+radius = 0.0055
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0.0905, 0.078, -0.008]
+radius = 0.0055
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false

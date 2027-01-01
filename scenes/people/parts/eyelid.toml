@@ -1,0 +1,20 @@
+# An upper eyelid around an eyeball of radius r, open by that many degrees.
+# The gaze swings it shut about X through the eyeball's centre.
+
+[props]
+r = 0.0128
+open = 10
+tilt = 0
+skin = [0.74, 0.50, 0.38]
+
+[[sphere]]
+center = [0, 0, 0]
+radius = '1.13 * r'
+cut_off = 0.5
+rotate_x = 'open'
+rotate_z = 'tilt'
+material = "diffuse"
+albedo = 'skin'
+specular = 0.1
+shininess = 14
+shadow = false

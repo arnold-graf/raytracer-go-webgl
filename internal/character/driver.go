@@ -27,9 +27,15 @@ type Driver struct {
 	pos     vec.V // ground point under the character (Y = smoothed ground height)
 	heading float64
 	speed   float64
+	head    int // joint index, -1 without one
 
 	phase    float64 // shared normalized cycle of the moving gaits
 	idleTime float64
+
+	// HeadYaw and HeadPitch turn the head away from the clip (radians, + to
+	// its left, + up), from the next Update on.
+	HeadYaw, HeadPitch float64
+	headDroop          float64
 
 	poseA, poseB, target *jolt.SkeletonPose
 	statesA, statesB     []jolt.JointState
@@ -48,6 +54,7 @@ func NewDriver(rig *Rig, spawn vec.V, heading, speed float64, world FootWorld) *
 		pos:     spawn,
 		heading: heading,
 		speed:   speed,
+		head:    rig.JointIndex("head"),
 		poseA:   jolt.NewSkeletonPose(rig.anim.skeleton),
 		poseB:   jolt.NewSkeletonPose(rig.anim.skeleton),
 		target:  jolt.NewSkeletonPose(rig.anim.skeleton),
@@ -176,11 +183,31 @@ func (d *Driver) samplePose() {
 		d.Local[i] = l
 		if p := d.rig.Joints[i].Parent; p >= 0 {
 			d.World[i] = d.World[p].Mul(l)
+			if i == d.head {
+				d.turnHead(root.Rot, d.World[p].Rot)
+			}
 		} else {
 			d.World[i] = root.Mul(l)
 		}
 	}
 }
+
+// turnHead applies HeadYaw/HeadPitch to the clip's head, about the axes of
+// the body it stands on (root), whose neck is at rotation neck.
+func (d *Driver) turnHead(root, neck vec.Quat) {
+	w := &d.World[d.head]
+	face := w.Rot.Mul(d.rig.Reference[d.head].Rot.Conj()).Rotate(vec.V{Z: -1})
+	_, d.headDroop = YawPitch(root.Conj().Rotate(face))
+	if d.HeadYaw == 0 && d.HeadPitch == 0 {
+		return
+	}
+	turn := root.Mul(yawPitchQuat(d.HeadYaw, d.HeadPitch)).Mul(root.Conj())
+	w.Rot = turn.Mul(w.Rot).Normalize()
+	d.Local[d.head].Rot = neck.Conj().Mul(w.Rot).Normalize()
+}
+
+// HeadDroop is the pitch the clip itself gives the face (radians, + up).
+func (d *Driver) HeadDroop() float64 { return d.headDroop }
 
 // targetPose loads the current target into a Jolt pose: the root joint holds
 // the full world pose (zero root offset), so the joint matrices are world

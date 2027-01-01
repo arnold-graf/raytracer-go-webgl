@@ -1,0 +1,132 @@
+# A guard of the city watch: what an [[npc]] with this look wears, standing in the rig's T-pose.
+# Each include hangs on one joint of data/rigs/humanoid.yaml; eyes and lids turn in the head.
+# Written by tools/people/gen.py.
+
+[[include]]
+file = "parts/guard-head.toml"
+joint = "head"
+at = [0, 1.644, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/eye.toml"
+joint = "eye_l"
+at = [-0.032445, 1.654, -0.068523]
+transform_origin = [0, 0, 0]
+props = { r = 0.0128, iris = [0.16, 0.1, 0.05] }
+
+[[include]]
+file = "parts/eyelid.toml"
+joint = "lid_l"
+at = [-0.032445, 1.654, -0.068523]
+transform_origin = [0, 0, 0]
+props = { r = 0.0128, skin = [0.74, 0.5, 0.38], open = 10, tilt = -4 }
+
+[[include]]
+file = "parts/eye.toml"
+joint = "eye_r"
+at = [0.032445, 1.654, -0.068523]
+transform_origin = [0, 0, 0]
+props = { r = 0.0128, iris = [0.16, 0.1, 0.05] }
+
+[[include]]
+file = "parts/eyelid.toml"
+joint = "lid_r"
+at = [0.032445, 1.654, -0.068523]
+transform_origin = [0, 0, 0]
+props = { r = 0.0128, skin = [0.74, 0.5, 0.38], open = 10, tilt = 4 }
+
+[[include]]
+file = "parts/tunic-chest.toml"
+joint = "chest"
+at = [0, 1.315, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/tunic-waist.toml"
+joint = "spine"
+at = [0, 1.05, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/tunic-hips.toml"
+joint = "pelvis"
+at = [0, 0.917, 0.05]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/sleeve-upper.toml"
+joint = "upperarm_l"
+at = [-0.192, 1.441, 0.065]
+transform_origin = [0, 0, 0]
+rotate_y = 180
+
+[[include]]
+file = "parts/sleeve-upper.toml"
+joint = "upperarm_r"
+at = [0.192, 1.441, 0.065]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/sleeve-lower.toml"
+joint = "lowerarm_l"
+at = [-0.466, 1.441, 0.068]
+transform_origin = [0, 0, 0]
+rotate_y = 180
+
+[[include]]
+file = "parts/sleeve-lower.toml"
+joint = "lowerarm_r"
+at = [0.466, 1.441, 0.068]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/glove.toml"
+joint = "hand_l"
+at = [-0.739, 1.441, 0.065]
+transform_origin = [0, 0, 0]
+rotate_y = 180
+props = { side = -1 }
+
+[[include]]
+file = "parts/glove.toml"
+joint = "hand_r"
+at = [0.739, 1.441, 0.065]
+transform_origin = [0, 0, 0]
+props = { side = 1 }
+
+[[include]]
+file = "parts/trouser-thigh.toml"
+joint = "thigh_l"
+at = [-0.089, 0.932, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/trouser-thigh.toml"
+joint = "thigh_r"
+at = [0.089, 0.932, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/boot-calf.toml"
+joint = "calf_l"
+at = [-0.089, 0.532, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/boot-calf.toml"
+joint = "calf_r"
+at = [0.089, 0.532, 0]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/boot-foot.toml"
+joint = "foot_l"
+at = [-0.089, 0.104, 0.036]
+transform_origin = [0, 0, 0]
+
+[[include]]
+file = "parts/boot-foot.toml"
+joint = "foot_r"
+at = [0.089, 0.104, 0.036]
+transform_origin = [0, 0, 0]

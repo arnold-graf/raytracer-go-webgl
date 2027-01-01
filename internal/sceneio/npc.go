@@ -2,20 +2,50 @@ package sceneio
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"raytracer/internal/scene"
 	"raytracer/internal/vec"
 )
 
 type npcDTO struct {
-	Rig     string   `toml:"rig"`
-	At      vec3     `toml:"at"`
-	Yaw     float64  `toml:"yaw"`
-	Speed   float64  `toml:"speed"`
-	Heading *float64 `toml:"heading"`
+	Rig          string   `toml:"rig"`
+	Look         string   `toml:"look"`
+	At           vec3     `toml:"at"`
+	Yaw          float64  `toml:"yaw"`
+	Speed        float64  `toml:"speed"`
+	Heading      *float64 `toml:"heading"`
 	Patrol       []vec3   `toml:"patrol"`
 	Goal         *vec3    `toml:"goal"`
 	TargetRadius float64  `toml:"target_radius"`
+}
+
+// resolveLooks loads what the NPCs look like: scenes whose includes each name
+// a joint. NPCs with the same look share one.
+func resolveLooks(s *scene.Scene, npcs []npcDTO, parentDir string, seen map[string]bool, deps *[]string) error {
+	looks := map[string]*scene.Scene{}
+	for i, d := range npcs {
+		if d.Look == "" {
+			continue
+		}
+		path := d.Look
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(parentDir, path)
+		}
+		look := looks[path]
+		if look == nil {
+			var err error
+			if look, err = load(path, nil, seen, deps, nil); err != nil {
+				return fmt.Errorf("npc[%d] look %q: %w", i, d.Look, err)
+			}
+			if len(look.JointParts) == 0 {
+				return fmt.Errorf("npc[%d] look %q: no [[include]] names a joint", i, d.Look)
+			}
+			looks[path] = look
+		}
+		s.NPCSpawns[i].Look = look
+	}
+	return nil
 }
 
 func (d npcDTO) build() (scene.NPCSpawn, error) {

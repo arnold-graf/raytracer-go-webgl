@@ -1,0 +1,32 @@
+# An eyeball looking along -Z, turning about its centre.
+
+[props]
+r = 0.0128
+iris = [0.16, 0.10, 0.05]
+
+[[sphere]]
+center = [0, 0, 0]
+radius = 'r'
+material = "diffuse"
+albedo = [0.82, 0.80, 0.75]
+specular = 0.5
+shininess = 90
+shadow = false
+
+[[sphere]]
+center = [0, 0, '-0.56 * r']
+radius = '0.54 * r'
+material = "diffuse"
+albedo = 'iris'
+specular = 0.9
+shininess = 140
+shadow = false
+
+[[sphere]]
+center = [0, 0, '-0.83 * r']
+radius = '0.315 * r'
+material = "diffuse"
+albedo = [0.03, 0.025, 0.02]
+specular = 0.3
+shininess = 40
+shadow = false

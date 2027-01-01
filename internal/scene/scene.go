@@ -33,6 +33,8 @@ type Scene struct {
 	Interactables []Interactable
 	Points        []Point
 	NPCSpawns     []NPCSpawn
+	// JointParts: the parts of an NPC look, by the joint each hangs on.
+	JointParts []JointPart
 	DoorSpecs     []DoorSpec
 	DocumentSpecs []DocumentSpec
 	// Portals and Cells: live portals and the levels they join

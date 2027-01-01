@@ -401,6 +401,16 @@ primitives (box, cylinder, sphere) with local geometry centred on the shape
 frame. Every tick, each primitive's transform is set to
 `body transform · shape-local transform`.
 
+An NPC with a `look` draws that instead: a person modelled in the rig's
+reference pose, each part naming the joint it moves with
+(`internal/character/look.go`). A part's transform is
+`joint · reference joint⁻¹ · its place in the file`. The rig's shapes are then
+colliders only. Eyes and lids are four more joints hanging on the head.
+`internal/npc/gaze.go` decides what an NPC looks at (the player when near, in
+view and not behind a wall; else here and there) and turns the head through
+the driver, so the ragdoll's motors carry it. The eyes aim afterwards, from
+where the simulated head really is.
+
 Only transforms change, so the scene is marked with `TouchTransforms` rather
 than `Touch`. The GPU backends then repack only the dynamic primitive ranges,
 and refit the bounding volume hierarchy in place instead of rebuilding it
@@ -438,6 +448,27 @@ Apple M-series, normal power mode, 2026-10-16, measured with
 Per NPC this is about 0.03 ms of CPU time per tick. The GPU cost of an NPC is
 that of its 16 primitives.
 
+Guards with a look (124 primitives each) strolling on Karlsplatz, 512x320 with
+MetalFX AA and overlapped frames, 2027-01-01:
+
+| people | frame | NPC update | Jolt |
+|---|---|---|---|
+| 0 | 12.1 ms | | 0.1 ms |
+| 10 | 15.3 ms | 0.3 ms | 0.4 ms |
+| 25 | 16.0 ms | 0.7 ms | 0.5 ms |
+| 50 | 16.2 ms | 1.2 ms | 0.7 ms |
+
+The first run took 200 ms with ten. What it took:
+
+- Ground, wall and sight queries scanned the whole level. They go through a
+  grid now (`internal/scene/static_index.go`).
+- Shadow reuse merged the boxes the crowd swept in quadratic time (`svMerge`).
+- Every moved box was a GPU copy of its own; neighbours are joined (`put` in
+  `metal.m`).
+- The bounce replay (`fxq_pairs`) runs only when something large moved, and the
+  moving bodies' denoiser only while one of them is in view (`dynfade.go`).
+- `thin_find` leaves moving bodies alone.
+
 ## The planned system
 
 | Feature | Status | Description |
@@ -450,7 +481,7 @@ that of its 16 primitives.
 | Upper-body masking | proposed | Per-joint blend weights, so an action can drive spine, chest, head and arms while the gait drives pelvis and legs. |
 | Root-motion clips | proposed | For clips that travel (`Roll`, `Jump_*`), read the root track from `UAL1_Standard_RM.glb` and apply its per-tick delta to the driver position instead of navigation speed. |
 | Turn / start / stop clips | proposed | Needs the paid tier; a turn-rate blend dimension or transition clips (section 3). |
-| Look-at | proposed | Rotate head and chest targets toward a point, clamped to the joint limits, before the motors. |
+| Look-at | done | Head and eyes (section 7); the chest does not turn along yet. |
 | Distance LOD | proposed | Detach ragdolls of NPCs beyond some distance from the player and draw the target pose; reattach (`SetPose` + `ResetWarmStart`) when they come near. |
 | Linux wrapper libraries | proposed | Rebuild `libjolt_wrapper.a` for Linux with the Docker build; only darwin/arm64 has the ragdoll functions today. |
 

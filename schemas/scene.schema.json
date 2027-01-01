@@ -2107,6 +2107,11 @@
           "minLength": 1,
           "description": "Path to a YAML rig file (relative to repo root or absolute), e.g. data/rigs/humanoid.yaml."
         },
+        "look": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the NPC looks like: a scene file (relative to this one) of includes that each name a joint, standing in the rig's T-pose, e.g. people/guard.toml. Without it the rig's own shapes are drawn."
+        },
         "at": {
           "$ref": "#/definitions/vec3",
           "description": "Spawn anchor [x, y, z]. Y is feet height; 0 uses ground height at x,z."
@@ -2658,6 +2663,11 @@
         "follow_terrain": {
           "type": "boolean",
           "description": "When true, Y is resolved in a post-pass after all terrain is merged: the include is shifted vertically so its anchor sits on the baked height field. Only this [[include]] line is snapped; nested includes without the flag move rigidly with the parent. For scattered props, set on each child include, not on layout files."
+        },
+        "joint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "In an NPC look: the rig joint this part moves with (head, chest, hand_l, ...), or eye_l, eye_r, lid_l, lid_r, which hang on the head and turn about the origin of their file."
         },
         "instance": {
           "type": "boolean",

@@ -18,6 +18,8 @@ type Manager struct {
 	rigs   map[string]*character.Rig
 	// nextGroup hands out the unique Jolt collision group per ragdoll.
 	nextGroup uint32
+	// watch is what the NPCs look at when they notice it: the player's eye.
+	watch *vec.V
 }
 
 // Agent is one instantiated character in the world.
@@ -32,6 +34,7 @@ type Agent struct {
 	// one the clip pose is rendered directly.
 	Ragdoll *character.Ragdoll
 	poses   []vec.Pose
+	gaze    *gaze // set when the agent has a look, and so eyes
 }
 
 // NewManager returns an empty NPC manager.
@@ -46,19 +49,14 @@ func (m *Manager) Instantiate(sc *scene.Scene, world character.FootWorld) error 
 		return nil
 	}
 	m.Destroy()
+	// Everyone is placed before anyone's primitives are added: probing the
+	// ground indexes the scene, and adding to it starts that over.
 	for i, sp := range sc.NPCSpawns {
 		rig, err := m.loadRig(sp.Rig)
 		if err != nil {
 			return fmt.Errorf("npc[%d]: %w", i, err)
 		}
 		name := fmt.Sprintf("npc_%d", i)
-		body := character.SpawnAttachments(rig, sc)
-		sc.DynamicBodies = append(sc.DynamicBodies, scene.DynamicBody{
-			Name:      name,
-			Boxes:     body.Boxes,
-			Cylinders: body.Cylinders,
-			Spheres:   body.Spheres,
-		})
 		heading := sp.Heading
 		if heading == 0 && sp.Yaw != 0 {
 			heading = sp.Yaw
@@ -84,14 +82,39 @@ func (m *Manager) Instantiate(sc *scene.Scene, world character.FootWorld) error 
 			Name:   name,
 			Rig:    rig,
 			Spawn:  sp.Pos,
-			Body:   body,
 			Nav:    nav,
 			Driver: character.NewDriver(rig, sp.Pos, heading, speed, world),
 		}
-		character.ApplyPose(sc, a.Body, a.Driver.World)
 		m.agents = append(m.agents, a)
 	}
+	for i := range m.agents {
+		if err := m.agents[i].addBody(sc, sc.NPCSpawns[i].Look, i); err != nil {
+			return fmt.Errorf("npc[%d]: %w", i, err)
+		}
+	}
 	sc.Touch()
+	return nil
+}
+
+// addBody adds the agent's primitives to sc: its look's, or without one the
+// rig's own shapes.
+func (a *Agent) addBody(sc *scene.Scene, look *scene.Scene, seed int) (err error) {
+	if look == nil {
+		a.Body = character.SpawnAttachments(a.Rig, sc)
+	} else {
+		if a.Body, err = character.SpawnLook(a.Rig, look, sc); err != nil {
+			return err
+		}
+		a.gaze = newGaze(seed)
+	}
+	sc.DynamicBodies = append(sc.DynamicBodies, scene.DynamicBody{
+		Name:      a.Name,
+		Boxes:     a.Body.Boxes,
+		Cylinders: a.Body.Cylinders,
+		Spheres:   a.Body.Spheres,
+		Tori:      a.Body.Tori,
+	})
+	a.show(sc, a.Driver.World)
 	return nil
 }
 
@@ -156,6 +179,7 @@ func (m *Manager) Update(sc *scene.Scene, world character.FootWorld, dt float64)
 		if a.Nav != nil {
 			a.Nav.Tick(a, sc, peers, dt)
 		}
+		a.gaze.turnHead(a, sc, m.watch, dt)
 		a.Driver.Update(dt, world)
 	}
 	if len(m.agents) > 1 {
@@ -165,16 +189,31 @@ func (m *Manager) Update(sc *scene.Scene, world character.FootWorld, dt float64)
 		a := &m.agents[i]
 		if a.Ragdoll != nil {
 			a.poses = a.Ragdoll.Poses(a.poses)
-			character.ApplyPose(sc, a.Body, a.poses)
+			a.gaze.aimEyes(a, a.poses, dt)
+			a.show(sc, a.poses)
 			if dt > 0 {
 				a.Ragdoll.Drive(a.Driver, dt)
 			}
 		} else {
-			character.ApplyPose(sc, a.Body, a.Driver.World)
+			a.gaze.aimEyes(a, a.Driver.World, dt)
+			a.show(sc, a.Driver.World)
 		}
 	}
 	sc.TouchTransforms()
 	return true
+}
+
+// LookAt tells the NPCs where the player's eyes are; those who notice look
+// back.
+func (m *Manager) LookAt(eye vec.V) { m.watch = &eye }
+
+// show draws the agent in the given joint poses.
+func (a *Agent) show(sc *scene.Scene, joints []vec.Pose) {
+	if a.gaze == nil {
+		character.ApplyPose(sc, a.Body, joints)
+		return
+	}
+	character.ApplyLook(sc, &a.Body, a.Rig, joints, a.gaze.face)
 }
 
 // JointPoses returns the poses currently shown for agent i (simulated when a

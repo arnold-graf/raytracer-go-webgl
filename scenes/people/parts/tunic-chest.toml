@@ -1,0 +1,241 @@
+# Uniform tunic: chest, shoulders, collar
+# Written by tools/people/gen.py.
+
+[[rounded_cone]]
+from = [-0.08, -0.1, 0.012]
+to = [-0.08, 0.06, 0.012]
+width_from = 0.224
+width_to = 0.224
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[rounded_cone]]
+from = [0.08, -0.1, 0.012]
+to = [0.08, 0.06, 0.012]
+width_from = 0.224
+width_to = 0.224
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[box]]
+pos = [0, -0.02, 0.012]
+anchor = [0.5, 0.5, 0.5]
+size = [0.16, 0.16, 0.224]
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.08, 0.06, 0.012]
+to = [0.08, 0.06, 0.012]
+width_from = 0.224
+width_to = 0.224
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.08, -0.1, 0.012]
+to = [0.08, -0.1, 0.012]
+width_from = 0.224
+width_to = 0.224
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.06, 0.135, 0.018]
+to = [0.06, 0.135, 0.018]
+width_from = 0.15
+width_to = 0.15
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[rounded_cone]]
+from = [-0.04, 0.16, 0.03]
+to = [-0.168, 0.118, 0.052]
+width_from = 0.116
+width_to = 0.128
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[cylinder]]
+pos = [-0.17, 0.188, 0.052]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.096
+width_top = 0.084
+height = 0.012
+rotate_z = 12
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[torus]]
+center = [-0.0056034, 0.192, -0.0022241]
+major = 0.062645
+minor = 0.0125
+arc = [0, 41.031]
+rotate_x = 180
+rotate_y = 80.447
+rotate_z = 180
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+
+[[sphere]]
+center = [-0.016, 0.192, -0.064]
+radius = 0.0125
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+shadow = false
+
+[[sphere]]
+center = [-0.054, 0.192, -0.042]
+radius = 0.0125
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+shadow = false
+
+[[rounded_cone]]
+from = [0.04, 0.16, 0.03]
+to = [0.168, 0.118, 0.052]
+width_from = 0.116
+width_to = 0.128
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[cylinder]]
+pos = [0.17, 0.188, 0.052]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.096
+width_top = 0.084
+height = 0.012
+rotate_z = -12
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[torus]]
+center = [0.0056034, 0.192, -0.0022241]
+major = 0.062645
+minor = 0.0125
+arc = [0, 41.031]
+rotate_x = 180
+rotate_y = 80.447
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+
+[[sphere]]
+center = [0.016, 0.192, -0.064]
+radius = 0.0125
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+shadow = false
+
+[[sphere]]
+center = [0.054, 0.192, -0.042]
+radius = 0.0125
+material = "diffuse"
+albedo = [0.5, 0.05, 0.045]
+specular = 0.15
+shininess = 16
+shadow = false
+
+[[cylinder]]
+pos = [0, 0.186, 0.012]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.158
+width_top = 0.148
+height = 0.07
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[torus]]
+center = [0, 0.221, 0.012]
+major = 0.074
+minor = 0.003
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+
+[[sphere]]
+center = [0, 0.118, -0.084]
+radius = 0.0095
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0, 0.06, -0.101]
+radius = 0.0095
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0, 0, -0.101]
+radius = 0.0095
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0, -0.06, -0.101]
+radius = 0.0095
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0, -0.12, -0.099]
+radius = 0.0095
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false

@@ -1,0 +1,105 @@
+# Uniform tunic: waist and belt
+# Written by tools/people/gen.py.
+
+[[rounded_cone]]
+from = [-0.062, -0.02, 0.014]
+to = [-0.062, 0.2, 0.014]
+width_from = 0.212
+width_to = 0.212
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[rounded_cone]]
+from = [0.062, -0.02, 0.014]
+to = [0.062, 0.2, 0.014]
+width_from = 0.212
+width_to = 0.212
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[box]]
+pos = [0, 0.09, 0.014]
+anchor = [0.5, 0.5, 0.5]
+size = [0.124, 0.22, 0.212]
+material = "diffuse"
+albedo = [0.045, 0.07, 0.11]
+specular = 0.12
+shininess = 14
+
+[[torus]]
+center = [-0.062, 0, 0.014]
+major = 0.103
+minor = 0.0155
+arc = [90, 180]
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06
+
+[[torus]]
+center = [0.062, 0, 0.014]
+major = 0.103
+minor = 0.0155
+arc = [-90, 180]
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06
+
+[[rounded_cone]]
+from = [-0.062, 0, -0.089]
+to = [0.062, 0, -0.089]
+width_from = 0.031
+width_to = 0.031
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06
+
+[[rounded_cone]]
+from = [-0.062, 0, 0.117]
+to = [0.062, 0, 0.117]
+width_from = 0.031
+width_to = 0.031
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06
+
+[[box]]
+pos = [0, 0, -0.103]
+anchor = [0.5, 0.5, 0.5]
+size = [0.05, 0.04, 0.010]
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+
+[[sphere]]
+center = [0, 0, -0.107]
+radius = 0.011
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false
+
+[[sphere]]
+center = [0, 0.07, -0.093]
+radius = 0.0095
+material = "metal"
+albedo = [0.95, 0.68, 0.25]
+specular = 0.9
+shininess = 80
+rough = 0.12
+shadow = false

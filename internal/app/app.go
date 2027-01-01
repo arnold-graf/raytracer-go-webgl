@@ -305,7 +305,9 @@ func (g *Game) setScene(sc *scene.Scene) {
 	// Free the old NPCs' ragdolls while their Jolt world still exists.
 	g.npcs.Destroy()
 	g.npcs = npc.NewManager()
-	_ = g.npcs.Instantiate(sc, npc.FootWorld(sc))
+	if err := g.npcs.Instantiate(sc, npc.FootWorld(sc)); err != nil {
+		fmt.Fprintf(os.Stderr, "npcs: %v\n", err)
+	}
 	g.doors = door.NewManager()
 	if err := g.doors.Instantiate(sc); err != nil {
 		fmt.Fprintf(os.Stderr, "doors: %v\n", err)
@@ -726,6 +728,7 @@ func (g *Game) Update() error {
 		if g.npcs != nil {
 			end = frametrace.Span("update", "npcs")
 			const npcDt = 1.0 / 60.0
+			g.npcs.LookAt(g.cam.Pos)
 			g.npcs.Update(g.sc, npc.FootWorld(g.sc), npcDt)
 			end()
 		}

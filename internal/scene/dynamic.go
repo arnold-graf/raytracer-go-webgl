@@ -10,6 +10,7 @@ import (
 // is instantiated at runtime by the NPC manager after load.
 type NPCSpawn struct {
 	Rig     string
+	Look    *Scene // what the NPC looks like (JointParts); nil draws the rig's own shapes
 	Pos     vec.V
 	Yaw     float64
 	Speed   float64 // locomotion speed (m/s); 0 = idle
@@ -17,6 +18,14 @@ type NPCSpawn struct {
 	Patrol       []vec.V // closed-loop waypoints; Y is optional feet height hint (0 = auto)
 	Goal         *vec.V  // single target; Y is optional feet height hint (0 = auto)
 	TargetRadius float64 // horizontal arrival radius for patrol/goal (0 = default 0.75 m, scaled up by rig size/speed)
+}
+
+// JointPart is one [[include]] of a look file: the primitives it added, and
+// the joint of the rig they move with.
+type JointPart struct {
+	Joint    string
+	From, To PrimitiveCounts
+	Pivot    vec.V // where the include sits: eyes and eyelids turn about it
 }
 
 // Placed returns sp transformed into world space by an include instance xf.

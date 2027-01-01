@@ -86,6 +86,10 @@ func main() {
 			}
 			defer npcs.DetachPhysics()
 		}
+		var eye vec.V
+		if n, _ := fmt.Sscanf(*camPos, "%f,%f,%f", &eye.X, &eye.Y, &eye.Z); n == 3 {
+			npcs.LookAt(eye)
+		}
 		for i := 0; i < *npcFrames; i++ {
 			npcs.Update(sc, footWorld, 1.0/60.0)
 			world.Step(sc)

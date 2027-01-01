@@ -1027,6 +1027,8 @@ type includeDTO struct {
 	TransformOrigin *transformOriginDTO `toml:"transform_origin"`
 	FollowTerrain   bool                `toml:"follow_terrain"`
 	Instance        bool                `toml:"instance"`
+	// Joint hangs the part on a joint of an NPC's rig (look files).
+	Joint           string              `toml:"joint"`
 	Props           map[string]any      `toml:"props"`
 	Physics         *physicsDTO         `toml:"physics"`
 	// Interact = "pickup" lets the player carry and throw the object; it
@@ -1664,6 +1666,9 @@ func (dto sceneDTO) buildWithIncludes(path string, parentResolved map[string]any
 	if err := resolveDocuments(s, dto.Document, filepath.Dir(path)); err != nil {
 		return nil, err
 	}
+	if err := resolveLooks(s, dto.NPC, filepath.Dir(path), seen, deps); err != nil {
+		return nil, err
+	}
 	if err := resolveScreens(s, dto.Screen, filepath.Dir(path)); err != nil {
 		return nil, err
 	}
@@ -1736,6 +1741,9 @@ func mergeLoadedInclude(dst *scene.Scene, parentPath string, inc includeDTO, inc
 	dst.RerootSources(before, frame)
 	mergeScenePhysics(dst, sub, before)
 	after := scene.CountPrimitives(dst)
+	if inc.Joint != "" {
+		dst.JointParts = append(dst.JointParts, scene.JointPart{Joint: inc.Joint, From: before, To: after, Pivot: xf.ToWorld(vec.V{})})
+	}
 	iaAfter := len(dst.Interactables)
 	mergeReactive(dst, sub, parentPath, index, incPath, inc.Props, before, after, iaBefore, iaAfter, xf, frame)
 	if err := mergeBoundInclude(dst, parentPath, incPath, index, inc.Props, before, after, iaBefore, iaAfter, xf, frame); err != nil {

@@ -1,0 +1,36 @@
+# Boot
+# Written by tools/people/gen.py.
+
+[[rounded_cone]]
+from = [0, 0.03, -0.006]
+to = [0, -0.045, -0.01]
+width_from = 0.094
+width_to = 0.092
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06
+
+[[rounded_cone]]
+from = [0, -0.06, 0.012]
+to = [0, -0.066, -0.135]
+width_from = 0.082
+width_to = 0.072
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06
+
+[[cylinder]]
+pos = [0, -0.092, 0.014]
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.076
+width_top = 0.078
+height = 0.024
+material = "diffuse"
+albedo = [0.02, 0.02, 0.022]
+specular = 0.8
+shininess = 70
+reflect = 0.06

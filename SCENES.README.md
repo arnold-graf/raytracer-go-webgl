@@ -860,6 +860,7 @@ patrol = [[-1.0, 0.0, 0.0], [6.5, 0.0, 0.0]]  # closed loop of waypoints
 | Field | Meaning |
 | --- | --- |
 | `rig` | Rig YAML. `data/rigs/humanoid.yaml` is the CC0 Quaternius humanoid. |
+| `look` | What the NPC looks like: a file relative to this one, such as `people/guard.toml` (see below). Without it the rig's plain shapes are drawn. |
 | `at` | Spawn position. Y is a feet height hint; `0` snaps to the ground. |
 | `yaw` | Facing in degrees (0 faces -Z) when there is no patrol or goal. |
 | `heading` | Walk direction in degrees; defaults to `yaw`. Without a patrol or goal the NPC walks straight along it at `speed`. |
@@ -867,6 +868,35 @@ patrol = [[-1.0, 0.0, 0.0], [6.5, 0.0, 0.0]]  # closed loop of waypoints
 | `patrol` | Waypoints walked in a loop; pathfinding routes around obstacles and up stairs. Y is a floor-height hint. |
 | `goal` | A single target instead of a patrol. Setting both is an error. |
 | `target_radius` | Arrival distance for waypoints (m); default 0.75, scaled up for big or fast rigs. |
+
+#### Looks: what an NPC wears
+
+A look is an ordinary scene file of a person standing in the rig's T-pose (feet
+at Y = 0, facing -Z, arms along X), made of includes that each name the joint
+they move with:
+
+```toml
+[[include]]
+file = "parts/guard-head.toml"
+joint = "head"
+at = [0, 1.644, 0]
+transform_origin = [0, 0, 0]
+```
+
+- Joints are those of the rig: `pelvis`, `spine`, `chest`, `head`, and with `_l`
+  or `_r` `upperarm`, `lowerarm`, `hand`, `thigh`, `calf`, `foot`. `_l` is the
+  character's own left, at -X.
+- `eye_l`, `eye_r`, `lid_l` and `lid_r` hang on the head and turn about the
+  origin of their file, so model an eye around [0, 0, 0] looking along -Z. NPCs
+  look at the player when they come near and in view, glance around otherwise,
+  and blink.
+- Everything in a look must hang on a joint, and only boxes, spheres, cylinders,
+  rounded cones and tori can. A look does not collide: the rig's shapes do that.
+- Give parts nobody would miss the shadow of (buttons, eyes) `shadow = false`; a
+  crowd has thousands of them.
+
+`scenes/people/guard.toml` and its parts are written by `tools/people/gen.py`;
+change them there. `scenes/preview/guard.toml` shows him.
 
 Ragdolls need the Jolt world (`jolt_physics = true`, the default player config). Without it,
 NPCs still animate but have no collision. `scenes/npc-test.toml` is a test
