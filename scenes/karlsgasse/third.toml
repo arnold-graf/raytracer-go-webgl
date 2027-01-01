@@ -1351,7 +1351,7 @@ shadow = false
 [[box]] # floor
 material = "diffuse"
 albedo = [0.46, 0.45, 0.41]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 texture_scale = 0.25
 reflect = 0.07
 reflect_blur = 0.08
@@ -1360,7 +1360,7 @@ size = [4.6, 0.032, 2.9]
 [[box]] # dado
 material = "diffuse"
 albedo = [0.36, 0.38, 0.35]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [-6.1, 13.6, 17.5]
@@ -1369,7 +1369,7 @@ collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.486, 0.513, 0.472]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [-6.1, 15.14, 17.5]
 size = [4.6, 0.08, 0.055]
 collision = false
@@ -1383,7 +1383,7 @@ collision = false
 [[box]] # dado
 material = "diffuse"
 albedo = [0.36, 0.38, 0.35]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [-6.1, 13.6, 20.37]
@@ -1395,7 +1395,7 @@ size = [0.96, 2.52, 0.63]
 [[box]]
 material = "diffuse"
 albedo = [0.486, 0.513, 0.472]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [-6.1, 15.14, 20.345]
 size = [4.6, 0.08, 0.055]
 collision = false
@@ -1415,7 +1415,7 @@ size = [0.96, 2.52, 0.63]
 [[box]] # dado
 material = "diffuse"
 albedo = [0.36, 0.38, 0.35]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [-6.1, 13.6, 17.5]
@@ -1424,7 +1424,7 @@ collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.486, 0.513, 0.472]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [-6.1, 15.14, 17.5]
 size = [0.055, 0.08, 2.9]
 collision = false
@@ -1438,7 +1438,7 @@ collision = false
 [[box]] # dado
 material = "diffuse"
 albedo = [0.36, 0.38, 0.35]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [-1.53, 13.6, 17.5]
@@ -1450,7 +1450,7 @@ size = [0.63, 2.52, 0.96]
 [[box]]
 material = "diffuse"
 albedo = [0.486, 0.513, 0.472]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [-1.555, 15.14, 17.5]
 size = [0.055, 0.08, 2.9]
 collision = false
@@ -1690,10 +1690,11 @@ shadow = false
 # =================================================================== KITCHEN ===
 
 [[box]] # floor
-material = "diffuse"
+material = "checker"
 albedo = [0.42, 0.38, 0.31]
-texture = "tiles"
-texture_scale = 0.35
+albedo2 = [0.1, 0.1, 0.2]
+texture = "marble"
+texture_scale = 0.2
 reflect = 0.05
 reflect_blur = 0.08
 pos = [0.1, 13.58, 20.7]
@@ -1701,7 +1702,7 @@ size = [5.9, 0.032, 5.1]
 [[box]] # dado
 material = "diffuse"
 albedo = [0.48, 0.5, 0.47]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [0.1, 13.6, 20.7]
@@ -1716,7 +1717,7 @@ size = [0.94, 2.22, 0.63]
 [[box]]
 material = "diffuse"
 albedo = [0.648, 0.675, 0.634]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [0.1, 15.04, 20.7]
 size = [5.9, 0.08, 0.055]
 collision = false
@@ -1742,7 +1743,7 @@ size = [0.94, 2.22, 0.63]
 [[box]] # dado
 material = "diffuse"
 albedo = [0.48, 0.5, 0.47]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [0.1, 13.6, 25.77]
@@ -1754,7 +1755,7 @@ size = [0.99, 2.52, 0.63]
 [[box]]
 material = "diffuse"
 albedo = [0.648, 0.675, 0.634]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [0.1, 15.04, 25.745]
 size = [5.9, 0.08, 0.055]
 collision = false
@@ -1774,7 +1775,7 @@ size = [0.99, 2.52, 0.63]
 [[box]] # dado
 material = "diffuse"
 albedo = [0.48, 0.5, 0.47]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [0.1, 13.6, 20.7]
@@ -1783,7 +1784,7 @@ collision = false
 [[box]]
 material = "diffuse"
 albedo = [0.648, 0.675, 0.634]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [0.1, 15.04, 20.7]
 size = [0.055, 0.08, 5.1]
 collision = false
@@ -1797,7 +1798,7 @@ collision = false
 [[box]] # dado
 material = "diffuse"
 albedo = [0.48, 0.5, 0.47]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 reflect = 0.04
 reflect_blur = 0.1
 pos = [5.97, 13.6, 20.7]
@@ -1809,7 +1810,7 @@ size = [0.63, 1.94, 1.24]
 [[box]]
 material = "diffuse"
 albedo = [0.648, 0.675, 0.634]
-texture = "tiles"
+texture = "tiles(0.2, 0.2)"
 pos = [5.945, 15.04, 20.7]
 size = [0.055, 0.08, 5.1]
 collision = false

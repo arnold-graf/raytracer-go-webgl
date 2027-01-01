@@ -19,14 +19,23 @@ material = "diffuse"
 albedo = 'brass'
 center = [0, 0, -0.12]
 width = 0.03
-height = 0.22
+height = 0.18
 rotate_x = 90
 collision = false
+shadow = false
+[[cylinder]]
+material = "diffuse"
+albedo = 'brass'
+center = [0, 0, -0.2]
+width = 0.03
+height = 0.22
+collision = false
+rotate_x = 0
 shadow = false
 [[sphere]]
 material = "emit"
 albedo = [3.2, 2.0, 0.9]
-center = [0, 0.1, -0.23]
+center = [0, 0.2, -0.2]
 radius = 0.09
 collision = false
 shadow = false
