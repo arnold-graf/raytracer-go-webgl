@@ -344,6 +344,9 @@ func cylinderPrim(c *scene.Cylinder) GPUPrimitive {
 		Params2: surfaceParams2(c.Surface),
 		Meta:    [4]uint32{primCylinder, uint32(c.Mat), uint32(c.Tex), surfaceFlags(c.Surface)},
 	}
+	if c.Round {
+		p.GeoB[2], p.GeoB[3] = cylinderRound, cylinderRound
+	}
 	setXform(&p, c.Xform)
 	return p
 }
@@ -1063,6 +1066,9 @@ func boolU32(b bool) uint32 {
 	}
 	return 0
 }
+
+// cylinderRound in both cap lanes marks a rounded cone (is_round_cone, msl).
+const cylinderRound = 2
 
 func openCap(open bool) float32 {
 	if open {

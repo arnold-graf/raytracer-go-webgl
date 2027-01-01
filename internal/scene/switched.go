@@ -38,7 +38,7 @@ func (b Box) Hidden() Box {
 }
 
 func (c Cylinder) Hidden() Cylinder {
-	c.Radius, c.RadiusTop, c.YMax, c.NoCollision = hiddenSize, hiddenSize, c.YMin+hiddenSize, true
+	c.Radius, c.RadiusTop, c.YMax, c.NoCollision, c.Round = hiddenSize, hiddenSize, c.YMin+hiddenSize, true, false
 	return c
 }
 
@@ -325,7 +325,7 @@ func sameBox(o, n *Box) bool {
 func sameCylinder(o, n *Cylinder) bool {
 	return o.CX == n.CX && o.CZ == n.CZ && o.YMin == n.YMin && o.YMax == n.YMax &&
 		o.Radius == n.Radius && o.RadiusTop == n.RadiusTop &&
-		o.OpenMin == n.OpenMin && o.OpenMax == n.OpenMax && sameSurface(&o.Surface, &n.Surface)
+		o.OpenMin == n.OpenMin && o.OpenMax == n.OpenMax && o.Round == n.Round && sameSurface(&o.Surface, &n.Surface)
 }
 
 func sameCone(o, n *Cone) bool {

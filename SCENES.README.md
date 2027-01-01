@@ -91,6 +91,7 @@ A scene file is a single TOML document. These top-level keys are recognized
 | `[[plane]]` | array | Infinite planes |
 | `[[box]]` | array | Axis-aligned boxes (with optional CSG holes) |
 | `[[cylinder]]` | array | Finite cylinders |
+| `[[rounded_cone]]` | array | Two balls and the cone that touches both: limbs, fingers, hair |
 | `[[cone]]` | array | Finite cones |
 | `[[torus]]` | array | Tori (ring lies flat in XZ, axis = Y) |
 | `[[terrain]]` | array | Heightfield terrain (+ features & pads) |
@@ -313,6 +314,23 @@ height = 7.2
 material = "diffuse"
 texture = "wood"
 ```
+
+### Rounded cone (from one point to another)
+```toml
+[[rounded_cone]]           # a forearm
+from = [0.0, 1.1, 0.0]     # centre of the first round end
+to = [0.1, 0.85, -0.05]    # centre of the second
+width_from = 0.09          # diameters
+width_to = 0.06
+material = "diffuse"
+albedo = [0.8, 0.56, 0.44]
+```
+
+Two balls and the cone that touches both, as one seamless shape: limbs, fingers,
+noses, locks of hair, cushions. `width` alone makes a capsule. It needs no
+rotation, since `from` and `to` set its direction; `rotate_*` turns it about its
+middle. Chain several by sharing an end point and its width. If one end lies
+inside the other, the scene is refused: use a sphere.
 
 ### Cone (finite, axis = Y)
 Placed like a cylinder footprint: `pos` is the minimum corner of the square

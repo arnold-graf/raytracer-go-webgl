@@ -74,13 +74,33 @@ float3 box_normal(Prim p, float3 hp) {
     return best.xyz;
 }
 
+float3 round_cone_normal(Prim p, float3 hp) {
+    const auto r0 = p.geo_a.z;
+    const auto r1 = p.geo_b.y;
+    const auto l = p.geo_b.x - r1 - (p.geo_a.w + r0);
+    const auto s = (r0 - r1) / l;
+    const auto q = hp - float3(p.geo_a.x, p.geo_a.w + r0, p.geo_a.y);
+    if (q.y <= r0 * s) {
+        return normalize(q);
+    }
+    if (q.y >= l + r1 * s) {
+        return normalize(q - float3(0.0, l, 0.0));
+    }
+    const auto k = sqrt(1.0 - s * s) / max(length(q.xz), 1e-9f);
+    return float3(q.x * k, s, q.z * k);
+}
+
 float3 cylinder_normal(Prim p, float3 hp) {
+    if (is_round_cone(p)) {
+        return round_cone_normal(p, hp);
+    }
     const auto ymin = p.geo_a.w;
     const auto ymax = p.geo_b.x;
-    if (hp.y <= ymin + 1e-3) {
+    // An open end has no flat face: its last millimetre is still the side.
+    if (p.geo_b.z < 0.5 && hp.y <= ymin + 1e-3) {
         return float3(0.0, -1.0, 0.0);
     }
-    if (hp.y >= ymax - 1e-3) {
+    if (p.geo_b.w < 0.5 && hp.y >= ymax - 1e-3) {
         return float3(0.0, 1.0, 0.0);
     }
     const auto r0 = p.geo_a.z;

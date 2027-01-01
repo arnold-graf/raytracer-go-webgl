@@ -328,6 +328,33 @@ func (d cylinderDTO) specs() (cx, cz, ymin, ymax, radius, radiusTop float64, err
 	return cx, cz, ymin, ymax, radius, radiusTop, nil
 }
 
+// roundedConeDTO is the hull of two balls: from and to are their centres, the
+// widths their diameters.
+type roundedConeDTO struct {
+	From      vec3    `toml:"from"`
+	To        vec3    `toml:"to"`
+	Width     float64 `toml:"width"`      // both ends
+	WidthFrom float64 `toml:"width_from"` // defaults to width
+	WidthTo   float64 `toml:"width_to"`   // defaults to width, then width_from
+	transformDTO
+	surfaceDTO
+	interactPropsDTO
+}
+
+func (d roundedConeDTO) build() (scene.Cylinder, error) {
+	wf, wt := d.WidthFrom, d.WidthTo
+	if wf == 0 {
+		wf = d.Width
+	}
+	if wt == 0 {
+		wt = d.Width
+	}
+	if wt == 0 {
+		wt = wf
+	}
+	return scene.NewRoundedCone(d.From.toV(), d.To.toV(), wf/2, wt/2)
+}
+
 type coneDTO struct {
 	placementDTO
 	Width  float64 `toml:"width"`
@@ -1047,6 +1074,7 @@ type sceneDTO struct {
 	Plane           []planeDTO           `toml:"plane"`
 	Box             []boxDTO             `toml:"box"`
 	Cylinder        []cylinderDTO        `toml:"cylinder"`
+	RoundedCone     []roundedConeDTO     `toml:"rounded_cone"`
 	Cone            []coneDTO            `toml:"cone"`
 	Torus           []torusDTO           `toml:"torus"`
 	Ring            []ringDTO            `toml:"ring"`
@@ -1416,6 +1444,25 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 			YMin: ymin, YMax: ymax, OpenMin: d.OpenMin, OpenMax: d.OpenMax,
 			Surface: surf,
 		})
+		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimCylinder, Index: len(s.Cylinders) - 1})
+	}
+	for i, d := range dto.RoundedCone {
+		surf, err := d.toSurface()
+		if err != nil {
+			return nil, fmt.Errorf("rounded_cone[%d]: %w", i, err)
+		}
+		c, err := d.build()
+		if err != nil {
+			return nil, fmt.Errorf("rounded_cone[%d]: %w", i, err)
+		}
+		axis := c.Xform
+		c.Surface = surf
+		c.Xform = axis
+		if turn := d.transformDTO.buildPlacement(d.From.toV().Add(d.To.toV()).Scale(0.5)); turn != nil {
+			c.Xform = turn.Compose(axis)
+		}
+		c.Src = dto.src.id("rounded_cone", i)
+		s.Cylinders = append(s.Cylinders, c)
 		d.interactPropsDTO.register(s, scene.PrimRef{Kind: scene.PrimCylinder, Index: len(s.Cylinders) - 1})
 	}
 	for i, d := range dto.Cone {

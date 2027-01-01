@@ -715,6 +715,9 @@ type Cylinder struct {
 	YMin, YMax float64
 	// OpenMin/OpenMax omit the flat end cap at YMin/YMax so the tube is hollow.
 	OpenMin, OpenMax bool
+	// Round makes it a rounded cone: a ball of Radius resting on YMin, a ball
+	// of RadiusTop under YMax, and the cone that touches both. See roundcone.go.
+	Round bool
 	Surface
 }
 
@@ -726,6 +729,9 @@ func (c *Cylinder) radiusTop() float64 {
 }
 
 func (c *Cylinder) radiusAt(y float64) float64 {
+	if c.Round {
+		return c.roundRadiusAt(y)
+	}
 	h := c.YMax - c.YMin
 	if h <= 0 {
 		return c.Radius
@@ -799,7 +805,7 @@ func (c *Cylinder) capGroundHeight(wx, wz, headY float64) (float64, bool) {
 	best := math.Inf(-1)
 	found := false
 	try := func(localY, capR float64, open bool) {
-		if open {
+		if open || c.Round {
 			return
 		}
 		for _, stand := range []vec.V{{Y: 1}, {Y: -1}} {
@@ -882,6 +888,9 @@ func (c *Cylinder) blocksColumn(wx, wz, bandLo, bandHi, playerR float64) bool {
 
 // Intersect returns the nearest positive hit distance, or Inf on a miss.
 func (c *Cylinder) Intersect(r vec.Ray) float64 {
+	if c.Round {
+		return c.roundIntersect(r)
+	}
 	h := c.YMax - c.YMin
 	if h <= 0 {
 		return Inf
@@ -946,11 +955,14 @@ func (c *Cylinder) capHit(r vec.Ray, y, capR float64) float64 {
 
 // Normal returns the outward unit normal at surface point p for hit distance t.
 func (c *Cylinder) Normal(p vec.V, r vec.Ray, t float64) vec.V {
+	if c.Round {
+		return c.roundNormal(p)
+	}
 	hy := r.Origin.Y + r.Dir.Y*t
-	if hy <= c.YMin+1e-3 {
+	if !c.OpenMin && hy <= c.YMin+1e-3 {
 		return vec.V{Y: -1}
 	}
-	if hy >= c.YMax-1e-3 {
+	if !c.OpenMax && hy >= c.YMax-1e-3 {
 		return vec.V{Y: 1}
 	}
 	h := c.YMax - c.YMin

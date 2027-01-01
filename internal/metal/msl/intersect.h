@@ -259,7 +259,75 @@ float cyl_cap(float3 ro, float3 rd, float cx, float cz, float radius, float y) {
     return T_MISS;
 }
 
+// A cylinder whose cap lanes both hold 2 (cylinderRound, scenepack) is a
+// rounded cone: a ball of r0 on ymin, a ball of r1 under ymax and the cone that
+// touches both.
+bool is_round_cone(Prim p) {
+    return p.geo_b.z > 1.5;
+}
+
+// scene/roundcone.go in f32: the ray is rebased to its closest point to the
+// middle, or a limb a few centimetres thick seen from far off drowns in the
+// square of the distance.
+float hit_round_cone(Prim p, float3 ro, float3 rd) {
+    const auto r0 = p.geo_a.z;
+    const auto r1 = p.geo_b.y;
+    const auto l = p.geo_b.x - r1 - (p.geo_a.w + r0);
+    const auto s = (r0 - r1) / l;
+    if (l <= 0.0 || abs(s) >= 1.0) {
+        return T_MISS;
+    }
+    auto o = ro - float3(p.geo_a.x, p.geo_a.w + r0, p.geo_a.y);
+    const auto dd = dot(rd, rd);
+    const auto ts = dot(float3(0.0, 0.5 * l, 0.0) - o, rd) / dd;
+    o += rd * ts;
+    const auto tmin = RAY_EPSILON - ts;
+    const auto slack = 1e-3 * max(r0, r1);
+    const auto lo = r0 * s;
+    const auto hi = l + r1 * s;
+    auto best = T_MISS;
+    // The cone between the balls, then each ball beyond its tangent circle.
+    // The parts meet tangentially, so the slack only lets in points that are on
+    // the surface anyway, and no ray slips between.
+    const auto ic = 1.0 / sqrt(1.0 - s * s);
+    const auto A = (r0 - s * o.y) * ic;
+    const auto B = -s * ic * rd.y;
+    for (auto part = 0; part < 3; part++) {
+        auto a = dd;
+        auto b = 0.0f;
+        auto c = 0.0f;
+        if (part == 0) {
+            a = rd.x * rd.x + rd.z * rd.z - B * B;
+            b = o.x * rd.x + o.z * rd.z - A * B;
+            c = o.x * o.x + o.z * o.z - A * A;
+        } else {
+            const auto e = part == 1 ? o : o - float3(0.0, l, 0.0);
+            const auto r = part == 1 ? r0 : r1;
+            b = dot(e, rd);
+            c = dot(e, e) - r * r;
+        }
+        const auto q = b * b - a * c;
+        if (q < 0.0 || abs(a) < 1e-12) {
+            continue;
+        }
+        const auto sq = sqrt(q);
+        for (auto k = 0; k < 2; k++) {
+            const auto t = (k == 0 ? -b - sq : -b + sq) / a;
+            const auto y = o.y + rd.y * t;
+            const auto on = part == 0 ? y >= lo - slack && y <= hi + slack
+                          : part == 1 ? y <= lo + slack : y >= hi - slack;
+            if (on && t >= tmin && t < best) {
+                best = t;
+            }
+        }
+    }
+    return best < T_MISS ? best + ts : T_MISS;
+}
+
 float hit_cylinder(Prim p, float3 ro, float3 rd) {
+    if (is_round_cone(p)) {
+        return hit_round_cone(p, ro, rd);
+    }
     const auto cx = p.geo_a.x;
     const auto cz = p.geo_a.y;
     const auto r0 = p.geo_a.z;
