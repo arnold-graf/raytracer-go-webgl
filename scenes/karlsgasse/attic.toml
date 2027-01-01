@@ -955,7 +955,7 @@ size = [0.5, 0.5, 0.4]
 file = "../freihaus/objects/candle.toml"
 transform_origin = [0, 0, 0]
 at = [-1.6, 18.5, 27.9]
-props = { brightness = 0.24, range = 6.5 }
+props = { brightness = 0.24, range = 6.5, flicker = true }
 [[include]]
 file = "../objects/stone-figure.toml"
 transform_origin = [0, 0, 0]
