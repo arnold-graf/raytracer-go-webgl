@@ -465,6 +465,10 @@
         "texture_normal_bump": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Normal-map strength when texture_normal_map is true (0 uses the default: 1.0, 0.01 for wood or 0.016 for brick). Lower values reduce dark grooves from lighting; higher values sharpen relief."
+        },
+        "flame_foot": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Spheres and cylinders: makes the part one of a small flame, which the game sways about its foot, this many metres below the part's lowest point. See objects/flame.toml."
         }
       },
       "required": [

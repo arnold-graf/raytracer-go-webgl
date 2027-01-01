@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"unsafe"
 
+	"raytracer/internal/scene"
 	"raytracer/internal/scenepack"
 )
 
@@ -53,6 +54,14 @@ func dynEnv(name string, def float64) float64 {
 	return def
 }
 
+// bodyMoved reports whether a primitive's change from old to p is a body moving.
+// One that only glows, like a candle's flame, is not: it has no surface whose
+// bounce could trail, and swaying flames would keep the moving bodies' denoiser
+// running wherever a candle burns (2 ms of a 17 ms frame by the inn).
+func bodyMoved(old, p *scenepack.GPUPrimitive) bool {
+	return *old != *p && !(old.Meta[1] == scene.MatEmit && p.Meta[1] == scene.MatEmit)
+}
+
 // dynFrame updates the fades from this frame's packed primitives and hands
 // them to the backend. Called once per Render, with no frame in flight.
 func (r *Renderer) dynFrame(f *scenepack.Frame) {
@@ -69,7 +78,7 @@ func (r *Renderer) dynFrame(f *scenepack.Frame) {
 				continue
 			}
 			p := f.Prims[i]
-			if old, ok := d.prev[i]; ok && old != p {
+			if old, ok := d.prev[i]; ok && bodyMoved(&old, &p) {
 				moving = true
 			}
 			d.prev[i] = p
@@ -119,7 +128,7 @@ func (r *Renderer) dynFrame(f *scenepack.Frame) {
 		old, seen := d.last[i]
 		d.last[i] = p
 		fd := d.fade[i]
-		if (seen && p != old) || force {
+		if (seen && bodyMoved(&old, &p)) || force {
 			fd = 1
 		} else {
 			fd = float32(math.Max(0, float64(fd)-1.0/dynFadeFrames))

@@ -89,6 +89,7 @@ type Scene struct {
 	// staticCounts records flat-slice lengths before instance materialization.
 	staticCounts      PrimitiveCounts
 	staticCountsValid bool
+	flames            flameCache
 }
 
 // Generation returns a counter that changes whenever the scene's geometry or

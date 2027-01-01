@@ -59,6 +59,7 @@ type Renderer struct {
 	// The dynamic bodies' leaves in the structures; frames
 	// since those were last built, and whether a body has moved since.
 	dynGeom, dynBlk map[uint32]dynLeaf
+	swayBox         map[uint32]scenepack.AccelLeaf // see roomyBoxes
 	accelAge        int
 	accelMoved      bool
 
@@ -563,7 +564,7 @@ func (r *Renderer) syncAccel(f *scenepack.Frame) error {
 	}
 	if !full {
 		if r.accelMoved && r.accelAge >= accelRebuildEvery {
-			return r.updateAccel(true) // the bodies came to rest
+			return r.updateAccel(true, 3) // the bodies came to rest
 		}
 		return nil
 	}
@@ -594,6 +595,7 @@ func (r *Renderer) syncAccel(f *scenepack.Frame) error {
 	r.lastAcc = pack
 	r.dynGeom = dynLeaves(pack.Geom[0], f.Prims)
 	r.dynBlk = dynLeaves(pack.Blockers[0], f.Blockers)
+	r.swayBox = nil
 	return nil
 }
 
@@ -658,9 +660,13 @@ func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 	if !ok {
 		return false, nil
 	}
+	geom = r.roomyBoxes(f.Prims, geom)
 	put := func(blocker C.int, dyn map[uint32]dynLeaf, prims []scenepack.GPUPrimitive, moved []uint32) {
 		for _, i := range moved {
 			l, _ := r.lastAcc.LeafFor(prims, i)
+			if b, ok := r.swayBox[i]; ok && blocker == 0 {
+				l = b
+			}
 			box := [6]float32{l.Min[0], l.Min[1], l.Min[2], l.Max[0], l.Max[1], l.Max[2]}
 			C.mtl_accel_move(r.b, blocker, C.int(dyn[i].at), (*C.float)(unsafe.Pointer(&box[0])))
 		}
@@ -673,17 +679,70 @@ func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 		return true, nil
 	}
 	r.accelMoved = true
-	return true, r.updateAccel(r.accelAge >= accelRebuildEvery)
+	which := 0
+	if len(geom) > 0 {
+		which |= 1
+	}
+	if len(blk) > 0 {
+		which |= 2
+	}
+	return true, r.updateAccel(r.accelAge >= accelRebuildEvery, which)
 }
 
-// updateAccel refits the structures to their boxes, or builds them afresh.
-func (r *Renderer) updateAccel(rebuild bool) error {
+// roomyBoxes gives a glowing primitive that only sways, as a flame does, a box
+// with room for its whole sway, and returns the moved primitives whose box has
+// to change. A refit costs the GPU about a millisecond in a large level, and a
+// candle would ask for one every frame; its box stops growing after a few
+// seconds. One that travels, like the flame of a carried lighter, outgrows
+// roomyMax and gets its exact box again.
+func (r *Renderer) roomyBoxes(prims []scenepack.GPUPrimitive, moved []uint32) []uint32 {
+	out := moved[:0]
+	for _, i := range moved {
+		if prims[i].Meta[1] != scene.MatEmit {
+			delete(r.swayBox, i) // it may have glowed before
+			out = append(out, i)
+			continue
+		}
+		l, _ := r.lastAcc.LeafFor(prims, i)
+		if r.swayBox == nil {
+			r.swayBox = map[uint32]scenepack.AccelLeaf{}
+		}
+		old, have := r.swayBox[i]
+		inside, fits := have, have
+		box := l
+		for k := 0; k < 3; k++ {
+			size := l.Max[k] - l.Min[k]
+			inside = inside && old.Min[k] <= l.Min[k] && old.Max[k] >= l.Max[k]
+			box.Min[k] = min(old.Min[k], l.Min[k]-size*roomyGrow)
+			box.Max[k] = max(old.Max[k], l.Max[k]+size*roomyGrow)
+			fits = fits && box.Max[k]-box.Min[k] <= size*roomyMax
+		}
+		if inside && fits {
+			continue
+		}
+		if !fits {
+			box = l
+		}
+		r.swayBox[i] = box
+		out = append(out, i)
+	}
+	return out
+}
+
+const (
+	roomyGrow = 0.05
+	roomyMax  = 2.5
+)
+
+// updateAccel refits the structures in which (bit 0: geometry, bit 1: blockers)
+// to their boxes, or builds both afresh.
+func (r *Renderer) updateAccel(rebuild bool, which int) error {
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
 	fresh := C.int(0)
 	if rebuild {
 		fresh = 1
 	}
-	if C.mtl_accel_update(r.b, fresh, errp, C.int(len(r.errBuf))) == 0 {
+	if C.mtl_accel_update(r.b, fresh, C.int(which), errp, C.int(len(r.errBuf))) == 0 {
 		return fmt.Errorf("%s", cstr(r.errBuf))
 	}
 	if rebuild {

@@ -33,15 +33,11 @@ shadow = false
 collision = false
 # if lit
 # if hash01(9, i + 7 * r) < 0.65
-[[cone]]
-material = "emit"
-albedo = [9.0, 4.6, 1.4]
-pos = ['(i - 3) * 0.18', '0.77 + r * 0.14 + 0.06 + 0.1 * hash01(3, i + 7 * r)', '-0.2 + r * 0.2']
-anchor = [0.5, 0, 0.5]
-width = 0.045
-height = 0.1
-shadow = false
-collision = false
+[[include]] # flame
+file = "../../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = ['(i - 3) * 0.18', '0.77 + r * 0.14 + 0.06 + 0.1 * hash01(3, i + 7 * r)', '-0.2 + r * 0.2']
+props = { height = 0.1, albedo = [9.0, 4.6, 1.4] }
 # endif
 # endif
 # endfor

@@ -1,5 +1,6 @@
 # A small flame, for candles and the lighter: a teardrop with a blue root. The
-# origin is its foot. The light is up to whatever it burns on.
+# origin is its foot. The game sways the flames near the player
+# (internal/app/flames.go); the light is up to whatever it burns on.
 
 [props]
 height = 0.08
@@ -11,6 +12,7 @@ center = [0, '0.212 * height', 0]
 radius = '0.19 * height'
 material = "emit"
 albedo = 'albedo'
+flame_foot = '0.022 * height'
 collision = false
 shadow = false
 
@@ -22,6 +24,7 @@ width_top = '0.014 * height'
 height = '0.73 * height'
 material = "emit"
 albedo = 'albedo'
+flame_foot = '0.27 * height'
 collision = false
 shadow = false
 
@@ -31,6 +34,7 @@ center = [0, '0.055 * height', 0]
 radius = '0.125 * height'
 material = "emit"
 albedo = [0.25, 0.45, 1.5]
+flame_foot = '-0.07 * height'
 collision = false
 shadow = false
 # endif

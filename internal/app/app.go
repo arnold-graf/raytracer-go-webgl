@@ -205,6 +205,7 @@ type Game struct {
 
 	spyglass Spyglass
 	lights   HandLights
+	flames   Flames
 
 	jolt *joltphys.World
 	// held is the pickup the player is carrying (pickup.go), nil when the
@@ -753,6 +754,7 @@ func (g *Game) Update() error {
 		}
 		g.spyglass.Update(g.cam, 1.0/60.0)
 		g.lights.Update(g.cam, 1.0/60.0)
+		g.flames.Update(g.sc, g.cam, 1.0/60.0)
 		end()
 	}
 	g.updateFade()

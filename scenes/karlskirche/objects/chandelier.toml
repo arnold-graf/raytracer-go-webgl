@@ -78,15 +78,11 @@ width = 0.09
 height = 0.4
 shadow = false
 collision = false
-[[cone]]
-material = "emit"
-albedo = [9.0, 5.2, 1.8]
-pos = ['cos(i * 360 / n) * r', 'y + 0.42', 'sin(i * 360 / n) * r']
-anchor = [0.5, 0, 0.5]
-width = 0.08
-height = 0.18
-shadow = false
-collision = false
+[[include]] # flame
+file = "../../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = ['cos(i * 360 / n) * r', 'y + 0.42', 'sin(i * 360 / n) * r']
+props = { height = 0.18, albedo = [9.0, 5.2, 1.8], root = 0 }
 # endfor
 [[light]]
 pos = [0, 1.9, 0]

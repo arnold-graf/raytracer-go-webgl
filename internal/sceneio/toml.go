@@ -69,6 +69,8 @@ type surfaceDTO struct {
 	TextureNormalMap  *bool   `toml:"texture_normal_map"`
 	TextureScale      float64 `toml:"texture_scale"`
 	TextureNormalBump float64 `toml:"texture_normal_bump"`
+	// FlameFoot makes the part one of a swaying flame; see scene.Surface.Flame.
+	FlameFoot *float64 `toml:"flame_foot"`
 }
 
 func (s surfaceDTO) toSurface() (scene.Surface, error) {
@@ -109,7 +111,12 @@ func (s surfaceDTO) toSurface() (scene.Surface, error) {
 		}
 	}
 	texNormalMap := s.TextureNormalMap != nil && *s.TextureNormalMap
+	flameFoot := 0.0
+	if s.FlameFoot != nil {
+		flameFoot = *s.FlameFoot
+	}
 	return scene.Surface{
+		Flame: s.FlameFoot != nil, FlameFoot: flameFoot,
 		Mat: mat, Albedo: s.Albedo.toV(), Albedo2: s.Albedo2.toV(), Rough: s.Rough, IOR: ior, Tex: tex,
 		TexU: texU, TexV: texV,
 		Reflect: s.Reflect, ReflectBlur: s.ReflectBlur, TransmitBlur: s.TransmitBlur,

@@ -215,15 +215,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.08
 height = 0.6
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9.0, 5.0, 1.7]
-pos = ['x', 3.3, 11.2]
-anchor = [0.5, 0, 0.5]
-width = 0.08
-height = 0.18
-shadow = false
-collision = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 3.3, 11.2]
+props = { height = 0.18, albedo = [9.0, 5.0, 1.7] }
 # endfor
 
 [[box]] # the reredos: high stone base, open above

@@ -40,15 +40,11 @@ width = 0.07
 height = 0.32
 collision = false
 # if lit
-[[cone]]
-material = "emit"
-albedo = [9.0, 5.0, 1.7]
-pos = ['(i - 1) * 0.32', 0.45, -0.6]
-anchor = [0.5, 0, 0.5]
-width = 0.06
-height = 0.15
-shadow = false
-collision = false
+[[include]] # flame
+file = "../../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = ['(i - 1) * 0.32', 0.45, -0.6]
+props = { height = 0.15, albedo = [9.0, 5.0, 1.7] }
 # endif
 # endfor
 # if lit

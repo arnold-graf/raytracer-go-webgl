@@ -84,15 +84,11 @@ width = 0.06
 height = 0.24
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9.0, 5.2, 1.8]
-pos = ['cos(i * 360 / n) * r', 'r * 0.05 + 0.25', 'sin(i * 360 / n) * r']
-anchor = [0.5, 0, 0.5]
-width = 0.055
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = ['cos(i * 360 / n) * r', 'r * 0.05 + 0.25', 'sin(i * 360 / n) * r']
+props = { height = 0.13, albedo = [9.0, 5.2, 1.8], root = 0 }
 [[sphere]] # drops
 material = "diffuse"
 albedo = [0.55, 0.52, 0.45]

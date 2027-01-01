@@ -407,6 +407,16 @@ shimmer = 0.0             # heat shimmer above a fire with flame = false, 0-1, s
 A bare `[[light_flickering]]` with just a `center` already looks like a fire (all other
 fields default). Pair with `objects/campfire.toml` for logs plus light.
 
+### Small flames (candles)
+Include `objects/flame.toml` (`height`, `albedo`, `root = 0` to leave the blue root
+out) where a candle burns, and give it a `[[light]]` of its own. The game sways
+flames within about 9 m of the player. Any sphere or cylinder becomes part of a
+flame with `flame_foot = <metres>`: how far the flame's foot lies below the part.
+
+An object with a `[state]` must write the parts out instead, as
+`freihaus/objects/candle.toml` does: switching it rebuilds its own file only,
+without includes.
+
 ### Sound (spatial ambience)
 ```toml
 [[sound]]

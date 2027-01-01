@@ -95,9 +95,47 @@ func (p SwitchedPrims) Empty() bool {
 	return len(p.Spheres)+len(p.Boxes)+len(p.Cylinders)+len(p.Cones)+len(p.Tori)+len(p.Lenses) == 0
 }
 
-// SwitchedPrims collects every object's, as indices into the scene's slices.
+// flameCache keeps what Flames found while the scene is as it was then.
+type flameCache struct {
+	valid              bool
+	gen                uint64
+	spheres, cylinders int
+	found              SwitchedPrims
+}
+
+// Flames lists the parts of swaying flames. Those of instanced objects are
+// left out: they stand still.
+func (s *Scene) Flames() SwitchedPrims {
+	if s == nil {
+		return SwitchedPrims{}
+	}
+	c := &s.flames
+	if c.valid && c.gen == s.gen && c.spheres == len(s.Spheres) && c.cylinders == len(s.Cylinders) {
+		return c.found
+	}
+	*c = flameCache{valid: true, gen: s.gen, spheres: len(s.Spheres), cylinders: len(s.Cylinders)}
+	nSph, nCyl := len(s.Spheres), len(s.Cylinders)
+	if s.staticCountsValid {
+		nSph, nCyl = min(nSph, s.staticCounts.Spheres), min(nCyl, s.staticCounts.Cylinders)
+	}
+	for i := range s.Spheres[:nSph] {
+		if s.Spheres[i].Flame {
+			c.found.Spheres = append(c.found.Spheres, i)
+		}
+	}
+	for i := range s.Cylinders[:nCyl] {
+		if s.Cylinders[i].Flame {
+			c.found.Cylinders = append(c.found.Cylinders, i)
+		}
+	}
+	return c.found
+}
+
+// SwitchedPrims collects every object's, as indices into the scene's slices,
+// and the flames, which change in place just the same.
 func (s *Scene) SwitchedPrims() SwitchedPrims {
-	var out SwitchedPrims
+	flames := s.Flames()
+	out := SwitchedPrims{Spheres: slices.Clone(flames.Spheres), Cylinders: slices.Clone(flames.Cylinders)}
 	if s == nil || s.Reactive == nil {
 		return out
 	}

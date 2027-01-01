@@ -77,6 +77,10 @@ type Surface struct {
 	// value is ShadowAuto, which is what every material did before this field
 	// existed — see CastsShadow.
 	Shadow ShadowMode
+	// Flame marks part of a small flame, which the game sways about its foot:
+	// FlameFoot below the part's lowest point. Spheres and cylinders only.
+	Flame     bool
+	FlameFoot float64
 	// Xform, when non-nil, maps the primitive from local space into world space.
 	// Intersection and normals are evaluated in local space and transformed back.
 	Xform *Transform

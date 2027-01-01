@@ -548,7 +548,7 @@ void mtl_accel_move(MTLBackend *b, int blocker, int at, const float *box) {
 // concurrently, and sharing one buffer wedges the GPU until the watchdog kills
 // the command buffer (kIOGPUCommandBufferCallbackErrorImpactingInteractivity,
 // and a beachball).
-int mtl_accel_update(MTLBackend *b, int rebuild, char *err, int errn) {
+int mtl_accel_update(MTLBackend *b, int rebuild, int which, char *err, int errn) {
     @autoreleasepool {
         if (__atomic_exchange_n(&b->refit_failed, 0, __ATOMIC_ACQ_REL)) {
             set_err(err, errn, @"accel update: the previous one failed on the GPU");
@@ -580,9 +580,9 @@ int mtl_accel_update(MTLBackend *b, int rebuild, char *err, int errn) {
                 b->refit_scratch = keep([b->dev newBufferWithLength:total options:MTLResourceStorageModePrivate]);
                 b->refit_scratch_len = total;
             }
-            [enc refitAccelerationStructure:bl[0]->as descriptor:bbox_desc(bl[0])
+            if (which & 1) [enc refitAccelerationStructure:bl[0]->as descriptor:bbox_desc(bl[0])
                                 destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:go];
-            [enc refitAccelerationStructure:bl[1]->as descriptor:bbox_desc(bl[1])
+            if (which & 2) [enc refitAccelerationStructure:bl[1]->as descriptor:bbox_desc(bl[1])
                                 destination:nil scratchBuffer:b->refit_scratch scratchBufferOffset:bo];
         }
         [enc endEncoding];

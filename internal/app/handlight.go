@@ -261,12 +261,3 @@ func poseLighter(l *handLight, cam *camera.Camera, dt float64) {
 	flame.show(at, at, dimmedFire(at, burn))
 	flame.parts = whole
 }
-
-// flameSway is how a flame in still air moves at time c: which way it leans,
-// as the tangent of the angle, and how tall it is against its rest.
-func flameSway(c float64) (lean vec.V, tall float64) {
-	return vec.New(
-			0.05*math.Sin(3.1*c)+0.03*math.Sin(7.7*c), 0,
-			0.05*math.Sin(2.6*c+1)+0.03*math.Sin(8.9*c)),
-		1 + 0.07*math.Sin(5.3*c) + 0.05*math.Sin(13*c+2)
-}

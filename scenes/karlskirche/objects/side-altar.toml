@@ -98,14 +98,11 @@ anchor = [0.5, 0, 0.5]
 width = 0.07
 height = 0.4
 # if lit
-[[cone]]
-material = "emit"
-albedo = [9.0, 5.0, 1.7]
-pos = ['sx * 0.95', 2.07, -0.9]
-anchor = [0.5, 0, 0.5]
-width = 0.07
-height = 0.16
-shadow = false
+[[include]] # flame
+file = "../../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = ['sx * 0.95', 2.07, -0.9]
+props = { height = 0.16, albedo = [9.0, 5.0, 1.7] }
 # endif
 # endfor
 [[box]]

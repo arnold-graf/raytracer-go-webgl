@@ -658,15 +658,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [2.85, 7.03, 4.8]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [2.85, 7.03, 4.8]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[cylinder]] # candlestick
 material = "diffuse"
 albedo = [0.84, 0.52, 0.13]
@@ -687,15 +683,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [3.95, 7.03, 4.95]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [3.95, 7.03, 4.95]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[include]]
 file = "../karlsgasse/objects/grand-piano.toml"
 transform_origin = [0, 0, 0]
@@ -721,15 +713,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [-2.05, 7.37, 1]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [-2.05, 7.37, 1]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[cylinder]] # tall candlesticks
 material = "diffuse"
 albedo = [0.84, 0.52, 0.13]
@@ -750,15 +738,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [8.05, 7.37, 1]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [8.05, 7.37, 1]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[include]]
 file = "objects/console.toml"
 transform_origin = [0, 0, 0]
@@ -814,15 +798,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [-2.4, 7.3, 10.05]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [-2.4, 7.3, 10.05]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[include]]
 file = "objects/painting.toml"
 transform_origin = [0, 0, 0]
@@ -1298,15 +1278,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [-10.1, 7.2, 7.15]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [-10.1, 7.2, 7.15]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[cylinder]] # candlestick
 material = "diffuse"
 albedo = [0.84, 0.52, 0.13]
@@ -1327,15 +1303,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [-10.1, 7.1, 7.65]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [-10.1, 7.1, 7.65]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[light]] # candles by the bed
 pos = [-9.7, 7.5, 7.4]
 color = [2, 1.15, 0.46]
@@ -2118,15 +2090,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [-8.1, 6.94, 17.1]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [-8.1, 6.94, 17.1]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[cylinder]] # candlestick
 material = "diffuse"
 albedo = [0.84, 0.52, 0.13]
@@ -2147,15 +2115,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [-6.7, 6.86, 17.15]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [-6.7, 6.86, 17.15]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[light]] # candles on the desk
 pos = [-7.4, 7.3, 16.9]
 color = [2, 1.15, 0.46]
@@ -2835,15 +2799,11 @@ width = 0.055
 height = 0.26
 collision = false
 shadow = false
-[[cone]]
-material = "emit"
-albedo = [9, 5.2, 1.8]
-pos = [6.7, 7.22, 11.1]
-anchor = [0.5, 0, 0.5]
-width = 0.05
-height = 0.13
-collision = false
-shadow = false
+[[include]] # flame
+file = "../objects/flame.toml"
+transform_origin = [0, 0, 0]
+at = [6.7, 7.22, 11.1]
+props = { height = 0.13, albedo = [9, 5.2, 1.8] }
 [[include]]
 file = "../freihaus/objects/candle.toml"
 transform_origin = [0, 0, 0]

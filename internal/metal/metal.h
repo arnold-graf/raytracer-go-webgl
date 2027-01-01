@@ -54,7 +54,8 @@ int mtl_accel_build(MTLBackend *b, char *err, int errn);
 // both structures, keeping their topology, or, with rebuild set, replaces them
 // by freshly built ones. Neither waits for the GPU.
 void mtl_accel_move(MTLBackend *b, int blocker, int at, const float *box);
-int mtl_accel_update(MTLBackend *b, int rebuild, char *err, int errn);
+// (bit 0 of which: the geometry, bit 1: the blockers; a rebuild does both)
+int mtl_accel_update(MTLBackend *b, int rebuild, int which, char *err, int errn);
 // The rotation the structures are built in, as 3 rows world -> structure; NULL
 // for the world's own frame.
 void mtl_accel_frame(MTLBackend *b, const float *rows9);

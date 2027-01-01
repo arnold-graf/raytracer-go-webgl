@@ -46,7 +46,7 @@ func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene, sw Switched
 	// emit and diffuse (a light's glowing tube) must still reach the GPU.
 	for i := range local.Spheres {
 		if o, n := &dst.Spheres[span.Spheres[0]+i], &local.Spheres[i]; !sameSphere(o, n) {
-			prims(i, sw.Spheres, inPlace(o, n, func(p *Sphere) *Surface { return &p.Surface }, sameSphere))
+			prims(i, flameOr(n.Flame, i, sw.Spheres), inPlace(o, n, func(p *Sphere) *Surface { return &p.Surface }, sameSphere))
 		}
 	}
 	for i := range local.Boxes {
@@ -57,7 +57,7 @@ func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene, sw Switched
 	}
 	for i := range local.Cylinders {
 		if o, n := &dst.Cylinders[span.Cylinders[0]+i], &local.Cylinders[i]; !sameCylinder(o, n) {
-			prims(i, sw.Cylinders, inPlace(o, n, func(p *Cylinder) *Surface { return &p.Surface }, sameCylinder))
+			prims(i, flameOr(n.Flame, i, sw.Cylinders), inPlace(o, n, func(p *Cylinder) *Surface { return &p.Surface }, sameCylinder))
 		}
 	}
 	for i := range local.Cones {
@@ -91,6 +91,15 @@ func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene, sw Switched
 		}
 	}
 	return needGen, needXform
+}
+
+// flameOr adds i to sw when it is part of a flame: one that sways differs from
+// its authored pose at any time, and is always updated in place.
+func flameOr(flame bool, i int, sw []int) []int {
+	if flame {
+		return []int{i}
+	}
+	return sw
 }
 
 func surfaceShadingEqual(a, b Surface) bool {

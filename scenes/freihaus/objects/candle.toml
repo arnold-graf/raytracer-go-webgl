@@ -24,15 +24,35 @@ width = 0.05
 height = 0.09
 shadow = false
 # if is_on
-  [[cone]]
-  material = "emit"
+  # The flame is objects/flame.toml, written out: blowing the candle out rebuilds
+  # this file alone, without its includes.
+  [[sphere]] # body
+  center = [0, 0.132, 0]
+  radius = 0.0152
+  material = "glass"
   albedo = [8.0, 4.2, 1.3]
-  pos = [0, 0.12, 0]
-  anchor = [0.5, 0, 0.5]
-  width = 0.035
-  height = 0.08
-  shadow = false
+  flame_foot = 0.00176
   collision = false
+  shadow = false
+  [[cylinder]] # drawn out to a tip
+  pos = [0, 0.1366, 0]
+  anchor = [0.5, 0, 0.5]
+  width_bottom = 0.02896
+  width_top = 0.00112
+  height = 0.0584
+  material = "glass"
+  albedo = [8.0, 4.2, 1.3]
+  flame_foot = 0.0216
+  collision = false
+  shadow = false
+  [[sphere]] # blue root
+  center = [0, 0.1194, 0]
+  radius = 0.01
+  material = "glass"
+  albedo = [0.25, 0.45, 1.5]
+  flame_foot = -0.0056
+  collision = false
+  shadow = false
   # if flicker == false
     [[light]]
     pos = [0, 0.24, 0]
