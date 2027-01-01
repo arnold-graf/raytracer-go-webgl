@@ -246,7 +246,7 @@ albedo = [0.28, 0.232, 0.176]
 texture = "wood"
 pos = [-16.2, 0.03, 17.4]
 anchor = [0.5, 0, 0.5]
-size = [0.05, 3.2, 0.2]
+size = [0.05, 2.5, 0.2]
 rotate_z = 3.5
 [[box]]
 material = "diffuse"
@@ -254,7 +254,7 @@ albedo = [0.301, 0.249, 0.189]
 texture = "wood"
 pos = [-16.11, 0.03, 17.62]
 anchor = [0.5, 0, 0.5]
-size = [0.05, 3.2, 0.2]
+size = [0.05, 2.5, 0.2]
 rotate_z = 3.5
 collision = false
 [[box]]
@@ -263,7 +263,7 @@ albedo = [0.322, 0.267, 0.202]
 texture = "wood"
 pos = [-16.02, 0.03, 17.84]
 anchor = [0.5, 0, 0.5]
-size = [0.05, 3.2, 0.2]
+size = [0.05, 2.5, 0.2]
 rotate_z = 3.5
 collision = false
 [[box]]
@@ -272,7 +272,7 @@ albedo = [0.343, 0.284, 0.216]
 texture = "wood"
 pos = [-15.93, 0.03, 18.06]
 anchor = [0.5, 0, 0.5]
-size = [0.05, 3.2, 0.2]
+size = [0.05, 2.5, 0.2]
 rotate_z = 3.5
 collision = false
 [[box]]
@@ -281,7 +281,7 @@ albedo = [0.364, 0.302, 0.229]
 texture = "wood"
 pos = [-15.84, 0.03, 18.28]
 anchor = [0.5, 0, 0.5]
-size = [0.05, 3.2, 0.2]
+size = [0.05, 2.5, 0.2]
 rotate_z = 3.5
 collision = false
 [[box]]
@@ -290,7 +290,7 @@ albedo = [0.385, 0.319, 0.242]
 texture = "wood"
 pos = [-15.75, 0.03, 18.5]
 anchor = [0.5, 0, 0.5]
-size = [0.05, 3.2, 0.2]
+size = [0.05, 2.5, 0.2]
 rotate_z = 3.5
 collision = false
 [[box]] # shavings
@@ -877,6 +877,15 @@ pos = [12.7, 3.42, 12.6]
 anchor = [0.5, 0, 0.5]
 size = [3.4, 0.06, 0.06]
 collision = false
+# for i in range(2)
+[[box]] # the irons it hangs on
+material = "diffuse"
+albedo = [0.07, 0.07, 0.07]
+pos = ['11.5 + i * 2.4', 3.44, 12.6]
+anchor = [0.5, 0, 0.5]
+size = [0.025, 0.56, 0.025]
+collision = false
+# endfor
 
 # ============================================================= 4.4: MUSICIAN ===
 
@@ -3911,190 +3920,6 @@ texture = "wood"
 pos = [-8.833, 7.4, 4.5]
 anchor = [0.5, 0, 0.5]
 size = [0.18, 0.2, 7.8]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-13, 3.8, 10.5]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-13, 3.8, 13.5]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-13, 3.8, 16.5]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-13, 3.8, 19.5]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-13, 3.8, 22.5]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-12.9, 3.8, 26.175]
-anchor = [0.5, 0, 0.5]
-size = [7.2, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-12.9, 3.8, 29.725]
-anchor = [0.5, 0, 0.5]
-size = [7.2, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-7.412, 3.8, 28]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 7]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-4.238, 3.8, 28]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 7]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-1.175, 3.8, 28]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 7]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [1.175, 3.8, 28]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 7]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [4.237, 3.8, 28]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 7]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [7.412, 3.8, 28]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 7]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [12.9, 3.8, 21.875]
-anchor = [0.5, 0, 0.5]
-size = [7.2, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [12.9, 3.8, 24.625]
-anchor = [0.5, 0, 0.5]
-size = [7.2, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [12.9, 3.8, 27.375]
-anchor = [0.5, 0, 0.5]
-size = [7.2, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [12.9, 3.8, 30.125]
-anchor = [0.5, 0, 0.5]
-size = [7.2, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [13, 3.8, 10.417]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [13, 3.8, 13.25]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [13, 3.8, 16.083]
-anchor = [0.5, 0, 0.5]
-size = [7, 0.2, 0.18]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-14.083, 3.8, 4.5]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 8]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-11.45, 3.8, 4.5]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 8]
-collision = false
-[[box]]
-material = "diffuse"
-albedo = [0.15, 0.13, 0.11]
-texture = "wood"
-pos = [-8.817, 3.8, 4.5]
-anchor = [0.5, 0, 0.5]
-size = [0.18, 0.2, 8]
 collision = false
 [[box]]
 material = "diffuse"

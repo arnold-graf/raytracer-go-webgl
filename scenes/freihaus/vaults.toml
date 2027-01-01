@@ -1,0 +1,268 @@
+# Vaulted ceilings of the Freihaus's ground floor (freihaus.toml, same origin),
+# hung under the timber floor at 4.4. Plaster, except for bare brick in the
+# stable and the side passage. The bays end between the windows, never over one.
+# Not solid: keep everything that stands at a wall below 2.8.
+# The side passage is lower, under a slab at 2.9.
+
+[const]
+plaster = [0.33, 0.285, 0.205]
+damp = [0.27, 0.245, 0.185]
+smoke = [0.215, 0.17, 0.105]
+brick = [0.27, 0.17, 0.125]
+
+
+# =================================================================== GASTHAUS ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-1.1, 4, 4.5]
+props = { width = 3.4, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [2.15, 4, 4.5]
+props = { width = 3.1, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [5.35, 4, 4.5]
+props = { width = 3.3, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'smoke', texture = "cement" }
+[[include]] # boards missing over the card table
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [8.625, 4, 4.5]
+props = { width = 3.25, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'smoke', texture = "cement", cut_x = 0.875, cut_z = -0.5, cut_w = 1, cut_d = 1 }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [11.625, 4, 4.5]
+props = { width = 2.75, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [14.75, 4, 4.5]
+props = { width = 3.5, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [0.6, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [3.7, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [7, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [10.25, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'smoke', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [13, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'smoke', texture = "cement" }
+
+# =============================================================== GATE PASSAGE ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-5.2, 4, 4.5]
+props = { width = 3.6, depth = 8, rise = 1.0, crown = 0.18, along = "z", albedo = 'plaster', texture = "cement" }
+
+# ======================================================================= SHOP ===
+
+[[include]] # open over the stair
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-15, 4, 4.5]
+props = { width = 3, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'damp', texture = "cement", cut_x = -0.975, cut_z = -0.375, cut_w = 1.25, cut_d = 3.85 }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-12, 4, 4.5]
+props = { width = 3, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'damp', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-9, 4, 4.5]
+props = { width = 3, depth = 8, rise = 1.05, crown = 0.1, along = "both", albedo = 'damp', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-13.5, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'damp', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-10.5, 4, 4.5]
+rotate_y = 90
+props = { span = 8, thick = 0.3, rise = 1.05, albedo = 'damp', texture = "cement" }
+
+# =================================================================== WORKSHOP ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 10.65]
+props = { width = 7, depth = 3.3, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 13.7]
+props = { width = 7, depth = 2.8, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 16.5]
+props = { width = 7, depth = 2.8, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 19.3]
+props = { width = 7, depth = 2.8, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 22.4]
+props = { width = 7, depth = 3.4, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 12.3]
+props = { span = 7, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 15.1]
+props = { span = 7, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 17.9]
+props = { span = 7, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-13, 4, 20.7]
+props = { span = 7, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+
+# ================================================================ SHRINE ROOM ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-12.9, 4, 27.95]
+props = { width = 7.2, depth = 7.1, rise = 1.05, crown = 0.1, along = "both", albedo = 'damp', texture = "cement" }
+
+# ================================================================= BACK RANGE ===
+
+[[include]] # kitchen
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-7.5, 4, 28]
+props = { width = 3, depth = 7, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [-4.325, 4, 28]
+props = { width = 3.35, depth = 7, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [-6, 4, 28]
+rotate_y = 90
+props = { span = 7, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+[[include]] # rag store
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [0, 4, 28]
+props = { width = 4.7, depth = 7, rise = 1.05, crown = 0.1, along = "both", albedo = 'damp', texture = "cement" }
+[[include]] # carter
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [4.45, 4, 28]
+props = { width = 3.6, depth = 7, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [7.625, 4, 29.425]
+props = { width = 2.75, depth = 4.15, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [6.25, 4, 29.45]
+rotate_y = 90
+props = { span = 4.1, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+[[include]] # bathroom
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [7.65, 4, 25.9]
+props = { width = 2.7, depth = 2.8, rise = 0.9, crown = 0.1, along = "both", albedo = 'damp', texture = "cement" }
+
+# ===================================================================== STABLE ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [13, 4, 22.35]
+props = { width = 7, depth = 3.7, rise = 1.05, crown = 0.1, along = "both", albedo = 'brick', texture = "brick" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [12.9, 4, 26]
+props = { width = 7.2, depth = 3.6, rise = 1.05, crown = 0.1, along = "both", albedo = 'brick', texture = "brick" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [12.9, 4, 29.65]
+props = { width = 7.2, depth = 3.7, rise = 1.05, crown = 0.1, along = "both", albedo = 'brick', texture = "brick" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [12.9, 4, 24.2]
+props = { span = 7.2, thick = 0.3, rise = 1.05, albedo = 'brick', texture = "brick" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [12.9, 4, 27.8]
+props = { span = 7.2, thick = 0.3, rise = 1.05, albedo = 'brick', texture = "brick" }
+
+# ================================================================== STOREROOM ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [13, 4, 11.05]
+props = { width = 7, depth = 4.1, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [13, 4, 15.3]
+props = { width = 7, depth = 4.4, rise = 1.05, crown = 0.1, along = "both", albedo = 'plaster', texture = "cement" }
+[[include]]
+file = "../objects/cellar-rib.toml"
+transform_origin = [0, 0, 0]
+at = [13, 4, 13.1]
+props = { span = 7, thick = 0.3, rise = 1.05, albedo = 'plaster', texture = "cement" }
+
+# =============================================================== SIDE PASSAGE ===
+
+[[include]]
+file = "../objects/cellar-vault.toml"
+transform_origin = [0, 0, 0]
+at = [13, 2.9, 19]
+props = { width = 8, depth = 2.4, rise = 0.45, crown = 0.06, along = "x", albedo = 'brick', texture = "brick" }

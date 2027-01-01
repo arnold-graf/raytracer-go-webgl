@@ -188,8 +188,8 @@ props = { width = 3.3, rise = 1.6, band = 0.34, depth = 0.1, legs = 2.15, albedo
 material = "diffuse"
 albedo = [0.165, 0.142, 0.126]
 texture = "wood"
-center = [-6.72, 1.6, 2.2]
-size = [0.1, 3.2, 1.7]
+center = [-6.72, 1.42, 2.2]
+size = [0.1, 2.84, 1.7]
 rotate_z = 5
 [[box]] # handcart stood against the wall
 material = "diffuse"
@@ -269,6 +269,10 @@ transform_origin = [0, 0, 0]
 at = [0, 0, 0]
 [[include]]
 file = "shell.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+[[include]]
+file = "vaults.toml"
 transform_origin = [0, 0, 0]
 at = [0, 0, 0]
 [[include]]
