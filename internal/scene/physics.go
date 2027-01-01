@@ -11,47 +11,20 @@ import (
 // for the terrain plus the flat tops of axis-aligned boxes (floors, platforms,
 // foundations) the player is standing over. Implements camera.World.
 func (s *Scene) GroundHeight(x, z, headY float64) float64 {
-	return s.groundHeight(x, z, headY, math.Inf(1), nil, nil)
+	return s.groundHeight(x, z, headY, math.Inf(1), s.allPrims())
 }
 
 // WalkGroundHeight is like GroundHeight but only considers surfaces whose tops
 // are at most step above feetY. Stacked horizontal surfaces sharing one (x,z)
 // footprint therefore contribute only the tread reachable in a single stride.
 func (s *Scene) WalkGroundHeight(x, z, feetY, headY, step float64) float64 {
-	return s.groundHeight(x, z, headY, feetY+step, nil, nil)
+	return s.groundHeight(x, z, headY, feetY+step, s.allPrims())
 }
 
 // GroundHeightStatic is like GroundHeight but ignores runtime NPC/dynamic body
 // geometry so characters do not stand on their own limb primitives.
 func (s *Scene) GroundHeightStatic(x, z, headY float64) float64 {
-	return s.groundHeight(x, z, headY, math.Inf(1), s.isDynamicBox, s.isDynamicCylinder)
-}
-
-func (s *Scene) isDynamicBox(i int) bool {
-	for _, db := range s.DynamicBodies {
-		if i >= db.Boxes[0] && i < db.Boxes[1] {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *Scene) isDynamicCylinder(i int) bool {
-	for _, db := range s.DynamicBodies {
-		if i >= db.Cylinders[0] && i < db.Cylinders[1] {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *Scene) isDynamicSphere(i int) bool {
-	for _, db := range s.DynamicBodies {
-		if i >= db.Spheres[0] && i < db.Spheres[1] {
-			return true
-		}
-	}
-	return false
+	return s.groundHeight(x, z, headY, math.Inf(1), s.staticsAt(x, z))
 }
 
 func (s *Scene) isDoorGhostBox(i int) bool {
@@ -61,7 +34,7 @@ func (s *Scene) isDoorGhostBox(i int) bool {
 	return s.doorGhost(i)
 }
 
-func (s *Scene) groundHeight(x, z, headY, maxFeetY float64, skipBox, skipCylinder func(int) bool) float64 {
+func (s *Scene) groundHeight(x, z, headY, maxFeetY float64, prims primSets) float64 {
 	g := math.Inf(-1)
 
 	for i := range s.Terrains {
@@ -73,10 +46,7 @@ func (s *Scene) groundHeight(x, z, headY, maxFeetY float64, skipBox, skipCylinde
 		}
 	}
 
-	for i := range s.Boxes {
-		if skipBox != nil && skipBox(i) {
-			continue
-		}
+	for i := range prims.each(primBoxes) {
 		b := &s.Boxes[i]
 		if !b.Collides() {
 			continue
@@ -119,7 +89,7 @@ func (s *Scene) groundHeight(x, z, headY, maxFeetY float64, skipBox, skipCylinde
 		}
 	}
 
-	for i := range s.Cones {
+	for i := range prims.each(primCones) {
 		if !s.Cones[i].Collides() {
 			continue
 		}
@@ -128,10 +98,7 @@ func (s *Scene) groundHeight(x, z, headY, maxFeetY float64, skipBox, skipCylinde
 		}
 	}
 
-	for i := range s.Cylinders {
-		if skipCylinder != nil && skipCylinder(i) {
-			continue
-		}
+	for i := range prims.each(primCylinders) {
 		if !s.Cylinders[i].Collides() {
 			continue
 		}
@@ -149,20 +116,20 @@ func (s *Scene) groundHeight(x, z, headY, maxFeetY float64, skipBox, skipCylinde
 // GroundNormal returns an upward-pointing surface normal at (x,z) estimated by
 // finite differences on GroundHeight. headY caps ceiling/overhang selection.
 func (s *Scene) GroundNormal(x, z, headY float64) vec.V {
-	return s.groundNormal(x, z, headY, nil, nil)
+	return s.groundNormal(x, z, headY, s.allPrims())
 }
 
 // GroundNormalStatic is like GroundNormal but ignores dynamic body geometry.
 func (s *Scene) GroundNormalStatic(x, z, headY float64) vec.V {
-	return s.groundNormal(x, z, headY, s.isDynamicBox, s.isDynamicCylinder)
+	return s.groundNormal(x, z, headY, s.staticsAt(x, z))
 }
 
-func (s *Scene) groundNormal(x, z, headY float64, skipBox, skipCylinder func(int) bool) vec.V {
+func (s *Scene) groundNormal(x, z, headY float64, prims primSets) vec.V {
 	const eps = 0.08
-	hL := s.groundHeight(x-eps, z, headY, math.Inf(1), skipBox, skipCylinder)
-	hR := s.groundHeight(x+eps, z, headY, math.Inf(1), skipBox, skipCylinder)
-	hN := s.groundHeight(x, z-eps, headY, math.Inf(1), skipBox, skipCylinder)
-	hS := s.groundHeight(x, z+eps, headY, math.Inf(1), skipBox, skipCylinder)
+	hL := s.groundHeight(x-eps, z, headY, math.Inf(1), prims)
+	hR := s.groundHeight(x+eps, z, headY, math.Inf(1), prims)
+	hN := s.groundHeight(x, z-eps, headY, math.Inf(1), prims)
+	hS := s.groundHeight(x, z+eps, headY, math.Inf(1), prims)
 	n := vec.V{hL - hR, 2 * eps, hN - hS}
 	if n.LenSq() < 1e-12 {
 		return vec.V{Y: 1}
@@ -176,16 +143,13 @@ func (s *Scene) groundNormal(x, z, headY float64, skipBox, skipCylinder func(int
 // rather than a wall, and geometry that floats above the player (overhangs,
 // canopies, ceilings) does not block. Implements camera.World.
 func (s *Scene) Blocked(x, z, feetY, headY, radius, step float64) bool {
-	return s.blocked(x, z, feetY, headY, radius, step, nil)
+	return s.blocked(x, z, feetY, headY, radius, step, s.allPrims())
 }
 
-func (s *Scene) blocked(x, z, feetY, headY, radius, step float64, skipBox func(int) bool) bool {
+func (s *Scene) blocked(x, z, feetY, headY, radius, step float64, prims primSets) bool {
 	walkTop := feetY + step
 
-	for i := range s.Boxes {
-		if skipBox != nil && skipBox(i) {
-			continue
-		}
+	for i := range prims.each(primBoxes) {
 		if s.isDoorGhostBox(i) {
 			continue
 		}
@@ -204,7 +168,7 @@ func (s *Scene) blocked(x, z, feetY, headY, radius, step float64, skipBox func(i
 		return true
 	}
 
-	for i := range s.Cylinders {
+	for i := range prims.each(primCylinders) {
 		c := &s.Cylinders[i]
 		if !c.Collides() {
 			continue
@@ -220,7 +184,7 @@ func (s *Scene) blocked(x, z, feetY, headY, radius, step float64, skipBox func(i
 		}
 	}
 
-	for i := range s.Cones {
+	for i := range prims.each(primCones) {
 		co := &s.Cones[i]
 		if !co.Collides() {
 			continue
@@ -238,7 +202,7 @@ func (s *Scene) blocked(x, z, feetY, headY, radius, step float64, skipBox func(i
 
 	// Spheres only block when they rest near the floor (e.g. a ball on the
 	// ground), so floating spheres like tree canopies can be walked under.
-	for i := range s.Spheres {
+	for i := range prims.each(primSpheres) {
 		sp := &s.Spheres[i]
 		if !sp.Collides() {
 			continue
@@ -268,5 +232,9 @@ func (s *Scene) blocked(x, z, feetY, headY, radius, step float64, skipBox func(i
 // BlockedStatic is like Blocked but ignores runtime NPC/dynamic body geometry so
 // pathfinding does not treat other characters as walls.
 func (s *Scene) BlockedStatic(x, z, feetY, headY, radius, step float64) bool {
-	return s.blocked(x, z, feetY, headY, radius, step, s.isDynamicBox)
+	prims := s.staticsAt(x, z)
+	if radius > staticPad {
+		prims = s.allStatics()
+	}
+	return s.blocked(x, z, feetY, headY, radius, step, prims)
 }

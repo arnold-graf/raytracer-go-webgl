@@ -13,6 +13,11 @@ constexpr static constant uint THIN_MEM = 32768u; // metal.m
 // Share a new frame has in a pixel's flip score.
 constexpr static constant float THIN_RATE = 0.1f;
 
+// Whether surface id (pack_hit) is a moving body's.
+bool thin_mover(uint id) {
+    return S.dyn_fade != nullptr && (id & 15u) == 0u && S.dyn_fade[(id >> 4u) & 0xffffu] > 0.0f;
+}
+
 void thin_find(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height) {
         return;
@@ -30,7 +35,9 @@ void thin_find(uint3 gid) {
         const auto st = S.thin_st[old];
         held = st.y < 0.0f;
         // Only a change of surface counts: lights and reflections may flicker.
-        const auto d = S.thin_id[old] != id ? abs(luma - st.x) : 0.0f;
+        // Nor does a moving body, whose edges cross pixels by themselves.
+        const auto was = S.thin_id[old];
+        const auto d = was != id && !thin_mover(id) && !thin_mover(was) ? abs(luma - st.x) : 0.0f;
         score = mix(abs(st.y), d, THIN_RATE);
     }
     held = score > (held ? 0.4f : 1.0f) * S.thin_thr;

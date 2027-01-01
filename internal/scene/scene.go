@@ -70,6 +70,7 @@ type Scene struct {
 	// can re-pack and partially upload dynamic primitive ranges + refit the BVH
 	// without a full scene rebuild.
 	xformGen uint64
+	statics  *staticIndex // static_index.go
 
 	// instancing holds TLAS/BLAS template + placement data when [[include]]
 	// instance = true was used. Flat slices still hold materialized copies for

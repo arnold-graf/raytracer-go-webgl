@@ -12,8 +12,10 @@ import (
 	"strconv"
 	"unsafe"
 
+	"raytracer/internal/camera"
 	"raytracer/internal/scene"
 	"raytracer/internal/scenepack"
+	"raytracer/internal/vec"
 )
 
 // Moving bodies and the bounce (docs/metal-pure.md, "The trail has two
@@ -62,16 +64,37 @@ func bodyMoved(old, p *scenepack.GPUPrimitive) bool {
 	return *old != *p && !(onlyGlows(old) && onlyGlows(p))
 }
 
+// inView reports whether the sphere around a leaf's box reaches into the
+// camera's view, with a margin for the jitter and the camera's own motion.
+func inView(cam *camera.Camera, aspect float64, l scenepack.AccelLeaf) bool {
+	lo := vec.New(float64(l.Min[0]), float64(l.Min[1]), float64(l.Min[2]))
+	hi := vec.New(float64(l.Max[0]), float64(l.Max[1]), float64(l.Max[2]))
+	const margin = 0.1
+	rad := hi.Sub(lo).Len()/2 + margin
+	d := lo.Add(hi).Scale(0.5).Sub(cam.Pos)
+	fwd, right, up := cam.Basis()
+	z := d.Dot(fwd)
+	if z < -rad {
+		return false
+	}
+	// The distance outside a side plane, whose normal leans by the half angle.
+	in := func(x, tan float64) bool {
+		return math.Abs(x)-max(z, 0)*tan <= rad*math.Hypot(1, tan)
+	}
+	return in(d.Dot(right), aspect*camera.FOVScale) && in(d.Dot(up), camera.FOVScale)
+}
+
 func onlyGlows(p *scenepack.GPUPrimitive) bool {
 	return p.Flame() || p.Meta[1] == scene.MatEmit
 }
 
 // dynFrame updates the fades from this frame's packed primitives and hands
 // them to the backend. Called once per Render, with no frame in flight.
-func (r *Renderer) dynFrame(f *scenepack.Frame) {
+func (r *Renderer) dynFrame(f *scenepack.Frame, cam *camera.Camera) {
 	d := &r.dyn
-	// Whether any dynamic primitive changed this frame, for the moving
-	// bodies' denoiser, which runs only then. Independent of RT_DYN_SKIP.
+	// Whether any dynamic primitive in view changed this frame, for the moving
+	// bodies' denoiser, which runs only then: it looks at nothing but the
+	// pixels a moving body covers. Independent of RT_DYN_SKIP.
 	moving := false
 	if f.Prims != nil {
 		if d.prev == nil {
@@ -82,8 +105,9 @@ func (r *Renderer) dynFrame(f *scenepack.Frame) {
 				continue
 			}
 			p := f.Prims[i]
-			if old, ok := d.prev[i]; ok && bodyMoved(&old, &p) {
-				moving = true
+			if old, ok := d.prev[i]; ok && !moving && bodyMoved(&old, &p) {
+				l, bounded := scenepack.AccelLeafFor(f.Prims, i)
+				moving = !bounded || inView(cam, float64(r.w)/float64(r.h), l)
 			}
 			d.prev[i] = p
 		}
@@ -92,7 +116,12 @@ func (r *Renderer) dynFrame(f *scenepack.Frame) {
 	if moving {
 		mv = 1
 	}
-	C.mtl_fx_mov_frame(r.b, mv)
+	light := C.int(0)
+	if r.sv.light {
+		light = 1
+	}
+	r.sv.light = false
+	C.mtl_fx_mov_frame(r.b, mv, light)
 	if f.Prims == nil || len(f.DynPrims) == 0 || dynEnv("RT_DYN_SKIP", 1) == 0 {
 		d.last, d.fade = nil, nil
 		C.mtl_dyn_frame(r.b, nil, 0, nil, 0)

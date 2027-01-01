@@ -47,8 +47,9 @@ int mtl_images(MTLBackend *b, int size, int count);
 void mtl_image(MTLBackend *b, int slice, const void *rgba);
 void mtl_images_done(MTLBackend *b);
 void mtl_portals(MTLBackend *b, const void *data, int n);
-// Whether anything moved this frame: the moving bodies' denoiser runs only then.
-void mtl_fx_mov_frame(MTLBackend *b, int moving);
+// moving: something in view moved this frame, for the moving bodies' denoiser.
+// light: something moved that changes the light, for fxq_pairs.
+void mtl_fx_mov_frame(MTLBackend *b, int moving, int light);
 int mtl_accel_build(MTLBackend *b, char *err, int errn);
 // mtl_accel_move re-bounds one box (6 floats); mtl_accel_update then refits
 // both structures, keeping their topology, or, with rebuild set, replaces them

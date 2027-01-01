@@ -17,15 +17,15 @@ type SurfaceHit struct {
 // CastRayStatic finds the nearest walkable surface hit along ray within maxDist,
 // ignoring dynamic NPC geometry.
 func (s *Scene) CastRayStatic(ray vec.Ray, maxDist float64) SurfaceHit {
-	return s.castRay(ray, maxDist, s.isDynamicBox, s.isDynamicCylinder, s.isDynamicSphere)
+	return s.castRay(ray, maxDist, s.staticsAlong(ray, maxDist))
 }
 
 // CastRay is like CastRayStatic but includes dynamic geometry.
 func (s *Scene) CastRay(ray vec.Ray, maxDist float64) SurfaceHit {
-	return s.castRay(ray, maxDist, nil, nil, nil)
+	return s.castRay(ray, maxDist, s.allPrims())
 }
 
-func (s *Scene) castRay(ray vec.Ray, maxDist float64, skipBox, skipCylinder, skipSphere func(int) bool) SurfaceHit {
+func (s *Scene) castRay(ray vec.Ray, maxDist float64, prims primSets) SurfaceHit {
 	if s == nil || maxDist <= 0 {
 		return SurfaceHit{}
 	}
@@ -56,10 +56,7 @@ func (s *Scene) castRay(ray vec.Ray, maxDist float64, skipBox, skipCylinder, ski
 		try(t, p, s.Terrains[i].Normal(p))
 	}
 
-	for i := range s.Spheres {
-		if skipSphere != nil && skipSphere(i) {
-			continue
-		}
+	for i := range prims.each(primSpheres) {
 		sp := &s.Spheres[i]
 		lr := ray
 		if sp.Xform != nil {
@@ -78,10 +75,7 @@ func (s *Scene) castRay(ray vec.Ray, maxDist float64, skipBox, skipCylinder, ski
 		try(t, p, n)
 	}
 
-	for i := range s.Boxes {
-		if skipBox != nil && skipBox(i) {
-			continue
-		}
+	for i := range prims.each(primBoxes) {
 		b := &s.Boxes[i]
 		lr := ray
 		if b.Xform != nil {
@@ -100,10 +94,7 @@ func (s *Scene) castRay(ray vec.Ray, maxDist float64, skipBox, skipCylinder, ski
 		try(t, p, n)
 	}
 
-	for i := range s.Cylinders {
-		if skipCylinder != nil && skipCylinder(i) {
-			continue
-		}
+	for i := range prims.each(primCylinders) {
 		c := &s.Cylinders[i]
 		lr := ray
 		if c.Xform != nil {
@@ -122,7 +113,7 @@ func (s *Scene) castRay(ray vec.Ray, maxDist float64, skipBox, skipCylinder, ski
 		try(t, p, n)
 	}
 
-	for i := range s.Cones {
+	for i := range prims.each(primCones) {
 		c := &s.Cones[i]
 		lr := ray
 		if c.Xform != nil {

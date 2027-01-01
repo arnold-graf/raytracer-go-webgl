@@ -133,7 +133,8 @@ struct MTLBackend {
     id<MTLFXTemporalDenoisedScaler> fx_mov;
     id<MTLTexture> fx_m[8], fx_m_reactive;
     int fx_mov_live; // this frame uses it (Scene.fxq_behind)
-    int fx_mov_want; // something moved this frame (mtl_fx_mov_frame)
+    int fx_mov_want; // something in view moved this frame (mtl_fx_mov_frame)
+    int fxq_light;   // something moved that changes the light: fxq_pairs runs
     int fx_mov_was;  // fx_mov_live last frame: a restart resets its history
     id<MTLBuffer> fxq_hist;  // Scene.fxq_hist: fxq_stab's two history sets
     // Scene.sf_*: the soft-shadow filter's packed neighbour reads (geo, pen,
@@ -364,6 +365,17 @@ static void put(MTLBackend *b, id<MTLBuffer> dst, size_t off, const void *data, 
         if (f->stage) CFRelease((__bridge CFTypeRef)f->stage);
         f->stage = keep([b->dev newBufferWithLength:n options:MTLResourceStorageModeShared]);
         f->stage_used = 0;
+    }
+    // A write that carries on where the last one ended joins it: a crowd moves
+    // thousands of 24-byte boxes a frame, and a copy command each took longer
+    // than the refit they are for.
+    StagedWrite *w = b->staged_n ? &b->staged[b->staged_n - 1] : NULL;
+    if (w && w->src == (__bridge CFTypeRef)f->stage && w->dst == (__bridge CFTypeRef)dst && w->off + w->len == off &&
+        ((w->from + w->len + 15) & ~(size_t)15) == f->stage_used) {
+        memcpy((char *)[f->stage contents] + w->from + w->len, data, len);
+        w->len += len;
+        f->stage_used = (w->from + w->len + 15) & ~(size_t)15;
+        return;
     }
     memcpy((char *)[f->stage contents] + f->stage_used, data, len);
     add_staged(b, f->stage, f->stage_used, dst, off, len);
@@ -1602,7 +1614,7 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             uint32_t pair_on = (!(pon && pon[0] == '0') && b->fx_active && b->fxq_rep) ? 1u : 0u;
             // Skipping the replay on still frames saved 1.7 ms at the
             // atrium entrance (2026-10-15).
-            uint32_t pair_live = (pair_on && b->sv_dyn_n > 0) ? 1u : 0u;
+            uint32_t pair_live = (pair_on && b->fxq_light) ? 1u : 0u;
             uint64_t ra = b->fxq_rep ? [b->fxq_rep gpuAddress] : 0;
             uint64_t pa = b->fxq_pair ? [b->fxq_pair gpuAddress] : 0;
             memcpy(sc + SCENE_FXQ_PAIR, &ra, 8);
@@ -2121,8 +2133,9 @@ void mtl_sv_frame(MTLBackend *b, int on, int reset, const float *prev, uint32_t 
 
 // Whether anything moved this frame, which is when the moving bodies'
 // denoiser runs.
-void mtl_fx_mov_frame(MTLBackend *b, int moving) {
+void mtl_fx_mov_frame(MTLBackend *b, int moving, int light) {
     b->fx_mov_want = moving;
+    b->fxq_light = light;
 }
 
 // Moving bodies for the next frame: fade is one float per prims[] entry (n of

@@ -63,6 +63,7 @@ func (r *Renderer) clayFrame(sc *scene.Scene) {
 	}
 	if r.clay.changed && cf != nil {
 		r.sv.dyn = append(r.sv.dyn, svBox{min: lo, max: hi})
+		r.sv.light = true
 		if len(r.sv.dyn) > int(C.SV_DYN_MAX) {
 			r.sv.dyn = svMerge(r.sv.dyn, int(C.SV_DYN_MAX))
 		}

@@ -18,6 +18,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"time"
 	"unsafe"
@@ -241,7 +242,7 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	r.fxFrame(cam, fv, enabled)
 	r.fiFrame(enabled)
 	r.svFrame(cam, enabled)
-	r.dynFrame(f)
+	r.dynFrame(f, cam)
 	r.fogFrame(fv.Scene, cam, enabled, f.StaticChanged, fv.NoFog)
 	// The first pipelined frame still waits, or it would present black.
 	wait := C.int(1)
@@ -691,6 +692,8 @@ func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 	}
 	geom = r.roomyBoxes(f.Prims, geom)
 	put := func(blocker C.int, dyn map[uint32]dynLeaf, prims []scenepack.GPUPrimitive, moved []uint32) {
+		// In the structure's order, so neighbours reach the GPU in one copy.
+		slices.SortFunc(moved, func(a, b uint32) int { return dyn[a].at - dyn[b].at })
 		for _, i := range moved {
 			l, _ := r.lastAcc.LeafFor(prims, i)
 			if b, ok := r.swayBox[i]; ok && blocker == 0 {
@@ -702,6 +705,10 @@ func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 	}
 	put(0, r.dynGeom, f.Prims, geom)
 	put(1, r.dynBlk, f.Blockers, blk)
+	pairMin := float32(dynEnv("RT_FXQ_PAIR_MIN", fxqPairMin))
+	for _, b := range swept {
+		r.sv.light = r.sv.light || b.longest() >= pairMin
+	}
 	// Shadow reuse re-traces the rays that cross what the blockers swept.
 	r.sv.dyn = svMerge(swept, int(C.SV_DYN_MAX))
 	if len(geom)+len(blk) == 0 {

@@ -6,6 +6,7 @@ package metal
 import "C"
 
 import (
+	"container/heap"
 	"math"
 	"os"
 	"strconv"
@@ -34,6 +35,20 @@ type svState struct {
 	// swept by the blockers that moved.
 	reset bool
 	dyn   []svBox
+	// light: one of them is large enough to change the light the bounce
+	// gathers (fxqPairMin), so the paired replay runs.
+	light bool
+}
+
+// fxqPairMin is the longest side, in metres, from which a moved blocker counts
+// as changing the scene's light: a door does, a walking person's arm does not.
+// Bounce rays skip moving bodies (dynfade.go), so all a small one changes is
+// its own thin shadow as the bounce sees it, which fxq_grad still samples.
+// RT_FXQ_PAIR_MIN overrides it; 0 counts every blocker.
+const fxqPairMin = 1.2
+
+func (b svBox) longest() float32 {
+	return max(b.max[0]-b.min[0], b.max[1]-b.min[1], b.max[2]-b.min[2])
 }
 
 type svBox struct{ min, max [3]float32 }
@@ -54,30 +69,113 @@ func svRefresh() uint32 {
 // neighbours in the list are neighbours in space, and the boxes of one moving
 // body merge with each other first.
 func svMerge(bs []svBox, n int) []svBox {
-	area := func(b svBox) float64 {
-		dx := float64(b.max[0] - b.min[0])
-		dy := float64(b.max[1] - b.min[1])
-		dz := float64(b.max[2] - b.min[2])
-		return dx*dy + dy*dz + dz*dx
+	if len(bs) <= n {
+		return bs
 	}
-	union := func(a, b svBox) svBox {
-		for k := 0; k < 3; k++ {
-			a.min[k] = min(a.min[k], b.min[k])
-			a.max[k] = max(a.max[k], b.max[k])
+	if len(bs) > svGroupOver {
+		bs = svGroup(bs)
+	}
+	// next and prev link the boxes still standing; stamp dates a box, so a
+	// queued pair one of whose boxes has grown since is known to be stale.
+	next, prev := make([]int32, len(bs)), make([]int32, len(bs))
+	stamp := make([]int32, len(bs))
+	q := make(svPairs, 0, 2*len(bs))
+	pair := func(i, j int32) svPair {
+		c := svArea(svUnion(bs[i], bs[j])) - svArea(bs[i]) - svArea(bs[j])
+		return svPair{cost: c, i: i, j: j, si: stamp[i], sj: stamp[j]}
+	}
+	for i := range bs {
+		next[i], prev[i] = int32(i+1), int32(i-1)
+		if i+1 < len(bs) {
+			q = append(q, pair(int32(i), int32(i+1)))
 		}
-		return a
 	}
-	for len(bs) > n {
-		best, cost := 0, math.Inf(1)
-		for i := 0; i+1 < len(bs); i++ {
-			if c := area(union(bs[i], bs[i+1])) - area(bs[i]) - area(bs[i+1]); c < cost {
-				best, cost = i, c
-			}
+	heap.Init(&q)
+	for left := len(bs); left > n; {
+		p := heap.Pop(&q).(svPair)
+		if stamp[p.i] != p.si || stamp[p.j] != p.sj {
+			continue
 		}
-		bs[best] = union(bs[best], bs[best+1])
-		bs = append(bs[:best+1], bs[best+2:]...)
+		left--
+		bs[p.i] = svUnion(bs[p.i], bs[p.j])
+		stamp[p.i]++
+		stamp[p.j] = -1 // gone
+		next[p.i] = next[p.j]
+		if k := next[p.i]; int(k) < len(bs) {
+			prev[k] = p.i
+			heap.Push(&q, pair(p.i, k))
+		}
+		if k := prev[p.i]; k >= 0 {
+			heap.Push(&q, pair(k, p.i))
+		}
 	}
-	return bs
+	out := bs[:0]
+	for i := range bs {
+		if stamp[i] >= 0 {
+			out = append(out, bs[i])
+		}
+	}
+	return out
+}
+
+// svGroup unions the boxes whose centres share a cell of 1 m, in the order the
+// cells first appear. A crowd sweeps thousands of boxes a frame, and this
+// takes them to a few per person before the careful merge.
+func svGroup(bs []svBox) []svBox {
+	at := make(map[[3]int32]int, 256)
+	out := make([]svBox, 0, 256)
+	for _, b := range bs {
+		var cell [3]int32
+		for k := range cell {
+			cell[k] = int32(math.Floor(float64(b.min[k]+b.max[k]) / 2))
+		}
+		if i, ok := at[cell]; ok {
+			out[i] = svUnion(out[i], b)
+		} else {
+			at[cell] = len(out)
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+const svGroupOver = 512
+
+func svArea(b svBox) float64 {
+	dx := float64(b.max[0] - b.min[0])
+	dy := float64(b.max[1] - b.min[1])
+	dz := float64(b.max[2] - b.min[2])
+	return dx*dy + dy*dz + dz*dx
+}
+
+func svUnion(a, b svBox) svBox {
+	for k := 0; k < 3; k++ {
+		a.min[k] = min(a.min[k], b.min[k])
+		a.max[k] = max(a.max[k], b.max[k])
+	}
+	return a
+}
+
+// svPair is two neighbouring boxes and the surface their union would add.
+type svPair struct {
+	cost         float64
+	i, j, si, sj int32
+}
+
+// svPairs is a heap of them, cheapest first, earlier in the list on a tie.
+type svPairs []svPair
+
+func (q svPairs) Len() int { return len(q) }
+func (q svPairs) Less(a, b int) bool {
+	return q[a].cost < q[b].cost || q[a].cost == q[b].cost && q[a].i < q[b].i
+}
+func (q svPairs) Swap(a, b int) { q[a], q[b] = q[b], q[a] }
+func (q *svPairs) Push(x any)   { *q = append(*q, x.(svPair)) }
+func (q *svPairs) Pop() any {
+	old := *q
+	p := old[len(old)-1]
+	*q = old[:len(old)-1]
+	return p
 }
 
 // svFrame hands the frame about to be submitted its previous camera, reset

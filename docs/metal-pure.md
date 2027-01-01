@@ -65,7 +65,7 @@ in `pure.go`. To time or dump this state with gpuprof, pass
 | `shadow_apply` | Adds the answered lights to the pixel, the held-out reflection and refraction, and the `ShadowAux` record. | |
 | `sv_edges` | Marks shadow edges in this frame's reusable shadow answers. | `RT_SHADOW_REUSE=0` turns reuse off |
 | `refl_fill`, `refl_blur_h/v` | Fills in the reflections non-lead pixels skipped, then blurs rough reflections in screen space, one tap per pixel below 16 px. | |
-| `fxq_pairs` | Replays every quarter texel's sample from last frame where a dynamic body moved; the ratio drives the denoiser's reactive mask and rescales `fxq_stab`. | `RT_FXQ_PAIR=0` turns it off |
+| `fxq_pairs` | Replays every quarter texel's sample from last frame, on a frame where a shadow caster at least 1.2 m long moved (a door, not a person's arm); the ratio drives the denoiser's reactive mask and rescales `fxq_stab`. | `RT_FXQ_PAIR=0` turns it off, `RT_FXQ_PAIR_MIN` sets the length |
 | `fxq_grad` | Replays one kept sample per 4×4 tile from last frame; the difference is pure lighting change. | `RT_FXQ_GRAD=0` turns it off |
 | `bounce_quarter` | One sample per 2×2 block (always the top-left pixel), cosine rays, spread 1. Builds the low-resolution G-buffer. Also traces stand-ins for emissive or glass holes, and a guard band off-screen. Behind glass or through a portal it gathers at the true hit `trace_main` recorded (`thru_recorded`). Each bounce hit traces one shadow ray, for a light picked by its contribution (`light_sample.h`, since 2026-10-06). | `RAYTRACER_BOUNCE_RAYS` (1), `RT_FXQ_GUARD` (16), `RT_FXQ_RES` (4), `RT_FXQ_SPREAD` (1), `RAYTRACER_BOUNCE_GLASS` (1), light sampling: key L / `RAYTRACER_BOUNCE_LS` (1), `RT_BOUNCE_LS=0` forces off |
 | `gi_temporal`, `gi_pair`, `gi_spatial`, `gi_dup` | ReSTIR GI on the quarter samples. Off unless `RT_GI` is set. | see [restir-gi.md](restir-gi.md) |
@@ -2191,6 +2191,8 @@ levels between frames. One jittered ray per pixel shows all bar or all pane, and
 MetalFX takes the jumps for new content; hysteresis hides about 2 levels.
 `msl/thin.h`, on by default (`RT_THIN=0` turns it off):
 
+- Moving bodies never score (`thin_mover`): their edges cross pixels by
+  themselves, and the rays went to every walking person's outline.
 - `thin_find` keeps a reprojected score per pixel: how much its luma changes in
   frames where the surface its ray met (`thin_id`) changed too. Over
   `RT_THIN_THR` (20 levels) it is listed, up to `RT_THIN_CAP` pixels a frame.
