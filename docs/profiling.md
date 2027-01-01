@@ -172,8 +172,13 @@ Tried in the game, no help: removing the 60 fps cap (H), Energy Mode on
 Automatic. `pmset -g` said `powermode 2` while System Information listed Low
 Power Mode as on; `NSProcessInfo.lowPowerModeEnabled` said off.
 
-Not tried: `NSProcessInfo beginActivityWithOptions:` with
-`NSActivityLatencyCritical`, running as an app bundle in the games category so
+On trial since 2027-01-01, effect unknown: the game declares itself
+latency-critical (`internal/activity`, `NSProcessInfo
+beginActivityWithOptions:` with `NSActivityLatencyCritical`).
+`RAYTRACER_LATENCY_CRITICAL=0` starts it without, to compare; the log says
+which one is running.
+
+Not tried: running as an app bundle in the games category so
 that Game Mode can start, a borderless window instead of native fullscreen,
 the built-in display alone.
 

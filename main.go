@@ -11,9 +11,11 @@ import (
 	_ "embed"
 	"flag"
 	"log"
+	"os"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"raytracer/internal/activity"
 	"raytracer/internal/app"
 	"raytracer/internal/camera"
 	"raytracer/internal/joltphys"
@@ -89,6 +91,15 @@ func main() {
 	ebiten.SetWindowSize(renderW*scale, renderH*scale)
 	ebiten.SetWindowTitle("Realtime Raytracer (Go + Metal)")
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+
+	// An attempt at the fullscreen slowdowns (docs/profiling.md); 0 turns it off
+	// to compare.
+	if os.Getenv("RAYTRACER_LATENCY_CRITICAL") != "0" {
+		log.Printf("macOS: latency-critical activity: %v", activity.Begin())
+		defer activity.End()
+	} else {
+		log.Print("macOS: latency-critical activity: off")
+	}
 
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)
