@@ -30,9 +30,10 @@ sw = 5.75           # width of one of 16 wall segments at r = 14.4
 material = "diffuse"
 albedo = [0.20, 0.17, 0.15]
 texture = "marble"
-reflect = 0.07
-reflect_blur = 0.06
-rough = 0.00
+reflect = 0.02
+rough = 0.01
+specular = 0.5
+shininess = 50
 pos = [0, -0.4, 0]
 anchor = [0.5, 0, 0.5]
 width = 40
@@ -43,9 +44,10 @@ height = 0.4
 material = "diffuse"
 albedo = 'i == 0 ? rose : (i == 1 ? stucco : (i == 2 ? dark : (i == 3 ? rose : (i == 4 ? stucco : dark))))'
 texture = "marble"
-reflect = 0.09
-reflect_blur = 0.05
-# rough = 0.05
+reflect = 0.02
+rough = 0.01
+specular = 0.5
+shininess = 50
 pos = [0, '-0.2', 0]
 anchor = [0.5, 0, 0.5]
 width = 'i == 0 ? 25.6 : (i == 1 ? 24.4 : (i == 2 ? 23.8 : (i == 3 ? 9.4 : (i == 4 ? 8.4 : 7.8))))'

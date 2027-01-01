@@ -2643,7 +2643,7 @@ props = { brightness = 0.652, range = 9, flicker = true }
 file = "objects/candle.toml"
 transform_origin = [0, 0, 0]
 at = [-4.6, -2.9, 30]
-props = { brightness = 0.652, range = 10 }
+props = { brightness = 0.652, range = 10, flicker = true }
 [[include]]
 file = "objects/oil-lamp.toml"
 transform_origin = [0, 0, 0]
