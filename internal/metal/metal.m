@@ -58,6 +58,32 @@ typedef struct {
 #define FOG_AIR_FLOATS 96 // Scene.fog_air: CELL_MAX + FOG_BOX_MAX media of 8
 #define FOG_BOX_FLOATS 96 // Scene.fog_box: FOG_BOX_MAX of 12
 #define FOG_GATE_FLOATS 192 // Scene.fog_gate: FOG_BOX_MAX + PORTAL_MAX of 12
+
+// FRAMES is how many frames may be with the GPU at once: one rendering and one
+// queued behind it.
+#define FRAMES 2
+
+// What belongs to one of them rather than to the backend.
+typedef struct {
+    id<MTLCommandBuffer> cb; // submitted and not collected yet (mtl_wait), or nil
+    id<MTLBuffer> out;       // its finished picture, for mtl_read_frame
+    id<MTLBuffer> fi_read;   // the interpolated one
+    int fi_ok;               // fi_read holds this frame's
+    // Its pass timestamps (mtl_pass_timing).
+    id<MTLCounterSampleBuffer> pass_samples;
+    int pass_n;
+    int pass_k1[MAX_PASSES], pass_k2[MAX_PASSES];
+    // The host's writes for it, which its command buffer copies into place.
+    id<MTLBuffer> stage;
+    size_t stage_used;
+} Frame;
+
+// A staged write: len bytes at from in src, or zeros when src is nil.
+typedef struct {
+    CFTypeRef src, dst;
+    size_t from, off, len;
+} StagedWrite;
+
 struct MTLBackend {
     id<MTLDevice> dev;
     id<MTLCommandQueue> queue;
@@ -77,8 +103,17 @@ struct MTLBackend {
     // Scene.accel_rot (mtl_accel_frame).
     float accel_frame[12];
 
-    // The frame the GPU is still rendering when pipelined (mtl_wait).
-    id<MTLCommandBuffer> inflight;
+    // The frame being put together or submitted last is frames[cur], the one
+    // before it frames[cur ^ 1]; done is the last one collected.
+    Frame frames[FRAMES];
+    int cur, done;
+    // staging: the GPU may still be rendering the previous frame, so writes to
+    // the buffers it reads are staged and made by this frame's command buffer.
+    int staging;
+    StagedWrite *staged;
+    int staged_n, staged_cap;
+    int out_binding;     // the finished picture's binding (mtl_output)
+    size_t out_len;
 
     // struct Scene from msl/scene.h: every binding's GPU address, then the
     // acceleration structures. Written each frame by mtl_pure_frame.
@@ -203,7 +238,6 @@ struct MTLBackend {
     int gbuf_post;       // kernel index of gbuf_show, dispatched last (mtl_gbuf_view)
     int gbuf_view;       // Scene.gbuf_view; 0: gbuf_show does not run
     float taa_j[2];      // Scene.taa_jitter
-    id<MTLBuffer> fi_read;
     int fi_output;       // binding index of the frame's RGBA8 output buffer
     int fi_w, fi_h;
     float fi_fov;        // vertical field of view in degrees (camera.FOVDeg)
@@ -211,7 +245,6 @@ struct MTLBackend {
     int fi_on;           // this frame is interpolated against the last
     int fi_have_prev;    // fi_color[fi_cur ^ 1] holds last frame
     int fi_reset;
-    int fi_valid;        // fi_read holds the frame the last commit produces
     float fi_dt;
     double gpu_ms;       // the last completed frame's GPU time
     // The clay face (mtl_clay): Scene.clay as the host was last told it,
@@ -228,10 +261,7 @@ struct MTLBackend {
     // start and end -- Apple GPUs sample only at encoder boundaries. pass_*
     // describes the frame being encoded, done_* the last completed one.
     int pass_timing;
-    id<MTLCounterSampleBuffer> pass_samples;
     double pass_ns_per_tick;
-    int pass_n;
-    int pass_k1[MAX_PASSES], pass_k2[MAX_PASSES];
     int done_n;
     int done_k1[MAX_PASSES], done_k2[MAX_PASSES];
     double done_start_ms[MAX_PASSES], done_ms[MAX_PASSES];
@@ -254,6 +284,8 @@ struct MTLBackend {
 static void set_err(char *err, int errn, NSString *s) {
     if (err && errn > 0) snprintf(err, errn, "%s", [s UTF8String]);
 }
+
+static void settle_staged(MTLBackend *b);
 
 static id keep(id obj) {
     if (obj) CFRetain((__bridge CFTypeRef)obj);
@@ -298,6 +330,104 @@ MTLBackend *mtl_new(const void *lib, size_t lib_len, char *err, int errn) {
 
 static void release_pure_pipes(Kernel *k);
 
+// --- Writing behind a frame the GPU is still rendering -----------------------------
+//
+// Waiting for a frame before packing the next left the GPU with nothing to do
+// for about 3 ms a frame: the CPU waking up, packing and encoding. So the next
+// one is submitted first and the wait comes after. Everything the host writes
+// for it goes through put and put_zero, which while staging keep the bytes in
+// the frame's own buffer; its command buffers copy them into place first
+// (encode_staged), and the queue runs those after the frame before.
+
+static void add_staged(MTLBackend *b, id<MTLBuffer> src, size_t from, id<MTLBuffer> dst, size_t off, size_t len) {
+    if (b->staged_n == b->staged_cap) {
+        b->staged_cap = b->staged_cap ? 2 * b->staged_cap : 64;
+        b->staged = realloc(b->staged, b->staged_cap * sizeof(StagedWrite));
+    }
+    b->staged[b->staged_n++] = (StagedWrite){ src ? CFRetain((__bridge CFTypeRef)src) : NULL,
+                                              CFRetain((__bridge CFTypeRef)dst), from, off, len };
+}
+
+static void put(MTLBackend *b, id<MTLBuffer> dst, size_t off, const void *data, size_t len) {
+    if (len == 0) return;
+    // A blit copies whole words.
+    if (!b->staging || ((off | len) & 3)) {
+        if (b->staging) mtl_settle(b);
+        memcpy((char *)[dst contents] + off, data, len);
+        return;
+    }
+    Frame *f = &b->frames[b->cur];
+    if (!f->stage || f->stage_used + len > [f->stage length]) {
+        size_t n = f->stage ? 2 * [f->stage length] : 1 << 16;
+        while (n < len) n *= 2;
+        // Writes already staged keep the old buffer.
+        if (f->stage) CFRelease((__bridge CFTypeRef)f->stage);
+        f->stage = keep([b->dev newBufferWithLength:n options:MTLResourceStorageModeShared]);
+        f->stage_used = 0;
+    }
+    memcpy((char *)[f->stage contents] + f->stage_used, data, len);
+    add_staged(b, f->stage, f->stage_used, dst, off, len);
+    f->stage_used += (len + 15) & ~(size_t)15;
+}
+
+static void put_zero(MTLBackend *b, id<MTLBuffer> dst, size_t len) {
+    if (b->staging) add_staged(b, nil, 0, dst, 0, len);
+    else memset([dst contents], 0, len);
+}
+
+static void drop_staged(MTLBackend *b) {
+    for (int i = 0; i < b->staged_n; i++) {
+        if (b->staged[i].src) CFRelease(b->staged[i].src);
+        CFRelease(b->staged[i].dst);
+    }
+    b->staged_n = 0;
+}
+
+static void encode_staged(MTLBackend *b, id<MTLCommandBuffer> cb) {
+    if (b->staged_n == 0) return;
+    id<MTLBlitCommandEncoder> bl = [cb blitCommandEncoder];
+    for (int i = 0; i < b->staged_n; i++) {
+        const StagedWrite *w = &b->staged[i];
+        id<MTLBuffer> dst = (__bridge id<MTLBuffer>)w->dst;
+        if (w->src) [bl copyFromBuffer:(__bridge id<MTLBuffer>)w->src sourceOffset:w->from
+                              toBuffer:dst destinationOffset:w->off size:w->len];
+        else [bl fillBuffer:dst range:NSMakeRange(w->off, w->len) value:0];
+    }
+    [bl endEncoding];
+    drop_staged(b);
+}
+
+// settle_staged makes the staged writes now. Nothing may be in flight.
+static void settle_staged(MTLBackend *b) {
+    for (int i = 0; i < b->staged_n; i++) {
+        const StagedWrite *w = &b->staged[i];
+        char *dst = (char *)[(__bridge id<MTLBuffer>)w->dst contents] + w->off;
+        if (w->src) memcpy(dst, (char *)[(__bridge id<MTLBuffer>)w->src contents] + w->from, w->len);
+        else memset(dst, 0, w->len);
+    }
+    drop_staged(b);
+}
+
+void mtl_settle(MTLBackend *b) {
+    // Not collected here: the caller still gets its frame from mtl_wait.
+    for (int i = 0; i < FRAMES; i++)
+        if (b->frames[i].cb) [b->frames[i].cb waitUntilCompleted];
+    settle_staged(b);
+    b->staging = 0;
+}
+
+int mtl_pending(MTLBackend *b) {
+    return (b->frames[0].cb != nil) + (b->frames[1].cb != nil);
+}
+
+void mtl_frame_begin(MTLBackend *b, int staging) {
+    // Left over from a frame that failed before it was submitted.
+    if (b->staged_n) mtl_settle(b);
+    if (b->frames[b->cur].cb) b->cur ^= 1;
+    b->frames[b->cur].stage_used = 0;
+    b->staging = staging;
+}
+
 static void release_blas(Blas *bl) {
     if (bl->as) CFRelease((__bridge CFTypeRef)bl->as);
     if (bl->boxes) CFRelease((__bridge CFTypeRef)bl->boxes);
@@ -306,8 +436,16 @@ static void release_blas(Blas *bl) {
 
 void mtl_free(MTLBackend *b) {
     if (!b) return;
-    mtl_wait(b, NULL, 0);
-    if (b->pass_samples) CFRelease((__bridge CFTypeRef)b->pass_samples);
+    while (mtl_pending(b)) mtl_wait(b, NULL, 0);
+    settle_staged(b);
+    free(b->staged);
+    for (int i = 0; i < FRAMES; i++) {
+        Frame *f = &b->frames[i];
+        if (f->out) CFRelease((__bridge CFTypeRef)f->out);
+        if (f->fi_read) CFRelease((__bridge CFTypeRef)f->fi_read);
+        if (f->pass_samples) CFRelease((__bridge CFTypeRef)f->pass_samples);
+        if (f->stage) CFRelease((__bridge CFTypeRef)f->stage);
+    }
     if (b->aa_cache) CFRelease((__bridge CFTypeRef)b->aa_cache);
     if (b->feat_queue) {
         // A specialized build still running reads b->kernels and stores into
@@ -346,7 +484,6 @@ void mtl_free(MTLBackend *b) {
         if (b->fi_depth) CFRelease((__bridge CFTypeRef)b->fi_depth);
         if (b->fi_motion) CFRelease((__bridge CFTypeRef)b->fi_motion);
         if (b->fi_out) CFRelease((__bridge CFTypeRef)b->fi_out);
-        if (b->fi_read) CFRelease((__bridge CFTypeRef)b->fi_read);
         if (b->taa) CFRelease((__bridge CFTypeRef)b->taa);
         if (b->taa_hin) CFRelease((__bridge CFTypeRef)b->taa_hin);
         if (b->taa_hout) CFRelease((__bridge CFTypeRef)b->taa_hout);
@@ -407,7 +544,7 @@ int mtl_alloc(MTLBackend *b, int binding, size_t size) {
 int mtl_write(MTLBackend *b, int binding, const void *data, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (len > [b->buffers[binding] length]) return 0;
-    memcpy([b->buffers[binding] contents], data, len);
+    put(b, b->buffers[binding], 0, data, len);
     if (binding == 2 || binding == 15) b->mot_dirty = 1;
     return 1;
 }
@@ -415,7 +552,7 @@ int mtl_write(MTLBackend *b, int binding, const void *data, size_t len) {
 int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (off + len > [b->buffers[binding] length]) return 0;
-    memcpy((char *)[b->buffers[binding] contents] + off, data, len);
+    put(b, b->buffers[binding], off, data, len);
     if (binding == 2 || binding == 15) b->mot_dirty = 1;
     return 1;
 }
@@ -423,7 +560,7 @@ int mtl_write_at(MTLBackend *b, int binding, size_t off, const void *data, size_
 int mtl_zero(MTLBackend *b, int binding, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (len > [b->buffers[binding] length]) len = [b->buffers[binding] length];
-    memset([b->buffers[binding] contents], 0, len);
+    put_zero(b, b->buffers[binding], len);
     if (binding == 2 || binding == 15) b->mot_dirty = 1;
     return 1;
 }
@@ -432,6 +569,18 @@ int mtl_read(MTLBackend *b, int binding, void *dst, size_t len) {
     if (binding < 0 || binding >= MAX_BUFFERS || !b->buffers[binding]) return 0;
     if (len > [b->buffers[binding] length]) return 0;
     memcpy(dst, [b->buffers[binding] contents], len);
+    return 1;
+}
+
+void mtl_output(MTLBackend *b, int binding, size_t len) {
+    b->out_binding = binding;
+    b->out_len = len;
+}
+
+int mtl_read_frame(MTLBackend *b, void *dst, size_t len) {
+    Frame *f = &b->frames[b->done];
+    if (!f->out || len > [f->out length]) return 0;
+    memcpy(dst, [f->out contents], len);
     return 1;
 }
 
@@ -530,9 +679,10 @@ static size_t refit_need(MTLBackend *b, MTLAccelerationStructureDescriptor *d) {
 void mtl_accel_move(MTLBackend *b, int blocker, int at, const float *box) {
     Blas *bl = blocker ? &b->block : &b->geom;
     if (at < 0 || at >= bl->count) return;
-    MTLAxisAlignedBoundingBox *bb = (MTLAxisAlignedBoundingBox *)[bl->boxes contents];
-    bb[at].min = (MTLPackedFloat3){ box[0], box[1], box[2] };
-    bb[at].max = (MTLPackedFloat3){ box[3], box[4], box[5] };
+    MTLAxisAlignedBoundingBox bb;
+    bb.min = (MTLPackedFloat3){ box[0], box[1], box[2] };
+    bb.max = (MTLPackedFloat3){ box[3], box[4], box[5] };
+    put(b, bl->boxes, (size_t)at * sizeof(bb), &bb, sizeof(bb));
 }
 
 // No wait. This runs every frame something moves, and waiting put a whole GPU
@@ -559,6 +709,7 @@ int mtl_accel_update(MTLBackend *b, int rebuild, int which, char *err, int errn)
             set_err(err, errn, @"accel update before build"); return 0;
         }
         id<MTLCommandBuffer> cb = [b->queue commandBuffer];
+        encode_staged(b, cb); // the moved boxes among them
         id<MTLAccelerationStructureCommandEncoder> enc = [cb accelerationStructureCommandEncoder];
         if (rebuild) {
             for (int i = 0; i < 2; i++) {
@@ -680,7 +831,8 @@ static void encode_fi(MTLBackend *b, id<MTLCommandBuffer> cb) {
         sourceBytesPerImage:(NSUInteger)w * h * 4 sourceSize:MTLSizeMake(w, h, 1)
                  toTexture:cur destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(0, 0, 0)];
     [bl endEncoding];
-    b->fi_valid = 0;
+    Frame *fr = &b->frames[b->cur];
+    fr->fi_ok = 0;
     if (b->fi_have_prev) {
         id<MTLFXFrameInterpolator> f = b->fi;
         f.colorTexture = cur;
@@ -703,10 +855,10 @@ static void encode_fi(MTLBackend *b, id<MTLCommandBuffer> cb) {
         b->fi_reset = 0;
         id<MTLBlitCommandEncoder> rb = [cb blitCommandEncoder];
         [rb copyFromTexture:b->fi_out sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
-                 sourceSize:MTLSizeMake(w, h, 1) toBuffer:b->fi_read destinationOffset:0
+                 sourceSize:MTLSizeMake(w, h, 1) toBuffer:fr->fi_read destinationOffset:0
         destinationBytesPerRow:w * 4 destinationBytesPerImage:(NSUInteger)w * h * 4];
         [rb endEncoding];
-        b->fi_valid = 1;
+        fr->fi_ok = 1;
     }
     b->fi_have_prev = 1;
     b->fi_cur ^= 1;
@@ -774,35 +926,35 @@ static void encode_prev(MTLBackend *b, id<MTLCommandBuffer> cb) {
 }
 
 // note_pass_times reads the timestamps of the frame cb just completed. Called
-// only after it has, and before the next frame is encoded, so the one sample
-// buffer is never written and read at once.
-static void note_pass_times(MTLBackend *b, id<MTLCommandBuffer> cb) {
+// only after it has.
+static void note_pass_times(MTLBackend *b, Frame *f) {
+    id<MTLCommandBuffer> cb = f->cb;
     b->done_n = 0;
-    if (!b->pass_samples || b->pass_n == 0) return;
-    NSData *d = [b->pass_samples resolveCounterRange:NSMakeRange(0, 2 * b->pass_n)];
-    if (!d || d.length < sizeof(MTLCounterResultTimestamp) * 2 * b->pass_n) return;
+    if (!f->pass_samples || f->pass_n == 0) return;
+    NSData *d = [f->pass_samples resolveCounterRange:NSMakeRange(0, 2 * f->pass_n)];
+    if (!d || d.length < sizeof(MTLCounterResultTimestamp) * 2 * f->pass_n) return;
     const MTLCounterResultTimestamp *ts = (const MTLCounterResultTimestamp *)d.bytes;
     uint64_t t0 = UINT64_MAX;
-    for (int i = 0; i < 2 * b->pass_n; i++) {
+    for (int i = 0; i < 2 * f->pass_n; i++) {
         if (ts[i].timestamp != MTLCounterErrorValue && ts[i].timestamp < t0) t0 = ts[i].timestamp;
     }
     const double ms = b->pass_ns_per_tick / 1e6;
-    for (int i = 0; i < b->pass_n; i++) {
+    for (int i = 0; i < f->pass_n; i++) {
         const uint64_t s = ts[2 * i].timestamp, e = ts[2 * i + 1].timestamp;
         if (s == MTLCounterErrorValue || e == MTLCounterErrorValue || e < s) continue;
         const int n = b->done_n++;
-        b->done_k1[n] = b->pass_k1[i];
-        b->done_k2[n] = b->pass_k2[i];
+        b->done_k1[n] = f->pass_k1[i];
+        b->done_k2[n] = f->pass_k2[i];
         b->done_start_ms[n] = (double)(s - t0) * ms;
         b->done_ms[n] = (double)(e - s) * ms;
     }
     b->done_gpu_start = cb.GPUStartTime;
 }
 
-static void note_gpu_time(MTLBackend *b, id<MTLCommandBuffer> cb) {
-    const CFTimeInterval t = cb.GPUEndTime - cb.GPUStartTime;
+static void note_gpu_time(MTLBackend *b, Frame *f) {
+    const CFTimeInterval t = f->cb.GPUEndTime - f->cb.GPUStartTime;
     if (t > 0) b->gpu_ms = t * 1000.0;
-    note_pass_times(b, cb);
+    note_pass_times(b, f);
 }
 
 // pass_encoder opens a compute encoder for kernel k1 (and k2, an overlapping
@@ -810,18 +962,19 @@ static void note_gpu_time(MTLBackend *b, id<MTLCommandBuffer> cb) {
 // end; past MAX_PASSES the rest of the frame goes untimed.
 static id<MTLComputeCommandEncoder> pass_encoder(MTLBackend *b, id<MTLCommandBuffer> cb,
                                                  MTLDispatchType type, int k1, int k2) {
-    if (!b->pass_timing || !b->pass_samples || b->pass_n >= MAX_PASSES) {
+    Frame *f = &b->frames[b->cur];
+    if (!b->pass_timing || !f->pass_samples || f->pass_n >= MAX_PASSES) {
         return [cb computeCommandEncoderWithDispatchType:type];
     }
     MTLComputePassDescriptor *d = [MTLComputePassDescriptor computePassDescriptor];
     d.dispatchType = type;
     MTLComputePassSampleBufferAttachmentDescriptor *a = d.sampleBufferAttachments[0];
-    a.sampleBuffer = b->pass_samples;
-    a.startOfEncoderSampleIndex = 2 * b->pass_n;
-    a.endOfEncoderSampleIndex = 2 * b->pass_n + 1;
-    b->pass_k1[b->pass_n] = k1;
-    b->pass_k2[b->pass_n] = k2;
-    b->pass_n++;
+    a.sampleBuffer = f->pass_samples;
+    a.startOfEncoderSampleIndex = 2 * f->pass_n;
+    a.endOfEncoderSampleIndex = 2 * f->pass_n + 1;
+    f->pass_k1[f->pass_n] = k1;
+    f->pass_k2[f->pass_n] = k2;
+    f->pass_n++;
     return [cb computeCommandEncoderWithDescriptor:d];
 }
 
@@ -830,7 +983,7 @@ int mtl_pass_timing(MTLBackend *b, int on) {
         b->pass_timing = 0;
         return 1;
     }
-    if (!b->pass_samples) {
+    if (!b->frames[0].pass_samples) {
         if (![b->dev supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) return 0;
         id<MTLCounterSet> set = nil;
         for (id<MTLCounterSet> s in b->dev.counterSets) {
@@ -842,9 +995,12 @@ int mtl_pass_timing(MTLBackend *b, int on) {
         d.storageMode = MTLStorageModeShared;
         d.sampleCount = 2 * MAX_PASSES;
         NSError *e = nil;
-        id<MTLCounterSampleBuffer> sb = [b->dev newCounterSampleBufferWithDescriptor:d error:&e];
-        if (!sb) return 0;
-        b->pass_samples = keep(sb);
+        id<MTLCounterSampleBuffer> sb[FRAMES];
+        for (int i = 0; i < FRAMES; i++) {
+            sb[i] = [b->dev newCounterSampleBufferWithDescriptor:d error:&e];
+            if (!sb[i]) return 0;
+        }
+        for (int i = 0; i < FRAMES; i++) b->frames[i].pass_samples = keep(sb[i]);
         // GPU timestamps are in device ticks. Calibrate them against the wall
         // clock over a short interval rather than trusting a unit.
         MTLTimestamp c0, g0, c1, g1;
@@ -924,7 +1080,10 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
     @autoreleasepool {
         id<MTLCommandBuffer> cb = [b->queue commandBuffer];
         id<MTLComputeCommandEncoder> enc = nil;
-        b->pass_n = 0;
+        Frame *f = &b->frames[b->cur];
+        f->pass_n = 0;
+        f->fi_ok = 0;
+        encode_staged(b, cb);
         for (int i = 0; i < b->n_kernels; i++) {
             if (enabled && !enabled[i]) continue;
             Kernel *k = &b->kernels[i];
@@ -971,7 +1130,7 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
             [enc dispatchThreadgroups:MTLSizeMake(gx, gy, 1)
                 threadsPerThreadgroup:MTLSizeMake(k->tx, k->ty, 1)];
             [enc memoryBarrierWithScope:MTLBarrierScopeBuffers | MTLBarrierScopeTextures];
-            if (b->pass_timing && b->pass_samples) {
+            if (b->pass_timing && f->pass_samples) {
                 // One kernel per timed encoder. Encoders in one command
                 // buffer are ordered by Metal's hazard tracking, so this
                 // keeps the barrier's guarantee.
@@ -997,19 +1156,21 @@ static int run_chain(MTLBackend *b, int gx, int gy, const int *enabled, int wait
         }
         if (b->scene) encode_prev(b, cb);
         if (b->fi_on && b->fi) encode_fi(b, cb);
+        if (b->out_len && b->buffers[b->out_binding]) {
+            // The next frame may be writing this binding when the host reads.
+            if (!f->out || [f->out length] != b->out_len) {
+                if (f->out) CFRelease((__bridge CFTypeRef)f->out);
+                f->out = keep([b->dev newBufferWithLength:b->out_len options:MTLResourceStorageModeShared]);
+            }
+            id<MTLBlitCommandEncoder> ob = [cb blitCommandEncoder];
+            [ob copyFromBuffer:b->buffers[b->out_binding] sourceOffset:0 toBuffer:f->out destinationOffset:0 size:b->out_len];
+            [ob endEncoding];
+        }
         [cb commit];
-        if (!wait) {
-            // Pipelined: the caller collects it with mtl_wait before touching
-            // any buffer this frame reads.
-            b->inflight = keep(cb);
-            return 1;
-        }
-        [cb waitUntilCompleted];
-        note_gpu_time(b, cb);
-        if ([cb error]) {
-            set_err(err, errn, [NSString stringWithFormat:@"frame: %@", [cb error]]);
-            return 0;
-        }
+        b->staging = 0;
+        f->cb = keep(cb);
+        // Pipelined: the caller collects it with mtl_wait.
+        if (wait) return mtl_wait(b, err, errn);
         return 1;
     }
 }
@@ -1287,7 +1448,8 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
         apply_ready_features(b);
         // Rewritten every frame: a rebuild replaces the acceleration
         // structures, and the whole thing is a few hundred bytes.
-        uint8_t *sc = (uint8_t *)[b->scene contents];
+        uint8_t sc[SCENE_BYTES];
+        memset(sc, 0, sizeof sc);
         for (int i = 0; i < SCENE_BINDINGS; i++) {
             uint64_t a = b->buffers[i] ? [b->buffers[i] gpuAddress] : 0;
             memcpy(sc + 8 * i, &a, 8);
@@ -1669,17 +1831,22 @@ int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t a
             memcpy(sc + SCENE_FXQ_GRAD, &ga, 8);
         }
         memcpy(sc + SCENE_FX_PREV, b->fx_prev, sizeof(b->fx_prev));
+        put(b, b->scene, 0, sc, sizeof sc);
     }
     return run_chain(b, gx, gy, enabled, wait, err, errn);
 }
 
 int mtl_wait(MTLBackend *b, char *err, int errn) {
-    if (!b->inflight) return 1;
+    // The older one first.
+    const int i = b->frames[b->cur ^ 1].cb ? b->cur ^ 1 : b->cur;
+    Frame *f = &b->frames[i];
+    if (!f->cb) return 1;
     @autoreleasepool {
-        id<MTLCommandBuffer> cb = b->inflight;
-        b->inflight = nil;
+        id<MTLCommandBuffer> cb = f->cb;
         [cb waitUntilCompleted];
-        note_gpu_time(b, cb);
+        note_gpu_time(b, f);
+        f->cb = nil;
+        b->done = i;
         NSError *e = [cb error];
         int ok = e == nil;
         if (!ok) set_err(err, errn, [NSString stringWithFormat:@"frame: %@", e]);
@@ -1960,8 +2127,7 @@ void mtl_fx_mov_frame(MTLBackend *b, int moving) {
 
 // Moving bodies for the next frame: fade is one float per prims[] entry (n of
 // them; 0 turns the whole mechanism off), proxy nproxy (prims[] index, fade
-// bits) pairs. Written host-side into shared buffers, so the caller must not
-// have a frame in flight (Render waits first).
+// bits) pairs.
 // Each level's and haze box's air (Scene.fog_air), the boxes (Scene.fog_box),
 // last frame's camera (Scene.fog_prev) and how far the volume reaches; mtl_pure_frame puts them in the scene buffer.
 void mtl_fog(MTLBackend *b, int on, const float *air, const float *boxes, int nbox, const float *gates, int ngate, const float *prev, float far_t, int reset) {
@@ -2054,7 +2220,7 @@ int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy
             b->dyn_fade_cap = b->dyn_fade ? need : 0;
             if (!b->dyn_fade) return 0;
         }
-        memcpy([b->dyn_fade contents], fade, need);
+        put(b, b->dyn_fade, 0, fade, need);
         if (!b->dyn_proxy) {
             b->dyn_proxy = keep([b->dev newBufferWithLength:DYN_PROXY_MAX * 8 options:MTLResourceStorageModeShared]);
             if (!b->dyn_proxy) return 0;
@@ -2066,9 +2232,9 @@ int mtl_dyn_frame(MTLBackend *b, const float *fade, int n, const uint32_t *proxy
                                                     options:MTLResourceStorageModeShared]);
             if (!b->dyn_probe) return 0;
         }
-        memset([b->dyn_probe contents], 0, DYN_PROXY_MAX * DYN_PROBE_BINS * 16);
+        put_zero(b, b->dyn_probe, DYN_PROXY_MAX * DYN_PROBE_BINS * 16);
         if (nproxy > DYN_PROXY_MAX) nproxy = DYN_PROXY_MAX;
-        if (nproxy > 0) memcpy([b->dyn_proxy contents], proxy, (size_t)nproxy * 8);
+        if (nproxy > 0) put(b, b->dyn_proxy, 0, proxy, (size_t)nproxy * 8);
         b->dyn_proxy_n = nproxy > 0 ? (uint32_t)nproxy : 0u;
         b->dyn_on = 1;
         return 1;
@@ -2109,8 +2275,9 @@ int mtl_fi_init(MTLBackend *b, int w, int h, int output_binding, float fov_deg, 
             *tex[i].dst = keep([b->dev newTextureWithDescriptor:td]);
             if (!*tex[i].dst) { set_err(err, errn, @"create frame interpolation texture"); return 0; }
         }
-        b->fi_read = keep([b->dev newBufferWithLength:(NSUInteger)w * h * 4 options:MTLResourceStorageModeShared]);
-        if (!b->fi_read) { set_err(err, errn, @"create frame interpolation readback"); return 0; }
+        for (int i = 0; i < FRAMES; i++)
+            b->frames[i].fi_read = keep([b->dev newBufferWithLength:(NSUInteger)w * h * 4 options:MTLResourceStorageModeShared]);
+        if (!b->frames[0].fi_read || !b->frames[1].fi_read) { set_err(err, errn, @"create frame interpolation readback"); return 0; }
         b->fi_output = output_binding;
         b->fi_fov = fov_deg;
         b->fi_w = w; b->fi_h = h;
@@ -2129,8 +2296,9 @@ void mtl_fi_frame(MTLBackend *b, int on, float dt) {
 }
 
 int mtl_fi_read(MTLBackend *b, void *dst, size_t n) {
-    if (!b->fi_on || !b->fi_valid || !b->fi_read) return 0;
-    memcpy(dst, [b->fi_read contents], n);
+    const Frame *f = &b->frames[b->done];
+    if (!f->fi_ok || !f->fi_read) return 0;
+    memcpy(dst, [f->fi_read contents], n);
     return 1;
 }
 

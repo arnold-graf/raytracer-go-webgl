@@ -154,17 +154,35 @@ not snapshotted, so it has not been A/B'd.
 
 ## Pipelining
 
-`SetPipelined(true)`, the WebGPU backend's scheme: `Render` submits this frame
-and returns the previous one, so the GPU renders while the game updates and
-draws. Enabled in `main.go` for both Metal backends; off for tests, `gpuprof`
-and preview, which want same-frame results.
+`SetPipelined(true)`: `Render` submits this frame and returns the previous one,
+so the GPU renders while the game updates and draws. Enabled in `main.go`; off
+for tests, `gpuprof` and preview, which want same-frame results.
 
-The ordering is the safety argument. `Render` **collects frame N−1 before
-packing frame N**: the buffers are shared storage written in place, and a refit
-updates acceleration structures in place, so nothing may be written while the
-previous frame can still read it. The overlap this buys is the GPU against the
-rest of the game loop, not against packing -- packing overlapping too would need
-double-buffered uploads.
+**Queue first, then wait (2027-01-01).** `Render` packs, encodes and commits
+frame N while the GPU may still be on frame N-1, and only then waits for N-1 and
+returns it. Until then it waited first, so the GPU sat idle while the CPU woke
+up, packed, encoded and committed: about 3 ms a frame in a recording of the
+game, which turned 16 ms of GPU work into 52 fps. Sound, physics and NPCs were
+not the cause: they run while the GPU is busy.
+
+Frame N-1 may still be reading the shared buffers, so the CPU must not write
+them in place. Each frame therefore has its own staging buffer: `mtl_write`,
+`mtl_zero`, moved acceleration-structure data and the scene constants go there,
+and blits at the start of the frame's own command buffers copy them into place
+in GPU order. The finished picture, pass timestamps and interpolation readback
+are per frame too. A full acceleration-structure rebuild still waits for the
+GPU first (`mtl_settle`).
+
+`RT_QUEUE=0` restores waiting first, for A/B. `TestQueuedFramesMatchWaitingOnes`
+checks that both give identical frames through moves, refits, a rebuild and a
+scene change. With 2 ms of simulated game work per frame:
+
+| | wait first | queue first |
+|---|---|---|
+| Karlsgasse 4 cafe | 11.7 ms | 10.9 ms |
+| walking on Karlsplatz | 8.6 ms | 7.8 ms |
+
+The table below predates this and compares pipelining with none.
 
 `gpuprof -pipelined -cpu-ms N` stands in for the game loop with a sleep:
 

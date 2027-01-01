@@ -266,7 +266,8 @@ When the GPU needs more than a sixtieth of a second per frame, MetalFX
 motion, so motion stays smooth at a lower render rate.
 
 Meanwhile the CPU is already preparing the next frame (camera, physics,
-anything that moved), so the GPU never waits for it. That is **pipelining**.
+anything that moved) and queues it before this one is finished, so the GPU can
+go straight on. That is **pipelining**.
 
 ## A frame in numbers
 

@@ -67,6 +67,7 @@ func New(w, h int) (*Renderer, error) {
 			return nil, fmt.Errorf("metal: allocate binding %d (%d bytes)", b, n)
 		}
 	}
+	C.mtl_output(r.b, outputBinding, C.size_t(w*h*4))
 	// An argument-buffer pointer has no length of its own.
 	r.aaListLen = uint32(sizes[aaListBinding] / 4)
 	for _, k := range chain {

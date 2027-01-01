@@ -1102,17 +1102,31 @@ func (g *Game) shouldTrace() bool {
 		g.recordTrace(now)
 		return true
 	}
-	if g.nextTrace.IsZero() || !now.Before(g.nextTrace) {
-		interval := time.Second / time.Duration(g.fpsCap)
-		g.nextTrace = g.nextTrace.Add(interval)
-		if g.nextTrace.Before(now) {
-			// Fell behind (e.g. a slow frame or a just-changed cap); re-anchor.
-			g.nextTrace = now.Add(interval)
-		}
+	due, next := traceDue(now, g.nextTrace, time.Second/time.Duration(g.fpsCap))
+	g.nextTrace = next
+	if due {
 		g.recordTrace(now)
-		return true
 	}
-	return false
+	return due
+}
+
+// capSlack is how early a Draw may come and still trace. Draws arrive on the
+// display's refreshes, give or take; one a hair before the deadline would
+// otherwise trace nothing and lose the whole refresh.
+const capSlack = 2 * time.Millisecond
+
+// traceDue reports whether a Draw at now should trace under a cap of one frame
+// per interval, and the deadline after it.
+func traceDue(now, deadline time.Time, interval time.Duration) (bool, time.Time) {
+	if !deadline.IsZero() && now.Add(capSlack).Before(deadline) {
+		return false, deadline
+	}
+	deadline = deadline.Add(interval)
+	if deadline.Before(now) {
+		// Fell behind (e.g. a slow frame or a just-changed cap); re-anchor.
+		deadline = now.Add(interval)
+	}
+	return true, deadline
 }
 
 // recordTrace updates the smoothed trace-rate estimate from the gap between

@@ -64,8 +64,18 @@ void mtl_accel_frame(MTLBackend *b, const float *rows9);
 // buffer (msl/scene.h) at index 0 and, when traces is set, their RTTables at 1.
 int mtl_pure_kernel(MTLBackend *b, const char *name, int tx, int ty, int indirect,
                     int traces, char *err, int errn);
-// wait=0 commits without waiting (pipelining); mtl_wait collects that frame
-// and must run before anything the frame reads is written again.
+// A frame starts with mtl_frame_begin, before anything is written for it. With
+// staging, the frame before may still be rendering: the writes are then made by
+// the GPU, in order, and mtl_settle waits for that frame and turns staging off
+// (for what cannot be staged: new buffers, a rebuild). wait=0 submits without
+// waiting; mtl_wait collects the oldest submitted frame, whose picture
+// mtl_read_frame then copies out. At most two may be pending.
+void mtl_frame_begin(MTLBackend *b, int staging);
+void mtl_settle(MTLBackend *b);
+int mtl_pending(MTLBackend *b);
+// mtl_output names the binding that holds the finished picture, and its size.
+void mtl_output(MTLBackend *b, int binding, size_t len);
+int mtl_read_frame(MTLBackend *b, void *dst, size_t len);
 int mtl_pure_frame(MTLBackend *b, int gx, int gy, const int *enabled, uint32_t aa_list_len,
                    int wait, char *err, int errn);
 int mtl_wait(MTLBackend *b, char *err, int errn);

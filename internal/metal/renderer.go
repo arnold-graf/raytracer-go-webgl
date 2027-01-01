@@ -28,6 +28,7 @@ import (
 	"raytracer/internal/render"
 	"raytracer/internal/scene"
 	"raytracer/internal/scenepack"
+	"raytracer/internal/texture"
 	"raytracer/internal/vec"
 )
 
@@ -69,6 +70,7 @@ type Renderer struct {
 	pipelined bool
 	inflight  bool
 	presented bool
+	queued    int // frames submitted behind one still in flight
 
 	// MetalFX state.
 	fxOK       bool
@@ -161,33 +163,30 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 	if r.b == nil || cam == nil || len(buf) < r.w*r.h*4 {
 		return
 	}
-	n := r.w * r.h * 4
 	errp := (*C.char)(unsafe.Pointer(&r.errBuf[0]))
+	r.phase = render.PhaseTimings{}
 	t0 := time.Now()
-	var tWait, tRead time.Time
-	// Pipelined: finish the frame the GPU was rendering while the game ran its
-	// update and draw, and hand it back. This has to happen before packing:
-	// the buffers are shared-storage and written in place, and so are the
-	// acceleration structures a refit updates, so nothing below may run while
-	// that frame can still read them.
-	if r.inflight {
-		r.inflight = false
-		if C.mtl_wait(r.b, errp, C.int(len(r.errBuf))) == 0 {
-			r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
-			return
-		}
-		tWait = time.Now()
-		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
-		r.readInterpolated()
-		r.readProfile()
-		r.traceGPU()
-		tRead = time.Now()
-	} else {
-		tWait, tRead = t0, t0
-	}
 	fv := r.fxView(v)
 	f := r.packer.Pack(cam, fv, r.w, r.h)
-	tPack := time.Now()
+	at := r.phaseDone("pack", &r.phase.Pack, t0)
+	// Pipelined, the GPU may still be rendering the last frame. Queue this one
+	// behind it and only then wait for it: waiting first left the GPU idle for
+	// about 3 ms a frame. When this frame cannot be queued, the last one has to
+	// finish first, since the buffers below are then written in place.
+	ahead := r.inflight && r.canQueue(f)
+	if r.inflight && !ahead {
+		r.inflight = false
+		if !r.collect(buf) {
+			return
+		}
+		at = time.Now()
+	}
+	stage := C.int(0)
+	if ahead {
+		stage = 1
+		r.queued++
+	}
+	C.mtl_frame_begin(r.b, stage)
 	if r.profiling || r.heat {
 		// params.profile_enabled: bit 0 the counters, bit 1 the heatmap
 		// (msl/profile_decl.h PROF_COUNTERS, PROF_HEAT).
@@ -221,12 +220,12 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 			return
 		}
 	}
-	tUpload := time.Now()
+	at = r.phaseDone("upload", &r.phase.Upload, at)
 	if err := r.syncAccel(f); err != nil {
 		r.fail(buf, err)
 		return
 	}
-	tAccel := time.Now()
+	at = r.phaseDone("accel", &r.phase.Accel, at)
 	C.mtl_write(r.b, C.int(aaDispatchBinding), unsafe.Pointer(&r.aaReset[0]), C.size_t(len(r.aaReset)))
 
 	r.syncFeatures(fv, f.Features)
@@ -258,38 +257,66 @@ func (r *Renderer) Render(buf []byte, cam *camera.Camera, v *render.View, _ int)
 		r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
 		return
 	}
-	tSubmit := time.Now()
-	ms := func(a, b time.Time) float64 { return float64(b.Sub(a).Microseconds()) / 1000 }
-	r.phase = render.PhaseTimings{
-		Wait: ms(t0, tWait), Readback: ms(tWait, tRead), Pack: ms(tRead, tPack),
-		Upload: ms(tPack, tUpload), Accel: ms(tUpload, tAccel), Submit: ms(tAccel, tSubmit),
-		Total: ms(t0, tSubmit),
-	}
-	if frametrace.Active() {
-		for _, s := range [...]struct {
-			name     string
-			from, to time.Time
-		}{
-			{"wait for GPU", t0, tWait}, {"readback", tWait, tRead}, {"pack", tRead, tPack},
-			{"upload", tPack, tUpload}, {"accel", tUpload, tAccel}, {"submit", tAccel, tSubmit},
-		} {
-			if s.to.After(s.from) {
-				frametrace.Add("render", s.name, s.from, s.to.Sub(s.from))
-			}
+	r.phaseDone("submit", &r.phase.Submit, at)
+	r.inflight = wait == 0
+	switch {
+	case ahead:
+		if !r.collect(buf) { // the last frame; this one is collected next call
+			return
 		}
+	case wait == 1:
+		r.readFrame(buf)
 	}
-	if wait == 0 {
-		// buf keeps the previous frame, read above; this one is collected
-		// next call.
-		r.inflight = true
-	} else {
-		C.mtl_read(r.b, C.int(outputBinding), unsafe.Pointer(&buf[0]), C.size_t(n))
-		r.readInterpolated()
-		r.readProfile()
-		r.traceGPU()
-	}
+	r.phase.Total = msSince(t0)
 	r.presented = true
 	r.frameErr = nil
+}
+
+func msSince(t time.Time) float64 { return float64(time.Since(t).Microseconds()) / 1000 }
+
+// phaseDone records a phase of Render that began at from, and returns the time
+// it ended.
+func (r *Renderer) phaseDone(name string, ms *float64, from time.Time) time.Time {
+	now := time.Now()
+	*ms = float64(now.Sub(from).Microseconds()) / 1000
+	if frametrace.Active() {
+		frametrace.Add("render", name, from, now.Sub(from))
+	}
+	return now
+}
+
+// canQueue reports whether the frame can be submitted while the GPU renders the
+// last one. Not when it replaces or rebuilds what that one reads, nor when
+// counters that both would write are on. RT_QUEUE=0 never does, to compare.
+func (r *Renderer) canQueue(f *scenepack.Frame) bool {
+	if f.StaticChanged || !r.built || r.profiling || r.heat || r.profInflight || r.heatInflight {
+		return false
+	}
+	if _, ver := texture.Images(); ver != r.imageVer {
+		return false
+	}
+	return os.Getenv("RT_QUEUE") != "0"
+}
+
+// collect waits for the oldest submitted frame and copies out its picture.
+func (r *Renderer) collect(buf []byte) bool {
+	from := time.Now()
+	if C.mtl_wait(r.b, (*C.char)(unsafe.Pointer(&r.errBuf[0])), C.int(len(r.errBuf))) == 0 {
+		r.fail(buf, fmt.Errorf("%s", cstr(r.errBuf)))
+		return false
+	}
+	from = r.phaseDone("wait for GPU", &r.phase.Wait, from)
+	r.readFrame(buf)
+	r.phaseDone("readback", &r.phase.Readback, from)
+	return true
+}
+
+// readFrame copies out what the frame collected last left for the host.
+func (r *Renderer) readFrame(buf []byte) {
+	C.mtl_read_frame(r.b, unsafe.Pointer(&buf[0]), C.size_t(r.w*r.h*4))
+	r.readInterpolated()
+	r.readProfile()
+	r.traceGPU()
 }
 
 // SetPipelined enables one-frame-deep CPU/GPU pipelining: Render submits this frame and returns the previous one, so
@@ -467,7 +494,7 @@ func (r *Renderer) LastPhaseTimings() render.PhaseTimings {
 }
 
 // readInterpolated collects the interpolated frame belonging to the frame just
-// read back. Before the next submit: the next frame overwrites it.
+// read back.
 func (r *Renderer) readInterpolated() {
 	r.fiReady = false
 	if r.fiOK {
@@ -568,6 +595,8 @@ func (r *Renderer) syncAccel(f *scenepack.Frame) error {
 		}
 		return nil
 	}
+	// The structures the last frame may still be tracing are about to change.
+	C.mtl_settle(r.b)
 	pack := scenepack.AccelPackSplit(f.Nodes, f.Templates, f.Instances, f.BlockerSectionStart,
 		f.Prims, f.Blockers, f.DynPrims, f.DynBlockers)
 	pack.FlattenInstances(f.Prims, f.Blockers)
