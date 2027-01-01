@@ -51,3 +51,24 @@ func TestRoomyBoxes(t *testing.T) {
 		}
 	}
 }
+
+// Flames may be made of glass. They must not count as moving bodies, which would
+// start a denoiser for them; anything else of glass must.
+func TestFlamesAreNotMovingBodies(t *testing.T) {
+	at := func(x float64, flame bool) *scenepack.GPUPrimitive {
+		s := scene.Scene{Spheres: []scene.Sphere{{Radius: 0.02, Surface: scene.Surface{Mat: scene.MatGlass, Flame: flame}}}}
+		s.Spheres[0].Center.X = x
+		return &scenepack.PackPrimitives(&s)[0]
+	}
+	if bodyMoved(at(0, true), at(1, true)) {
+		t.Error("a swaying glass flame counts as a moving body")
+	}
+	if !bodyMoved(at(0, false), at(1, false)) {
+		t.Error("a moving glass body does not count as one")
+	}
+	r := &Renderer{lastAcc: &scenepack.AccelPack{}}
+	r.roomyBoxes([]scenepack.GPUPrimitive{*at(0, true)}, []uint32{0})
+	if _, ok := r.swayBox[0]; !ok {
+		t.Error("a glass flame gets no room to sway")
+	}
+}

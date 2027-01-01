@@ -55,11 +55,15 @@ func dynEnv(name string, def float64) float64 {
 }
 
 // bodyMoved reports whether a primitive's change from old to p is a body moving.
-// One that only glows, like a candle's flame, is not: it has no surface whose
-// bounce could trail, and swaying flames would keep the moving bodies' denoiser
-// running wherever a candle burns (2 ms of a 17 ms frame by the inn).
+// One that only glows is not: it has no surface whose bounce could trail. Nor is
+// a small flame, whatever it is made of: swaying candles would keep the moving
+// bodies' denoiser running wherever one burns.
 func bodyMoved(old, p *scenepack.GPUPrimitive) bool {
-	return *old != *p && !(old.Meta[1] == scene.MatEmit && p.Meta[1] == scene.MatEmit)
+	return *old != *p && !(onlyGlows(old) && onlyGlows(p))
+}
+
+func onlyGlows(p *scenepack.GPUPrimitive) bool {
+	return p.Flame() || p.Meta[1] == scene.MatEmit
 }
 
 // dynFrame updates the fades from this frame's packed primitives and hands

@@ -107,6 +107,13 @@ const primFlagTextureNormalMap uint32 = 4
 // hold its slot in the portal table (PRIM_FLAG_PORTAL in msl/types.h).
 const primFlagPortal uint32 = 8
 
+// primFlagFlame marks part of a small flame (scene.Surface.Flame). Only the
+// renderer's Go side reads it; see GPUPrimitive.Flame.
+const primFlagFlame uint32 = 16
+
+// Flame reports whether p is part of a small flame.
+func (p *GPUPrimitive) Flame() bool { return p.Meta[3]&primFlagFlame != 0 }
+
 func surfaceFlags(s scene.Surface) uint32 {
 	var f uint32
 	if s.Portal > 0 {
@@ -117,6 +124,9 @@ func surfaceFlags(s scene.Surface) uint32 {
 	}
 	if s.TextureNormalMap {
 		f |= primFlagTextureNormalMap
+	}
+	if s.Flame {
+		f |= primFlagFlame
 	}
 	return f
 }

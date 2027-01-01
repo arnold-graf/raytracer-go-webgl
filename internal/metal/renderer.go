@@ -689,7 +689,7 @@ func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 	return true, r.updateAccel(r.accelAge >= accelRebuildEvery, which)
 }
 
-// roomyBoxes gives a glowing primitive that only sways, as a flame does, a box
+// roomyBoxes gives a flame or glowing primitive, which may only sway, a box
 // with room for its whole sway, and returns the moved primitives whose box has
 // to change. A refit costs the GPU about a millisecond in a large level, and a
 // candle would ask for one every frame; its box stops growing after a few
@@ -698,7 +698,7 @@ func (r *Renderer) moveBodies(f *scenepack.Frame) (bool, error) {
 func (r *Renderer) roomyBoxes(prims []scenepack.GPUPrimitive, moved []uint32) []uint32 {
 	out := moved[:0]
 	for _, i := range moved {
-		if prims[i].Meta[1] != scene.MatEmit {
+		if !onlyGlows(&prims[i]) {
 			delete(r.swayBox, i) // it may have glowed before
 			out = append(out, i)
 			continue

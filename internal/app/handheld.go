@@ -47,13 +47,6 @@ func (h *handheld) mount(sc *scene.Scene, parts heldParts) {
 	if sc == nil {
 		return
 	}
-	// What the player holds is posed by its own code, flames included.
-	for i := range parts.spheres {
-		parts.spheres[i].Flame = false
-	}
-	for i := range parts.cylinders {
-		parts.cylinders[i].Flame = false
-	}
 	h.sc, h.parts = sc, parts
 	if old, ok := h.body(); ok {
 		sc.RemoveDynamicBody(old)

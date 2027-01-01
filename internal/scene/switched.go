@@ -103,8 +103,9 @@ type flameCache struct {
 	found              SwitchedPrims
 }
 
-// Flames lists the parts of swaying flames. Those of instanced objects are
-// left out: they stand still.
+// Flames lists the parts of swaying flames. Those of instanced objects are left
+// out, which stand still, and those of dynamic bodies, which their own code poses:
+// the flame of the lighter in the player's hand.
 func (s *Scene) Flames() SwitchedPrims {
 	if s == nil {
 		return SwitchedPrims{}
@@ -118,13 +119,19 @@ func (s *Scene) Flames() SwitchedPrims {
 	if s.staticCountsValid {
 		nSph, nCyl = min(nSph, s.staticCounts.Spheres), min(nCyl, s.staticCounts.Cylinders)
 	}
+	posed := func(i int, span func(DynamicBody) [2]int) bool {
+		return slices.ContainsFunc(s.DynamicBodies, func(b DynamicBody) bool {
+			sp := span(b)
+			return i >= sp[0] && i < sp[1]
+		})
+	}
 	for i := range s.Spheres[:nSph] {
-		if s.Spheres[i].Flame {
+		if s.Spheres[i].Flame && !posed(i, func(b DynamicBody) [2]int { return b.Spheres }) {
 			c.found.Spheres = append(c.found.Spheres, i)
 		}
 	}
 	for i := range s.Cylinders[:nCyl] {
-		if s.Cylinders[i].Flame {
+		if s.Cylinders[i].Flame && !posed(i, func(b DynamicBody) [2]int { return b.Cylinders }) {
 			c.found.Cylinders = append(c.found.Cylinders, i)
 		}
 	}
