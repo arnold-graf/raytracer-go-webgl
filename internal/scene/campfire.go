@@ -48,6 +48,10 @@ type Campfire struct {
 	// FlameScale shrinks the volumetric flame and sub-light spread (1 = default
 	// campfire size). Use ~0.25–0.35 for a handheld torch.
 	FlameScale float64
+	// Shimmer bends the view through the hot air above a fire without a
+	// volumetric flame (one has it built in): 0 none, 1 full. The plume's size
+	// follows FlameScale.
+	Shimmer float64
 }
 
 // Default flame particle colors (linear HDR). Override per [[light_flickering]].

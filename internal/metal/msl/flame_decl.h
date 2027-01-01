@@ -18,6 +18,14 @@ constant float SHIMMER_STRENGTH = 0.05;
 
 constant float HEAT_TOP = 3.0;
 
+// heat_haze: the furthest it moves a pixel, as a share of the plume's scale,
+// and its noise in cells a scale and scales a second.
+constant float HAZE_BEND = 0.18;
+
+constant float HAZE_FREQ = 4.0;
+
+constant float HAZE_RISE = 1.5;
+
 constant float FLAME_RAD_BASE = 0.10;
 
 constant float FLAME_RAD_GROWTH = 0.38;

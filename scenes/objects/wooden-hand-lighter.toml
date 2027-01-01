@@ -1,0 +1,123 @@
+# The player's right hand, in turned wood like an artist's mannequin, closed round
+# a lighter whose case stands on the origin. Joint positions are in millimetres:
+# X to the player's left, Y up, Z away from them. Used by lighter.toml.
+
+[[include]] # forearm
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -74.4, ay = -229.6, az = -70.7, bx = -51.6, by = -76.0, bz = -8.3, r0 = 30.0, r1 = 20.4, gap = 0.2 }
+
+[[include]] # palm, index side
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -51.6, ay = -76.0, az = -8.3, bx = -39.6, by = 30.8, bz = 23.9, r0 = 15.6, r1 = 10.32, gap = 0.3 }
+
+[[include]] # palm, middle
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -54.0, ay = -73.6, az = -2, bx = -44.4, by = 14.0, bz = 27.5, r0 = 14.4, r1 = 10.8, gap = 0.3 }
+
+[[include]] # palm, ring side
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -52.8, ay = -73.6, az = 6, bx = -45.6, by = -2.8, bz = 27.5, r0 = 14.4, r1 = 10.56, gap = 0.3 }
+
+[[include]] # palm, little side
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -50.4, ay = -71.2, az = 8.3, bx = -43.2, by = -18.4, bz = 22.7, r0 = 13.2, r1 = 9.6, gap = 0.3 }
+
+[[include]] # index
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -39.6, ay = 30.8, az = 23.9, bx = -15.6, by = 34.4, bz = 29.9, r0 = 8.88, r1 = 8.28 }
+
+[[include]] # index
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -15.6, ay = 34.4, az = 29.9, bx = 12.0, by = 34.4, bz = 22.7, r0 = 8.28, r1 = 7.68 }
+
+[[include]] # index
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = 12.0, ay = 34.4, az = 22.7, bx = 26.4, by = 33.2, bz = 9.5, r0 = 7.68, r1 = 6.72, tip = 1 }
+
+[[include]] # middle
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -44.4, ay = 14.0, az = 27.5, bx = -16.8, by = 17.0, bz = 32.3, r0 = 9.12, r1 = 8.52 }
+
+[[include]] # middle
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -16.8, ay = 17.0, az = 32.3, bx = 13.2, by = 17.0, bz = 25.1, r0 = 8.52, r1 = 7.92 }
+
+[[include]] # middle
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = 13.2, ay = 17.0, az = 25.1, bx = 28.8, by = 16.4, bz = 9.5, r0 = 7.92, r1 = 6.96, tip = 1 }
+
+[[include]] # ring
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -45.6, ay = -2.8, az = 27.5, bx = -18.0, by = -0.4, bz = 32.3, r0 = 8.76, r1 = 8.16 }
+
+[[include]] # ring
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -18.0, ay = -0.4, az = 32.3, bx = 12.0, by = -0.4, bz = 25.1, r0 = 8.16, r1 = 7.56 }
+
+[[include]] # ring
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = 12.0, ay = -0.4, az = 25.1, bx = 27.0, by = -0.4, bz = 10.1, r0 = 7.56, r1 = 6.6, tip = 1 }
+
+[[include]] # little
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -43.2, ay = -18.4, az = 22.7, bx = -20.4, by = -16.6, bz = 27.5, r0 = 7.8, r1 = 7.2 }
+
+[[include]] # little
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -20.4, ay = -16.6, az = 27.5, bx = 4.8, by = -16.0, bz = 22.7, r0 = 7.2, r1 = 6.6 }
+
+[[include]] # little
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = 4.8, ay = -16.0, az = 22.7, bx = 19.2, by = -15.4, bz = 10.7, r0 = 6.6, r1 = 5.76, tip = 1 }
+
+[[include]] # thumb
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -49.2, ay = -61.6, az = -10.7, bx = -44.4, by = -13.6, bz = -21.5, r0 = 14.4, r1 = 10.56 }
+
+[[include]] # thumb
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -44.4, ay = -13.6, az = -21.5, bx = -26.4, by = 14.0, bz = -21.5, r0 = 10.56, r1 = 9.36 }
+
+[[include]] # thumb
+file = "wooden-bone.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { ax = -26.4, ay = 14.0, az = -21.5, bx = -8.4, by = 33.2, bz = -16.7, r0 = 9.36, r1 = 7.68, tip = 1 }

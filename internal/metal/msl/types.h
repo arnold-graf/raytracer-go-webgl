@@ -344,7 +344,7 @@ struct CampfireParams {
     float4 core;                     // cx, cy, cz, range
     float4 color;                    // base color (r, g, b, sub-light count; 0 = default 3)
     float4 param;                    // brightness, jitter, flicker, speed
-    float4 phase;                    // seed, flame_enabled (1/0), flame_scale, emitter radius (0 = default)
+    float4 phase;                    // seed, flame_enabled (1, 0, or -shimmer), flame_scale, emitter radius (0 = default)
     float4 flame_ember;              // rgb, max flicker travel distance (0 = uncapped)
     float4 flame_mid;
     float4 flame_tip;

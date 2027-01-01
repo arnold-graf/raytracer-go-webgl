@@ -1,0 +1,22 @@
+# Flame of lighter.toml: a teardrop standing on its origin, which the game sways
+# and stretches, and the light it gives.
+
+[[include]]
+file = "flame.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { height = 0.0295, albedo = [3.4, 1.9, 0.62] }
+
+[[light_flickering]]
+center = [0, 0.02, 0]
+color = [3.0, 1.7, 0.75]
+brightness = 0.1
+range = 40.0
+radius = 0.6
+jitter = 0.012
+lights = 1
+flicker = 0.35
+speed = 0.9
+flame = false
+flame_scale = 0.05
+shimmer = 1.0

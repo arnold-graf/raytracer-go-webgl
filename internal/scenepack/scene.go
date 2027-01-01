@@ -799,7 +799,7 @@ type CampfireParams struct {
 	Core       [4]float32 // cx, cy, cz, range
 	Color      [4]float32 // r, g, b, sub-light count (0 = default 3)
 	Param      [4]float32 // brightness, jitter, flicker, speed
-	Phase      [4]float32 // seed, flame_enabled (1 or 0), flame_scale, emitter radius
+	Phase      [4]float32 // seed, flame_enabled (1, 0, or minus the shimmer of a fire without one), flame_scale, emitter radius
 	FlameEmber [4]float32 // rgb, max flicker travel distance (0 = uncapped)
 	FlameMid   [4]float32
 	FlameTip   [4]float32
@@ -857,6 +857,9 @@ func PackCampfireParams(s *scene.Scene) []CampfireParams {
 			Phase: [4]float32{f(fr.Seed), flameEnabled(fr.Flame), fs, f(fr.Radius)},
 		}
 		p.Color[3] = float32(lights)
+		if !fr.Flame {
+			p.Phase[1] = -f(fr.Shimmer)
+		}
 		ember, mid, tip, ash := fr.FlamePalette()
 		p.FlameEmber = albedo(ember)
 		p.FlameEmber[3] = f(fr.MaxFlickerDistance)

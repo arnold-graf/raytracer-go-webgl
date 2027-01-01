@@ -1,0 +1,73 @@
+# One limb of a jointed wooden hand: a turned, tapered piece between two joints,
+# with the ball of the joint it starts from. Units are millimetres, so a pose
+# can be written down as a list of joint positions; see wooden-hand-lighter.toml.
+#
+# tip = 1 rounds the far end off, for the last joint of a finger.
+
+[props]
+ax = 0.0 # start joint
+ay = 0.0
+az = 0.0
+bx = 0.0 # end joint
+by = 30.0
+bz = 0.0
+r0 = 7.0 # radius at the start
+r1 = 6.0 # radius at the end
+gap = 0.55 # how much of the joint balls shows, in radii
+tip = 0
+wood = [0.62, 0.48, 0.32]
+joint = [0.38, 0.27, 0.18]
+
+[const]
+mm = 0.001
+dx = 'bx - ax'
+dy = 'by - ay'
+dz = 'bz - az'
+flat = 'hypot(dx, dz)'
+len = 'hypot(flat, dy)'
+tilt = 'acos(dy / len)'
+turn = 'flat < 0.001 ? 0 : (dx < 0 ? 0 - 1 : 1) * acos(dz / flat)'
+g0 = 'gap * r0'
+g1 = 'tip == 1 ? 0 : gap * r1'
+mid = '(len + g0 - g1) / 2 / len' # the piece's middle, along the limb
+
+[[sphere]] # joint
+center = ['ax * mm', 'ay * mm', 'az * mm']
+radius = '0.93 * r0 * mm'
+material = "diffuse"
+albedo = 'joint'
+texture = "wood"
+reflect = 0.06
+reflect_blur = 0.1
+collision = false
+shadow = false
+
+[[cylinder]]
+center = ['(ax + dx * mid) * mm', '(ay + dy * mid) * mm', '(az + dz * mid) * mm']
+width_bottom = '2 * r0 * mm'
+width_top = '2 * r1 * mm'
+height = '(len - g0 - g1) * mm'
+rotate_x = 'tilt'
+rotate_y = 'turn'
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+texture_scale = 0.4
+reflect = 0.06
+reflect_blur = 0.1
+collision = false
+shadow = false
+
+# if tip == 1
+[[sphere]] # fingertip
+center = ['bx * mm', 'by * mm', 'bz * mm']
+radius = 'r1 * mm'
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+reflect = 0.06
+texture_scale = 0.4
+reflect_blur = 0.1
+collision = false
+shadow = false
+# endif

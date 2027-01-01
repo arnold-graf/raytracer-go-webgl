@@ -195,13 +195,24 @@ float3 taa_hysteresis(uint idx, float3 rgb, float motion_px) {
     return rgb;
 }
 
+// taa_res_at between pixels.
+float3 taa_res_between(float2 p) {
+    const auto f = floor(p);
+    const auto w = p - f;
+    const auto i = int2(f);
+    return mix(mix(taa_res_at(i), taa_res_at(i + int2(1, 0)), w.x),
+               mix(taa_res_at(i + int2(0, 1)), taa_res_at(i + int2(1, 1)), w.x), w.y);
+}
+
 void taa_post(uint3 gid) {
     if (gid.x >= params.width || gid.y >= params.height) {
         return;
     }
     const auto idx = pixel_index(gid.x, gid.y);
     // MetalFX's linear result: write_pixel's grain and tonemap, here.
-    const auto lin = taa_res_at(int2(gid.xy));
+    const auto haze = heat_haze(gid.xy);
+    const auto hazy = any(haze != float2(0.0));
+    const auto lin = hazy ? taa_res_between(float2(gid.xy) + haze) : taa_res_at(int2(gid.xy));
     auto lit = lin;
     if (params.color_quant == COLOR_QUANT_GRAIN) {
         lit = max(lin + pt_grain(gid.xy, lin), float3(0.0));
@@ -214,7 +225,7 @@ void taa_post(uint3 gid) {
     auto motion_px = length(S.taa_mv.read(gid.xy).xy);
     const auto sharp = S.taa_sharp * saturate(motion_px / TAA_SHARP_MOTION_PX);
     if (sharp > 0.0) {
-        const auto g = int2(gid.xy);
+        const auto g = int2(gid.xy) + int2(round(haze));
         const auto tn = tonemap(taa_res_at(g + int2(0, -1)));
         const auto ts = tonemap(taa_res_at(g + int2(0, 1)));
         const auto tw = tonemap(taa_res_at(g + int2(-1, 0)));
@@ -235,6 +246,9 @@ void taa_post(uint3 gid) {
         rgb = clamp(rgb + float3(n * (255.0 / 31.0) * TAA_POST_DITHER), float3(0.0), float3(255.0));
     } else if (params.color_quant != 3u) {
         rgb = clamp(rgb + float3(bayer_offset(gid.xy, params.color_quant)), float3(0.0), float3(255.0));
+    }
+    if (hazy) {
+        motion_px = max(motion_px, TAA_HYST_MOTION_PX);
     }
     if (S.fog_on != 0u && distance(params.cam_pos.xyz, S.fog_prev[0].xyz) >= FOG_WALK) {
         // The haze in front of a pixel changes as the camera walks, though the sky

@@ -204,7 +204,7 @@ type Game struct {
 	gbufView int
 
 	spyglass Spyglass
-	torch    Torch
+	lights   HandLights
 
 	jolt *joltphys.World
 	// held is the pickup the player is carrying (pickup.go), nil when the
@@ -342,8 +342,8 @@ func (g *Game) setScene(sc *scene.Scene) {
 	if err := g.spyglass.Init(sc); err != nil {
 		fmt.Fprintf(os.Stderr, "spyglass: %v\n", err)
 	}
-	if err := g.torch.Init(sc); err != nil {
-		fmt.Fprintf(os.Stderr, "torch: %v\n", err)
+	if err := g.lights.Init(sc); err != nil {
+		fmt.Fprintf(os.Stderr, "hand lights: %v\n", err)
 	}
 	g.aoMu.Lock()
 	g.aoOK = false
@@ -752,7 +752,7 @@ func (g *Game) Update() error {
 			g.interactLights.Update(g.sc, 1.0/60.0)
 		}
 		g.spyglass.Update(g.cam, 1.0/60.0)
-		g.torch.Update(g.cam, 1.0/60.0)
+		g.lights.Update(g.cam, 1.0/60.0)
 		end()
 	}
 	g.updateFade()
@@ -856,7 +856,7 @@ func expo(v float64) float64 { return v * math.Abs(v) }
 // rebuilds on change. A failed parse (e.g. caught mid-save) keeps the current
 // scene and is retried on the next poll, so the app never crashes on a bad edit.
 func (g *Game) checkReload() {
-	if g.scenePath == "" && g.playerPath == "" && g.torch.srcPath == "" {
+	if g.scenePath == "" && g.playerPath == "" && len(g.lights.lights) == 0 {
 		return
 	}
 	// Poll ~4x/second rather than every frame; os.Stat is cheap but not free.
@@ -876,10 +876,10 @@ func (g *Game) checkReload() {
 			}
 		}
 	}
-	if reloaded, err := g.torch.ReloadIfDirty(g.sc); err != nil {
-		g.setReloadMsg("torch reload FAILED: " + err.Error())
+	if reloaded, err := g.lights.ReloadIfDirty(g.sc); err != nil {
+		g.setReloadMsg("hand light reload FAILED: " + err.Error())
 	} else if reloaded {
-		g.setReloadMsg("torch reloaded")
+		g.setReloadMsg("hand light reloaded")
 	}
 }
 
@@ -1061,7 +1061,10 @@ func (g *Game) handleToggles() {
 		g.spyglass.Toggle()
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyF) {
-		g.torch.Toggle()
+		g.lights.Toggle()
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyR) {
+		g.lights.Next()
 	}
 	g.handleInspect()
 	if inpututil.IsKeyJustPressed(ebiten.KeyH) {
@@ -1261,7 +1264,7 @@ func (g *Game) statusLine() string {
 }
 
 func (g *Game) helpLine() string {
-	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F torch   Q spyglass   I inspect (log include tree)   6 G-buffer   N NPC debug   P pose dump+report   G GPU passes   T record trace   pad: sticks move/look, triggers crouch/run, A jump, X use"
+	return "WASD/arrows move   mouse look   Space jump   Shift sprint   C crouch   E/X use   F light   R lighter/torch   Q spyglass   I inspect (log include tree)   6 G-buffer   N NPC debug   P pose dump+report   G GPU passes   T record trace   pad: sticks move/look, triggers crouch/run, A jump, X use"
 }
 
 // The anti-aliasing key 7 cycles through: the adaptive edge supersampling,

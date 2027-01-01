@@ -24,17 +24,17 @@ func fromRepoRoot(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(wd) })
 }
 
-// Raising and lowering the torch or the spyglass must never make the renderer
-// rebuild the scene: in a large level that is a second-long freeze.
+// Raising, lowering and changing what the player holds must never make the
+// renderer rebuild the scene: in a large level that is a second-long freeze.
 func TestHandheldsNeverRebuildTheScene(t *testing.T) {
 	fromRepoRoot(t)
 	sc := &scene.Scene{Boxes: []scene.Box{{Min: vec.New(-5, -1, -5), Max: vec.New(5, 0, 5)}}}
-	var torch Torch
+	var lights HandLights
 	var glass Spyglass
 	if err := glass.Init(sc); err != nil {
 		t.Fatal(err)
 	}
-	if err := torch.Init(sc); err != nil {
+	if err := lights.Init(sc); err != nil {
 		t.Fatal(err)
 	}
 	cam := camera.New()
@@ -42,46 +42,76 @@ func TestHandheldsNeverRebuildTheScene(t *testing.T) {
 	frame := func() *scenepack.Frame { return p.Pack(cam, &render.View{Scene: sc}, 64, 40) }
 	frame()
 	gen := sc.Generation()
-	fires := func() int { return len(scenepack.PackCampfireParams(sc)) }
-	radius := func() float64 {
-		b, ok := torch.held.body()
-		if !ok {
-			t.Fatal("torch is not in the scene")
-		}
-		return sc.Cylinders[b.Cylinders[0]].Radius
-	}
-	if fires() != 0 || radius() > heldHiddenSize {
-		t.Fatalf("lowered torch is visible: %d fires, radius %g", fires(), radius())
-	}
-	full := torch.held.parts.cylinders[0].Radius
-	for round := 0; round < 2; round++ {
-		for _, up := range []bool{true, false} {
-			torch.Toggle()
-			glass.Toggle()
-			sent := false
-			for i := 0; i < 60; i++ {
-				cam.Pos.X += 0.01
-				torch.Update(cam, 1.0/60)
-				glass.Update(cam, 1.0/60)
-				f := frame()
-				if f.StaticChanged {
-					t.Fatalf("round %d, up=%v, step %d: whole scene repacked", round, up, i)
+	// visible is the light whose parts are at full size, "" for none.
+	visible := func() string {
+		out := ""
+		for _, l := range lights.lights {
+			n, full := 0, 0
+			for _, p := range l.parts {
+				b, ok := p.held.body()
+				if !ok {
+					t.Fatalf("%s is not in the scene", p.held.name)
 				}
-				sent = sent || len(f.Writes) > 0
+				for i, c := range p.held.parts.cylinders {
+					n++
+					if sc.Cylinders[b.Cylinders[0]+i].Radius > c.Radius/2 {
+						full++
+					}
+				}
 			}
-			if !sent {
-				t.Fatalf("up=%v: the move never reached the renderer", up)
+			if full == n {
+				out += l.name
+			} else if full != 0 {
+				t.Fatalf("%s: %d of %d parts visible", l.name, full, n)
 			}
-			wantFires, wantRadius := 0, heldHiddenSize
-			if up {
-				wantFires, wantRadius = 1, full
+		}
+		return out
+	}
+	fires := func() int { return len(scenepack.PackCampfireParams(sc)) }
+	if visible() != "" || fires() != 0 {
+		t.Fatalf("lowered light is visible: %q, %d fires", visible(), fires())
+	}
+	steps := []struct {
+		do   func()
+		want string
+	}{
+		{lights.Toggle, "lighter"},
+		{lights.Toggle, ""},
+		{lights.Toggle, "lighter"},
+		{lights.Next, "torch"},
+		{lights.Toggle, ""},
+		{lights.Next, "lighter"},
+		{lights.Toggle, ""},
+	}
+	for n, step := range steps {
+		step.do()
+		glass.Toggle()
+		sent := false
+		for i := 0; i < 90; i++ {
+			cam.Pos.X += 0.01
+			lights.Update(cam, 1.0/60)
+			glass.Update(cam, 1.0/60)
+			f := frame()
+			if f.StaticChanged {
+				t.Fatalf("step %d, frame %d: whole scene repacked", n, i)
 			}
-			if fires() != wantFires || radius() != wantRadius {
-				t.Fatalf("up=%v: %d fires, radius %g; want %d, %g", up, fires(), radius(), wantFires, wantRadius)
+			sent = sent || len(f.Writes) > 0
+			if fires() > 1 {
+				t.Fatalf("step %d, frame %d: two lights burn at once", n, i)
 			}
-			if (glass.MaxBounceDepth() > 0) != up {
-				t.Fatalf("up=%v: spyglass bounce depth %d", up, glass.MaxBounceDepth())
-			}
+		}
+		if !sent {
+			t.Fatalf("step %d: the move never reached the renderer", n)
+		}
+		wantFires := 0
+		if step.want != "" {
+			wantFires = 1
+		}
+		if visible() != step.want || fires() != wantFires {
+			t.Fatalf("step %d: %q visible with %d fires, want %q with %d", n, visible(), fires(), step.want, wantFires)
+		}
+		if (glass.MaxBounceDepth() > 0) != (n%2 == 0) {
+			t.Fatalf("step %d: spyglass bounce depth %d", n, glass.MaxBounceDepth())
 		}
 	}
 	if sc.Generation() != gen {

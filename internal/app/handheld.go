@@ -2,7 +2,7 @@ package app
 
 import "raytracer/internal/scene"
 
-// handheld keeps a camera-attached object (torch, spyglass) in the scene for as
+// handheld keeps a camera-attached object (lighter, torch, spyglass) in the scene for as
 // long as the scene is loaded. Adding or removing primitives invalidates every
 // packed buffer, the light grid and the acceleration structures, which freezes
 // a large level for about a second, so raising and lowering must not do it:
@@ -18,8 +18,28 @@ type handheld struct {
 type heldParts struct {
 	boxes     []scene.Box
 	cylinders []scene.Cylinder
+	spheres   []scene.Sphere
 	lenses    []scene.Lens
 	campfires []scene.Campfire
+}
+
+// scaled is the round parts at another size, about the object's origin; upright
+// cylinders and spheres only, as a flame is made of.
+func (p heldParts) scaled(wide, tall float64) heldParts {
+	out := p
+	out.cylinders = make([]scene.Cylinder, len(p.cylinders))
+	for i, c := range p.cylinders {
+		c.CX, c.CZ, c.Radius, c.RadiusTop = c.CX*wide, c.CZ*wide, c.Radius*wide, c.RadiusTop*wide
+		c.YMin, c.YMax = c.YMin*tall, c.YMax*tall
+		out.cylinders[i] = c
+	}
+	out.spheres = make([]scene.Sphere, len(p.spheres))
+	for i, s := range p.spheres {
+		s.Center = s.Center.Scale(wide)
+		s.Radius *= wide
+		out.spheres[i] = s
+	}
+	return out
 }
 
 // mount adds the object to sc, hidden. It replaces one already there.
@@ -34,6 +54,7 @@ func (h *handheld) mount(sc *scene.Scene, parts heldParts) {
 	b := scene.DynamicBody{Name: h.name}
 	b.Boxes, sc.Boxes = appendSpan(sc.Boxes, parts.boxes)
 	b.Cylinders, sc.Cylinders = appendSpan(sc.Cylinders, parts.cylinders)
+	b.Spheres, sc.Spheres = appendSpan(sc.Spheres, parts.spheres)
 	b.Lenses, sc.Lenses = appendSpan(sc.Lenses, parts.lenses)
 	b.Campfires, sc.Campfires = appendSpan(sc.Campfires, parts.campfires)
 	sc.DynamicBodies = append(sc.DynamicBodies, b)
@@ -61,10 +82,6 @@ func (h *handheld) body() (scene.DynamicBody, bool) {
 	return scene.DynamicBody{}, false
 }
 
-// heldHiddenSize is the size a hidden object's primitives shrink to, in metres:
-// not zero, which would divide by zero in the shape tests.
-const heldHiddenSize = 1e-4
-
 // hide shrinks the object to nothing where it is and switches its fire off.
 func (h *handheld) hide() {
 	b, ok := h.body()
@@ -72,19 +89,19 @@ func (h *handheld) hide() {
 		return
 	}
 	for i := b.Boxes[0]; i < b.Boxes[1]; i++ {
-		x := &h.sc.Boxes[i]
-		x.Max.X, x.Max.Y, x.Max.Z = x.Min.X+heldHiddenSize, x.Min.Y+heldHiddenSize, x.Min.Z+heldHiddenSize
+		h.sc.Boxes[i] = h.sc.Boxes[i].Hidden()
 	}
 	for i := b.Cylinders[0]; i < b.Cylinders[1]; i++ {
-		x := &h.sc.Cylinders[i]
-		x.Radius, x.RadiusTop, x.YMax = heldHiddenSize, heldHiddenSize, x.YMin+heldHiddenSize
+		h.sc.Cylinders[i] = h.sc.Cylinders[i].Hidden()
+	}
+	for i := b.Spheres[0]; i < b.Spheres[1]; i++ {
+		h.sc.Spheres[i] = h.sc.Spheres[i].Hidden()
 	}
 	for i := b.Lenses[0]; i < b.Lenses[1]; i++ {
-		x := &h.sc.Lenses[i]
-		x.Aperture, x.Thickness = heldHiddenSize, heldHiddenSize
+		h.sc.Lenses[i] = h.sc.Lenses[i].Hidden()
 	}
 	for i := b.Campfires[0]; i < b.Campfires[1]; i++ {
-		h.sc.Campfires[i].Off = true
+		h.sc.Campfires[i] = h.sc.Campfires[i].Hidden()
 	}
 	h.sc.TouchTransforms()
 }
@@ -97,15 +114,19 @@ func (h *handheld) show(root, boxRoot *scene.Transform, fire func(scene.Campfire
 		return
 	}
 	for i, p := range h.parts.boxes {
-		p.Xform = boxRoot
+		p.Xform = boxRoot.Compose(p.Xform)
 		h.sc.Boxes[b.Boxes[0]+i] = p
 	}
 	for i, p := range h.parts.cylinders {
-		p.Xform = root
+		p.Xform = root.Compose(p.Xform)
 		h.sc.Cylinders[b.Cylinders[0]+i] = p
 	}
+	for i, p := range h.parts.spheres {
+		p.Xform = root.Compose(p.Xform)
+		h.sc.Spheres[b.Spheres[0]+i] = p
+	}
 	for i, p := range h.parts.lenses {
-		p.Xform = root
+		p.Xform = root.Compose(p.Xform)
 		h.sc.Lenses[b.Lenses[0]+i] = p
 	}
 	for i, p := range h.parts.campfires {

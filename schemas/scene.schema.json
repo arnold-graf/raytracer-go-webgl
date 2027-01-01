@@ -1758,6 +1758,10 @@
         "flame_scale": {
           "$ref": "#/definitions/number_or_expr",
           "description": "Volumetric flame size multiplier (1 = default campfire scale). Use ~0.25\u20130.35 for a handheld torch."
+        },
+        "shimmer": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Heat shimmer above a fire with flame = false, 0 to 1, sized by flame_scale. A volumetric flame always has its own. Needs MetalFX anti-aliasing. Defaults to 0."
         }
       },
       "required": [

@@ -402,6 +402,7 @@ max_flicker_distance = 0.2  # cap on how far a sub-light may wander from rest (0
 speed = 1.0               # flicker speed (default 1)
 seed = 0.0                # optional, for deterministic variation
 lights = 3                # sub-light count (default 3)
+shimmer = 0.0             # heat shimmer above a fire with flame = false, 0-1, sized by flame_scale
 ```
 A bare `[[light_flickering]]` with just a `center` already looks like a fire (all other
 fields default). Pair with `objects/campfire.toml` for logs plus light.

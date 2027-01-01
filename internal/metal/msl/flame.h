@@ -191,3 +191,60 @@ float3 heat_shimmer_dir(float3 ro, float3 rd, float ts, float occlude_t, bool oc
     }
     return out;
 }
+
+// The hot air over fires that have no volumetric flame (Campfire.Shimmer): how
+// far, in pixels, the finished picture at p is displaced. Applied after MetalFX
+// (taa_post), which would average a bent primary ray's wobble away; and it costs
+// no second ray. Things in front of the plume neither move nor are pulled into
+// it.
+float2 heat_haze(uint2 p) {
+    auto out = float2(0.0);
+    if (!FEAT_CAMPFIRE) {
+        return out;
+    }
+    const auto ro = params.cam_pos.xyz;
+    const auto rd = pixel_ray_dir(float(p.x), float(p.y), 0.5f, 0.5f);
+    for (auto ci = 0u; ci < params.campfire_count; ci = ci + 1u) {
+        const auto cf = S.campfires[ci];
+        if (cf.phase.y >= 0.0f) {
+            continue;
+        }
+        const auto scale = campfire_flame_scale(cf);
+        const auto t = dot(cf.core.xyz - ro, rd);
+        if (t <= 0.0f) {
+            continue;
+        }
+        const auto at = ro + rd * t;
+        const auto strength = heat_column_strength(at, cf) * -cf.phase.y;
+        if (strength <= 0.0f || !heat_behind(p, t + scale)) {
+            continue;
+        }
+        const auto anim = scene_time() * cf.param.w;
+        const auto q = (at - cf.core.xyz) * (HAZE_FREQ / scale) + float3(cf.phase.x, -anim * HAZE_RISE * HAZE_FREQ, anim);
+        const auto bend = float2(fbm(q.x, q.y, q.z, 2u), 0.6f * fbm(q.x + 19.0f, q.y, q.z + 7.0f, 2u));
+        const auto px = float(params.height) * 0.5f * scale / (params.fov_scale * t);
+        out = out + bend * (strength * HAZE_BEND * px);
+    }
+    const auto from = clamp(float2(p) + 0.5f + out, float2(0.0), float2(params.width - 1u, params.height - 1u));
+    for (auto ci = 0u; ci < params.campfire_count && any(out != float2(0.0)); ci = ci + 1u) {
+        const auto cf = S.campfires[ci];
+        if (cf.phase.y < 0.0f && !heat_behind(uint2(from), dot(cf.core.xyz - ro, rd) + campfire_flame_scale(cf))) {
+            out = float2(0.0);
+        }
+    }
+    return out;
+}
+
+// Whether pixel p and those around it show only things beyond distance t: the
+// edge of a nearer thing is blended into its neighbours.
+bool heat_behind(uint2 p, float t) {
+    const int2 step[5] = {int2(0, 0), int2(2, 0), int2(-2, 0), int2(0, 2), int2(0, -2)};
+    for (auto i = 0; i < 5; i = i + 1) {
+        const auto q = clamp(int2(p) + step[i], int2(0), int2(to_i32(params.width) - 1, to_i32(params.height) - 1));
+        const auto d = primary_ray_t(uint2(q));
+        if (d >= 0.0f && d <= t) {
+            return false;
+        }
+    }
+    return true;
+}

@@ -1,0 +1,113 @@
+# The player's lighter: a chrome Zippo, open, in a wooden right hand. The lid
+# and the flame move on their own and have files of their own
+# (lighter-lid.toml, lighter-flame.toml); internal/app/handlight.go puts the
+# three together and animates them on F.
+#
+# Metres. The case stands on the origin: X is the player's left, Y up, Z away
+# from them. Nothing here collides or casts a shadow: the flame is so close that
+# the hand would black out half the room.
+
+[props]
+chrome = [0.88, 0.89, 0.91]
+steel = [0.62, 0.62, 0.64]
+
+[const]
+w = 0.0380 # case
+d = 0.0130
+h = 0.0360
+r = 0.0036 # its rounded upright edges
+
+[[include]]
+file = "wooden-hand-lighter.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+
+[[box]] # case
+pos = ['r - w / 2', 0, '-d / 2']
+size = ['w - 2 * r', 'h', 'd']
+material = "metal"
+albedo = 'chrome'
+rough = 0.05
+collision = false
+shadow = false
+
+[[box]]
+pos = ['-w / 2', 0, 'r - d / 2']
+size = ['w', 'h', 'd - 2 * r']
+material = "metal"
+albedo = 'chrome'
+rough = 0.05
+collision = false
+shadow = false
+
+# for i in range(4)
+# let sx = 2 * (i - 2 * floor(i / 2)) - 1
+# let sz = 2 * floor(i / 2) - 1
+[[cylinder]] # edge
+pos = ['sx * (w / 2 - r)', 0, 'sz * (d / 2 - r)']
+anchor = [0.5, 0, 0.5]
+width = '2 * r'
+height = 'h'
+material = "metal"
+albedo = 'chrome'
+rough = 0.05
+collision = false
+shadow = false
+# endfor
+
+[[cylinder]] # hinge barrel
+center = ['w / 2 + 0.0008', 'h', 0]
+width = 0.0030
+height = 0.0095
+rotate_x = 90
+material = "metal"
+albedo = 'chrome'
+rough = 0.1
+collision = false
+shadow = false
+
+[[box]] # insert, a step inside the case
+pos = [-0.0168, 'h - 0.001', -0.0052]
+size = [0.0336, 0.0025, 0.0104]
+material = "metal"
+albedo = 'steel'
+rough = 0.2
+collision = false
+shadow = false
+
+[[box]] # chimney, with its air holes
+pos = [-0.0060, 'h + 0.0015', -0.0048]
+size = [0.0190, 0.0150, 0.0096]
+material = "metal"
+albedo = 'steel'
+rough = 0.15
+collision = false
+shadow = false
+# for i in range(6)
+# let col = i - 3 * floor(i / 3)
+[[box.hole]]
+pos = ['-0.0034 + col * 0.0055', 'h + 0.0040 + floor(i / 3) * 0.0060', -0.01]
+size = [0.0032, 0.0038, 0.02]
+arch = 0.0016
+# endfor
+
+[[cylinder]] # wick
+pos = [0.0035, 'h', 0]
+anchor = [0.5, 0, 0.5]
+width = 0.0040
+height = 0.0185
+material = "diffuse"
+albedo = [0.05, 0.04, 0.035]
+collision = false
+shadow = false
+
+[[cylinder]] # flint wheel
+center = [-0.0115, 'h + 0.0085', 0]
+width = 0.0092
+height = 0.0060
+rotate_x = 90
+material = "metal"
+albedo = [0.45, 0.44, 0.43]
+rough = 0.35
+collision = false
+shadow = false
