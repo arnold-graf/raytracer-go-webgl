@@ -114,11 +114,30 @@ func TestFragmentTouchLevelSeesNonBoxShadingChanges(t *testing.T) {
 			ReactiveSpan{Lenses: [2]int{0, 1}}},
 	}
 	for _, c := range cases {
-		if gen, _ := FragmentTouchLevel(c.old, c.span, c.fresh); !gen {
+		if gen, _ := FragmentTouchLevel(c.old, c.span, c.fresh, SwitchedPrims{}); !gen {
 			t.Errorf("%s: emit -> diffuse not reported as a geometry/shading change", c.name)
 		}
-		if gen, _ := FragmentTouchLevel(c.old, c.span, c.old); gen {
+		if gen, _ := FragmentTouchLevel(c.old, c.span, c.old, SwitchedPrims{}); gen {
 			t.Errorf("%s: an unchanged fragment reported a change", c.name)
 		}
+	}
+}
+
+// Following the terrain lifts an object's parts, and so has to lift the
+// transform its next state is built at.
+func TestTerrainFollowLiftsReactiveTransform(t *testing.T) {
+	s := &Scene{
+		Terrains: []Terrain{{OriginX: -5, OriginZ: -5, SizeX: 10, SizeZ: 10, Base: 7}},
+		Boxes:    []Box{{Max: vec.New(1, 1, 1)}, {Max: vec.New(1, 1, 1)}},
+		Reactive: &ReactiveSpec{Fragments: []ReactiveFragment{{Span: ReactiveSpan{Boxes: [2]int{1, 2}}}}},
+	}
+	h, ok := s.TerrainHeightAt(0, 0)
+	if !ok || h == 0 {
+		t.Fatalf("terrain height %v, %v", h, ok)
+	}
+	s.ApplyTerrainFollow([]TerrainFollowPlacement{{BoxStart: 1, BoxEnd: 2}})
+	want := s.Boxes[1].Xform.ToWorld(vec.V{})
+	if got := s.Reactive.Fragments[0].Transform.ToWorld(vec.V{}); got != want || got.Y == 0 {
+		t.Fatalf("object rebuilds at %v, its parts stand at %v", got, want)
 	}
 }

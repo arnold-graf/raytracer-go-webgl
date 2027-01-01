@@ -108,6 +108,14 @@ func (p TerrainFollowPlacement) snapEach(s *Scene) {
 		return
 	}
 	shift := NewInstanceTransform(0, 0, 0, vec.New(0, dy, 0))
+	// An object with a [state] is rebuilt when used, at this transform.
+	if s.Reactive != nil {
+		for i := range s.Reactive.Fragments {
+			if f := &s.Reactive.Fragments[i]; p.holds(f.Span) {
+				f.Transform = shift.Compose(f.Transform)
+			}
+		}
+	}
 	for i := p.ConeStart; i < p.ConeEnd; i++ {
 		s.Cones[i].Xform = shift.Compose(s.Cones[i].Xform)
 	}
@@ -135,4 +143,25 @@ func (p TerrainFollowPlacement) snapEach(s *Scene) {
 	for i := p.AmbienceStart; i < p.AmbienceEnd; i++ {
 		s.Ambiences[i].Pos.Y += dy
 	}
+}
+
+// holds reports whether the placement merged everything in span.
+func (p TerrainFollowPlacement) holds(span ReactiveSpan) bool {
+	some, all := false, true
+	in := func(r [2]int, start, end int) {
+		if r[1] > r[0] {
+			some = true
+			all = all && r[0] >= start && r[1] <= end
+		}
+	}
+	in(span.Cones, p.ConeStart, p.ConeEnd)
+	in(span.Cylinders, p.CylinderStart, p.CylinderEnd)
+	in(span.Spheres, p.SphereStart, p.SphereEnd)
+	in(span.Boxes, p.BoxStart, p.BoxEnd)
+	in(span.Tori, p.TorusStart, p.TorusEnd)
+	in(span.Rings, p.RingStart, p.RingEnd)
+	in(span.Lights, p.LightStart, p.LightEnd)
+	in(span.Campfires, p.CampfireStart, p.CampfireEnd)
+	in(span.Ambiences, p.AmbienceStart, p.AmbienceEnd)
+	return some && all
 }

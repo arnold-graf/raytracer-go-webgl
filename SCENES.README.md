@@ -718,6 +718,23 @@ on as text instead — that is how runtime actions such as
 
 See `plans/scene-templating-v2.md` and `scenes/objects/staircase.toml`.
 
+### What a state may change cheaply
+
+Using an object with a `[state]` updates it in place, in under a millisecond,
+however large the level is. Parts that only some states have (a candle's flame
+and light under `# if is_on`) are reserved when the level loads and hidden
+while they are not there. This covers all `true`/`false` keys; up to four in one
+object are tried in every combination, more than that one at a time.
+
+Some changes still repack the whole level, which takes about 0.3 s on
+Karlsplatz and shows as a hitch:
+
+- a part with collision that comes, goes or changes shape: give flames, bulbs
+  and other small parts `collision = false`, or use a `[[door]]` with
+  `open_when` for something that moves
+- a `[[ring]]`, a box's `holes`, arch or face textures, or a part's `shadow`
+- objects placed as instances (`office-sunset`'s server room desk lamp)
+
 - On reload the GPU scene buffers rebuild on the swap.
 
 ## Bolted doors

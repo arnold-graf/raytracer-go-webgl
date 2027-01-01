@@ -291,6 +291,15 @@ func New(rw, rh int, sc *scene.Scene, basePlayerCfg camera.Config, scenePath, pl
 // is left untouched so a hot-reload keeps the player in place.
 func (g *Game) setScene(sc *scene.Scene) {
 	g.sc = sc
+	// First, since it moves primitives and the rest keep their indices.
+	stateMgr, err := scenestate.NewManager(sc.Reactive)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "state: %v\n", err)
+	}
+	g.state = stateMgr
+	if err := g.state.Reserve(sc); err != nil {
+		fmt.Fprintf(os.Stderr, "state reserve: %v\n", err)
+	}
 	g.pb = probe.New(sc)
 	// Free the old NPCs' ragdolls while their Jolt world still exists.
 	g.npcs.Destroy()
@@ -309,11 +318,6 @@ func (g *Game) setScene(sc *scene.Scene) {
 	if err := g.screens.Instantiate(sc); err != nil {
 		fmt.Fprintf(os.Stderr, "screens: %v\n", err)
 	}
-	stateMgr, err := scenestate.NewManager(sc.Reactive)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "state: %v\n", err)
-	}
-	g.state = stateMgr
 	if g.state != nil {
 		if err := g.state.Instantiate(sc); err != nil {
 			fmt.Fprintf(os.Stderr, "state instantiate: %v\n", err)

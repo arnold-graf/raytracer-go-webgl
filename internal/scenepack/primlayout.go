@@ -10,7 +10,7 @@ import (
 // PackPrimitives emits spheres, planes, boxes, cylinders, cones, tori, then rings.
 type primLayout struct {
 	nSphere, nPlane, nBox, nCylinder, nCone, nTorus, nRing, nLens int
-	gpu                                                           gpuIndexMap // set for instanced scenes with dynamic NPC geometry
+	gpu                                                           gpuIndexMap // set when some primitives change without a rebuild
 }
 
 func computePrimLayout(s *scene.Scene) primLayout {
@@ -34,7 +34,7 @@ func (l primLayout) count() int {
 }
 
 func (l primLayout) sphereGPU(sceneIdx int) (int, bool) {
-	if len(l.gpu.sphere) > 0 {
+	if l.gpu.sphere != nil {
 		gi, ok := l.gpu.sphere[sceneIdx]
 		return gi, ok
 	}
@@ -45,7 +45,7 @@ func (l primLayout) sphereGPU(sceneIdx int) (int, bool) {
 }
 
 func (l primLayout) boxGPU(sceneIdx int) (int, bool) {
-	if len(l.gpu.box) > 0 {
+	if l.gpu.box != nil {
 		gi, ok := l.gpu.box[sceneIdx]
 		return gi, ok
 	}
@@ -56,7 +56,7 @@ func (l primLayout) boxGPU(sceneIdx int) (int, bool) {
 }
 
 func (l primLayout) cylinderGPU(sceneIdx int) (int, bool) {
-	if len(l.gpu.cylinder) > 0 {
+	if l.gpu.cylinder != nil {
 		gi, ok := l.gpu.cylinder[sceneIdx]
 		return gi, ok
 	}
@@ -67,7 +67,7 @@ func (l primLayout) cylinderGPU(sceneIdx int) (int, bool) {
 }
 
 func (l primLayout) torusGPU(sceneIdx int) (int, bool) {
-	if len(l.gpu.torus) > 0 {
+	if l.gpu.torus != nil {
 		gi, ok := l.gpu.torus[sceneIdx]
 		return gi, ok
 	}
@@ -78,7 +78,7 @@ func (l primLayout) torusGPU(sceneIdx int) (int, bool) {
 }
 
 func (l primLayout) lensGPU(sceneIdx int) (int, bool) {
-	if len(l.gpu.lens) > 0 {
+	if l.gpu.lens != nil {
 		gi, ok := l.gpu.lens[sceneIdx]
 		return gi, ok
 	}

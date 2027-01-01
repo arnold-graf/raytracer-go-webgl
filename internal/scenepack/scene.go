@@ -1093,16 +1093,14 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 	if s == nil {
 		return nil
 	}
-	var sph, box, cyl, tor, lens map[int]struct{}
+	var d dynSets // empty: nothing is left out
 	if omitDynamic {
-		sph, box, cyl, tor, lens = dynamicIndexSets(skipFrom)
+		d = dynamicIndexSets(skipFrom)
 	}
 	var out []uint32
 	for i := range s.Spheres {
-		if omitDynamic {
-			if _, skip := sph[i]; skip {
-				continue
-			}
+		if d.sphere.has(i) {
+			continue
 		}
 		out = appendZeroFaceSlots(out)
 	}
@@ -1111,31 +1109,28 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 	}
 	holeStart := uint32(0)
 	for i := range s.Boxes {
-		if omitDynamic {
-			if _, skip := box[i]; skip {
-				holeStart += holeRecords(&s.Boxes[i])
-				continue
-			}
+		if d.box.has(i) {
+			holeStart += holeRecords(&s.Boxes[i])
+			continue
 		}
 		out = appendFaceSlots(out, &s.Boxes[i])
 		holeStart += holeRecords(&s.Boxes[i])
 	}
 	for i := range s.Cylinders {
-		if omitDynamic {
-			if _, skip := cyl[i]; skip {
-				continue
-			}
+		if d.cylinder.has(i) {
+			continue
 		}
 		out = appendZeroFaceSlots(out)
 	}
-	for range s.Cones {
+	for i := range s.Cones {
+		if d.cone.has(i) {
+			continue
+		}
 		out = appendZeroFaceSlots(out)
 	}
 	for i := range s.Tori {
-		if omitDynamic {
-			if _, skip := tor[i]; skip {
-				continue
-			}
+		if d.torus.has(i) {
+			continue
 		}
 		out = appendZeroFaceSlots(out)
 	}
@@ -1143,10 +1138,8 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 		out = appendZeroFaceSlots(out)
 	}
 	for i := range s.Lenses {
-		if omitDynamic {
-			if _, skip := lens[i]; skip {
-				continue
-			}
+		if d.lens.has(i) {
+			continue
 		}
 		out = appendZeroFaceSlots(out)
 	}
@@ -1157,37 +1150,19 @@ func appendDynamicBodyFaceTextures(s *scene.Scene, faces []uint32) []uint32 {
 	if s == nil {
 		return faces
 	}
-	sph, box, cyl, tor, lens := dynamicIndexSets(s)
-	for i := range s.Spheres {
-		if _, ok := sph[i]; !ok {
-			continue
+	d := dynamicIndexSets(s)
+	zero := func(n int) {
+		for ; n > 0; n-- {
+			faces = appendZeroFaceSlots(faces)
 		}
-		faces = appendZeroFaceSlots(faces)
 	}
+	zero(len(d.sphere))
 	for i := range s.Boxes {
-		if _, ok := box[i]; !ok {
-			continue
+		if d.box.has(i) {
+			faces = appendFaceSlots(faces, &s.Boxes[i])
 		}
-		faces = appendFaceSlots(faces, &s.Boxes[i])
 	}
-	for i := range s.Cylinders {
-		if _, ok := cyl[i]; !ok {
-			continue
-		}
-		faces = appendZeroFaceSlots(faces)
-	}
-	for i := range s.Tori {
-		if _, ok := tor[i]; !ok {
-			continue
-		}
-		faces = appendZeroFaceSlots(faces)
-	}
-	for i := range s.Lenses {
-		if _, ok := lens[i]; !ok {
-			continue
-		}
-		faces = appendZeroFaceSlots(faces)
-	}
+	zero(len(d.cylinder) + len(d.cone) + len(d.torus) + len(d.lens))
 	return faces
 }
 

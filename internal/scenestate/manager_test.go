@@ -159,14 +159,11 @@ func TestStructuralIfReactivity(t *testing.T) {
 	if err := mgr.applyForKeys(sc, []string{"state-light-grid.toml.on"}); err != nil {
 		t.Fatal(err)
 	}
-	if len(sc.Lights) != 0 {
-		t.Fatalf("lights = %d, want 0 after structural off", len(sc.Lights))
+	if n := litLights(sc); n != 0 {
+		t.Fatalf("%d lights lit, want 0 after switching off", n)
 	}
-	if !mgr.StructChanged() {
-		t.Fatal("expected structural change when toggling grid power")
-	}
-	if sc.Generation() == gen0 {
-		t.Fatal("structural update should bump Generation")
+	if mgr.StructChanged() || sc.Generation() != gen0 {
+		t.Fatal("switching off must hide the grid in place, not rebuild the scene")
 	}
 }
 
@@ -203,8 +200,8 @@ func TestBoxMaterialReactivity(t *testing.T) {
 	if sc.Boxes[0].Surface.Mat != scene.MatEmit {
 		t.Fatalf("mat = %d, want emit after toggle", sc.Boxes[0].Surface.Mat)
 	}
-	if sc.Generation() == gen0 {
-		t.Fatal("material change should bump Generation")
+	if sc.Generation() != gen0 {
+		t.Fatal("a material the state switches must update in place")
 	}
 	if mgr.StructChanged() {
 		t.Fatal("panel toggle should not change primitive counts")

@@ -32,9 +32,11 @@ type sceneCache struct {
 	gridDirty           bool // lightGrid changed since its last upload
 	campfiresDirty      bool
 
-	// dynPrims / dynBlockers: the prims[] and blockers[] indices of every
-	// dynamic body's primitives, which the Metal backend keeps in their own
-	// small acceleration structure. Recomputed on every rebuild.
+	// dyn lists the primitives updateDynamicTransforms repacks: the dynamic
+	// bodies' and those the objects' states switch. dynPrims / dynBlockers are
+	// their prims[] and blockers[] indices, whose leaves the Metal backend
+	// re-bounds in place. Recomputed on every rebuild.
+	dyn         []dynPrim
 	dynPrims    []uint32
 	dynBlockers []uint32
 
@@ -137,10 +139,14 @@ afterPack:
 	c.scene = v.Scene
 	c.gen = v.Scene.Generation()
 	c.xformGen = v.Scene.TransformGeneration()
-	if len(c.layout.gpu.sphere) == 0 && len(c.layout.gpu.box) == 0 && len(c.layout.gpu.cylinder) == 0 {
-		c.layout = computePrimLayout(v.Scene)
+	c.dyn = dynamicPrims(&c.layout)
+	c.dynPrims, c.dynBlockers = nil, nil
+	for _, d := range c.dyn {
+		c.dynPrims = append(c.dynPrims, uint32(d.gpu))
+		if d.blocker >= 0 {
+			c.dynBlockers = append(c.dynBlockers, uint32(d.blocker))
+		}
 	}
-	c.dynPrims, c.dynBlockers = c.dynamicIndices(v.Scene)
 	c.partialPrimSpans = nil
 	c.partialBlockerSpans = nil
 	c.lightsDirty = false
@@ -149,43 +155,9 @@ afterPack:
 	c.valid = true
 }
 
-// dynamicIndices lists the GPU indices of every dynamic body's primitives and
-// of their blocker copies, in the order updateDynamicTransforms repacks them.
-func (c *sceneCache) dynamicIndices(s *scene.Scene) (prims, blockers []uint32) {
-	if s == nil {
-		return nil, nil
-	}
-	add := func(gi int, ok bool) {
-		if !ok || gi < 0 || gi >= len(c.prims) {
-			return
-		}
-		prims = append(prims, uint32(gi))
-		if bi, ok := c.layout.gpu.primToBlocker[gi]; ok && bi >= 0 && bi < len(c.blockers) {
-			blockers = append(blockers, uint32(bi))
-		}
-	}
-	for _, db := range s.DynamicBodies {
-		for i := db.Spheres[0]; i < db.Spheres[1]; i++ {
-			add(c.layout.sphereGPU(i))
-		}
-		for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
-			add(c.layout.boxGPU(i))
-		}
-		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
-			add(c.layout.cylinderGPU(i))
-		}
-		for i := db.Tori[0]; i < db.Tori[1]; i++ {
-			add(c.layout.torusGPU(i))
-		}
-		for i := db.Lenses[0]; i < db.Lenses[1]; i++ {
-			add(c.layout.lensGPU(i))
-		}
-	}
-	return prims, blockers
-}
-
-// updateDynamicTransforms re-packs moved dynamic primitives and
-// records byte spans for a partial GPU upload. Called when only xformGen changed.
+// updateDynamicTransforms re-packs the primitives in c.dyn and records the
+// spans that changed for a partial GPU upload. Called when only xformGen
+// changed.
 func (c *sceneCache) updateDynamicTransforms(s *scene.Scene) {
 	if s == nil || !c.valid {
 		return
@@ -195,58 +167,26 @@ func (c *sceneCache) updateDynamicTransforms(s *scene.Scene) {
 	// Every dynamic box needs the index of its first hole, which is a sum
 	// over the boxes before it: taken once here, not once per box.
 	c.holeStart = boxHolePrefix(c.holeStart, s)
-	repackBoxAt := func(s *scene.Scene, i int, dst *GPUPrimitive) {
-		*dst = boxPrim(&s.Boxes[i], c.holeStart[i])
-	}
-	// Every dynamic primitive is repacked -- a transform is not the only
-	// thing a TouchTransforms frame may change -- but only those whose packed
-	// bytes differ are dirty. A swinging cupboard door must not re-upload and
+	// Every one is repacked -- a transform is not the only thing a
+	// TouchTransforms frame may change -- but only those whose packed bytes
+	// differ are dirty. A swinging cupboard door must not re-upload and
 	// re-bound every resting chair in the building.
-	repack := func(sceneIdx int, primIdx int, repackFn func(*scene.Scene, int, *GPUPrimitive)) {
-		if primIdx < 0 || primIdx >= len(c.prims) {
-			return
+	for i := range c.dyn {
+		d := &c.dyn[i]
+		if d.gpu >= len(c.prims) {
+			continue
 		}
-		old := c.prims[primIdx]
-		repackFn(s, sceneIdx, &c.prims[primIdx])
-		if c.prims[primIdx] != old {
-			dirtyPrim = append(dirtyPrim, primIdx)
+		p, blocker := d.pack(s, c.holeStart)
+		if c.prims[d.gpu] != p {
+			c.prims[d.gpu] = p
+			dirtyPrim = append(dirtyPrim, d.gpu)
 		}
-		if blkIdx, ok := c.layout.gpu.primToBlocker[primIdx]; ok && blkIdx >= 0 && blkIdx < len(c.blockers) {
-			old := c.blockers[blkIdx]
-			repackFn(s, sceneIdx, &c.blockers[blkIdx])
-			if c.blockers[blkIdx] != old {
-				dirtyBlocker = append(dirtyBlocker, blkIdx)
-			}
+		if d.blocker >= 0 && d.blocker < len(c.blockers) && c.blockers[d.blocker] != blocker {
+			c.blockers[d.blocker] = blocker
+			dirtyBlocker = append(dirtyBlocker, d.blocker)
 		}
 	}
-	for _, db := range s.DynamicBodies {
-		for i := db.Spheres[0]; i < db.Spheres[1]; i++ {
-			if gi, ok := c.layout.sphereGPU(i); ok {
-				repack(i, gi, repackSphere)
-			}
-		}
-		for i := db.Boxes[0]; i < db.Boxes[1]; i++ {
-			if gi, ok := c.layout.boxGPU(i); ok {
-				repack(i, gi, repackBoxAt)
-			}
-		}
-		for i := db.Cylinders[0]; i < db.Cylinders[1]; i++ {
-			if gi, ok := c.layout.cylinderGPU(i); ok {
-				repack(i, gi, repackCylinder)
-			}
-		}
-		for i := db.Tori[0]; i < db.Tori[1]; i++ {
-			if gi, ok := c.layout.torusGPU(i); ok {
-				repack(i, gi, repackTorus)
-			}
-		}
-		for i := db.Lenses[0]; i < db.Lenses[1]; i++ {
-			if gi, ok := c.layout.lensGPU(i); ok {
-				repack(i, gi, repackLens)
-			}
-		}
-	}
-	if len(dirtyPrim) == 0 {
+	if len(dirtyPrim) == 0 && len(dirtyBlocker) == 0 {
 		c.refreshDynamicLights(s)
 		c.xformGen = s.TransformGeneration()
 		c.partialPrimSpans = nil
@@ -301,7 +241,7 @@ func sceneHasDynamicLights(s *scene.Scene) bool {
 }
 
 func (c *sceneCache) rebuildFlat(s *scene.Scene) {
-	if s != nil && len(s.DynamicBodies) > 0 {
+	if s != nil && (len(s.DynamicBodies) > 0 || !s.SwitchedPrims().Empty()) {
 		c.prims = packPrimitivesWithoutDynamic(s)
 		c.blockers = packBlockersWithoutDynamic(s)
 		var blkMap gpuIndexMap

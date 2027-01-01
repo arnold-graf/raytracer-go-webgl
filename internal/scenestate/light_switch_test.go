@@ -37,12 +37,12 @@ func TestFrontOfficeLightSwitchToggleViaIndex(t *testing.T) {
 	if action.scopedKey() != "index.toml#1/server-room-front-office.toml.is_ceiling_light_on" {
 		t.Fatalf("action key = %q", action.scopedKey())
 	}
-	lightsBefore := countLights(sc)
+	lightsBefore := litLights(sc)
 	if err := mgr.HandleInteract(sc, &sc.Interactables[iaIdx]); err != nil {
 		t.Fatal(err)
 	}
-	if len(sc.Lights) >= lightsBefore {
-		t.Fatalf("lights = %d after off, want fewer than %d", len(sc.Lights), lightsBefore)
+	if litLights(sc) >= lightsBefore {
+		t.Fatalf("lights = %d after off, want fewer than %d", litLights(sc), lightsBefore)
 	}
 	v, ok := mgr.store.Lookup("index.toml#1/server-room-front-office.toml.is_ceiling_light_on")
 	if !ok || v.Boolean {
@@ -71,7 +71,7 @@ func TestFrontOfficeLightSwitchToggle(t *testing.T) {
 	if iaIdx < 0 {
 		t.Fatal("light switch interactable not found")
 	}
-	lightsBefore := countLights(sc)
+	lightsBefore := litLights(sc)
 	mgr, err := NewManager(sc.Reactive)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +82,7 @@ func TestFrontOfficeLightSwitchToggle(t *testing.T) {
 	if err := mgr.HandleInteract(sc, &sc.Interactables[iaIdx]); err != nil {
 		t.Fatal(err)
 	}
-	lightsAfterOff := len(sc.Lights)
+	lightsAfterOff := litLights(sc)
 	if lightsAfterOff >= lightsBefore {
 		t.Fatalf("lights = %d after off, want fewer than %d", lightsAfterOff, lightsBefore)
 	}
@@ -97,8 +97,8 @@ func TestFrontOfficeLightSwitchToggle(t *testing.T) {
 	if err := mgr.HandleInteract(sc, &sc.Interactables[iaIdx]); err != nil {
 		t.Fatal(err)
 	}
-	if len(sc.Lights) <= lightsAfterOff {
-		t.Fatalf("lights = %d after on, want more than %d", len(sc.Lights), lightsAfterOff)
+	if litLights(sc) <= lightsAfterOff {
+		t.Fatalf("lights = %d after on, want more than %d", litLights(sc), lightsAfterOff)
 	}
 	if len(sc.Boxes) != boxes {
 		t.Fatalf("boxes = %d after refresh, want %d", len(sc.Boxes), boxes)
@@ -148,7 +148,7 @@ func TestFrontOfficeDeskLampToggle(t *testing.T) {
 	}
 	lamp, _ := mgr.store.Lookup(lampKey)
 	_ = lamp
-	lightsBefore := len(sc.Lights)
+	lightsBefore := litLights(sc)
 	if err := mgr.HandleInteract(sc, &sc.Interactables[iaIdx]); err != nil {
 		t.Fatal(err)
 	}
@@ -160,8 +160,8 @@ func TestFrontOfficeDeskLampToggle(t *testing.T) {
 	if lampAfter.Boolean {
 		t.Fatal("expected lamp is_on false")
 	}
-	if len(sc.Lights) != lightsBefore-1 {
-		t.Fatalf("lights = %d, want %d", len(sc.Lights), lightsBefore-1)
+	if litLights(sc) != lightsBefore-1 {
+		t.Fatalf("lights = %d, want %d", litLights(sc), lightsBefore-1)
 	}
 	if mgr.RefreshCount() != 1 {
 		t.Fatalf("refresh count = %d, want 1", mgr.RefreshCount())

@@ -2,6 +2,8 @@ package scenestate
 
 import (
 	"fmt"
+	"slices"
+	"sort"
 	"strings"
 
 	"raytracer/internal/scene"
@@ -18,6 +20,7 @@ type Manager struct {
 	lightBodies   int // state light bodies made so far, for unique names
 	refreshCount  int
 	structChanged bool
+	reserved      bool
 }
 
 // NewManager builds a manager from a loaded scene's reactive spec.
@@ -63,6 +66,9 @@ func (m *Manager) Instantiate(sc *scene.Scene) error {
 	if m == nil || sc == nil || m.reactive == nil || len(m.reactive.Fragments) == 0 {
 		return nil
 	}
+	if err := m.Reserve(sc); err != nil {
+		return err
+	}
 	for i := range m.reactive.Fragments {
 		if err := m.syncFragmentInteractables(sc, i); err != nil {
 			return err
@@ -70,6 +76,148 @@ func (m *Manager) Instantiate(sc *scene.Scene) error {
 		m.registerDynamicBodies(sc, m.reactive.Fragments[i].Span)
 	}
 	return m.syncDetachedStateInteractables(sc)
+}
+
+// Reserve makes room in the scene for every part that any state of an object
+// has, hidden while the current state lacks it, so that switching an object
+// adds and removes nothing (see scene/switched.go). It moves primitives, so
+// call it before anything that keeps their indices. Instantiate calls it if
+// nobody has.
+func (m *Manager) Reserve(sc *scene.Scene) error {
+	if m == nil || sc == nil || m.reactive == nil || m.reserved {
+		return nil
+	}
+	m.reserved = true
+	spec, grew := m.reactiveFor(sc), false
+	for fi := range spec.Fragments {
+		frag := &spec.Fragments[fi]
+		if frag.SourcePath == "" || frag.Instanced {
+			continue
+		}
+		var states []*scene.Scene
+		for _, over := range m.otherStates(frag) {
+			local, err := m.buildFragment(frag, over)
+			if err != nil {
+				continue // a state the object cannot be in, say
+			}
+			if frag.Transform != nil {
+				scene.ComposeFragment(local, frag.Transform)
+			}
+			states = append(states, local)
+		}
+		if len(states) == 0 {
+			continue
+		}
+		now, err := m.buildFragment(frag, nil)
+		if err != nil {
+			return err
+		}
+		if frag.Transform != nil {
+			scene.ComposeFragment(now, frag.Transform)
+		}
+		if !frag.Span.SameStructureAs(now) {
+			continue // more was merged into the span than its file holds
+		}
+		bigger := false
+		for _, st := range states {
+			bigger = scene.ExtendFragment(now, st) || bigger
+		}
+		if bigger {
+			delta, iaDelta := scene.SpliceFragment(sc, &frag.Span, now)
+			spec.ShiftFragmentsAfter(fi, delta, iaDelta)
+			grew = true
+		}
+		for _, st := range states {
+			if scene.PadFragment(sc, frag.Span, st) {
+				scene.MarkSwitched(&frag.Switched, sc, frag.Span, st)
+			}
+		}
+	}
+	if grew {
+		sc.Touch()
+	}
+	return nil
+}
+
+// maxReservedFlags bounds how many on/off values Reserve tries in every
+// combination; an object with more has them tried one at a time.
+const maxReservedFlags = 4
+
+// otherStates lists overrides for the states frag can be switched to: its own
+// on/off values and those of its parent that reach it as include props.
+func (m *Manager) otherStates(frag *scene.ReactiveFragment) []map[string]sceneparam.StateValue {
+	var keys []string
+	now := map[string]sceneparam.StateValue{}
+	add := func(key string) {
+		if v, ok := m.store.Lookup(key); ok && v.Kind == "bool" {
+			if _, dup := now[key]; !dup {
+				keys, now[key] = append(keys, key), v
+			}
+		}
+	}
+	if len(frag.BoundStateProps) > 0 {
+		for _, b := range frag.BoundStateProps {
+			if frag.ParentScopeID != "" {
+				add(scopedKey(frag.ParentScopeID, b.StateKey))
+			}
+		}
+	} else {
+		for local := range frag.State {
+			add(scopedKey(frag.ScopeID, local))
+		}
+	}
+	sort.Strings(keys)
+	var out []map[string]sceneparam.StateValue
+	flip := func(pick func(i int) bool) {
+		over := map[string]sceneparam.StateValue{}
+		for i, k := range keys {
+			if pick(i) {
+				v := now[k]
+				v.Boolean = !v.Boolean
+				over[k] = v
+			}
+		}
+		out = append(out, over)
+	}
+	if len(keys) <= maxReservedFlags {
+		for bits := 1; bits < 1<<len(keys); bits++ {
+			flip(func(i int) bool { return bits>>i&1 == 1 })
+		}
+	} else {
+		for k := range keys {
+			flip(func(i int) bool { return i == k })
+		}
+	}
+	return out
+}
+
+// buildFragment expands frag's file for the current state, with the values in
+// over (by scoped key) in place of the stored ones.
+func (m *Manager) buildFragment(frag *scene.ReactiveFragment, over map[string]sceneparam.StateValue) (*scene.Scene, error) {
+	if len(frag.BoundStateProps) == 0 {
+		state := m.stateOverride(frag.ScopeID)
+		for local := range state {
+			if v, ok := over[scopedKey(frag.ScopeID, local)]; ok {
+				state[local] = v
+			}
+		}
+		return sceneio.BuildReactiveObject(frag.SourcePath, frag.IncludeProps, state)
+	}
+	props := cloneIncludeProps(frag.IncludeProps)
+	for _, b := range frag.BoundStateProps {
+		if frag.ParentScopeID == "" {
+			continue
+		}
+		key := scopedKey(frag.ParentScopeID, b.StateKey)
+		v, ok := over[key]
+		if !ok {
+			if v, ok = m.store.Lookup(key); !ok {
+				continue
+			}
+		}
+		props[b.Prop] = stateValueToAny(v)
+	}
+	return sceneio.BuildReactiveObject(frag.SourcePath, props, nil)
 }
 
 // HandleInteract runs the state action for ia and refreshes dependent fragments.
@@ -117,30 +265,9 @@ func (m *Manager) refreshFragment(sc *scene.Scene, fi int) error {
 	}
 	m.refreshCount++
 
-	var local *scene.Scene
-	if len(frag.BoundStateProps) > 0 {
-		props := cloneIncludeProps(frag.IncludeProps)
-		for _, b := range frag.BoundStateProps {
-			if frag.ParentScopeID == "" {
-				continue
-			}
-			v, ok := m.store.Lookup(scopedKey(frag.ParentScopeID, b.StateKey))
-			if !ok {
-				continue
-			}
-			props[b.Prop] = stateValueToAny(v)
-		}
-		var err error
-		local, err = sceneio.BuildReactiveObject(frag.SourcePath, props, nil)
-		if err != nil {
-			return err
-		}
-	} else {
-		var err error
-		local, err = sceneio.BuildReactiveObject(frag.SourcePath, frag.IncludeProps, m.stateOverride(frag.ScopeID))
-		if err != nil {
-			return err
-		}
+	local, err := m.buildFragment(frag, nil)
+	if err != nil {
+		return err
 	}
 	if frag.Instanced {
 		sc.UpdateInstanceTemplate(frag.SourcePath, frag.IncludeProps, local)
@@ -149,8 +276,18 @@ func (m *Manager) refreshFragment(sc *scene.Scene, fi int) error {
 		scene.ComposeFragment(local, frag.Transform)
 	}
 
-	if frag.Span.SameStructureAs(local) {
-		needGen, needXform := scene.FragmentTouchLevel(sc, frag.Span, local)
+	// An instanced object's template holds only what its state has, so its
+	// fragment may still change size.
+	if frag.Instanced && frag.Span.SameStructureAs(local) || !frag.Instanced && scene.PadFragment(sc, frag.Span, local) {
+		if d := scene.SpliceAmbiences(sc, &frag.Span, local); d != 0 {
+			spec.ShiftFragmentsAfter(fi, scene.PrimitiveCounts{Ambiences: d}, 0)
+		}
+		needGen, needXform := scene.FragmentTouchLevel(sc, frag.Span, local, frag.Switched)
+		if needGen && !frag.Instanced {
+			// A state Reserve did not foresee. This rebuild learns what it
+			// changes, so the next one is an update in place.
+			scene.MarkSwitched(&frag.Switched, sc, frag.Span, local)
+		}
 		scene.CopyFragment(sc, frag.Span, local)
 		scene.RefreshFragmentInteractables(sc, frag.Span, local, frag.Transform)
 		if err := m.syncFragmentInteractables(sc, fi); err != nil {
@@ -241,6 +378,7 @@ func (m *Manager) syncFragmentInteractables(sc *scene.Scene, fi int) error {
 		if iaIdx >= len(sc.Interactables) {
 			continue
 		}
+		delete(m.actions, iaIdx)
 		ia := &sc.Interactables[iaIdx]
 		if ia.Handler != "state" || ia.StateAction == "" {
 			continue
@@ -295,36 +433,30 @@ func (m *Manager) scopeForStateAction(stateAction string) (string, error) {
 	return "", fmt.Errorf("no reactive scope owns state key %q from action %q", parsed.Key, stateAction)
 }
 
-// registerDynamicBodies gives each light in span a one-light body, so the
-// renderer treats it as one that can change. A body is matched by the light
-// it covers, not by name: splices shift light indices under the bodies (and
+// registerDynamicBodies gives each light and each fire in span a body of its
+// own, so the renderer treats it as one that can change. A body is matched by
+// what it covers, not by name: splices shift indices under the bodies (and
 // empty those whose light was removed, which are dropped here).
 func (m *Manager) registerDynamicBodies(sc *scene.Scene, span scene.ReactiveSpan) {
-	kept := sc.DynamicBodies[:0]
-	for _, b := range sc.DynamicBodies {
-		if isStateLightBody(b) && b.Lights[1] <= b.Lights[0] {
-			continue
-		}
-		kept = append(kept, b)
-	}
-	sc.DynamicBodies = kept
-	for i := span.Lights[0]; i < span.Lights[1]; i++ {
-		found := false
-		for _, b := range sc.DynamicBodies {
-			if i >= b.Lights[0] && i < b.Lights[1] {
-				found = true
-				break
+	sc.DynamicBodies = slices.DeleteFunc(sc.DynamicBodies, func(b scene.DynamicBody) bool {
+		return isStateLightBody(b) && b.Lights[1] <= b.Lights[0] && b.Campfires[1] <= b.Campfires[0]
+	})
+	add := func(span [2]int, of func(*scene.DynamicBody) *[2]int) {
+		for i := span[0]; i < span[1]; i++ {
+			if slices.ContainsFunc(sc.DynamicBodies, func(b scene.DynamicBody) bool {
+				r := of(&b)
+				return i >= r[0] && i < r[1]
+			}) {
+				continue
 			}
+			m.lightBodies++
+			b := scene.DynamicBody{Name: fmt.Sprintf("%s%d", stateLightBodyPrefix, m.lightBodies)}
+			*of(&b) = [2]int{i, i + 1}
+			sc.DynamicBodies = append(sc.DynamicBodies, b)
 		}
-		if found {
-			continue
-		}
-		m.lightBodies++
-		sc.DynamicBodies = append(sc.DynamicBodies, scene.DynamicBody{
-			Name:   fmt.Sprintf("%s%d", stateLightBodyPrefix, m.lightBodies),
-			Lights: [2]int{i, i + 1},
-		})
 	}
+	add(span.Lights, func(b *scene.DynamicBody) *[2]int { return &b.Lights })
+	add(span.Campfires, func(b *scene.DynamicBody) *[2]int { return &b.Campfires })
 }
 
 const stateLightBodyPrefix = "state_light_"

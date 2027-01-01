@@ -73,7 +73,9 @@ func TestLampToggleHitsTheLampUsed(t *testing.T) {
 	litAt := func() map[int]bool {
 		out := map[int]bool{}
 		for _, l := range sc.Lights {
-			out[int(l.Pos.X+0.5)] = true
+			if l.Color.LenSq() > 0 {
+				out[int(l.Pos.X+0.5)] = true
+			}
 		}
 		return out
 	}
@@ -121,6 +123,18 @@ func sceneHasLightBodies(sc *scene.Scene) bool {
 		}
 	}
 	return true
+}
+
+// litLights counts the lights that give light: one that is off stays in the
+// scene, dark.
+func litLights(sc *scene.Scene) int {
+	n := 0
+	for i := range sc.Lights {
+		if sc.Lights[i].Color.LenSq() > 0 {
+			n++
+		}
+	}
+	return n
 }
 
 func itoa(n int) string {
@@ -184,8 +198,8 @@ func TestInteractiveLightsKeepStateAcrossLampToggle(t *testing.T) {
 	if err := mgr.HandleInteract(sc, sc.PickInteractable(ray)); err != nil {
 		t.Fatal(err)
 	}
-	if !mgr.StructChanged() {
-		t.Fatal("turning the lamp off should have removed its light")
+	if litLights(sc) != 2 {
+		t.Fatalf("%d lights lit, want 2: the lamp's and one other are off", litLights(sc))
 	}
 	lights.Rebind(sc, skip)
 	for i := 0; i < 120; i++ {
@@ -301,7 +315,9 @@ func TestCylinderAndBoxUseSurviveSplices(t *testing.T) {
 	litAt := func() map[int]bool {
 		out := map[int]bool{}
 		for _, l := range sc.Lights {
-			out[int(l.Pos.X+0.5)] = true
+			if l.Color.LenSq() > 0 {
+				out[int(l.Pos.X+0.5)] = true
+			}
 		}
 		return out
 	}

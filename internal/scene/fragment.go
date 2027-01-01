@@ -27,100 +27,67 @@ func copySlice[T any](dst, src []T) {
 	copy(dst, src)
 }
 
-// FragmentTouchLevel reports whether a fragment refresh needs full geometry or pose-only invalidation.
-func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene) (needGen, needXform bool) {
+// FragmentTouchLevel reports what copying local over the span asks of the
+// renderer: a full repack, or only an update of what may change in place (the
+// primitives in sw, and every light and fire).
+func FragmentTouchLevel(dst *Scene, span ReactiveSpan, local *Scene, sw SwitchedPrims) (needGen, needXform bool) {
 	if dst == nil || local == nil {
 		return false, false
 	}
-
-	if span.Lights[1] > span.Lights[0] {
-		old := dst.Lights[span.Lights[0]:span.Lights[1]]
-		for i := range old {
-			n := local.Lights[i]
-			if old[i].Color != n.Color {
-				needXform = true
-			}
-			if old[i].Interactive != n.Interactive || old[i].Hint != n.Hint ||
-				old[i].Pos != n.Pos || old[i].Dir != n.Dir ||
-				old[i].ConeDeg != n.ConeDeg || old[i].Range != n.Range || old[i].Radius != n.Radius ||
-				old[i].SkipPenumbraBlurVote != n.SkipPenumbraBlurVote {
-				needGen = true
-			}
-		}
-	}
-	if span.Boxes[1] > span.Boxes[0] {
-		old := dst.Boxes[span.Boxes[0]:span.Boxes[1]]
-		for i := range old {
-			n := local.Boxes[i]
-			if old[i].Min != n.Min || old[i].Max != n.Max || old[i].Arch != n.Arch || !slices.Equal(old[i].Holes, n.Holes) {
-				needGen = true
-				continue
-			}
-			if !surfaceShadingEqual(old[i].Surface, n.Surface) || old[i].FaceTex != n.FaceTex {
-				needGen = true
-			}
-		}
-	}
-	if span.Spheres[1] > span.Spheres[0] {
-		for i := range local.Spheres {
-			o := dst.Spheres[span.Spheres[0]+i]
-			n := local.Spheres[i]
-			if o.Center != n.Center || o.Radius != n.Radius || !surfaceShadingEqual(o.Surface, n.Surface) {
-				needGen = true
-			}
-		}
-	}
-	if span.Cylinders[1] > span.Cylinders[0] {
-		for i := range local.Cylinders {
-			o := dst.Cylinders[span.Cylinders[0]+i]
-			n := local.Cylinders[i]
-			if o.CX != n.CX || o.CZ != n.CZ || o.YMin != n.YMin || o.YMax != n.YMax ||
-				o.Radius != n.Radius || o.RadiusTop != n.RadiusTop || !surfaceShadingEqual(o.Surface, n.Surface) {
-				needGen = true
-			}
+	prims := func(i int, sw []int, ok bool) {
+		if ok && slices.Contains(sw, i) {
+			needXform = true
+		} else {
+			needGen = true
 		}
 	}
 	// CopyFragment copies every primitive kind in the span, so every kind has
 	// to be compared here too: a state that only switches a torus between
 	// emit and diffuse (a light's glowing tube) must still reach the GPU.
-	if span.Cones[1] > span.Cones[0] {
-		for i := range local.Cones {
-			o := dst.Cones[span.Cones[0]+i]
-			n := local.Cones[i]
-			if o.CX != n.CX || o.CZ != n.CZ || o.YBase != n.YBase || o.YTip != n.YTip ||
-				o.RBase != n.RBase || o.Capped != n.Capped || !surfaceShadingEqual(o.Surface, n.Surface) {
-				needGen = true
-			}
+	for i := range local.Spheres {
+		if o, n := &dst.Spheres[span.Spheres[0]+i], &local.Spheres[i]; !sameSphere(o, n) {
+			prims(i, sw.Spheres, inPlace(o, n, func(p *Sphere) *Surface { return &p.Surface }, sameSphere))
 		}
 	}
-	if span.Tori[1] > span.Tori[0] {
-		for i := range local.Tori {
-			o := dst.Tori[span.Tori[0]+i]
-			n := local.Tori[i]
-			if o.Center != n.Center || o.R != n.R || o.Rm != n.Rm || o.ArcFrom != n.ArcFrom || o.ArcSweep != n.ArcSweep || !surfaceShadingEqual(o.Surface, n.Surface) {
-				needGen = true
-			}
+	for i := range local.Boxes {
+		if o, n := &dst.Boxes[span.Boxes[0]+i], &local.Boxes[i]; !sameBox(o, n) {
+			prims(i, sw.Boxes, sameBoxTables(o, n) &&
+				inPlace(o, n, func(p *Box) *Surface { return &p.Surface }, sameBox))
 		}
 	}
-	if span.Rings[1] > span.Rings[0] {
-		for i := range local.Rings {
-			o := dst.Rings[span.Rings[0]+i]
-			n := local.Rings[i]
-			if o.CX != n.CX || o.CY != n.CY || o.CZ != n.CZ || o.Radius != n.Radius ||
-				o.Height != n.Height || !surfaceShadingEqual(o.Surface, n.Surface) {
-				needGen = true
-			}
+	for i := range local.Cylinders {
+		if o, n := &dst.Cylinders[span.Cylinders[0]+i], &local.Cylinders[i]; !sameCylinder(o, n) {
+			prims(i, sw.Cylinders, inPlace(o, n, func(p *Cylinder) *Surface { return &p.Surface }, sameCylinder))
 		}
 	}
-	if span.Lenses[1] > span.Lenses[0] {
-		for i := range local.Lenses {
-			o := dst.Lenses[span.Lenses[0]+i]
-			n := local.Lenses[i]
-			if o.CX != n.CX || o.CY != n.CY || o.CZ != n.CZ || o.Aperture != n.Aperture ||
-				o.RFront != n.RFront || o.RBack != n.RBack || o.Thickness != n.Thickness ||
-				!surfaceShadingEqual(o.Surface, n.Surface) {
-				needGen = true
-			}
+	for i := range local.Cones {
+		if o, n := &dst.Cones[span.Cones[0]+i], &local.Cones[i]; !sameCone(o, n) {
+			prims(i, sw.Cones, inPlace(o, n, func(p *Cone) *Surface { return &p.Surface }, sameCone))
+		}
+	}
+	for i := range local.Tori {
+		if o, n := &dst.Tori[span.Tori[0]+i], &local.Tori[i]; !sameTorus(o, n) {
+			prims(i, sw.Tori, inPlace(o, n, func(p *Torus) *Surface { return &p.Surface }, sameTorus))
+		}
+	}
+	for i := range local.Rings {
+		if !sameRing(&dst.Rings[span.Rings[0]+i], &local.Rings[i]) {
+			needGen = true
+		}
+	}
+	for i := range local.Lenses {
+		if o, n := &dst.Lenses[span.Lenses[0]+i], &local.Lenses[i]; !sameLens(o, n) {
+			prims(i, sw.Lenses, inPlace(o, n, func(p *Lens) *Surface { return &p.Surface }, sameLens))
+		}
+	}
+	for i := range local.Lights {
+		if dst.Lights[span.Lights[0]+i] != local.Lights[i] {
+			needXform = true
+		}
+	}
+	for i := range local.Campfires {
+		if dst.Campfires[span.Campfires[0]+i] != local.Campfires[i] {
+			needXform = true
 		}
 	}
 	return needGen, needXform
@@ -135,7 +102,7 @@ func surfaceShadingEqual(a, b Surface) bool {
 		a.TextureNormalMap == b.TextureNormalMap &&
 		a.TextureScale == b.TextureScale &&
 		a.TextureNormalBump == b.TextureNormalBump &&
-		a.NoCollision == b.NoCollision
+		a.NoCollision == b.NoCollision && a.Shadow == b.Shadow
 }
 
 func surfacesFromSpheres(ss []Sphere) []Surface {
@@ -196,6 +163,7 @@ func SpliceFragment(dst *Scene, span *ReactiveSpan, local *Scene) (delta Primiti
 	span.Ambiences[1] = span.Ambiences[0] + newC.Ambiences
 
 	shiftBodiesAfter(dst, before, delta)
+	dst.shiftStaticCounts(delta)
 
 	spliceInteractables(dst, span, local)
 	span.Interactables[1] = span.Interactables[0] + len(local.Interactables)
