@@ -2752,17 +2752,11 @@ props = { h = 3.15 }
 
 # ========================================================= 8.0: LEAKING ROOM ===
 
-[[cylinder]] # standing water
-material = "diffuse"
-albedo = [0.03, 0.035, 0.04]
-reflect = 0.4
-reflect_blur = 0.1
-rough = 0.1
-pos = [6.2, 8, 28.4]
-anchor = [0.5, 0, 0.5]
-width = 2.4
-height = 0.006
-collision = false
+[[include]] # standing water
+file = "../objects/puddle.toml"
+transform_origin = [0, 0, 0]
+at = [6.2, 8, 28.4]
+props = { seed = 31, size = 1.7 }
 [[cylinder]] # bucket, long since full
 material = "diffuse"
 albedo = [0.28, 0.28, 0.27]

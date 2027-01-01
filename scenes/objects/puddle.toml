@@ -1,0 +1,26 @@
+# A puddle on a floor: overlapping round films of water, so its outline is
+# irregular. damage.toml lying down. Origin: the middle of it, on the floor.
+#
+# Props:
+#   seed      another number, another outline
+#   size      about its width, in metres (at most 2.1 times this across)
+#   stretch   how much longer it runs along X: along a wall, down a gutter
+#   reflect   how clearly it mirrors
+[props]
+seed = 1
+size = 1.0
+stretch = 1.0
+reflect = 0.4
+# for i in range(4)
+[[cylinder]]
+material = "diffuse"
+albedo = [0.035, 0.04, 0.045]
+reflect = 'reflect'
+rough = 0.01
+pos = ['(hash01(seed, i) - 0.5) * size * 1.1 * stretch', 0, '(hash01(seed + 7, i) - 0.5) * size * 0.9']
+anchor = [0.5, 0, 0.5]
+width = 'size * (0.45 + 0.6 * hash01(seed + 3, i))'
+height = 0.005
+collision = false
+shadow = false
+# endfor

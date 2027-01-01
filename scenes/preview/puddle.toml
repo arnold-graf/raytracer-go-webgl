@@ -1,0 +1,36 @@
+# Puddles of a few sizes and seeds, and one stretched along X, by lamplight.
+[camera]
+pos = [0, 1.7, -4.6]
+yaw = 180
+pitch = -18
+[ambient]
+color = [0.05, 0.055, 0.07]
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.28, 0.24]
+texture = "stone_wall"
+texture_scale = 0.45
+pos = [-6, -0.3, -6]
+size = [12, 0.3, 12]
+[[box]]
+material = "diffuse"
+albedo = [0.45, 0.38, 0.28]
+texture = "brick"
+pos = [-6, 0, 2.5]
+size = [12, 4, 0.3]
+[[light]]
+pos = [1.2, 2.6, 1.6]
+color = [5, 3.6, 2]
+range = 20
+# for i in range(3)
+[[include]]
+file = "../objects/puddle.toml"
+transform_origin = [0, 0, 0]
+at = ['-2.4 + i * 2.3', 0, -0.9]
+props = { seed = '1 + i', size = '0.7 + 0.35 * i' }
+# endfor
+[[include]]
+file = "../objects/puddle.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 1.2]
+props = { seed = 37, size = 0.8, stretch = 2.6 }
