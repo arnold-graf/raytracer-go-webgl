@@ -28,31 +28,35 @@ const (
 
 // Spyglass is a camera-attached handheld viewer loaded from spyglass.toml.
 type Spyglass struct {
-	shown   bool
-	t       float64
-	mounted bool
-	body    scene.DynamicBody
-	tmpl    *scene.Scene
+	shown bool
+	t     float64
+	held  handheld
 }
 
 // MaxBounceDepth returns the tracer recursion cap while the spyglass is visible.
 func (sg *Spyglass) MaxBounceDepth() uint32 {
-	if !sg.mounted || sg.t <= 0 {
+	if sg.t <= 0 {
 		return 0
 	}
 	return spyglassBounceDepth
 }
 
-// Init loads spyglass.toml into memory. Geometry is not added to the scene
-// until the player activates it (Q).
-func (sg *Spyglass) Init() error {
+// Init loads spyglass.toml and adds the spyglass to sc, lowered: see handheld
+// for why it stays there.
+func (sg *Spyglass) Init(sc *scene.Scene) error {
 	sg.shown = false
 	sg.t = 0
-	sg.mounted = false
-	sg.body = scene.DynamicBody{}
+	sg.held = handheld{name: "spyglass"}
 	tmpl, err := loadSpyglassTemplate()
-	sg.tmpl = tmpl
-	return err
+	if err != nil {
+		return err
+	}
+	sg.held.mount(sc, heldParts{
+		boxes:     []scene.Box{spyglassBodyBlocker()},
+		cylinders: tmpl.Cylinders,
+		lenses:    tmpl.Lenses,
+	})
+	return nil
 }
 
 func loadSpyglassTemplate() (*scene.Scene, error) {
@@ -69,99 +73,29 @@ func loadSpyglassTemplate() (*scene.Scene, error) {
 	return nil, fmt.Errorf("load %s: not found (run from repo root)", spyglassRelPath)
 }
 
-func (sg *Spyglass) spawn(sc *scene.Scene) error {
-	if sg.mounted || sc == nil || sg.tmpl == nil {
-		return nil
-	}
-	boxStart := len(sc.Boxes)
-	cylStart := len(sc.Cylinders)
-	lensStart := len(sc.Lenses)
-	sc.Boxes = append(sc.Boxes, spyglassBodyBlocker())
-	sc.Cylinders = append(sc.Cylinders, sg.tmpl.Cylinders...)
-	sc.Lenses = append(sc.Lenses, sg.tmpl.Lenses...)
-	sg.body = scene.DynamicBody{
-		Name:      "spyglass",
-		Boxes:     [2]int{boxStart, len(sc.Boxes)},
-		Cylinders: [2]int{cylStart, len(sc.Cylinders)},
-		Lenses:    [2]int{lensStart, len(sc.Lenses)},
-	}
-	sc.DynamicBodies = append(sc.DynamicBodies, sg.body)
-	sg.mounted = true
-	sc.Touch()
-	return nil
-}
-
-func (sg *Spyglass) despawn(sc *scene.Scene) {
-	if !sg.mounted || sc == nil {
-		return
-	}
-	sc.RemoveDynamicBody(sg.body)
-	sg.body = scene.DynamicBody{}
-	sg.mounted = false
-	sc.Touch()
-}
-
-func (sg *Spyglass) remountIfStale(sc *scene.Scene) {
-	if !sg.mounted || sc == nil {
-		return
-	}
-	if sg.body.Attached(sc) {
-		return
-	}
-	wasShown := sg.shown
-	sg.mounted = false
-	sg.body = scene.DynamicBody{}
-	if wasShown {
-		_ = sg.spawn(sc)
-	}
-}
-
 // Toggle raises or lowers the spyglass (Q key).
 func (sg *Spyglass) Toggle() { sg.shown = !sg.shown }
 
 // Update animates pose and follows the camera.
-func (sg *Spyglass) Update(sc *scene.Scene, cam *camera.Camera, dt float64) bool {
-	if sc == nil || cam == nil {
-		return false
+func (sg *Spyglass) Update(cam *camera.Camera, dt float64) {
+	if cam == nil || (!sg.shown && sg.t <= 0) {
+		return
 	}
-	if sg.shown && !sg.mounted {
-		_ = sg.spawn(sc)
-	}
-	if !sg.mounted {
-		return false
-	}
-	sg.remountIfStale(sc)
-	if !sg.mounted {
-		return false
-	}
-
-	target := 0.0
+	step := dt / spyglassAnimSec
 	if sg.shown {
-		target = 1.0
+		sg.t = math.Min(1, sg.t+step)
+	} else if sg.t = math.Max(0, sg.t-step); sg.t == 0 {
+		sg.held.hide()
+		return
 	}
-	speed := 1.0 / spyglassAnimSec
-	prev := sg.t
-	if sg.t < target {
-		sg.t = math.Min(target, sg.t+speed*dt)
-	} else if sg.t > target {
-		sg.t = math.Max(target, sg.t-speed*dt)
-	}
-	sg.applyPose(sc, cam)
-	changed := sg.t != prev
-
-	if !sg.shown && sg.t <= 0 {
-		sg.despawn(sc)
-		return true
-	}
-	sc.TouchTransforms()
-	return changed
+	sg.applyPose(cam)
 }
 
 func spyglassEase(t float64) float64 {
 	return t * t * (3 - 2*t)
 }
 
-func (sg *Spyglass) applyPose(sc *scene.Scene, cam *camera.Camera) {
+func (sg *Spyglass) applyPose(cam *camera.Camera) {
 	fwd, _, up := cam.Basis()
 	e := spyglassEase(sg.t)
 	origin := cam.Pos.
@@ -170,15 +104,7 @@ func (sg *Spyglass) applyPose(sc *scene.Scene, cam *camera.Camera) {
 	root := scene.NewTransformYZ(origin, fwd, up)
 	camRoot := scene.NewTransformYZ(cam.Pos, fwd, up)
 
-	for i := sg.body.Boxes[0]; i < sg.body.Boxes[1]; i++ {
-		sc.Boxes[i].Xform = camRoot
-	}
-	for i := sg.body.Cylinders[0]; i < sg.body.Cylinders[1]; i++ {
-		sc.Cylinders[i].Xform = root
-	}
-	for i := sg.body.Lenses[0]; i < sg.body.Lenses[1]; i++ {
-		sc.Lenses[i].Xform = root
-	}
+	sg.held.show(root, camRoot, nil)
 }
 
 func spyglassBodyBlocker() scene.Box {

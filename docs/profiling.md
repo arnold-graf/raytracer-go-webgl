@@ -151,3 +151,35 @@ open space. Read the heatmap for *where*, and `-passes` for *how much*.
 Profile flag bits (`params.profile_enabled`, msl/profile_decl.h): bit 0 the
 counters, bit 1 the heatmap; heat-only frames do not pay for the counters'
 atomics.
+
+## Unsolved: fullscreen drops to 30 fps (2026-12-31)
+
+On an M2 Max (Mac14,6, macOS 27, 5K display) any view can fall from a 10 ms
+frame to about 27 ms for some 30 s, then recover, with the camera standing
+still. It was only noticed in fullscreen. **macOS lowers the GPU clock; no
+pass of ours gets more expensive.** What the evidence says:
+
+- *Frame trace (T) during a drop:* every pass takes 2.3-2.9 times as long, the
+  tiny ones too, and frame interpolation was off. Work that had really grown
+  would show in one pass.
+- *`powermetrics` across a drop:* the GPU goes from 1354 to 446 MHz in six
+  seconds while 90-95% busy. "SW requested state" goes from P8 to P1, so the
+  system asks for the low clock. Thermal pressure stays Nominal and the chip
+  draws 5-8 W, so it is neither heat nor the power supply.
+- *gpuprof* on the same view, offscreen, holds 12 ms for 50 s.
+
+Tried in the game, no help: removing the 60 fps cap (H), Energy Mode on
+Automatic. `pmset -g` said `powermode 2` while System Information listed Low
+Power Mode as on; `NSProcessInfo.lowPowerModeEnabled` said off.
+
+Not tried: `NSProcessInfo beginActivityWithOptions:` with
+`NSActivityLatencyCritical`, running as an app bundle in the games category so
+that Game Mode can start, a borderless window instead of native fullscreen,
+the built-in display alone.
+
+To recognise a drop, record this while playing and look for "GPU HW active
+frequency" falling while the residency stays high:
+
+    sudo powermetrics --samplers gpu_power,cpu_power,thermal -i 1000
+
+Timings taken in the running game mean nothing during a drop.

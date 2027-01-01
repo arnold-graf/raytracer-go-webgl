@@ -161,7 +161,7 @@ func SpliceFragment(dst *Scene, span *ReactiveSpan, local *Scene) (delta Primiti
 	}
 	delta = PrimitiveCounts{
 		Spheres: newC.Spheres - old.Spheres,
-		Boxes: newC.Boxes - old.Boxes, Cylinders: newC.Cylinders - old.Cylinders,
+		Boxes:   newC.Boxes - old.Boxes, Cylinders: newC.Cylinders - old.Cylinders,
 		Cones: newC.Cones - old.Cones, Tori: newC.Tori - old.Tori,
 		Rings: newC.Rings - old.Rings, Lenses: newC.Lenses - old.Lenses,
 		Lights: newC.Lights - old.Lights, Campfires: newC.Campfires - old.Campfires,
@@ -170,6 +170,7 @@ func SpliceFragment(dst *Scene, span *ReactiveSpan, local *Scene) (delta Primiti
 	oldIA := span.Interactables[1] - span.Interactables[0]
 	iaDelta = len(local.Interactables) - oldIA
 	shiftInteractKeys(dst, *span, delta)
+	before := *span
 
 	spliceSlice(&dst.Spheres, span.Spheres, local.Spheres)
 	spliceSlice(&dst.Boxes, span.Boxes, local.Boxes)
@@ -194,9 +195,30 @@ func SpliceFragment(dst *Scene, span *ReactiveSpan, local *Scene) (delta Primiti
 	span.Campfires[1] = span.Campfires[0] + newC.Campfires
 	span.Ambiences[1] = span.Ambiences[0] + newC.Ambiences
 
+	shiftBodiesAfter(dst, before, delta)
+
 	spliceInteractables(dst, span, local)
 	span.Interactables[1] = span.Interactables[0] + len(local.Interactables)
 	return delta, iaDelta
+}
+
+// shiftBodiesAfter moves the dynamic bodies' spans that lie after a spliced one.
+// Lights are remapLightReferencesAfter's.
+func shiftBodiesAfter(dst *Scene, span ReactiveSpan, d PrimitiveCounts) {
+	after := func(r *[2]int, span [2]int, delta int) {
+		if r[1] > r[0] && r[0] >= span[1] {
+			r[0], r[1] = r[0]+delta, r[1]+delta
+		}
+	}
+	for i := range dst.DynamicBodies {
+		b := &dst.DynamicBodies[i]
+		after(&b.Spheres, span.Spheres, d.Spheres)
+		after(&b.Boxes, span.Boxes, d.Boxes)
+		after(&b.Cylinders, span.Cylinders, d.Cylinders)
+		after(&b.Tori, span.Tori, d.Tori)
+		after(&b.Lenses, span.Lenses, d.Lenses)
+		after(&b.Campfires, span.Campfires, d.Campfires)
+	}
 }
 
 func spliceSlice[T any](dst *[]T, span [2]int, local []T) {

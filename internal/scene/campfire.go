@@ -34,6 +34,9 @@ type Campfire struct {
 	// shadows, in world units. 0 uses the shader default. A fire is a broad
 	// source, so this is usually larger than a bulb's.
 	Radius float64
+	// Off leaves the fire out of the frame altogether: no light and no flame,
+	// unlike Brightness = 0, which means the default of 1.
+	Off    bool
 	Lights int  // sub-light count (1..CampfireLights; 0 = default)
 	Flame  bool // procedural volumetric flame at the core
 	// FlameEmber/Mid/Tip/Ash are linear HDR colors for particle life stages.

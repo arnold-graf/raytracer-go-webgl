@@ -828,6 +828,9 @@ func PackCampfireParams(s *scene.Scene) []CampfireParams {
 	out := make([]CampfireParams, 0, len(s.Campfires))
 	for i := range s.Campfires {
 		fr := &s.Campfires[i]
+		if fr.Off {
+			continue
+		}
 		bright := fr.Brightness
 		if bright == 0 {
 			bright = 1

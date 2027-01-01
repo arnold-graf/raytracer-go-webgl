@@ -335,10 +335,10 @@ func (g *Game) setScene(sc *scene.Scene) {
 		}
 		return false
 	})
-	if err := g.spyglass.Init(); err != nil {
+	if err := g.spyglass.Init(sc); err != nil {
 		fmt.Fprintf(os.Stderr, "spyglass: %v\n", err)
 	}
-	if err := g.torch.Init(); err != nil {
+	if err := g.torch.Init(sc); err != nil {
 		fmt.Fprintf(os.Stderr, "torch: %v\n", err)
 	}
 	g.aoMu.Lock()
@@ -747,8 +747,8 @@ func (g *Game) Update() error {
 		if g.interactLights != nil {
 			g.interactLights.Update(g.sc, 1.0/60.0)
 		}
-		g.spyglass.Update(g.sc, g.cam, 1.0/60.0)
-		g.torch.Update(g.sc, g.cam, 1.0/60.0)
+		g.spyglass.Update(g.cam, 1.0/60.0)
+		g.torch.Update(g.cam, 1.0/60.0)
 		end()
 	}
 	g.updateFade()
