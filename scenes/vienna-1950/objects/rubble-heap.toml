@@ -1,0 +1,120 @@
+# A heap of rubble, walkable: lumps of wall, angular stones, bricks scattered round
+# its foot, and a few beams and pipes that stick out.
+# Origin: middle of the heap at grade. Props:
+#   r      its radius                                                       (3.0)
+#   h      its height                                                       (1.3)
+#   back   1 leans it against a wall on its +Z side, 0 for a free heap      (1)
+#   seed
+#   wall   colour of the plaster on the bigger lumps
+#   stones, bricks, beams   how many of each                       (26, 34, 4)
+[props]
+r = 3.0
+h = 1.3
+back = 1
+seed = 1
+wall = [0.42, 0.40, 0.35]
+stones = 26
+bricks = 34
+beams = 4
+
+[const]
+rd = '0.80 * r'
+hd = '0.72 * h'
+dust = [0.25, 0.205, 0.17]
+brick = [0.78, 0.50, 0.40]
+wood = [0.17, 0.12, 0.08]
+rust = [0.20, 0.10, 0.06]
+
+[[sphere]] # what one walks on: the packed dust between the stones
+material = "diffuse"
+albedo = 'dust'
+texture = "cement"
+center = [0, '0.5 * (hd * hd - rd * rd) / hd', 'back * 0.35 * r']
+radius = '0.5 * (hd * hd + rd * rd) / hd'
+
+# for i in range(15)
+# let a = i * 137.5 + seed * 31
+# let q = r * 0.92 * sqrt((i + 0.3) / 15)
+# let s = (1.15 + 0.6 * hash01(seed, i)) * r / 3
+[[box]] # lumps of wall, still in one piece
+material = "diffuse"
+albedo = 'hash01(seed, i + 50) < 0.45 ? wall : (hash01(seed, i + 50) < 0.75 ? brick : dust)'
+texture = 'hash01(seed, i + 50) >= 0.45 ? (hash01(seed, i + 50) < 0.75 ? "brick" : "cement") : "cement"'
+pos = ['q * cos(a)', 'h * (1 - (q / r) * (q / r)) - 0.16', 'q * sin(a) * (1 - 0.15 * back) + back * 0.35 * r']
+anchor = [0.5, 0.5, 0.5]
+size = ['s * 1.2', '0.50 + 0.35 * hash01(seed, i + 20)', 's * 0.9']
+chip = 0.42
+chip_seed = 'seed * 40 + i'
+rotate_y = 'a * 3'
+rotate_x = '50 * (hash01(seed, i + 30) - 0.5)'
+rotate_z = '54 * (hash01(seed, i + 40) - 0.5)'
+collision = false
+# endfor
+
+# for i in range(stones)
+# let a = i * 137.5 + seed * 77
+# let q = r * sqrt((i + 0.6) / stones) * 1.05
+# let s = 0.22 + 0.50 * hash01(seed, i + 100) * hash01(seed, i + 130)
+[[box]] # stones
+material = "diffuse"
+albedo = ['0.27 + 0.13 * hash01(seed, i + 160)', '0.235 + 0.11 * hash01(seed, i + 160)', '0.20 + 0.09 * hash01(seed, i + 160)']
+pos = ['q * cos(a)', '(q < r ? h * (1 - (q / r) * (q / r)) : 0) + 0.12 * s', 'q * sin(a) * (1 - 0.15 * back) + back * 0.35 * r']
+anchor = [0.5, 0.5, 0.5]
+size = ['s * 1.3', 's * 0.75', 's']
+chip = 0.55
+chip_seed = 'seed * 50 + i + 300'
+rotate_y = 'a * 5'
+rotate_x = '60 * (hash01(seed, i + 190) - 0.5)'
+rotate_z = '60 * (hash01(seed, i + 220) - 0.5)'
+collision = false
+# endfor
+
+# for i in range(bricks)
+# let a = i * 137.5 + seed * 19
+# let q = r * (0.35 + 0.95 * sqrt(hash01(seed, i + 300)))
+[[box]] # bricks, whole and broken
+material = "diffuse"
+albedo = ['0.30 + 0.12 * hash01(seed, i + 330)', '0.12 + 0.06 * hash01(seed, i + 330)', '0.085 + 0.05 * hash01(seed, i + 330)']
+pos = ['q * cos(a)', '(q < r ? h * (1 - (q / r) * (q / r)) : 0) + 0.05', 'q * sin(a) * (1 - 0.15 * back) + back * 0.35 * r']
+anchor = [0.5, 0.5, 0.5]
+size = ['hash01(seed, i + 360) < 0.5 ? 0.25 : 0.14', 0.075, 0.12]
+chip = 0.22
+chip_seed = 'i'
+rotate_y = 'a * 7'
+rotate_x = 'q < r ? 70 * (hash01(seed, i + 390) - 0.5) : 0'
+rotate_z = 'q < r ? 70 * (hash01(seed, i + 420) - 0.5) : 0'
+collision = false
+# endfor
+
+# for i in range(beams)
+# let a = 40 + i * 100 + 50 * hash01(seed, i + 450)
+# let l = 1.6 + 1.5 * hash01(seed, i + 480)
+[[box]] # charred beams
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['0.35 * r * cos(a)', 'h * 0.85', '0.3 * r * sin(a) + back * 0.3 * r']
+anchor = [0.5, 0.5, 0.5]
+size = ['l', 0.18, 0.15]
+chip = 0.10
+chip_seed = 'i + seed'
+rotate_y = '-a'
+rotate_z = '14 + 26 * hash01(seed, i + 510)'
+collision = false
+# endfor
+[[rounded_cone]] # a bent pipe
+material = "metal"
+albedo = 'rust'
+rough = 0.6
+from = ['-0.3 * r', '0.5 * h', '0.1 * r']
+to = ['-0.55 * r', '1.35 * h', '-0.05 * r']
+width = 0.07
+collision = false
+[[rounded_cone]]
+material = "metal"
+albedo = 'rust'
+rough = 0.6
+from = ['-0.55 * r', '1.35 * h', '-0.05 * r']
+to = ['-0.85 * r', '1.45 * h', '-0.3 * r']
+width = 0.07
+collision = false

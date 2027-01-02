@@ -1,0 +1,171 @@
+# A bombed house. Brick shows at every break, in the window reveals and where the
+# plaster fell. What is left: a ragged front, side walls that slope down to the
+# back, strips of three floors with their beams, a chimney, traces of the rooms on
+# the walls, and a stair to the third floor.
+# Origin: middle of the front at grade; it faces -Z. At least 8 x 8 m.
+[props]
+width = 10.0
+depth = 11.0
+seed = 1
+plaster = [0.42, 0.40, 0.35]
+
+[const]
+x0 = '-0.5 * width'
+w3 = 'width / 3'
+sx = 'x0 + 0.5'
+brick = [0.85, 0.56, 0.45]
+floor_ = [0.24, 0.20, 0.16]
+wood = [0.15, 0.10, 0.07]
+green = [0.30, 0.36, 0.27]
+rose = [0.44, 0.29, 0.26]
+blue = [0.27, 0.32, 0.40]
+ochre = [0.46, 0.37, 0.20]
+rust = [0.20, 0.10, 0.06]
+
+[[box]] # the front, three windows wide
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['x0', 0, 0]
+size = ['width', 13.2, 0.5]
+broken = '6.4 + 1.5 * hash01(seed, 1)'
+broken_lean = '0.55 * (hash01(seed, 2) < 0.5 ? -1 : 1)'
+broken_seed = 'seed'
+broken_texture = "brick"
+broken_albedo = 'brick'
+# for i in range(3)
+[[box.hole]]
+pos = ['x0 + (i + 0.5) * w3 - 0.65', 'i == 1 ? -1 : 1.2', -1]
+size = [1.3, 'i == 1 ? 3.6 : 1.9', 3]
+# for k in range(2)
+[[box.hole]]
+pos = ['x0 + (i + 0.5) * w3 - 0.55', '5.0 + k * 3.8', -1]
+size = [1.1, 2, 3]
+# endfor
+# endfor
+# for i in range(3)
+# if i != 1
+[[box]] # sills
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 1.2)'
+pos = ['x0 + (i + 0.5) * w3 - 0.8', 1.08, -0.1]
+size = [1.6, 0.12, 0.3]
+chip = 0.12
+chip_seed = 'i + seed'
+collision = false
+# endif
+# endfor
+
+# for s in range(2)
+[[box]] # side walls, sloping down to the back
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['s == 0 ? x0 : -x0 - 0.4', 0, 0.5]
+size = [0.4, 13, 'depth - 0.5']
+broken = '4.2 + 2.2 * hash01(seed, 5 + s)'
+broken_lean = 0.75
+broken_seed = 'seed * 3 + s + 1'
+broken_texture = "brick"
+broken_albedo = 'brick'
+# for k in range(3)
+# let col = (k + s + seed - 4 * floor((k + s + seed) / 4))
+[[box]] # the rooms' wallpaper
+material = "diffuse"
+albedo = 'col == 0 ? green : (col == 1 ? rose : (col == 2 ? blue : ochre))'
+texture = "wallpaper_rose"
+pos = ['s == 0 ? x0 + 0.40 : -x0 - 0.415', 'k * 3.8 + 0.12', 0.55]
+size = [0.015, '3.3 - 0.9 * hash01(seed, k * 2 + s + 8)', '(k == 2 ? 0.34 : 0.55) * depth']
+broken = '0.5 + 0.5 * hash01(seed, k + 30)'
+broken_seed = 'seed * 5 + k * 2 + s'
+broken_albedo = 'plaster'
+collision = false
+# endfor
+# endfor
+
+[[box]] # back wall
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['x0', 0, 'depth - 0.4']
+size = ['width', 11.5, 0.4]
+broken = 3.6
+broken_lean = '0.3 * (hash01(seed, 12) - 0.5)'
+broken_seed = 'seed * 7 + 2'
+broken_texture = "brick"
+broken_albedo = 'brick'
+
+[[box]] # the chimney outlived them
+material = "diffuse"
+albedo = 'brick'
+texture = "brick"
+pos = ['hash01(seed, 13) < 0.5 ? x0 + 0.4 : -x0 - 1.0', 0, '0.56 * depth']
+size = [0.6, '12.4 + 1.5 * hash01(seed, 14)', 0.9]
+broken = 1.0
+broken_seed = 'seed + 90'
+
+# Stairs along the back: up to the first floor, back again to the second. The
+# stairwell outlived the rooms.
+# for k in range(3)
+# let odd = k - 2 * floor(k / 2)
+# for i in range(9)
+[[box]]
+material = "diffuse"
+albedo = 'floor_'
+pos = ['odd == 0 ? sx + 1.1 + i * 0.5 : sx + 5.1 - i * 0.5', 'k * 3.8 + 0.1 + i * 0.4', 'odd == 0 ? depth - 1.7 : depth - 3.0']
+size = [0.5, 0.32, 1.25]
+# endfor
+[[box]] # landing at the turn
+material = "diffuse"
+albedo = 'floor_'
+pos = ['odd == 0 ? sx + 5.6 : x0 + 0.4', '(k + 1) * 3.8 - 0.3', 'depth - 3.0']
+size = ['odd == 0 ? width - 6.5 : 1.15', 0.3, 2.6]
+# let l = depth - 3.5
+# let w = 2.2 + 0.9 * hash01(seed, k + 15)
+[[box]] # the strip of floor that still hangs on, its inner edge torn: a wall laid flat
+material = "diffuse"
+albedo = 'floor_'
+pos = ['odd == 0 ? -x0 - 0.4 - 0.5 * w : x0 + 0.4 + 0.5 * w', '(k + 1) * 3.8 - 0.15', '0.5 + 0.5 * l']
+anchor = [0.5, 0.5, 0.5]
+size = [0.28, 'w', 'l']
+rotate_z = 'odd == 0 ? 90 : -90'
+broken = '0.45 * w'
+broken_seed = 'seed * 11 + k'
+broken_albedo = 'vec3_scale(floor_, 0.75)'
+# for i in range(5)
+[[box]] # and the beams that carried the rest
+material = "diffuse"
+albedo = 'wood'
+texture = "wood"
+pos = ['odd == 0 ? -x0 - 0.4 : x0 + 0.4', '(k + 1) * 3.8 - 0.42', '1.1 + i * (l - 1.0) / 4']
+anchor = ['odd == 0 ? 1 : 0', 0.5, 0.5]
+size = ['w * (0.75 + 0.75 * hash01(seed, k * 5 + i + 40))', 0.24, 0.17]
+chip = 0.12
+chip_seed = 'i + k * 5'
+rotate_z = '(odd == 0 ? 1 : -1) * 9 * hash01(seed, k * 5 + i + 60) * hash01(seed, k * 5 + i + 61)'
+collision = false
+# endfor
+# endfor
+
+# for i in range(3)
+[[rounded_cone]] # reinforcing rods out of the torn floor
+material = "metal"
+albedo = 'rust'
+rough = 0.6
+from = ['-x0 - 2.4 + 0.1 * i', 3.66, '2.2 + i * 1.3']
+to = ['-x0 - 3.5 - 0.3 * i', '3.5 - 0.35 * i', '2.4 + i * 1.3']
+width = 0.035
+collision = false
+# endfor
+
+[[include]] # the front came down into the street, the roof into the house
+file = "rubble-heap.toml"
+at = ['0.27 * width * (hash01(seed, 70) < 0.5 ? -1 : 1)', 0, -0.3]
+rotate_y = 0
+transform_origin = [0, 0, 0]
+props = { r = 2.7, h = 1.25, seed = 'seed', wall = 'plaster' }
+[[include]]
+file = "rubble-heap.toml"
+at = ['0.12 * width', 0, '0.42 * depth']
+transform_origin = [0, 0, 0]
+props = { r = 2.3, h = 1.0, back = 0, seed = 'seed + 31', wall = 'plaster', stones = 18, bricks = 18 }

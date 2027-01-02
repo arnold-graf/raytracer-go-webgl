@@ -1,0 +1,20 @@
+# A stone to pick up and throw. Lies on the ground at its origin.
+# Props: s its size, seed, brick 1 for a brick.
+[physics]
+mode = "compound"
+mass = 1.6
+friction = 0.8
+
+[props]
+s = 0.2
+seed = 1
+brick = 0
+
+[[box]]
+material = "diffuse"
+albedo = ['0.36', 'brick > 0 ? 0.15 : 0.32', 'brick > 0 ? 0.10 : 0.27']
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = ['brick > 0 ? 0.25 : s * 1.25', 'brick > 0 ? 0.075 : s * 0.8', 'brick > 0 ? 0.12 : s']
+chip = 'brick > 0 ? 0.2 : 0.5'
+chip_seed = 'seed'
