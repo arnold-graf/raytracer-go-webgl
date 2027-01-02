@@ -520,6 +520,18 @@ through uneven ground. By default `level` is added to the natural terrain height
 at the pad center (ideal for reusable object files). Set `absolute = true` when
 authoring a scene pad at a specific world elevation.
 
+A scene may have several terrains side by side, each with its own textures. A
+terrain with a `[[terrain.zone]]` of paving costs 1-3 ms more than the same stone
+as its `grass` texture; `texture_normal_bump = 0.02` gives `grass = "stone_wall"`
+relief, that deep. An included file passes its pads and features on to the
+terrain of the scene it lands in, but not a terrain of its own: to build on a whole
+level, use [`extends`](#composing-scenes-extends).
+
+`follow_terrain = true` on an `[[include]]` sets the object on the ground; `at`'s Y
+is then added to that height. With `grid_cell` set, one walks on the ground as it is
+drawn, at twice that spacing; without it, at 2.5 m, which is too coarse for hollows
+the size of a bomb crater (`scenes/vienna-1950/objects/bomb-crater.toml`).
+
 ### Water (circular pool or infinite ocean)
 ```toml
 [[water]]
@@ -645,7 +657,7 @@ sky = "sunset"
 
 **What a child can override:** `camera`, `environment`, `[[light]]` (replaces
 the base's entire light list), and `[[light_flickering]]` (replaces the base's
-flickering lights). It may also add `[[include]]` blocks.
+flickering lights). It may also add `[[include]]` and `[[npc]]` blocks.
 
 **Important limitation:** loose primitive tables (`[[sphere]]`, `[[box]]`, …)
 written directly in an `extends` child are **ignored** — only overrides and
@@ -1047,7 +1059,7 @@ matched.
 
 - **Camera angles are radians, rotations are degrees.** Easy to mix up.
 - **`extends` children can't add loose primitives** — only override
-  camera/environment/lights/light_flickering and add includes. Use an include for
+  camera/environment/lights/light_flickering and add includes and NPCs. Use an include for
   geometry.
 - **Box holes should overshoot** the wall thickness so they pierce both faces;
   a hole flush with the face can leave a sliver.

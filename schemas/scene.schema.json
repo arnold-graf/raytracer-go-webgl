@@ -1547,6 +1547,10 @@
           "$ref": "#/definitions/number_or_expr",
           "description": "Internal sampling grid cell size for the height field mesh."
         },
+        "texture_normal_bump": {
+          "$ref": "#/definitions/number_or_expr",
+          "description": "Depth of the paving's relief when grass is stone_wall. 0 or omitted: flat."
+        },
         "grass": {
           "$ref": "#/definitions/texture",
           "description": "Texture on gentle slopes. Defaults to grass."

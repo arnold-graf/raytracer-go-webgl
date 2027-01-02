@@ -34,21 +34,25 @@ func stepMaterialForTexture(tex int) StepMaterial {
 }
 
 // footMaterial reports the acoustic category of the terrain surface at altitude
-// h: snow-covered high ground sounds like snow, everything else like grass. It
+// h: snow-covered high ground sounds like snow, everything else like the base
+// texture, paving included. It
 // mirrors AlbedoAt's altitude-based snow blend (slope is ~flat where a player
 // can stand, so the rock layer is not considered underfoot).
 func (t *Terrain) footMaterial(h float64) StepMaterial {
 	if t.SnowHi > t.SnowLo && smoothstep(t.SnowLo, t.SnowHi, h) > 0.5 {
 		return StepSnow
 	}
-	return StepGrass
+	if t.Grass == texture.None {
+		return StepGrass
+	}
+	return stepMaterialForTexture(t.Grass)
 }
 
 // StepMaterialAt reports the acoustic material of the highest walkable surface
 // under (x, z) whose top is at or below headY. It mirrors GroundHeight's
 // selection so the sound always matches the surface the player is actually
 // standing on: a box floor (by its texture) when one is underfoot, otherwise the
-// terrain (treated as grass). When nothing is found it defaults to grass.
+// terrain. When nothing is found it defaults to grass.
 func (s *Scene) StepMaterialAt(x, z, headY float64) StepMaterial {
 	bestY := math.Inf(-1)
 	mat := StepGrass

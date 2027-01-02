@@ -394,7 +394,7 @@ static_assert(sizeof(InstanceRecord) == 64, "InstanceRecord must match the layou
 
 struct Terrain {
     float4 bounds0;                  // originX, originZ, sizeX, sizeZ
-    float4 bounds1;                  // minY, maxY, step, _
+    float4 bounds1;                  // minY, maxY, step, paving relief
     uint4 grid;                      // gnx, gnz, heightOffset, normalOffset
     uint4 material;                  // grass, rock, snow, _
     float4 color0;

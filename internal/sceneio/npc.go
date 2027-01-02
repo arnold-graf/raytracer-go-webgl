@@ -20,10 +20,34 @@ type npcDTO struct {
 	TargetRadius float64  `toml:"target_radius"`
 }
 
-// resolveLooks loads what the NPCs look like: scenes whose includes each name
-// a joint. NPCs with the same look share one.
+// spawnNPCs adds the spawns of npcs to s, without their looks.
+func spawnNPCs(s *scene.Scene, npcs []npcDTO) error {
+	for i, d := range npcs {
+		sp, err := d.build()
+		if err != nil {
+			return fmt.Errorf("npc[%d]: %w", i, err)
+		}
+		if sp.Rig == "" {
+			return fmt.Errorf("npc[%d]: missing rig", i)
+		}
+		s.NPCSpawns = append(s.NPCSpawns, sp)
+	}
+	return nil
+}
+
+// addNPCs adds npcs, looks and all, to a scene that is already built.
+func addNPCs(s *scene.Scene, npcs []npcDTO, parentDir string, seen map[string]bool, deps *[]string) error {
+	if err := spawnNPCs(s, npcs); err != nil {
+		return err
+	}
+	return resolveLooks(s, npcs, parentDir, seen, deps)
+}
+
+// resolveLooks loads what the NPCs look like, npcs being the last spawned in s:
+// scenes whose includes each name a joint. NPCs with the same look share one.
 func resolveLooks(s *scene.Scene, npcs []npcDTO, parentDir string, seen map[string]bool, deps *[]string) error {
 	looks := map[string]*scene.Scene{}
+	spawns := s.NPCSpawns[len(s.NPCSpawns)-len(npcs):]
 	for i, d := range npcs {
 		if d.Look == "" {
 			continue
@@ -43,7 +67,7 @@ func resolveLooks(s *scene.Scene, npcs []npcDTO, parentDir string, seen map[stri
 			}
 			looks[path] = look
 		}
-		s.NPCSpawns[i].Look = look
+		spawns[i].Look = look
 	}
 	return nil
 }

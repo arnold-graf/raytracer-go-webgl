@@ -119,8 +119,9 @@ type Terrain struct {
 	Zones            []TerrainZone
 	Island           TerrainIsland
 
-	Grass, Rock, Snow          int   // texture ids
-	GrassCol, RockCol, SnowCol vec.V // per-layer tint
+	Grass, Rock, Snow          int     // texture ids
+	GrassCol, RockCol, SnowCol vec.V   // per-layer tint
+	TextureBump                float64 // depth of the base texture's relief (stone_wall only); 0 = flat
 	SlopeLo, SlopeHi           float64
 	SnowLo, SnowHi             float64
 
@@ -776,17 +777,24 @@ func (s *Scene) resolveRelativePads() {
 	}
 }
 
-// TerrainHeightAt returns the terrain surface height at world (x,z). When the
-// scene defines several height fields, the maximum height at that point is used.
-// ok is false when no terrain has a footprint (e.g. object files that only
-// declare [[terrain.pad]] stubs).
+// TerrainHeightAt returns the terrain surface height at world (x,z): of the
+// height fields that reach there, the highest. Where none does, the edges of all
+// of them count as going on. ok is false when no terrain has a footprint (e.g.
+// object files that only declare [[terrain.pad]] stubs).
 func (s *Scene) TerrainHeightAt(x, z float64) (float64, bool) {
 	h := math.Inf(-1)
-	ok := false
+	ok, inside := false, false
 	for i := range s.Terrains {
 		t := &s.Terrains[i]
 		if !t.HasFootprint() {
 			continue
+		}
+		in := x >= t.OriginX && x <= t.OriginX+t.SizeX && z >= t.OriginZ && z <= t.OriginZ+t.SizeZ
+		if inside && !in {
+			continue
+		}
+		if in && !inside {
+			inside, h = true, math.Inf(-1)
 		}
 		ok = true
 		if ht := t.Height(x, z); ht > h {

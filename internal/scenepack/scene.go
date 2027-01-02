@@ -38,7 +38,7 @@ const (
 	maxTerrains         = 8
 	maxTerrainVals      = scene.MaxTerrainGridCells
 	maxTerrainFeatures  = 256
-	maxTerrainPads      = 64
+	maxTerrainPads      = 256
 	maxTerrainZones     = 64
 	maxTerrainZoneVerts = 512
 	maxTerrainMipVals   = 1 << 21 // min/max pairs as vec2 (8 bytes each)
@@ -168,7 +168,7 @@ const lightStride = 64
 
 type GPUTerrain struct {
 	Bounds0  [4]float32 // originX, originZ, sizeX, sizeZ
-	Bounds1  [4]float32 // minY, maxY, step, _
+	Bounds1  [4]float32 // minY, maxY, step, paving relief
 	Grid     [4]uint32  // gnx, gnz, heightOffset, normalOffset
 	Material [4]uint32  // grass, rock, snow, _
 	Color0   [4]float32 // grass tint
@@ -807,7 +807,7 @@ func PackTerrains(s *scene.Scene) ([]GPUTerrain, []float32, []GPUTerrainFeature,
 		}
 		terrains = append(terrains, GPUTerrain{
 			Bounds0:  [4]float32{f(t.OriginX), f(t.OriginZ), f(t.SizeX), f(t.SizeZ)},
-			Bounds1:  [4]float32{f(t.MinY), f(t.MaxY), f(t.Step), 0},
+			Bounds1:  [4]float32{f(t.MinY), f(t.MaxY), f(t.Step), f(t.TextureBump)},
 			Grid:     [4]uint32{uint32(snap.GNX), uint32(snap.GNZ), uint32(hOff), uint32(nOff)},
 			Material: [4]uint32{uint32(t.Grass), uint32(t.Rock), uint32(t.Snow), 0},
 			Color0:   albedo(t.GrassCol),

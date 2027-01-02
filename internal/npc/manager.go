@@ -56,6 +56,7 @@ func (m *Manager) Instantiate(sc *scene.Scene, world character.FootWorld) error 
 		if err != nil {
 			return fmt.Errorf("npc[%d]: %w", i, err)
 		}
+		sp.Pos = onTerrain(sc, sp.Pos)
 		name := fmt.Sprintf("npc_%d", i)
 		heading := sp.Heading
 		if heading == 0 && sp.Yaw != 0 {
@@ -94,6 +95,18 @@ func (m *Manager) Instantiate(sc *scene.Scene, world character.FootWorld) error 
 	}
 	sc.Touch()
 	return nil
+}
+
+// onTerrain lifts a spawn without a height (Y = 0) onto the terrain over it: the
+// ground is looked for no higher than the character's head.
+func onTerrain(sc *scene.Scene, p vec.V) vec.V {
+	if p.Y != 0 {
+		return p
+	}
+	if h, ok := sc.TerrainHeightAt(p.X, p.Z); ok && h > 0 {
+		p.Y = h
+	}
+	return p
 }
 
 // addBody adds the agent's primitives to sc: its look's, or without one the

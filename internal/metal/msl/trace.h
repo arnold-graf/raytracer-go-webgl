@@ -171,6 +171,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
         surf_geo_n = n;
         n = terrain_zone_shade_normal(hit.idx, hp, n);
         alb = terrain_albedo(hit.idx, hp, n);
+        n = terrain_paving_normal(hit.idx, hp, surf_geo_n, n);
         const auto zs = terrain_zone_surface(hit.idx, hp.xz);
         surf.x = zs.rough;
         surf.z = zs.reflect;

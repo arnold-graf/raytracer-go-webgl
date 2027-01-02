@@ -125,6 +125,10 @@ func (w *World) buildFromScene(sc *scene.Scene) error {
 // millions of triangles and multi-second reload stalls.
 const maxPhysicsTerrainAxis = 256
 
+// maxPhysicsTerrainFineAxis is the cap for a terrain that authors its
+// grid_cell: bomb craters are lost at maxPhysicsTerrainCell.
+const maxPhysicsTerrainFineAxis = 400
+
 // maxPhysicsTerrainCell is the target world spacing between physics heightfield
 // samples. Island scenes clip to the landmass so this stays fine near gameplay.
 const maxPhysicsTerrainCell = 2.5
@@ -166,9 +170,13 @@ func physicsTerrainRegion(t *scene.Terrain) (x0, z0, x1, z1 float64) {
 // wide, an invisible slope across the floor of any cellar dug into the ground.
 // The extra lines sit on the render grid's own lines (origin, step), one step
 // clear of the slope, so the mesh and the picture agree there.
-func physicsTerrainLines(lo, hi, origin, step float64, pads []scene.TerrainPad, axis func(*scene.TerrainPad) (c, half float64)) []float64 {
-	n := int(math.Ceil((hi-lo)/maxPhysicsTerrainCell)) + 1
-	n = min(max(n, 2), maxPhysicsTerrainAxis)
+func physicsTerrainLines(lo, hi, origin, step, authored float64, pads []scene.TerrainPad, axis func(*scene.TerrainPad) (c, half float64)) []float64 {
+	cell, most := maxPhysicsTerrainCell, maxPhysicsTerrainAxis
+	if authored > 0 && 2*authored < cell {
+		cell, most = 2*authored, maxPhysicsTerrainFineAxis
+	}
+	n := int(math.Ceil((hi-lo)/cell)) + 1
+	n = min(max(n, 2), most)
 	lines := make([]float64, 0, n)
 	for i := 0; i < n; i++ {
 		lines = append(lines, lo+float64(i)/float64(n-1)*(hi-lo))
@@ -206,8 +214,8 @@ func physicsTerrainMesh(t *scene.Terrain) (verts []jolt.Vec3, indices []int32) {
 		return nil, nil
 	}
 	gnx, gnz := t.GridDimensions()
-	xs := physicsTerrainLines(x0, x1, t.OriginX, t.SizeX/float64(gnx-1), t.Pads, func(p *scene.TerrainPad) (c, half float64) { return p.CenterX, p.HalfX })
-	zs := physicsTerrainLines(z0, z1, t.OriginZ, t.SizeZ/float64(gnz-1), t.Pads, func(p *scene.TerrainPad) (c, half float64) { return p.CenterZ, p.HalfZ })
+	xs := physicsTerrainLines(x0, x1, t.OriginX, t.SizeX/float64(gnx-1), t.GridCell, t.Pads, func(p *scene.TerrainPad) (c, half float64) { return p.CenterX, p.HalfX })
+	zs := physicsTerrainLines(z0, z1, t.OriginZ, t.SizeZ/float64(gnz-1), t.GridCell, t.Pads, func(p *scene.TerrainPad) (c, half float64) { return p.CenterZ, p.HalfZ })
 	pgnx, pgnz := len(xs), len(zs)
 	verts = make([]jolt.Vec3, pgnx*pgnz)
 	for pj, wz := range zs {

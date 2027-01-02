@@ -135,3 +135,19 @@ func TestPhysicsTerrainPitFloorIsLevel(t *testing.T) {
 		t.Fatal("no triangles on the pit's floor")
 	}
 }
+
+// A terrain with an authored grid_cell collides as finely: a crater two metres
+// across is a hollow to walk into, not a picture on flat ground.
+func TestPhysicsTerrainKeepsCraters(t *testing.T) {
+	ter := &scene.Terrain{SizeX: 100, SizeZ: 100, GridCell: 0.5,
+		Features: []scene.TerrainFeature{{PosX: 51.2, PosZ: 48.7, Height: -1.5, Width: 1.5, Steepness: 2}}}
+	ter.Prepare()
+	verts, _ := physicsTerrainMesh(ter)
+	low := 0.0
+	for _, v := range verts {
+		low = math.Min(low, float64(v.Y))
+	}
+	if low > -1.2 {
+		t.Fatalf("lowest collision vertex %.2f, want about -1.5", low)
+	}
+}

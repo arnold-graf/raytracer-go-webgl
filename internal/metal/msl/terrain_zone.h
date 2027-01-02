@@ -100,7 +100,9 @@ TerrainZone terrain_zone_at(uint i, int pick) {
     return S.terrain_zones[tr.zones.x + to_u32(pick)];
 }
 
-float3 terrain_zone_bump_normal(float3 p, float3 base_n, float2 xz, TerrainZone z, float w) {
+// cobble_bump_normal tilts base_n by the relief of the paving at uv, bump deep,
+// by the share w.
+float3 cobble_bump_normal(float3 p, float3 base_n, float2 uv, float cell, float bump, float w) {
     if (w <= 0.001) {
         return base_n;
     }
@@ -108,13 +110,7 @@ float3 terrain_zone_bump_normal(float3 p, float3 base_n, float2 xz, TerrainZone 
     if (grazing <= 1e-5) {
         return base_n;
     }
-    auto bump = z.params.w;
-    if (bump <= 0.0) {
-        bump = TERRAIN_ZONE_BUMP_DEFAULT;
-    }
     bump = bump * grazing;
-    const auto uv = zone_stone_uv(xz, z.params.z);
-    const auto cell = zone_cell_size(z.params.y);
     const auto eps = cell * 0.035;
     const auto h_u = cobble_height_2d(p, uv.x + eps, uv.y, cell) - cobble_height_2d(p, uv.x - eps, uv.y, cell);
     const auto h_v = cobble_height_2d(p, uv.x, uv.y + eps, cell) - cobble_height_2d(p, uv.x, uv.y - eps, cell);
@@ -127,6 +123,24 @@ float3 terrain_zone_bump_normal(float3 p, float3 base_n, float2 xz, TerrainZone 
     const auto tv_b = tv + base_n * (bump * dhd_v);
     const auto bumped = normalize(cross(tv_b, tu_b));
     return normalize(mix(base_n, bumped, w));
+}
+
+float3 terrain_zone_bump_normal(float3 p, float3 base_n, float2 xz, TerrainZone z, float w) {
+    auto bump = z.params.w;
+    if (bump <= 0.0) {
+        bump = TERRAIN_ZONE_BUMP_DEFAULT;
+    }
+    return cobble_bump_normal(p, base_n, zone_stone_uv(xz, z.params.z), zone_cell_size(z.params.y), bump, w);
+}
+
+// terrain_paving_normal is the relief of a terrain whose base texture is
+// stone_wall (texture_normal_bump); it ends where the rock layer shows.
+float3 terrain_paving_normal(uint i, float3 p, float3 base_n, float3 n) {
+    const auto tr = S.terrains[i];
+    if (tr.bounds1.w <= 0.0 || tr.material.x != TEX_STONE_WALL) {
+        return n;
+    }
+    return cobble_bump_normal(p, n, p.xz, PRIM_COBBLE_CELL_DEFAULT, tr.bounds1.w, 1.0 - terrain_rock_weight(i, p, base_n));
 }
 
 float3 terrain_zone_albedo(uint i, float3 p, float3 n, float3 base) {

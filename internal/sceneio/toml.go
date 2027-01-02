@@ -741,6 +741,7 @@ type terrainDTO struct {
 	GrassCol vec3    `toml:"grass_col"`
 	RockCol  vec3    `toml:"rock_col"`
 	SnowCol  vec3    `toml:"snow_col"`
+	TextureBump float64 `toml:"texture_normal_bump"`
 	SlopeLo  float64 `toml:"slope_lo"`
 	SlopeHi  float64 `toml:"slope_hi"`
 	SnowLo   float64 `toml:"snow_lo"`
@@ -1243,14 +1244,14 @@ func load(path string, params map[string]any, seen map[string]bool, deps *[]stri
 		if !filepath.IsAbs(basePath) {
 			basePath = filepath.Join(filepath.Dir(path), basePath)
 		}
-		base, err := load(basePath, nil, seen, deps, nil)
+		var extendPlacements []scene.TerrainFollowPlacement
+		base, err := load(basePath, nil, seen, deps, &extendPlacements)
 		if err != nil {
 			return nil, err
 		}
 		if err := dto.applyOverrides(base); err != nil {
 			return nil, fmt.Errorf("apply scene overrides %q: %w", path, err)
 		}
-		var extendPlacements []scene.TerrainFollowPlacement
 		for i, inc := range dto.Include {
 			if err := mergeInclude(base, path, inc, filepath.Dir(path), i, dto.src.id("include", i), seen, deps, &extendPlacements); err != nil {
 				return nil, err
@@ -1260,6 +1261,9 @@ func load(path string, params map[string]any, seen map[string]bool, deps *[]stri
 			return nil, err
 		}
 		if err := resolvePortals(base, dto.Portal, filepath.Dir(path)); err != nil {
+			return nil, err
+		}
+		if err := addNPCs(base, dto.NPC, filepath.Dir(path), seen, deps); err != nil {
 			return nil, err
 		}
 		base.PrepareTerrains()
@@ -1686,15 +1690,8 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		seenPoint[p.ID] = true
 		s.Points = append(s.Points, p)
 	}
-	for i, d := range dto.NPC {
-		sp, err := d.build()
-		if err != nil {
-			return nil, fmt.Errorf("npc[%d]: %w", i, err)
-		}
-		s.NPCSpawns = append(s.NPCSpawns, sp)
-		if s.NPCSpawns[len(s.NPCSpawns)-1].Rig == "" {
-			return nil, fmt.Errorf("npc[%d]: missing rig", i)
-		}
+	if err := spawnNPCs(s, dto.NPC); err != nil {
+		return nil, err
 	}
 	if dto.Physics != nil {
 		spec, err := dto.Physics.build()
@@ -2110,6 +2107,7 @@ func (d terrainDTO) build() (scene.Terrain, error) {
 		GridCell: d.GridCell, CoarseCell: d.CoarseCell,
 		Grass: grass, Rock: rock, Snow: snow,
 		GrassCol: tintOrWhite(d.GrassCol), RockCol: tintOrWhite(d.RockCol), SnowCol: tintOrWhite(d.SnowCol),
+		TextureBump: d.TextureBump,
 		SlopeLo: d.SlopeLo, SlopeHi: d.SlopeHi, SnowLo: d.SnowLo, SnowHi: d.SnowHi,
 	}
 	if ter.DetailScale == 0 {

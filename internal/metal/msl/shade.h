@@ -1590,6 +1590,11 @@ float3 jitter_dir(float3 d, float3 p, float rough) {
     ));
 }
 
+float terrain_rock_weight(uint i, float3 p, float3 n) {
+    const auto tr = S.terrains[i];
+    return smoothstepf(tr.blend.x, tr.blend.y, 1.0 - n.y + 0.08 * perlin(p.x * 0.7, 0.0, p.z * 0.7));
+}
+
 float3 terrain_albedo(uint i, float3 p, float3 n) {
     if (!FEAT_TERRAIN) { return float3(0.5, 0.5, 0.5); }
     const auto tr = S.terrains[i];
