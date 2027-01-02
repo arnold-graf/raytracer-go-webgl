@@ -1,0 +1,73 @@
+# A house door of two panelled leaves under a fanlight, shut.
+# Origin: bottom middle of the opening, on the wall's face; outside is -Z.
+# Props: w, h the opening; arch its rise; wood its colour; lit a lit hallway.
+[props]
+w = 1.7
+h = 3.1
+arch = 0
+wood = [0.20, 0.12, 0.07]
+lit = false
+brass = [0.60, 0.42, 0.16]
+glow = [0.80, 0.46, 0.17]
+dark = [0.05, 0.06, 0.07]
+
+[const]
+leaf = 'h - (arch > 0.5 ? arch : 0.62)'
+
+[[box]] # fanlight
+material = 'lit ? "emit" : "diffuse"'
+albedo = 'lit ? glow : dark'
+pos = [0, 0, 0.24]
+anchor = [0.5, 0, 0]
+size = ['w', 'h', 0.06]
+reflect = 'lit ? 0 : 0.1'
+arch = 'arch'
+arch_axis = '(arch) > 0 ? "z" : ""'
+collision = false
+
+# for s in range(2)
+[[box]] # leaf
+material = "diffuse"
+albedo = 'wood'
+pos = ['(s - 0.5) * w / 2', 0, 0.24]
+anchor = [0.5, 0, 1]
+size = ['w / 2 - 0.015', 'leaf', 0.08]
+texture = "wood"
+collision = false
+# for k in range(2)
+[[box]] # panel
+material = "diffuse"
+albedo = 'vec3_scale(wood, 1.35)'
+pos = ['(s - 0.5) * w / 2', 'k == 0 ? 0.25 : leaf * 0.42', 0.17]
+anchor = [0.5, 0, 1]
+size = ['w / 2 - 0.3', 'k == 0 ? leaf * 0.28 : leaf * 0.5', 0.05]
+texture = "wood"
+collision = false
+shadow = false
+# endfor
+[[sphere]] # knob
+material = "diffuse"
+albedo = 'brass'
+center = ['(s - 0.5) * 0.16', '1.05', 0.1]
+radius = 0.045
+collision = false
+reflect = 0.3
+# endfor
+
+[[box]] # bar over the leaves
+material = "diffuse"
+albedo = 'wood'
+pos = [0, 'leaf', 0.24]
+anchor = [0.5, 0, 1]
+size = ['w', 0.14, 0.14]
+texture = "wood"
+collision = false
+
+[[box]] # fanlight bar
+material = "diffuse"
+albedo = 'wood'
+pos = [0, 'leaf', 0.24]
+anchor = [0.5, 0, 1]
+size = [0.07, 'h - leaf - 0.03', 0.06]
+collision = false
+shadow = false

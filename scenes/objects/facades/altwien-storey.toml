@@ -1,0 +1,162 @@
+# Old Viennese burgher house (about 1560): small windows that never quite line up,
+# stone frames, shutters, and an oriel on consoles.
+# Props: the storey settings every style takes, see house.toml.
+# Origin: middle of the front at the storey's floor; it faces -Z.
+[props]
+width = 12
+h = 3.7
+bays = 4
+rank = 0
+last = false
+t = 0.35
+win_w = 0
+win_h = 0
+sill = 0.85
+lit = 0.1
+seed = 1
+balcony = 0
+balcony_bay = 0
+balcony_skip = -1
+oriel = -1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+iron = [0.05, 0.07, 0.065]
+glass = [0.05, 0.06, 0.075]
+tile = [0.30, 0.17, 0.12]
+
+[const]
+bw = 'width / bays'
+ww = 'win_w > 0 ? win_w : (bw * 0.36 > 0.95 ? 0.95 : bw * 0.36)'
+wh = 'win_h > 0 ? win_h : h - sill - 1.15'
+jit = 'bw * 0.16'
+ox = '(oriel + 0.5) * bw - width / 2'
+ow = 'ww + 1.1'
+
+[[box]] # the wall
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['width', 'h', 't']
+texture = "cement"
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+[[box.hole]]
+pos = ['(b + 0.5) * bw - width / 2 + jit * (hash01(seed, b + rank * 7) - 0.5)', 'y0', -1]
+anchor = [0.5, 0, 0]
+size = ['ww', 'wh1', 't + 1.5']
+# endfor
+
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+# let x = (b + 0.5) * bw - width / 2 + jit * (hash01(seed, b + rank * 7) - 0.5)
+# if b != oriel
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'y0', 0]
+props = { w = 'ww', h = 'wh1', frame = 'vec3_scale(frame, 0.8)', lit = 'hash01(seed, b + rank * 16) < lit', transom = 0.58 }
+[[box]] # architrave
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'y0', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww + 0.28', 'wh1 + 0.14', 0.08]
+collision = false
+texture = "cement"
+[[box.hole]]
+pos = ['x', 'y0 - 0.1', -1]
+anchor = [0.5, 0, 0]
+size = ['ww', 'wh1 + 0.1', 3]
+# if not on
+[[box]] # sill
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'sill - 0.12', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww + 0.36', 0.12, 0.14]
+collision = false
+texture = "cement"
+# endif
+# if hash01(seed, b + rank * 9 + 40) < 0.55
+# for s in range(2)
+[[box]] # shutter
+material = "diffuse"
+albedo = 'accent'
+pos = ['x + (s - 0.5) * (1.5 * ww + 0.34)', 'y0 + 0.02', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww / 2', 'wh1 - 0.04', 0.09]
+collision = false
+texture = "wood"
+# endfor
+# endif
+# endif
+# endfor
+
+# if oriel >= 0
+[[box]] # oriel
+material = "diffuse"
+albedo = 'wall'
+pos = ['ox', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['ow', 'h', 0.92]
+texture = "cement"
+[[box.hole]]
+pos = ['ox', 'sill', -2]
+anchor = [0.5, 0, 0]
+size = ['ww + 0.3', 'wh + 0.1', 1.5]
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['ox', 'sill', -0.9]
+props = { w = 'ww + 0.3', h = 'wh + 0.1', transom = 0.58, frame = 'vec3_scale(frame, 0.8)', lit = 'hash01(seed, 60 + rank) < lit * 3' }
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['ox', '-0.08', -0]
+anchor = [0.5, 0, 1]
+size = ['ow + 0.14', 0.16, 1]
+texture = "cement"
+collision = false
+# for s in range(2)
+[[box]] # side light
+material = "diffuse"
+albedo = 'glass'
+pos = ['ox + (s - 0.5) * (ow - 0.02)', 'sill', -0.2]
+anchor = [0.5, 0, 1]
+size = [0.06, 'wh + 0.1', 0.45]
+reflect = 0.1
+collision = false
+# endfor
+# if rank == 0
+# for k in range(3)
+[[box]] # console
+material = "diffuse"
+albedo = 'trim'
+pos = ['ox', '-0.33 - k * 0.25', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ow - 0.1 - k * 0.3', 0.26, '0.84 - k * 0.24']
+texture = "cement"
+collision = false
+# endfor
+# endif
+# if last
+[[box]] # its roof
+material = "diffuse"
+albedo = 'tile'
+pos = ['ox', 'h', 0.3]
+anchor = [0.5, 0, 1]
+size = ['ow + 0.3', 1.2, 1.35]
+texture = "brick"
+arch = 1.2
+arch_radius = 60
+arch_axis = "z"
+collision = false
+# endif
+# endif

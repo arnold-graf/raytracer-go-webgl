@@ -1,0 +1,466 @@
+# A balcony to walk on. Each style has its own railing, 0.95 m high, which a jump clears.
+# Origin: middle of its back edge at the storey's floor, on the wall's face; it reaches
+# out towards -Z.
+# Props:
+#   style           as the storeys' styles
+#   w, d            width, and how far it reaches out          (2.2, 1.1)
+#   round           a half circle as wide as w instead (jugendstil, sachlich)
+#   ends            railings at the two ends                   (true)
+#   gap0, gap1      places along X left open in the railing, for stairs; 99 for none
+[props]
+style = "historicist"
+w = 2.2
+d = 1.1
+round = false
+ends = true
+gap0 = 99
+gap1 = 99
+trim = [0.74, 0.69, 0.58]
+wall = [0.62, 0.55, 0.42]
+gilt = [0.80, 0.55, 0.16]
+wood = [0.20, 0.13, 0.08]
+iron = [0.05, 0.07, 0.065]
+
+[const]
+n = 'floor(w / 1.05) < 1 ? 1 : floor(w / 1.05)'
+p = 'w / n'
+m = 'floor(w / 1.7) + 1'
+zf = '0.05 - d'
+
+# if round
+[[cylinder]] # the floor
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = [0, -0.17, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 'w * 0.9'
+width_top = 'w'
+height = 0.2
+# if style == "sachlich"
+[[ring]] # parapet
+material = "diffuse"
+albedo = 'wall'
+texture = "cement"
+cx = 0
+cy = 0.4
+cz = 0
+radius = 'w / 2 - 0.06'
+height = 0.76
+thickness = 0.1
+[[torus]] # pipe rail
+material = "diffuse"
+albedo = 'iron'
+center = [0, 0.92, 0]
+major = 'w / 2 - 0.06'
+minor = 0.03
+collision = false
+# endif
+# if style != "sachlich"
+# for k in range(2)
+[[ring]] # rails
+material = "diffuse"
+albedo = 'iron'
+cx = 0
+cy = '0.1 + k * 0.82'
+cz = 0
+radius = 'w / 2 - 0.05 + 0.05 * k'
+height = '0.04 + 0.02 * k'
+thickness = '0.04 + 0.03 * k'
+# endfor
+# for k in range(13)
+# let a = 6 + k * 14
+# let q = w / 2 - 0.05
+[[rounded_cone]] # bar, bellied
+material = "diffuse"
+albedo = 'iron'
+from = ['-q * cos(a)', 0.1, '-q * sin(a)']
+to = ['-(q + 0.13) * cos(a)', 0.42, '-(q + 0.13) * sin(a)']
+width = 0.03
+collision = false
+shadow = false
+[[rounded_cone]]
+material = "diffuse"
+albedo = 'iron'
+from = ['-(q + 0.13) * cos(a)', 0.42, '-(q + 0.13) * sin(a)']
+to = ['-(q + 0.05) * cos(a)', 0.92, '-(q + 0.05) * sin(a)']
+width = 0.03
+collision = false
+shadow = false
+# endfor
+# for k in range(3)
+# let a = 48 + k * 42
+[[sphere]] # gilt bud
+material = "diffuse"
+albedo = 'gilt'
+center = ['-(w / 2 + 0.1) * cos(a)', 0.45, '-(w / 2 + 0.1) * sin(a)']
+radius = 0.07
+collision = false
+reflect = 0.3
+# endfor
+# endif
+# endif
+
+# if not round
+[[box]] # the floor
+material = "diffuse"
+albedo = 'style == "altwien" ? wood : trim'
+pos = [0, -0.17, 0.02]
+anchor = [0.5, 0, 1]
+size = ['w', 0.2, 'd + 0.02']
+texture = 'style == "altwien" ? "wood" : "cement"'
+# for i in range(m)
+# let x = (i + 0.5) * w / m - w / 2
+# if style == "historicist"
+[[box]] # console
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', -0.5, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.24, 0.34, 'd * 0.72 + 0.02']
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', -0.8, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.2, 0.32, 'd * 0.36 + 0.02']
+collision = false
+texture = "cement"
+# endif
+# if style == "baroque"
+[[cylinder]] # scroll
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', -0.33, '-d * 0.55']
+anchor = [0.5, 0.5, 0.5]
+width_bottom = 0.34
+width_top = 0.34
+height = 0.24
+collision = false
+rotate_z = 90
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', -0.72, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.24, 0.56, 'd * 0.34 + 0.02']
+collision = false
+texture = "cement"
+# endif
+# if style == "altwien"
+[[box]] # beam
+material = "diffuse"
+albedo = 'wood'
+pos = ['x', -0.17, 0.02]
+anchor = [0.5, 1, 1]
+size = [0.16, 0.2, 'd + 0.1']
+texture = "wood"
+collision = false
+[[rounded_cone]] # strut
+material = "diffuse"
+albedo = 'wood'
+from = ['x', -1.05, 0]
+to = ['x', -0.3, '-d * 0.75']
+width = 0.12
+collision = false
+# endif
+# if style == "biedermeier"
+[[rounded_cone]] # bracket
+material = "diffuse"
+albedo = 'iron'
+from = ['x', -0.75, 0]
+to = ['x', -0.2, '-d * 0.8']
+width = 0.05
+collision = false
+shadow = false
+# endif
+# if style == "jugendstil"
+[[rounded_cone]] # bent bracket
+material = "diffuse"
+albedo = 'iron'
+from = ['x', -0.95, 0]
+to = ['x', -0.5, '-d * 0.28']
+width = 0.05
+collision = false
+shadow = false
+[[rounded_cone]]
+material = "diffuse"
+albedo = 'iron'
+from = ['x', -0.5, '-d * 0.28']
+to = ['x', -0.2, '-d * 0.85']
+width = 0.05
+collision = false
+shadow = false
+# endif
+# endfor
+# for i in range(n)
+# let x = (i + 0.5) * p - w / 2
+# let open = x > gap0 - 0.55 ? (x < gap0 + 0.55 ? true : (x > gap1 - 0.55 ? x < gap1 + 0.55 : false)) : (x > gap1 - 0.55 ? x < gap1 + 0.55 : false)
+# if not open
+# if style == "historicist"
+[[box]] # hand rail
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0.8, 'zf + 0.05']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.13, 0.2]
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0.03, 'zf + 0.05']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.1, 0.18]
+collision = false
+texture = "cement"
+# for k in range(3)
+[[cylinder]] # baluster
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x + (k - 1) * p / 3', 0.13, 'zf + 0.05']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.15
+width_top = 0.09
+height = 0.67
+collision = false
+shadow = false
+# endfor
+# endif
+# if style == "baroque"
+[[box]] # hand rail
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.88, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.06, 0.08]
+texture = "cement"
+# for k in range(4)
+# let q = x + (k - 1.5) * p / 4
+[[rounded_cone]] # bellied bar
+material = "diffuse"
+albedo = 'iron'
+from = ['q', 0.03, 'zf']
+to = ['q', 0.34, 'zf - 0.14']
+width = 0.03
+collision = false
+shadow = false
+[[rounded_cone]]
+material = "diffuse"
+albedo = 'iron'
+from = ['q', 0.34, 'zf - 0.14']
+to = ['q', 0.9, 'zf']
+width = 0.03
+collision = false
+shadow = false
+# endfor
+[[sphere]] # gilt rose
+material = "diffuse"
+albedo = 'gilt'
+center = ['x', 0.55, 'zf - 0.08']
+radius = 0.07
+collision = false
+reflect = 0.3
+# endif
+# if style == "biedermeier"
+[[box]] # hand rail
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.89, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.05, 0.06]
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.72, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.03, 0.03]
+collision = false
+texture = "cement"
+# for k in range(5)
+[[box]] # bar
+material = "diffuse"
+albedo = 'iron'
+pos = ['x + (k - 2) * p / 5', 0.03, 'zf']
+anchor = [0.5, 0, 0.5]
+size = [0.025, 0.87, 0.025]
+collision = false
+shadow = false
+texture = "cement"
+# endfor
+# endif
+# if style == "jugendstil"
+[[box]] # hand rail
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.88, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.06, 0.08]
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.1, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.04, 0.04]
+collision = false
+texture = "cement"
+# for k in range(2)
+[[box]] # post
+material = "diffuse"
+albedo = 'iron'
+pos = ['x + (k - 0.5) * p * 0.94', 0.03, 'zf']
+anchor = [0.5, 0, 0.5]
+size = [0.04, 0.87, 0.04]
+collision = false
+texture = "cement"
+# endfor
+[[torus]] # ring
+material = "diffuse"
+albedo = 'iron'
+center = ['x', 0.5, 'zf']
+major = 'p * 0.29'
+minor = 0.022
+rotate_x = 90
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gilt'
+center = ['x', 0.5, 'zf']
+radius = 0.08
+collision = false
+reflect = 0.3
+# endif
+# if style == "altwien"
+[[box]] # hand rail
+material = "diffuse"
+albedo = 'wood'
+pos = ['x', 0.86, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.1, 0.12]
+texture = "wood"
+[[box]] # post
+material = "diffuse"
+albedo = 'wood'
+pos = ['x - p / 2 + 0.05', 0, 'zf']
+anchor = [0.5, 0, 0.5]
+size = [0.1, 0.9, 0.1]
+texture = "wood"
+collision = false
+# for k in range(2)
+[[box]] # cross
+material = "diffuse"
+albedo = 'wood'
+center = ['x + 0.04', 0.45, 'zf']
+size = ['p * 1.16', 0.07, 0.04]
+rotate_z = '(k - 0.5) * 2 * atan(0.72 / p)'
+collision = false
+# endfor
+# endif
+# if style == "sachlich"
+[[box]] # parapet
+material = "diffuse"
+albedo = 'wall'
+pos = ['x', 0.03, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.72, 0.1]
+texture = "cement"
+[[box]] # pipe rail
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.88, 'zf']
+anchor = [0.5, 0, 0.5]
+size = ['p', 0.05, 0.05]
+collision = false
+texture = "cement"
+# endif
+# endif
+# endfor
+# if ends
+# for s in range(2)
+# let x = (s - 0.5) * (w - 0.08)
+# if style == "sachlich"
+[[box]] # end
+material = "diffuse"
+albedo = 'wall'
+pos = ['x', 0.03, '-d / 2']
+anchor = [0.5, 0, 0.5]
+size = [0.1, 0.72, 'd']
+texture = "cement"
+# endif
+# if style == "historicist"
+[[box]] # end
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0.8, '-d / 2']
+anchor = [0.5, 0, 0.5]
+size = [0.2, 0.13, 'd']
+texture = "cement"
+[[box]] # pier
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0.03, 'zf + 0.05']
+anchor = [0.5, 0, 0.5]
+size = [0.24, 0.95, 0.24]
+texture = "cement"
+# for k in range(2)
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', 0.03, '-d * (0.2 + 0.32 * k)']
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.15
+width_top = 0.09
+height = 0.77
+collision = false
+# endfor
+# endif
+# if style == "altwien"
+[[box]] # end
+material = "diffuse"
+albedo = 'wood'
+pos = ['x', 0.86, '-d / 2']
+anchor = [0.5, 0, 0.5]
+size = [0.1, 0.1, 'd']
+texture = "wood"
+[[box]]
+material = "diffuse"
+albedo = 'wood'
+pos = ['x', 0.42, '-d / 2']
+anchor = [0.5, 0, 0.5]
+size = [0.05, 0.08, 'd']
+texture = "wood"
+collision = false
+# endif
+# if style != "sachlich"
+# if style != "historicist"
+# if style != "altwien"
+[[box]] # end
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.88, '-d / 2']
+anchor = [0.5, 0, 0.5]
+size = [0.06, 0.06, 'd']
+texture = "cement"
+# for k in range(4)
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = ['x', 0.03, '-d * (k + 0.5) / 4']
+anchor = [0.5, 0, 0.5]
+size = [0.025, 0.87, 0.025]
+collision = false
+shadow = false
+texture = "cement"
+# endfor
+# endif
+# endif
+# endif
+# endfor
+# endif
+# endif

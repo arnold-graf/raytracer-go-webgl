@@ -1,0 +1,118 @@
+# Historicist top: frieze, brackets, a broad cornice and a balustrade before a
+# low roof.
+# Props: the settings every top takes, see house.toml.
+# Origin: middle of the front, at the height where the walls end; it faces -Z.
+[props]
+width = 12
+depth = 11
+bays = 4
+t = 0.35
+dormers = 2
+chimneys = 2
+pitch = 1
+gable = false
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+roof = [0.30, 0.17, 0.12]
+
+[[box]] # behind it
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0.02]
+anchor = [0.5, 0, 0]
+size = ['width', 1, 'depth - 0.02']
+texture = "cement"
+
+[[box]] # frieze
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.5, 0.07]
+collision = false
+texture = "cement"
+
+[[box]] # cornice
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.5, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.12, 0.22]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.72, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.14, 0.64]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.86, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.14, 0.74]
+collision = false
+texture = "cement"
+
+# for i in range(bays * 3)
+[[box]] # bracket
+material = "diffuse"
+albedo = 'trim'
+pos = ['(i + 0.5) * width / (bays * 3) - width / 2', 0.44, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.18, 0.28, 0.52]
+collision = false
+texture = "cement"
+# endfor
+
+[[box]] # balustrade
+material = "diffuse"
+albedo = 'trim'
+pos = [0, 1, -0.1]
+anchor = [0.5, 0, 0]
+size = ['width', 0.16, 0.26]
+texture = "cement"
+
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = [0, 1.72, -0.12]
+anchor = [0.5, 0, 0]
+size = ['width', 0.14, 0.3]
+texture = "cement"
+
+# for i in range(bays + 1)
+[[box]] # pier
+material = "diffuse"
+albedo = 'trim'
+pos = ['i * (width - 0.5) / bays - width / 2 + 0.25', 1, -0.14]
+anchor = [0.5, 0, 0]
+size = [0.5, 0.95, 0.34]
+texture = "cement"
+# endfor
+
+# for i in range(bays * 4)
+[[cylinder]] # baluster
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['(i + 0.5) * (width - 0.5) / (bays * 4) - width / 2 + 0.25', 1.14, 0.03]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.17
+width_top = 0.1
+height = 0.6
+collision = false
+shadow = false
+# endfor
+
+[[include]]
+file = "roof.toml"
+transform_origin = [0, 0, 0]
+at = [0, 1, 0]
+props = { width = 'width', depth = 'depth', rise = 'depth * 0.24 * pitch', dormers = 0, chimneys = 'chimneys', seed = 'seed', roof = 'roof', trim = 'trim', frame = 'frame', eave = -0.3 }

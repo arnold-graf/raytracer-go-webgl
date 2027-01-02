@@ -1,0 +1,193 @@
+# Baroque ground floor: broad courses, flat arches, and a portal of two columns
+# under a curved hood.
+# Props: the ground floor settings every style takes, see house.toml.
+# Origin: middle of the front at the pavement; it faces -Z.
+[props]
+width = 12
+h = 4.2
+bays = 4
+t = 0.35
+door = 1
+shop = 0
+door_w = 0
+lit = 0.1
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+wood = [0.20, 0.12, 0.07]
+stone = [0.40, 0.37, 0.32]
+
+[const]
+bw = 'width / bays'
+dw = 'door_w > 0 ? door_w : (bw * 0.62 > 1.75 ? 1.75 : bw * 0.62)'
+sw = 'bw * 0.76'
+gw = 'bw * 0.42 > 1.15 ? 1.15 : bw * 0.42'
+oh = 'h - 0.95'
+
+[[box]] # the wall
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['width', 'h', 't']
+texture = "cement"
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+[[box.hole]]
+pos = ['x', 'oy - (oy == 0 ? 0.1 : 0)', -1]
+anchor = [0.5, 0, 0]
+size = ['ow', 'oh - oy + (oy == 0 ? 0.1 : 0)', 't + 1.5']
+arch = 'ow * 0.22'
+arch_axis = '(ow * 0.22) > 0 ? "z" : ""'
+# endfor
+
+[[box]] # plinth
+material = "diffuse"
+albedo = 'stone'
+pos = ['0', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.5, 0.16]
+collision = false
+texture = "cement"
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+[[box.hole]]
+pos = ['x', 'oy - (oy == 0 ? 0.1 : 0)', -1]
+anchor = [0.5, 0, 0]
+size = ['ow', 'oh - oy + (oy == 0 ? 0.1 : 0)', 't + 1.5']
+arch = 'ow * 0.22'
+arch_axis = '(ow * 0.22) > 0 ? "z" : ""'
+# endfor
+
+# for k in range(4)
+[[box]] # course
+material = "diffuse"
+albedo = 'wall'
+pos = ['0', '0.5 + k * (h - 0.75) / (4) + 0.035', 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', '(h - 0.75) / (4) - 0.07', 0.08]
+collision = false
+shadow = false
+texture = "cement"
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+[[box.hole]]
+pos = ['x', 'oy - (oy == 0 ? 0.1 : 0)', -1]
+anchor = [0.5, 0, 0]
+size = ['ow', 'oh - oy + (oy == 0 ? 0.1 : 0)', 't + 1.5']
+arch = 'ow * 0.22'
+arch_axis = '(ow * 0.22) > 0 ? "z" : ""'
+# endfor
+# endfor
+
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+# if b == door
+[[include]]
+file = "door.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 0, 0]
+props = { w = 'ow', h = 'oh', arch = 'ow * 0.22', wood = 'wood', lit = 'hash01(seed, 333) < 0.5' }
+# endif
+# if b != door
+# if shop > 0
+[[include]]
+file = "shopfront.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 0, 0]
+props = { w = 'ow', h = 'oh', arch = 'ow * 0.22', wood = 'wood', sign = 'accent', awning = 0, lit = 'hash01(seed, b + 300) < lit * 2' }
+# endif
+# if shop == 0
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'oy', 0]
+props = { w = 'ow', h = 'oh - oy', arch = 'ow * 0.22', mullions = 1, frame = 'frame', lit = 'hash01(seed, b + 300) < lit' }
+# endif
+# endif
+# if b == door
+# for s in range(2)
+[[cylinder]] # column
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x + (s - 0.5) * (ow + 0.75)', 0.5, -0.3]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.36
+width_top = 0.3
+height = 'oh - 0.35'
+collision = false
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = ['x + (s - 0.5) * (ow + 0.75)', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.52, 0.5, 0.58]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x + (s - 0.5) * (ow + 0.75)', 'oh + 0.13', 0.02]
+anchor = [0.5, 0, 1]
+size = [0.5, 0.14, 0.57]
+collision = false
+texture = "cement"
+# endfor
+[[box]] # hood
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'oh + 0.27', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ow + 1.5', 0.12, 0.68]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'oh + 0.39', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ow + 1.5', 0.5, 0.62]
+collision = false
+arch = 0.5
+arch_radius = '(((ow / 2 + 0.75)) * ((ow / 2 + 0.75)) + 0.5 * 0.5) / (2 * 0.5) * 1.002'
+arch_axis = "z"
+texture = "cement"
+[[box.hole]]
+pos = ['x', 'oh + 0.39', -1.5]
+anchor = [0.5, 0, 0]
+size = ['ow + 1.0', 0.34, 1.3]
+arch = 0.34
+arch_radius = '(((ow / 2 + 0.5)) * ((ow / 2 + 0.5)) + 0.34 * 0.34) / (2 * 0.34) * 1.002'
+arch_axis = "z"
+# endif
+# if b != door
+[[box]] # keystone
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'oh - 0.12', 0.02]
+anchor = [0.5, 0, 1]
+size = [0.26, 0.42, 0.16]
+collision = false
+texture = "cement"
+# endif
+# endfor
+
+[[box]] # belt course
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 'h - 0.25', 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.25, 0.22]
+collision = false
+texture = "cement"

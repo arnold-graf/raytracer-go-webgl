@@ -1,0 +1,57 @@
+# Biedermeier top: a plain cornice and a steep tiled roof with small hatches.
+# Props: the settings every top takes, see house.toml.
+# Origin: middle of the front, at the height where the walls end; it faces -Z.
+[props]
+width = 12
+depth = 11
+bays = 4
+t = 0.35
+dormers = 2
+chimneys = 2
+pitch = 1
+gable = false
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+roof = [0.30, 0.17, 0.12]
+
+[[box]] # behind it
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0.02]
+anchor = [0.5, 0, 0]
+size = ['width', 0.55, 'depth - 0.02']
+texture = "cement"
+
+[[box]] # cornice
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.1, 0.08]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.25, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.14, 0.24]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.39, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.16, 0.38]
+collision = false
+texture = "cement"
+
+[[include]]
+file = "roof.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0.55, 0]
+props = { width = 'width', depth = 'depth', rise = 'depth * 0.42 * pitch', dormers = 'dormers', chimneys = 'chimneys', seed = 'seed', roof = 'roof', trim = 'trim', frame = 'frame', dormer_w = 0.75 }

@@ -1,0 +1,40 @@
+# A ledge under the windows, wide enough to edge along; level with the balconies.
+# Origin: middle of its back edge at the storey's floor, on the wall's face.
+# Props: w; d how far it reaches out, 0.5 to be walkable; n consoles under it; style.
+[props]
+style = "historicist"
+w = 12
+d = 0.5
+n = 5
+trim = [0.74, 0.69, 0.58]
+
+[[box]] # the ledge
+material = "diffuse"
+albedo = 'trim'
+pos = [0, -0.1, 0.02]
+anchor = [0.5, 0, 1]
+size = ['w', 0.13, 'd + 0.02']
+texture = "cement"
+
+[[box]] # moulding
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', -0.24, 0.02]
+anchor = [0.5, 0, 1]
+size = ['w', 0.14, 'd * 0.55 + 0.02']
+collision = false
+texture = "cement"
+
+# if style != "sachlich"
+# for i in range(n)
+[[box]] # console
+material = "diffuse"
+albedo = 'trim'
+pos = ['(i + 0.5) * w / n - w / 2', -0.56, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.16, 0.34, 'd * 0.7 + 0.02']
+collision = false
+shadow = false
+texture = "cement"
+# endfor
+# endif

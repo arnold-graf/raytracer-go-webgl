@@ -1,0 +1,21 @@
+# The facade kit's test street. See vienna-1950/test-street.toml.
+[camera]
+pos = [-24, 1.84, -2]
+yaw = 1.6
+pitch = 0.15
+
+[environment]
+sky = "cloudy"
+ambient_sky = [0.35, 0.38, 0.45]
+ambient_ground = [0.12, 0.11, 0.10]
+
+[[light]]
+pos = [-50, 46, 3]
+color = [1.0, 0.95, 0.86]
+brightness = 130
+range = 190
+
+[[include]]
+file = "../vienna-1950/test-street.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]

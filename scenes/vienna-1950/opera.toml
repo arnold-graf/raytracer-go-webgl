@@ -1,0 +1,164 @@
+# Grey-box State Opera in 1950: the front and the loggia stand, the house behind
+# them burnt out in March 1945. Origin: middle of the Ring front at grade, which
+# faces -Z. 42 m wide, 50 m deep.
+# Ways up: the stairs in the foyer to the loggia and the first tier; the builders'
+# stair on the stage to the roof of the front.
+[const]
+stone = [0.46, 0.43, 0.36]
+burnt = [0.17, 0.15, 0.14]
+velvet = [0.30, 0.13, 0.10]
+
+# for f in range(2)
+[[box]] # street front (f = 0) and the wall behind the loggia
+material = "diffuse"
+albedo = 'stone'
+pos = [-13, 0, 'f * 5']
+size = [26, 17, 1]
+# for i in range(5)
+[[box.hole]]
+pos = ['-11.6 + i * 4.8', -1, 'f * 5 - 1']
+size = [3.6, 6, 3]
+arch = 1.8
+[[box.hole]]
+pos = ['-11.6 + i * 4.8', 7.2, 'f * 5 - 1']
+size = [3.6, 7, 3]
+arch = 1.8
+# endfor
+# endfor
+[[box]] # loggia floor
+material = "diffuse"
+albedo = 'stone'
+pos = [-13, 6.0, 1]
+size = [26, 0.4, 4]
+[[box]] # roof of the front
+material = "diffuse"
+albedo = 'stone'
+pos = [-13.4, 17, -0.4]
+size = [26.8, 0.6, 12.4]
+[[box]] # upper foyer
+material = "diffuse"
+albedo = 'stone'
+pos = [-13, 6.0, 6]
+size = [26, 0.4, 5.5]
+[[box.hole]] # the stairwell
+pos = [-12.7, 5, 6.3]
+size = [8.2, 3, 2.2]
+# for s in range(2)
+# let m = s == 0 ? -1 : 1
+[[box]] # wings
+material = "diffuse"
+albedo = 'stone'
+pos = ['m == -1 ? -21 : 13', 0, 1]
+size = [8, 15, 11]
+[[box]] # side walls, open arches to the lanes
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 20.5 - 0.5', 0, 12]
+size = [1, '11 - s * 3', 38]
+# for i in range(4)
+[[box.hole]]
+pos = ['m * 20.5 - 2', 'i == 2 ? -1 : 1.6', '14.5 + i * 9']
+size = [4, 'i == 2 ? 6 : 5', 3.4]
+arch = 1.7
+arch_axis = "x"
+# endfor
+[[box]] # stage house
+material = "diffuse"
+albedo = 'burnt'
+pos = ['m * 14.5 - 0.5', 0, 32]
+size = [1, 26, 17]
+[[box.hole]]
+pos = ['m * 14.5 - 2', -1, 40.5]
+size = [4, 5, 3]
+# endfor
+# for i in range(15)
+[[box]] # foyer stair to the upper foyer
+material = "diffuse"
+albedo = 'stone'
+pos = ['-4.5 - 0.5 * i', 0, 6.4]
+size = [0.5, '(i + 1) * 0.4265', 2.0]
+# endfor
+
+[[box]] # proscenium
+material = "diffuse"
+albedo = 'burnt'
+pos = [-15, 0, 31]
+size = [30, 26, 1]
+[[box.hole]]
+pos = [-7, 1.2, 30]
+size = [14, 12, 3]
+arch = 2
+[[box]] # back of the stage
+material = "diffuse"
+albedo = 'burnt'
+pos = [-15, 0, 49]
+size = [30, 22, 1]
+[[box.hole]]
+pos = [-3, -1, 48]
+size = [6, 7, 3]
+[[box]] # stage
+material = "diffuse"
+albedo = [0.22, 0.17, 0.12]
+pos = [-14, 0, 29.5]
+size = [28, 1.2, 15]
+# for i in range(3)
+[[box]] # steps to it
+material = "diffuse"
+albedo = [0.22, 0.17, 0.12]
+pos = [-5.5, 0, '28.3 + i * 0.4']
+size = [3, '0.4 * (i + 1) - 0.1', 1.2]
+[[ring]] # the tiers, a horseshoe open to the stage
+material = "diffuse"
+albedo = 'i == 0 ? velvet : burnt'
+cx = 0
+cy = '6.0 + i * 4'
+cz = 22
+radius = 9.5
+height = 0.4
+thickness = 3.0
+arc = [-50, 230]
+# endfor
+[[ring]] # the wall round them
+material = "diffuse"
+albedo = 'burnt'
+cx = 0
+cy = 0
+cz = 22
+radius = 12.6
+height = 15
+thickness = 0.5
+arc = [-50, 75]
+[[ring]]
+material = "diffuse"
+albedo = 'burnt'
+cx = 0
+cy = 0
+cz = 22
+radius = 12.6
+height = 15
+thickness = 0.5
+arc = [105, 230]
+[[box]] # bridge from the upper foyer to the first tier
+material = "diffuse"
+albedo = 'stone'
+pos = [-2.5, 6.0, 11.5]
+size = [5, 0.4, 2]
+
+[[include]]
+file = "objects/scaffold-stair.toml"
+at = [-16.9, 0, 12.3]
+transform_origin = [0, 0, 0]
+props = { flights = 5 }
+# for i in range(2)
+[[include]]
+file = "objects/rubble.toml"
+at = ['-3 + i * 7', 0, '19 + i * 5']
+transform_origin = [0, 0, 0]
+props = { r = 3.5, h = 1.5, seed = 'i + 11' }
+[[light]]
+pos = [0, '9 - i * 5', '20 - i * 11']
+color = [1.0, 0.72, 0.42]
+brightness = 1.2
+range = 24
+radius = 0.2
+# endfor

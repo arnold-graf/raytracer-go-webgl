@@ -1,0 +1,101 @@
+# New Objectivity storey (about 1931): ribbons of windows between thin ledges,
+# tiled piers, and a rounded balcony.
+# Props: the storey settings every style takes, see house.toml.
+# Origin: middle of the front at the storey's floor; it faces -Z.
+[props]
+width = 12
+h = 3.7
+bays = 4
+rank = 0
+last = false
+t = 0.35
+win_w = 0
+win_h = 0
+sill = 0.85
+lit = 0.1
+seed = 1
+balcony = 0
+balcony_bay = 0
+balcony_skip = -1
+oriel = -1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+iron = [0.05, 0.07, 0.065]
+
+[const]
+bw = 'width / bays'
+ww = 'win_w > 0 ? win_w : (bw * 0.8 > 4.0 ? 4.0 : bw * 0.8)'
+wh = 'win_h > 0 ? win_h : h - sill - 0.6'
+
+[[box]] # the wall
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['width', 'h', 't']
+texture = "cement"
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+[[box.hole]]
+pos = ['(b + 0.5) * bw - width / 2', 'y0', -1]
+anchor = [0.5, 0, 0]
+size = ['ww', 'wh1', 't + 1.5']
+# endfor
+
+[[box]] # ledge over the windows
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 'sill + wh', 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.09, 0.22]
+collision = false
+texture = "cement"
+
+[[box]] # ledge under them
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 'sill - 0.09', 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.09, 0.16]
+collision = false
+texture = "cement"
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+# if on
+[[box.hole]]
+pos = ['(b + 0.5) * bw - width / 2', 'sill - 0.2', -1]
+anchor = [0.5, 0, 0]
+size = ['ww', 0.4, 't + 1.5']
+# endif
+# endfor
+
+# for i in range(bays + 1)
+[[box]] # tiled pier
+material = "diffuse"
+albedo = 'accent'
+pos = ['i * bw - width / 2 + (i == 0 ? (bw - ww) / 4 : (i == bays ? (ww - bw) / 4 : 0))', 'sill', 0.02]
+anchor = [0.5, 0, 1]
+size = ['i == 0 ? (bw - ww) / 2 : (i == bays ? (bw - ww) / 2 : bw - ww)', 'wh', 0.05]
+collision = false
+texture = "brick"
+texture_scale = 2
+shadow = false
+# endfor
+
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+# let x = (b + 0.5) * bw - width / 2
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'y0', 0]
+props = { w = 'ww', h = 'wh1', frame = 'frame', lit = 'hash01(seed, b + rank * 16) < lit', mullions = 3, transom = 0 }
+# endfor

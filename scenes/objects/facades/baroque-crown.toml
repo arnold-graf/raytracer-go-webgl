@@ -1,0 +1,114 @@
+# Baroque top: a heavy cornice, a bulging mansard with round dormers, urns.
+# Props: the settings every top takes, see house.toml.
+# Origin: middle of the front, at the height where the walls end; it faces -Z.
+[props]
+width = 12
+depth = 11
+bays = 4
+t = 0.35
+dormers = 2
+chimneys = 2
+pitch = 1
+gable = false
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+roof = [0.30, 0.17, 0.12]
+
+[[box]] # behind it
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0.02]
+anchor = [0.5, 0, 0]
+size = ['width', 0.95, 'depth - 0.02']
+texture = "cement"
+
+[[box]] # cornice
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.22, 0.18]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.45, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.16, 0.32]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.61, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.16, 0.48]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.77, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.18, 0.62]
+collision = false
+texture = "cement"
+
+# for i in range(bays + 1)
+[[box]] # bracket under it
+material = "diffuse"
+albedo = 'trim'
+pos = ['i == 0 ? 0.3 - width / 2 : (i == bays ? width / 2 - 0.3 : i * width / bays - width / 2)', 0.22, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.5, 0.26, 0.28]
+collision = false
+texture = "cement"
+# endfor
+
+[[include]]
+file = "roof.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0.95, 0]
+props = { width = 'width', depth = 'depth', rise = 'depth * 0.5 * pitch', dormers = 'dormers', chimneys = 'chimneys', seed = 'seed', roof = 'roof', trim = 'trim', frame = 'frame', curve = 0.9, dormer_arch = 0.42 }
+
+# for s in range(2)
+# let x = (s - 0.5) * (width - 0.9)
+[[box]] # urn
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0.95, 0]
+anchor = [0.5, 0, 0.5]
+size = [0.5, 0.5, 0.5]
+texture = "cement"
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'trim'
+center = ['x', 1.72, 0]
+radius = 0.27
+collision = false
+texture = "cement"
+[[cylinder]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', 1.45, 0]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.14
+width_top = 0.3
+height = 0.2
+collision = false
+[[cone]]
+material = "diffuse"
+albedo = 'trim'
+texture = "cement"
+pos = ['x', 1.92, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.26
+height = 0.4
+collision = false
+# endfor

@@ -1,0 +1,70 @@
+# A casement window for a hole in a wall: pane, frame, and glazing bars.
+# Origin: bottom middle of the opening, on the wall's face; outside is -Z.
+# Props:
+#   w, h            the opening
+#   arch            rise of its arch, 0 for a straight top; arch_r its radius (0 = by itself)
+#   mullions        upright bars                      (1)
+#   transom         height of the cross bar, 0..1 of h; 0 for none
+#   recess          how deep the pane sits            (0.16)
+#   lit             a lit room behind it
+[props]
+w = 1.1
+h = 2.1
+arch = 0
+mullions = 1
+transom = 0.66
+recess = 0.16
+lit = false
+frame = [0.70, 0.67, 0.58]
+glass = [0.05, 0.06, 0.075]
+glow = [0.80, 0.46, 0.17]
+
+[[box]] # the pane
+material = 'lit ? "emit" : "diffuse"'
+albedo = 'lit ? glow : glass'
+pos = [0, 0, 'recess']
+anchor = [0.5, 0, 0]
+size = ['w', 'h', 0.05]
+reflect = 'lit ? 0 : 0.10'
+arch = 'arch'
+arch_axis = '(arch) > 0 ? "z" : ""'
+collision = false
+
+[[box]] # casement
+material = "diffuse"
+albedo = 'frame'
+pos = [0, 0, 'recess + 0.01']
+anchor = [0.5, 0, 1]
+size = ['w', 'h', 0.06]
+arch = 'arch'
+arch_axis = '(arch) > 0 ? "z" : ""'
+collision = false
+shadow = false
+[[box.hole]]
+pos = [0, 0.07, -1]
+anchor = [0.5, 0, 0]
+size = ['w - 0.14', 'h - 0.14', 3]
+arch = 'arch * 0.94'
+arch_axis = '(arch * 0.94) > 0 ? "z" : ""'
+
+# for i in range(mullions)
+[[box]]
+material = "diffuse"
+albedo = 'frame'
+pos = ['(i + 1) * w / (mullions + 1) - w / 2', 0, 'recess']
+anchor = [0.5, 0, 1]
+size = [0.075, 'h - 0.03', 0.07]
+collision = false
+shadow = false
+# endfor
+
+# if transom > 0
+[[box]]
+material = "diffuse"
+albedo = 'frame'
+pos = [0, 'h * transom', 'recess']
+anchor = [0.5, 0, 1]
+size = ['w', 0.075, 0.07]
+collision = false
+shadow = false
+# endif

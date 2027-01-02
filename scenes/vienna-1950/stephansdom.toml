@@ -1,0 +1,260 @@
+# Grey-box Stephansdom in 1950, at about two thirds of its size: the roof burnt in
+# April 1945; the front half of the new steel one is covered, the rest is bare ribs.
+# Origin: middle of the west front at grade, which faces -Z. The great tower stands
+# on the -X side, 95 m; the unfinished one on the +X side.
+# Ways up: the builders' stair behind the great tower, to the eaves at 18 m and along
+# the gutter to the tower's gallery.
+[const]
+stone = [0.34, 0.33, 0.30]
+dark = [0.20, 0.20, 0.19]
+steel = [0.30, 0.16, 0.10]
+slope = 54.69
+
+[[box]] # west front
+material = "diffuse"
+albedo = 'stone'
+pos = [-13.5, 0, 0]
+size = [27, 24, 2]
+[[box.hole]] # the Giant's Door
+pos = [-2.4, -1, -1]
+size = [4.8, 9, 4]
+arch = 3.6
+[[box.hole]]
+pos = [-2, 11, -1]
+size = [4, 9, 4]
+arch = 3.6
+[[box]] # gable
+material = "diffuse"
+albedo = 'stone'
+pos = [-9.5, 24, 0.4]
+size = [19, 15, 1.2]
+arch = 15
+arch_shape = "pointed"
+# for s in range(2)
+# let m = s == 0 ? -1 : 1
+[[cylinder]] # heathen towers
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 11', 0, 1.5]
+anchor = [0.5, 0, 0.5]
+width = 6.4
+height = 36
+[[cone]]
+material = "diffuse"
+albedo = 'dark'
+pos = ['m * 11', 36, 1.5]
+anchor = [0.5, 0, 0.5]
+width = 6.8
+height = 12
+
+[[box]] # nave wall with its tall windows
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 16.5 - 0.5', 0, 2]
+size = [1, 18, 48]
+# for i in range(5)
+[[box.hole]]
+pos = ['m * 16.5 - 2', 4, '5.5 + i * 9']
+size = [4, 11, 3.6]
+arch = 3.2
+arch_axis = "x"
+# endfor
+# if s == 1
+[[box.hole]] # north door
+pos = [15, -1, 42.4]
+size = [3, 4.2, 2.2]
+arch = 1.4
+arch_axis = "x"
+# endif
+[[box]] # gutter walk
+material = "diffuse"
+albedo = 'dark'
+pos = ['m == -1 ? -18.3 : 16.5', 17.75, 2]
+size = [1.8, 0.25, 48]
+# for i in range(6)
+[[box]] # buttresses
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 17.9', 0, '3.2 + i * 9']
+anchor = [0.5, 0, 0.5]
+size = [2.2, 15, 1.4]
+# endfor
+# for i in range(5)
+[[cylinder]] # piers
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 6', 0, '9 + i * 9']
+anchor = [0.5, 0, 0.5]
+width = 2.0
+height = 20
+# endfor
+[[box]] # the covered half of the roof
+material = "diffuse"
+albedo = 'dark'
+pos = ['m * 8.6', 30.2, 14]
+anchor = [0.5, 0.5, 0.5]
+size = [29.6, 0.4, 24]
+rotate_z = 'm * -slope'
+# for i in range(5)
+[[box]] # bare ribs
+material = "diffuse"
+albedo = 'steel'
+pos = ['m * 8.6', 30.2, '30 + i * 4.6']
+anchor = [0.5, 0.5, 0.5]
+size = [29.6, 0.45, 0.3]
+rotate_z = 'm * -slope'
+# endfor
+
+[[box]] # choir wall
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 14 - 0.5', 0, 50]
+size = [1, 15, 20]
+# for i in range(2)
+[[box.hole]]
+pos = ['m * 14 - 2', 3.5, '52.5 + i * 9']
+size = [4, 9, 3.4]
+arch = 3
+arch_axis = "x"
+# endfor
+# endfor
+# for i in range(5)
+[[box]] # the roof's ridge and purlins
+material = "diffuse"
+albedo = 'steel'
+pos = ['i == 0 ? 0 : (i < 3 ? -1 : 1) * ((i - 2 * floor(i / 2)) == 0 ? 6 : 12)', 'i == 0 ? 42.2 : ((i - 2 * floor(i / 2)) == 0 ? 33.7 : 25.2)', 38]
+anchor = [0.5, 0.5, 0.5]
+size = [0.3, 0.3, 24]
+# endfor
+[[box]] # end of the choir
+material = "diffuse"
+albedo = 'stone'
+pos = [-14.5, 0, 70]
+size = [29, 15, 1]
+# for i in range(3)
+[[box.hole]]
+pos = ['-10.7 + i * 9', 3.5, 68]
+size = [3.4, 9, 4]
+arch = 3
+# endfor
+[[box]] # chancel floor
+material = "diffuse"
+albedo = 'dark'
+pos = [-13.5, 0, 52]
+size = [27, 0.35, 18]
+
+# ---- the great tower
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-23, 0, 36]
+anchor = [0.5, 0, 0.5]
+size = [11, 30, 11]
+[[box]] # gallery
+material = "diffuse"
+albedo = 'dark'
+pos = [-23, 30, 36]
+anchor = [0.5, 0, 0.5]
+size = [13, 0.4, 13]
+# for i in range(4)
+[[box]] # its open storey
+material = "diffuse"
+albedo = 'stone'
+pos = ['-23 + ((i - 2 * floor(i / 2)) == 0 ? -3.4 : 3.4)', 30.4, '36 + (i < 2 ? -3.4 : 3.4)']
+anchor = [0.5, 0, 0.5]
+size = [1.9, 20, 1.9]
+[[cone]]
+material = "diffuse"
+albedo = 'stone'
+pos = ['-23 + ((i - 2 * floor(i / 2)) == 0 ? -4.6 : 4.6)', 30.4, '36 + (i < 2 ? -4.6 : 4.6)']
+anchor = [0.5, 0, 0.5]
+width = 1.6
+height = 13
+# endfor
+[[cylinder]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-23, 50, 36]
+anchor = [0.5, 0, 0.5]
+width_bottom = 8.8
+width_top = 6.6
+height = 11
+[[cone]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-23, 61, 36]
+anchor = [0.5, 0, 0.5]
+width = 6.2
+height = 34
+[[sphere]]
+material = "metal"
+albedo = [0.9, 0.65, 0.25]
+center = [-23, 95, 36]
+radius = 0.5
+# ---- the unfinished one, with its little cap
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [22.5, 0, 36]
+anchor = [0.5, 0, 0.5]
+size = [10, 34, 10]
+[[sphere]]
+material = "diffuse"
+albedo = [0.25, 0.42, 0.36]
+center = [22.5, 35.5, 36]
+radius = 3
+
+[[include]] # builders' stair to the gutter, and on to the tower's gallery
+file = "objects/scaffold-stair.toml"
+at = [-20.95, 0, 11]
+transform_origin = [0, 0, 0]
+props = { flights = 5 }
+[[include]]
+file = "objects/scaffold-stair.toml"
+at = [-19.2, 18, 22.1]
+transform_origin = [0, 0, 0]
+props = { flights = 3 }
+[[box]] # planks from the second stair to the gallery
+material = "diffuse"
+albedo = [0.36, 0.28, 0.18]
+pos = [-19.5, 28.68, 28]
+size = [3, 0.12, 2]
+# for i in range(4)
+[[box]]
+material = "diffuse"
+albedo = [0.36, 0.28, 0.18]
+pos = [-19.5, '28.9 + i * 0.4', '28.1 + i * 0.35']
+size = [1.6, 0.2, 0.4]
+# endfor
+
+# for i in range(5)
+# let x = i == 0 ? -9 : (i == 1 ? 9 : (i == 2 ? -37 : (i == 3 ? -30 : 33)))
+# let z = i < 2 ? -11 : (i == 2 ? 36 : (i == 3 ? 12 : 30))
+[[box]] # floodlights on the ground: the builders' nights are long
+material = "diffuse"
+albedo = 'dark'
+pos = ['x', 0, 'z']
+anchor = [0.5, 0, 0.5]
+size = [0.9, 0.7, 0.9]
+[[light]]
+pos = ['x', 1.3, 'z']
+color = [0.80, 0.90, 1.0]
+brightness = '3.2 + (i == 2 ? 2 : 0)'
+range = 62
+radius = 0.35
+# endfor
+# for i in range(4)
+[[light]] # work lamps
+pos = ['(i - 2 * floor(i / 2)) == 0 ? -3 : 3', 6.5, '8 + i * 15']
+color = [1.0, 0.76, 0.48]
+brightness = 1.3
+range = 22
+radius = 0.2
+# endfor
+# for i in range(3)
+[[include]]
+file = "objects/rubble.toml"
+at = ['-9 + i * 9.5', 0, '58 - i * 9']
+transform_origin = [0, 0, 0]
+props = { r = 3.4, h = 1.2, seed = 'i + 4' }
+# endfor

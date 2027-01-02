@@ -1,0 +1,78 @@
+# Grey-box bombed house: a broken front, two torn side walls, what is left of
+# three floors, and a way up over the rubble to each. Origin: middle of the front
+# at grade; it faces -Z. At least 8 x 8 m.
+[props]
+width = 10.0
+depth = 11.0
+seed = 1
+plaster = [0.42, 0.40, 0.35]
+
+[const]
+x0 = '-0.5 * width'
+w3 = 'width / 3'
+in = [0.27, 0.24, 0.21]
+sx = 'x0 + 0.5'
+
+# for i in range(3)
+# let h = i == 1 ? 5.5 + 2.5 * sin(seed * 40) : 10 + 2.4 * sin(seed * 73 + i * 90)
+[[box]] # the front, in three pieces of different heights
+material = "diffuse"
+albedo = 'plaster'
+texture = "cement"
+pos = ['x0 + i * w3', 0, 0]
+size = ['w3', 'h', 0.5]
+[[box.hole]]
+pos = ['x0 + (i + 0.5) * w3 - 0.65', 'i == 1 ? -1 : 1.2', -1]
+size = [1.3, 'i == 1 ? 3.6 : 1.9', 3]
+[[box.hole]]
+pos = ['x0 + (i + 0.5) * w3 - 0.55', 5.0, -1]
+size = [1.1, 'i == 1 ? 9 : 2', 3]
+# if i != 1
+[[box.hole]]
+pos = ['x0 + (i + 0.5) * w3 - 0.55', 8.8, -1]
+size = [1.1, 9, 3]
+# endif
+# endfor
+# for s in range(2)
+# for j in range(2)
+[[box]] # side walls, lower towards the back
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 0.8)'
+pos = ['s == 0 ? x0 : -x0 - 0.4', 0, '0.5 + j * 0.5 * (depth - 0.5)']
+size = [0.4, '11.5 - j * 3 + 1.5 * sin(seed * 50 + s * 120 + j * 70)', '0.5 * (depth - 0.5)']
+# endfor
+# endfor
+[[box]] # back wall
+material = "diffuse"
+albedo = 'vec3_scale(plaster, 0.7)'
+pos = ['x0', 0, 'depth - 0.4']
+size = ['width', '9 + 2 * cos(seed * 67)', 0.4]
+
+# Stairs along the back: up to the first floor, back again to the second. The
+# stairwell outlived the rooms.
+# for k in range(3)
+# for i in range(9)
+[[box]]
+material = "diffuse"
+albedo = 'in'
+pos = ['(k - 2 * floor(k / 2)) == 0 ? sx + 1.1 + i * 0.5 : sx + 5.1 - i * 0.5', 'k * 3.8 + 0.1 + i * 0.4', '(k - 2 * floor(k / 2)) == 0 ? depth - 1.7 : depth - 3.0']
+size = [0.5, 0.32, 1.25]
+# endfor
+# endfor
+# for k in range(3)
+[[box]] # landings at the turn, and the strip of floor that still hangs on
+material = "diffuse"
+albedo = 'in'
+pos = ['(k - 2 * floor(k / 2)) == 0 ? sx + 5.6 : x0 + 0.4', '(k + 1) * 3.8 - 0.3', 'depth - 3.0']
+size = ['(k - 2 * floor(k / 2)) == 0 ? width - 6.5 : 1.15', 0.3, 2.6]
+[[box]]
+material = "diffuse"
+albedo = 'in'
+pos = ['(k - 2 * floor(k / 2)) == 0 ? -x0 - 0.4 - 2.2 : x0 + 0.4', '(k + 1) * 3.8 - 0.3', 0.5]
+size = ['2.2', 0.3, 'depth - 3.5']
+# endfor
+[[include]]
+file = "rubble.toml"
+at = ['0.2 * width * sin(seed * 90)', 0, -0.6]
+transform_origin = [0, 0, 0]
+props = { r = 2.6, h = 0.9, seed = 'seed' }

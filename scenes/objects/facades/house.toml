@@ -1,0 +1,197 @@
+# A town house put together from storeys, each in any style.
+#
+# Styles: "baroque", "biedermeier", "historicist", "jugendstil", "altwien", "sachlich".
+# For each there is a <style>-ground, a <style>-storey and a <style>-crown file with
+# the same settings, so they stack in any order. To add a style, write those three.
+#
+#   [[include]]
+#   file = "objects/facades/house.toml"
+#   transform_origin = [0, 0, 0]
+#   at = [0, 0, 0]
+#   [include.props]
+#   ground = "historicist"
+#   s1 = "jugendstil"
+#   s2 = "jugendstil"
+#   crown = "baroque"
+#
+# Origin: middle of the front at the pavement; it faces -Z. The house is solid.
+#
+# Props:
+#   width, depth          of the house                                  (12 x 11)
+#   bays                  windows side by side                          (4)
+#   storeys               above the ground floor, 1 to 6                (3)
+#   ground, s1..s6, crown style of the ground floor, each storey, the top
+#   ground_h, storey_h    heights                                       (4.2, 3.6)
+#   shrink                each storey is this much lower than the last  (0.1)
+#   win_w, win_h, sill    windows, 0 for what suits the style
+#   door, door_w          bay of the door, from 0; -1 for none          (1)
+#   shop                  1 makes shop windows beside the door          (0)
+#   b1..b6                balconies of each storey: 0 none, 1 at balcony_bay only, 2 at
+#                         every other window, 3 at every window, 4 one along the whole front
+#   balcony_bay           (1)
+#   balcony_skip          a bay the first storey leaves out, for a street lamp; -1 none
+#   balcony_d             how far they reach out                        (1.1)
+#   balcony_style         another style than the storey's               ("")
+#   ledge1..ledge6        depth of a ledge under the storey's windows, 0 for none; 0.5 is
+#                         enough to walk on. Level with the balconies: one way along the front
+#   stairs                iron stairs outside, up to this many storeys; those need b = 4,
+#                         and a house at least 8 m wide
+#   left, right           1 continues the front on that side of the house (+X is right)
+#   oriel                 bay of an oriel through all altwien storeys; -1 none
+#   lit, seed             share of lit windows; chance
+#   pitch                 how steep the roof is, 1 = as the style has it
+#   gable                 turns an altwien roof's gable to the street   (false)
+#   dormers, chimneys
+#   wall, wall_ground, trim, frame, accent, wood, stone, roof   colours
+[props]
+width = 12
+depth = 11
+bays = 4
+storeys = 3
+ground = "historicist"
+s1 = "historicist"
+s2 = "historicist"
+s3 = "historicist"
+s4 = "historicist"
+s5 = "historicist"
+s6 = "historicist"
+crown = "historicist"
+ground_h = 4.2
+storey_h = 3.6
+shrink = 0.1
+win_w = 0
+win_h = 0
+sill = 0.85
+door = 1
+door_w = 0
+shop = 0
+b1 = 0
+b2 = 0
+b3 = 0
+b4 = 0
+b5 = 0
+b6 = 0
+balcony_bay = 1
+balcony_skip = -1
+balcony_d = 1.1
+balcony_style = ""
+ledge1 = 0
+ledge2 = 0
+ledge3 = 0
+ledge4 = 0
+ledge5 = 0
+ledge6 = 0
+stairs = 0
+left = 0
+right = 0
+oriel = -1
+lit = 0.1
+seed = 1
+pitch = 1
+gable = false
+dormers = 2
+chimneys = 2
+wall = [0.62, 0.55, 0.42]
+wall_ground = [0.52, 0.46, 0.36]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+wood = [0.20, 0.12, 0.07]
+stone = [0.40, 0.37, 0.32]
+roof = [0.30, 0.17, 0.12]
+
+[const]
+t = 0.35
+sx = '0.35 - width / 2'
+top = 'ground_h + storeys * storey_h - shrink * storeys * (storeys - 1) / 2'
+
+[[box]] # the house behind its front
+material = "diffuse"
+albedo = 'vec3_scale(wall, 0.9)'
+pos = [0, 0, 't']
+anchor = [0.5, 0, 0]
+size = ['width', 'top', 'depth - t']
+texture = "cement"
+
+[[include]]
+file = 'ground + "-ground.toml"'
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { width = 'width', h = 'ground_h', bays = 'bays', t = 't', door = 'door', door_w = 'door_w', shop = 'shop', lit = 'lit', seed = 'seed', wall = 'wall_ground', trim = 'trim', frame = 'frame', accent = 'accent', wood = 'wood', stone = 'stone' }
+
+# for f in range(storeys)
+# let st = f == 0 ? s1 : (f == 1 ? s2 : (f == 2 ? s3 : (f == 3 ? s4 : (f == 4 ? s5 : s6))))
+# let bal = f == 0 ? b1 : (f == 1 ? b2 : (f == 2 ? b3 : (f == 3 ? b4 : (f == 4 ? b5 : b6))))
+# let led = f == 0 ? ledge1 : (f == 1 ? ledge2 : (f == 2 ? ledge3 : (f == 3 ? ledge4 : (f == 4 ? ledge5 : ledge6))))
+# let y = ground_h + f * storey_h - shrink * f * (f - 1) / 2
+# let bst = balcony_style == "" ? st : balcony_style
+# let bw = width / bays
+[[include]]
+file = 'st + "-storey.toml"'
+transform_origin = [0, 0, 0]
+at = [0, 'y', 0]
+props = { width = 'width', h = 'storey_h - shrink * f', bays = 'bays', t = 't', rank = 'f', last = 'f == storeys - 1', win_w = 'win_w', win_h = 'win_h', sill = 'sill', lit = 'lit', seed = 'seed', oriel = 'oriel', balcony = 'bal', balcony_bay = 'balcony_bay', balcony_skip = 'f == 0 ? balcony_skip : -1', wall = 'wall', trim = 'trim', frame = 'frame', accent = 'accent' }
+# if bal == 4
+[[include]]
+file = "balcony.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'y', 0]
+props = { style = 'bst', w = 'width - 0.3', d = 'balcony_d', ends = 'led == 0', gap0 = 'f < stairs ? sx + (floor((f == 0 ? ground_h + 0.03 : storey_h - shrink * (f - 1)) / 0.29) * 0.27) + 0.5 : 99', gap1 = 'f + 1 < stairs ? sx + 0.3 : 99', trim = 'trim', wall = 'wall' }
+# endif
+# if bal > 0
+# if bal < 4
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let on = (f == 0 ? b == balcony_skip : false) ? false : (bal == 1 ? b == balcony_bay : (bal == 2 ? b - 2 * floor(b / 2) == 0 : true))
+# if on
+[[include]]
+file = "balcony.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'y', 0]
+props = { style = 'bst', w = 'bw * 0.84 > 2.7 ? 2.7 : bw * 0.84', d = 'balcony_d', ends = 'led == 0', round = 'bst == "jugendstil" ? true : bst == "sachlich"', trim = 'trim', wall = 'wall' }
+# endif
+# endfor
+# endif
+# endif
+# if led > 0
+[[include]]
+file = "ledge.toml"
+transform_origin = [0, 0, 0]
+at = [0, 'y', 0]
+props = { style = 'st', w = 'width', d = 'led', n = 'bays + 1', trim = 'trim' }
+# endif
+# if f < stairs
+[[include]]
+file = "iron-stair.toml"
+transform_origin = [0, 0, 0]
+at = ['sx', 'f == 0 ? 0 : y - storey_h + shrink * (f - 1) + 0.03', 0]
+props = { h = 'f == 0 ? ground_h + 0.03 : storey_h - shrink * (f - 1)', d = 'balcony_d' }
+# endif
+# endfor
+
+# for s in range(2)
+# if (s == 0 ? left : right) > 0
+# let n = floor(depth / 3) < 1 ? 1 : floor(depth / 3)
+[[include]] # the front carried round the corner
+file = 'ground + "-ground.toml"'
+transform_origin = [0, 0, 0]
+at = ['(s - 0.5) * (width - 0.02)', 0, 'depth / 2']
+rotate_y = 's == 0 ? 90 : -90'
+props = { width = 'depth', h = 'ground_h', bays = 'n', t = 't', door = -1, shop = 'shop', lit = 'lit', seed = 'seed + 50', wall = 'wall_ground', trim = 'trim', frame = 'frame', accent = 'accent', wood = 'wood', stone = 'stone' }
+# for f in range(storeys)
+# let st = f == 0 ? s1 : (f == 1 ? s2 : (f == 2 ? s3 : (f == 3 ? s4 : (f == 4 ? s5 : s6))))
+[[include]]
+file = 'st + "-storey.toml"'
+transform_origin = [0, 0, 0]
+at = ['(s - 0.5) * (width - 0.02)', 'ground_h + f * storey_h - shrink * f * (f - 1) / 2', 'depth / 2']
+rotate_y = 's == 0 ? 90 : -90'
+props = { width = 'depth', h = 'storey_h - shrink * f', bays = 'n', t = 't', rank = 'f', last = 'f == storeys - 1', win_w = 'win_w', win_h = 'win_h', sill = 'sill', lit = 'lit', seed = 'seed + 50', wall = 'wall', trim = 'trim', frame = 'frame', accent = 'accent' }
+# endfor
+# endif
+# endfor
+
+[[include]]
+file = 'crown + "-crown.toml"'
+transform_origin = [0, 0, 0]
+at = [0, 'top', 0]
+props = { width = 'width', depth = 'depth', bays = 'bays', t = 't', dormers = 'dormers', chimneys = 'chimneys', pitch = 'pitch', gable = 'gable', seed = 'seed', wall = 'wall', trim = 'trim', frame = 'frame', accent = 'accent', roof = 'roof' }

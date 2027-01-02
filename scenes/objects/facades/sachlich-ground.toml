@@ -1,0 +1,126 @@
+# New Objectivity ground floor: polished black stone, wide shop windows, a thin
+# canopy over the door.
+# Props: the ground floor settings every style takes, see house.toml.
+# Origin: middle of the front at the pavement; it faces -Z.
+[props]
+width = 12
+h = 4.2
+bays = 4
+t = 0.35
+door = 1
+shop = 0
+door_w = 0
+lit = 0.1
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+wood = [0.20, 0.12, 0.07]
+stone = [0.40, 0.37, 0.32]
+light = [2.2, 0.5, 0.35]
+neon = false
+
+[const]
+bw = 'width / bays'
+dw = 'door_w > 0 ? door_w : (bw * 0.62 > 1.75 ? 1.75 : bw * 0.62)'
+sw = 'bw * 0.76'
+gw = 'bw * 0.42 > 1.15 ? 1.15 : bw * 0.42'
+oh = 'h - 0.95'
+
+[[box]] # the wall
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['width', 'h', 't']
+texture = "cement"
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+[[box.hole]]
+pos = ['x', 'oy - (oy == 0 ? 0.1 : 0)', -1]
+anchor = [0.5, 0, 0]
+size = ['ow', 'oh - oy + (oy == 0 ? 0.1 : 0)', 't + 1.5']
+# endfor
+
+[[box]] # polished stone
+material = "diffuse"
+albedo = 'vec3_scale(stone, 0.13)'
+pos = ['0', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 'h - 0.5', 0.07]
+collision = false
+texture = "none"
+reflect = 0.14
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+[[box.hole]]
+pos = ['x', 'oy - (oy == 0 ? 0.1 : 0)', -1]
+anchor = [0.5, 0, 0]
+size = ['ow', 'oh - oy + (oy == 0 ? 0.1 : 0)', 't + 1.5']
+# endfor
+
+# for b in range(bays)
+# let x = (b + 0.5) * bw - width / 2
+# let ow = b == door ? dw : (shop > 0 ? sw : gw)
+# let oy = b == door ? 0 : (shop > 0 ? 0 : 1.25)
+# if b == door
+[[include]]
+file = "door.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 0, 0]
+props = { w = 'ow', h = 'oh', arch = 0, wood = 'wood', lit = 'hash01(seed, 333) < 0.5' }
+# endif
+# if b != door
+# if shop > 0
+[[include]]
+file = "shopfront.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 0, 0]
+props = { w = 'ow', h = 'oh', arch = 0, wood = 'wood', sign = 'accent', awning = 0, lit = 'hash01(seed, b + 300) < lit * 2' }
+# endif
+# if shop == 0
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'oy', 0]
+props = { w = 'ow', h = 'oh - oy', arch = 0, mullions = 1, frame = 'frame', lit = 'hash01(seed, b + 300) < lit' }
+# endif
+# endif
+# if b == door
+[[box]] # canopy
+material = "diffuse"
+albedo = 'wall'
+pos = ['x', 'oh + 0.06', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ow + 1.2', 0.12, 1.2]
+collision = false
+# endif
+# endfor
+
+# if neon
+# for k in range(2)
+[[cylinder]] # tube light
+material = "emit"
+albedo = 'light'
+center = [0, 'h - 0.36 + k * 0.16', -0.1]
+width = 0.05
+height = 'width * 0.9'
+rotate_z = 90
+collision = false
+shadow = false
+# endfor
+# endif
+
+[[box]] # belt course
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 'h - 0.08', 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.08, 0.24]
+collision = false
+texture = "cement"

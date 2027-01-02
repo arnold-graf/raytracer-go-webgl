@@ -1,0 +1,84 @@
+# A wooden shop front: panelled base, plate glass, a sign board, perhaps an awning.
+# Origin: bottom middle of the opening, on the wall's face; outside is -Z.
+# Props: w, h the opening; arch its rise; wood, sign the colours; panes how many
+# panes; awning how far it reaches out (0 = none); lit light in the shop.
+[props]
+w = 2.3
+h = 3.1
+arch = 0
+panes = 2
+wood = [0.20, 0.12, 0.07]
+sign = [0.25, 0.34, 0.28]
+awning = 0
+lit = false
+glass = [0.05, 0.06, 0.075]
+glow = [0.80, 0.46, 0.17]
+
+[const]
+top = 'h - (arch > 0.3 ? arch : 0.3) - 0.30'
+pw = '(w - 0.16) / panes'
+
+[[box]] # glass
+material = 'lit ? "emit" : "diffuse"'
+albedo = 'lit ? glow : glass'
+pos = [0, 0, 0.16]
+anchor = [0.5, 0, 0]
+size = ['w', 'h', 0.05]
+reflect = 'lit ? 0 : 0.14'
+arch = 'arch'
+arch_axis = '(arch) > 0 ? "z" : ""'
+collision = false
+
+[[box]] # frame and base
+material = "diffuse"
+albedo = 'wood'
+pos = [0, 0, 0.16]
+anchor = [0.5, 0, 1]
+size = ['w', 'h', 0.12]
+arch = 'arch'
+arch_axis = '(arch) > 0 ? "z" : ""'
+texture = "wood"
+collision = false
+# for i in range(panes)
+[[box.hole]]
+pos = ['(i + 0.5) * pw - (w - 0.16) / 2', 0.7, -1]
+anchor = [0.5, 0, 0]
+size = ['pw - 0.08', 'top - 0.7', 3]
+# endfor
+# if arch > 0.3
+[[box.hole]]
+pos = [0, 'h - 0.11 - arch * 0.88', -1]
+anchor = [0.5, 0, 0]
+size = ['w - 0.22', 'arch * 0.88 + 0.01', 3]
+arch = 'arch * 0.88'
+arch_axis = '(arch * 0.88) > 0 ? "z" : ""'
+# endif
+
+[[box]] # sign board
+material = "diffuse"
+albedo = 'sign'
+pos = [0, 'top', 0.06]
+anchor = [0.5, 0, 1]
+size = ['w - 0.1', 0.36, 0.14]
+collision = false
+
+[[box]] # line on it
+material = "diffuse"
+albedo = 'vec3_scale(sign, 1.9)'
+pos = [0, 'top + 0.15', -0.07]
+anchor = [0.5, 0, 1]
+size = ['w * 0.55', 0.07, 0.03]
+collision = false
+shadow = false
+
+# if awning > 0
+[[box]] # awning
+material = "diffuse"
+albedo = 'vec3_scale(sign, 1.5)'
+pos = [0, 'top - 0.02', 0]
+anchor = [0.5, 1, 1]
+size = ['w + 0.3', 0.05, 'awning * 1.15']
+rotate_x = -28
+transform_origin = [0, 'top', 0]
+collision = false
+# endif

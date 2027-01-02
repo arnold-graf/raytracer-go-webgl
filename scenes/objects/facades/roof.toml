@@ -1,0 +1,81 @@
+# The roof over a house: one body, its dormers and chimneys. Origin: middle of
+# the eaves on the wall's face; the house lies behind it, towards +Z.
+# Props:
+#   width, depth    of the house
+#   rise            eaves to ridge                                      (4)
+#   curve           0 straight slopes, 1 a full mansard's bulge           (0)
+#   dormers, dormer_w, dormer_arch, chimneys
+[props]
+width = 12
+depth = 11
+rise = 4
+curve = 0
+eave = 0.3
+dormers = 2
+dormer_w = 0.95
+dormer_arch = 0
+chimneys = 2
+seed = 1
+lit = 0.1
+roof = [0.30, 0.17, 0.12]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+brick = [0.42, 0.26, 0.20]
+
+[const]
+hw = '(depth + 2 * eave) / 2'
+kmin = 'hw / (2 * rise) > rise / (2 * hw) ? hw / (2 * rise) : rise / (2 * hw)'
+len2 = 'hw * hw + rise * rise'
+rad = 'curve > 0 ? sqrt(len2 * (kmin * kmin / curve / curve * 1.001 + 0.25)) : 400'
+dz = '0.9'
+dy = 'rise * (0.16 + 0.34 * curve)'
+
+# if depth + 2 * eave > 0.5
+[[box]]
+material = "diffuse"
+albedo = 'roof'
+pos = [0, 0, '-eave']
+anchor = [0.5, 0, 0]
+size = ['width + 0.06', 'rise', 'depth + 2 * eave']
+texture = "brick"
+texture_scale = 1.6
+arch = 'rise'
+arch_radius = 'rad'
+arch_axis = "x"
+# endif
+
+# for i in range(dormers)
+# let x = (i + 0.5) * width / dormers - width / 2
+[[box]] # dormer
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'dy * 0.3', 'dz - 0.35']
+anchor = [0.5, 0, 0]
+size = ['dormer_w + 0.3', 'dy * 0.7 + 1.55 + dormer_arch', 3]
+texture = "cement"
+arch = 'dormer_arch > 0 ? dormer_arch * 1.2 : 0.45'
+arch_radius = 'dormer_arch > 0 ? 0 : 60'
+arch_axis = '(dormer_arch > 0 ? dormer_arch * 1.2 : 0.45) > 0 ? "z" : ""'
+collision = false
+[[box.hole]]
+pos = ['x', 'dy + 0.2', -2]
+anchor = [0.5, 0, 0]
+size = ['dormer_w - 0.1', '1.05 + dormer_arch', 'dz + 1.9']
+arch = 'dormer_arch'
+arch_axis = '(dormer_arch) > 0 ? "z" : ""'
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'dy + 0.2', 'dz - 0.35']
+props = { w = 'dormer_w - 0.1', h = '1.05 + dormer_arch', arch = 'dormer_arch', transom = 0, frame = 'frame', lit = 'hash01(seed, i + 900) < lit' }
+# endfor
+
+# for i in range(chimneys)
+[[box]] # chimney
+material = "diffuse"
+albedo = 'brick'
+pos = ['(i + 0.5) * width / chimneys - width / 2 + 1.2 * (hash01(seed, i + 70) - 0.5)', 'rise * 0.6', 'depth * (0.55 + 0.15 * hash01(seed, i + 80))']
+anchor = [0.5, 0, 0]
+size = [1.3, 'rise * 0.4 + 1.1', 0.65]
+texture = "brick"
+# endfor

@@ -1,0 +1,191 @@
+# Baroque storey (about 1720): giant pilasters that run through all storeys,
+# curved and pointed hoods by turns on the first floor, shells above.
+# Props: the storey settings every style takes, see house.toml.
+# Origin: middle of the front at the storey's floor; it faces -Z.
+[props]
+width = 12
+h = 3.7
+bays = 4
+rank = 0
+last = false
+t = 0.35
+win_w = 0
+win_h = 0
+sill = 0.85
+lit = 0.1
+seed = 1
+balcony = 0
+balcony_bay = 0
+balcony_skip = -1
+oriel = -1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+iron = [0.05, 0.07, 0.065]
+
+[const]
+bw = 'width / bays'
+ww = 'win_w > 0 ? win_w : (bw * 0.44 > 1.2 ? 1.2 : bw * 0.44)'
+wh = 'win_h > 0 ? win_h : h - sill - (rank == 0 ? 1.05 : 0.8)'
+hw = 'ww / 2 + 0.3'
+
+[[box]] # the wall
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0]
+size = ['width', 'h', 't']
+texture = "cement"
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+[[box.hole]]
+pos = ['(b + 0.5) * bw - width / 2', 'y0', -1]
+anchor = [0.5, 0, 0]
+size = ['ww', 'wh1', 't + 1.5']
+arch = 0.16
+arch_axis = "z"
+# endfor
+
+# for b in range(bays)
+# let on = balcony == 4 ? true : (b == balcony_skip ? false : (balcony == 1 ? b == balcony_bay : (balcony == 2 ? b - 2 * floor(b / 2) == 0 : balcony == 3)))
+# let y0 = on ? 0.05 : sill
+# let wh1 = on ? wh + sill - 0.05 : wh
+# let x = (b + 0.5) * bw - width / 2
+# let alt = b - 2 * floor(b / 2)
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = ['x', 'y0', 0]
+props = { w = 'ww', h = 'wh1', frame = 'frame', lit = 'hash01(seed, b + rank * 16) < lit', arch = 0.16, transom = 0.62 }
+[[box]] # architrave
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'y0', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww + 0.34', 'wh1 + 0.17', 0.11]
+collision = false
+arch = '(0.16) * (1 + 2 * 0.17 / ww)'
+arch_axis = '((0.16) * (1 + 2 * 0.17 / ww)) > 0 ? "z" : ""'
+texture = "cement"
+[[box.hole]]
+pos = ['x', 'y0 - 0.1', -1]
+anchor = [0.5, 0, 0]
+size = ['ww', 'wh1 + 0.1', 3]
+arch = '0.16'
+arch_axis = '(0.16) > 0 ? "z" : ""'
+# if not on
+[[box]] # sill
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'sill - 0.1', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww + 0.4', 0.1, 0.18]
+collision = false
+texture = "cement"
+# endif
+# if not on
+[[box]] # apron
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'sill - 0.55', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww - 0.1', 0.42, 0.07]
+collision = false
+texture = "cement"
+# endif
+# if rank == 0
+[[box]] # hood
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'sill + wh + 0.25', 0.02]
+anchor = [0.5, 0, 1]
+size = ['2 * hw', 0.08, 0.26]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'sill + wh + 0.33', 0.02]
+anchor = [0.5, 0, 1]
+size = ['2 * hw', 0.36, 0.22]
+collision = false
+arch = 0.36
+arch_radius = 'alt == 0 ? ((hw) * (hw) + 0.36 * 0.36) / (2 * 0.36) * 1.002 : 60'
+arch_axis = "z"
+texture = "cement"
+[[box.hole]]
+pos = ['x', 'sill + wh + 0.33', -1]
+anchor = [0.5, 0, 0]
+size = ['2 * hw - 0.34', 0.24, '0.94']
+arch = 0.24
+arch_radius = 'alt == 0 ? (((hw - 0.17)) * ((hw - 0.17)) + 0.24 * 0.24) / (2 * 0.24) * 1.002 : 60'
+arch_axis = "z"
+[[sphere]] # shell in it
+material = "diffuse"
+albedo = 'trim'
+center = ['x', 'sill + wh + 0.36', -0.02]
+radius = 0.13
+collision = false
+texture = "cement"
+# endif
+# if rank > 0
+[[sphere]] # shell
+material = "diffuse"
+albedo = 'trim'
+center = ['x', 'sill + wh + 0.16', -0.02]
+radius = 0.19
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'sill + wh + 0.33', 0.02]
+anchor = [0.5, 0, 1]
+size = ['ww + 0.1', 0.07, 0.14]
+collision = false
+texture = "cement"
+# endif
+# endfor
+
+# for i in range(bays + 1)
+# let x = i == 0 ? 0.3 - width / 2 : (i == bays ? width / 2 - 0.3 : i * bw - width / 2)
+[[box]] # pilaster
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.52, 'h', 0.13]
+collision = false
+texture = "cement"
+# if rank == 0
+[[box]] # its base
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = [0.64, 0.3, 0.19]
+collision = false
+texture = "cement"
+# endif
+# if last
+[[box]] # its capital
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'h - 0.5', 0.02]
+anchor = [0.5, 0, 1]
+size = [0.66, 0.2, 0.21]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['x', 'h - 0.28', 0.02]
+anchor = [0.5, 0, 1]
+size = [0.58, 0.14, 0.17]
+collision = false
+texture = "cement"
+# endif
+# endfor

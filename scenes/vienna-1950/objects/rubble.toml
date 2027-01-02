@@ -1,0 +1,27 @@
+# Grey-box heap of rubble, walkable: broken slabs leaning on each other.
+# Origin: middle of the heap at grade.
+# Props: r its radius, h its height, seed.
+[props]
+r = 4.0
+h = 1.6
+seed = 1
+
+[[sphere]] # the heap itself, mostly underground
+material = "diffuse"
+albedo = [0.30, 0.27, 0.24]
+center = [0, '0.5 * (h * h - r * r) / h', 0]
+radius = '0.5 * (h * h + r * r) / h'
+# for i in range(9)
+# let a = i * 137.5 + seed * 31
+# let q = r * (0.25 + 0.075 * i)
+[[box]]
+material = "diffuse"
+albedo = ['0.34 + 0.05 * sin(i * 77)', 0.30, 0.27]
+pos = ['q * cos(a)', 'h * (1 - (q / r) * (q / r)) - 0.12', 'q * sin(a)']
+anchor = [0.5, 0.5, 0.5]
+size = ['0.9 + 0.5 * sin(seed + i * 50)', 0.28, '0.6 + 0.3 * cos(i * 90)']
+rotate_y = 'a * 3'
+rotate_x = '11 * sin(i * 61 + seed)'
+rotate_z = '11 * cos(i * 43)'
+collision = false # the heap under them is what one walks on
+# endfor

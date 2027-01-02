@@ -687,6 +687,40 @@ How it works:
 Real objects live in `scenes/objects/` — `building.toml`, `staircase.toml`,
 `otto-wagner-sphere-lamp.toml`, `tiled-stove-round.toml` are good examples.
 
+### Town houses: `scenes/objects/facades/`
+
+`house.toml` stacks a ground floor, one to six storeys and a top, each in any of
+six styles: `baroque`, `biedermeier`, `historicist`, `jugendstil`, `altwien`,
+`sachlich`. Its header lists the settings (sizes, bays, door, shops,
+balconies, oriel, colours). A style is three files with the same `[props]`:
+`<style>-ground.toml`, `<style>-storey.toml` and `<style>-crown.toml`; they share
+`window`, `door`, `shopfront` and `roof.toml`.
+
+```toml
+[[include]]
+file = "objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0, 0]
+props = { width = 13, bays = 4, storeys = 2, ground = "historicist", s1 = "jugendstil", s2 = "sachlich", crown = "baroque" }
+```
+
+**Ways along the front.** `b1`..`b6` give a storey balconies: 0 none, 1 one (at
+`balcony_bay`), 2 at every other window, 3 at every window, 4 a gallery along the
+whole front. They look different in each style; `balcony_style` borrows another's.
+`ledge1`..`ledge6` put a ledge under a storey's windows; 0.5 m is deep enough to
+walk on. `stairs = 1` or `2` adds outside iron stairs up to that many storeys; those
+storeys need `b = 4` and the house a width of 8 m or more. Keep `ground_h`,
+`storey_h` and `shrink = 0` the same from house to house, so the player can jump
+from one balcony to the next: the jump clears about 1.4 m up.
+
+`scenes/preview/facade-styles.toml` shows each style, `facade-street.toml` a street.
+The houses of `scenes/vienna-1950/` come from `tools/vienna1950/gen.py`, which picks
+the styles by quarter. Run it again after changing the streets; do not edit
+`blocks.toml` by hand.
+
+A level holds up to 196,608 boxes, cylinders, spheres and rings together, and
+32,768 holes.
+
 ---
 
 ## Parameterized objects

@@ -1,0 +1,152 @@
+# Grey-box Michaelerplatz. Origin: middle of the round square at grade, in world
+# directions (+X west, +Z north). South the Michaelertor with its green dome and the
+# passage through the Hofburg to the Ring; north-west the Looshaus; north-east the
+# church of St Michael. The blocks between are blocks.toml's.
+[const]
+stone = [0.47, 0.45, 0.38]
+copper = [0.25, 0.42, 0.36]
+marble = [0.22, 0.28, 0.24]
+
+[[box]] # the gate block, the passage through it
+material = "diffuse"
+albedo = 'stone'
+pos = [-11, 0, -45]
+size = [22, 22, 29]
+[[box.hole]]
+pos = [-3, -1, -46]
+size = [6, 10, 31]
+arch = 3
+# for s in range(2)
+# let m = s == 0 ? -1 : 1
+[[box]] # wings, curving round the square
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 14.6', 0, -17.4]
+anchor = [0.5, 0, 0.5]
+size = [13, 20, 6]
+rotate_y = 'm * -32'
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = ['m == 1 ? 11 : -23', 0, -45]
+size = [12, 20, 24]
+[[cylinder]] # side domes
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 16', 20, -19]
+anchor = [0.5, 0, 0.5]
+width = 7
+height = 2.5
+[[sphere]]
+material = "diffuse"
+albedo = 'copper'
+center = ['m * 16', 22.3, -19]
+radius = 3.6
+# for i in range(2)
+[[cylinder]] # columns beside the gate
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * (4.2 + i * 3.2)', 0, -15.3]
+anchor = [0.5, 0, 0.5]
+width = 1.1
+height = 15
+# endfor
+[[cylinder]] # the fountains
+material = "diffuse"
+albedo = 'stone'
+pos = ['m * 12.4', 0, -12.6]
+anchor = [0.5, 0, 0.5]
+width = 4.6
+height = 0.8
+# endfor
+[[cylinder]]
+material = "diffuse"
+albedo = 'stone'
+pos = [0, 22, -24]
+anchor = [0.5, 0, 0.5]
+width = 15
+height = 7
+[[sphere]]
+material = "diffuse"
+albedo = 'copper'
+center = [0, 29, -24]
+radius = 7.8
+[[cylinder]]
+material = "diffuse"
+albedo = 'copper'
+pos = [0, 36, -24]
+anchor = [0.5, 0, 0.5]
+width = 2.8
+height = 4
+[[cone]]
+material = "diffuse"
+albedo = 'copper'
+pos = [0, 40, -24]
+anchor = [0.5, 0, 0.5]
+width = 3.2
+height = 3
+[[light]] # a lamp in the passage
+pos = [0, 6.5, -30]
+color = [1.0, 0.74, 0.44]
+brightness = 1.0
+range = 16
+radius = 0.2
+
+# Looshaus: plain plaster over green marble, four columns
+[[box]]
+material = "diffuse"
+albedo = [0.55, 0.54, 0.50]
+pos = [12.8, 0, 13.6]
+anchor = [0.5, 0, 0.5]
+size = [17, 21, 10]
+rotate_y = 45
+[[box]]
+material = "diffuse"
+albedo = 'marble'
+reflect = 0.12
+pos = [12.75, 0, 13.55]
+anchor = [0.5, 0, 0.5]
+size = [17.2, 7, 10.1]
+rotate_y = 45
+# for i in range(4)
+[[cylinder]]
+material = "diffuse"
+albedo = 'marble'
+reflect = 0.15
+pos = ['9.0 + (i - 1.5) * 1.6', 0, '9.7 - (i - 1.5) * 1.6']
+anchor = [0.5, 0, 0.5]
+width = 0.8
+height = 6
+# endfor
+
+# St Michael: front and its slim spire
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-13.4, 0, 13.9]
+anchor = [0.5, 0, 0.5]
+size = [15, 17, 10]
+rotate_y = -45
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-13.4, 17, 13.9]
+anchor = [0.5, 0, 0.5]
+size = [13, 6, 10]
+arch = 6
+arch_shape = "pointed"
+rotate_y = -45
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-13.4, 0, 13.9]
+anchor = [0.5, 0, 0.5]
+size = [5.5, 31, 5.5]
+rotate_y = -45
+[[cone]]
+material = "diffuse"
+albedo = 'copper'
+pos = [-13.4, 31, 13.9]
+anchor = [0.5, 0, 0.5]
+width = 5.6
+height = 17

@@ -1,0 +1,84 @@
+# An emergency stair of iron on the front of a house whose own stairs were bombed: one
+# flight, parallel to the front. Origin: the foot of it, on the wall's face; it climbs
+# towards +X, outside a balcony that reaches d out.
+# Props: h height; d; w width of the steps; run how long it is, its landing included (out).
+[props]
+h = 4.35
+d = 1.1
+w = 0.8
+iron = [0.13, 0.075, 0.05]
+
+[const]
+n = 'floor(h / 0.29) + 1'
+rise = 'h / n'
+run = '(n - 1) * 0.27'
+zc = '-d - w / 2'
+slope = 'atan(h / (run + 0.27))'
+
+# for i in range(n - 1)
+[[box]] # step
+material = "diffuse"
+albedo = 'iron'
+pos = ['(i + 0.5) * 0.27', '(i + 1) * rise - 0.05', 'zc']
+anchor = [0.5, 0, 0.5]
+size = [0.29, 0.05, 'w']
+texture = "none"
+# endfor
+
+[[box]] # landing
+material = "diffuse"
+albedo = 'iron'
+pos = ['run', 'h - 0.06', 'zc + 0.03']
+anchor = [0, 0, 0.5]
+size = [1, 0.07, 'w + 0.06']
+texture = "none"
+
+# for s in range(2)
+[[box]] # stringer
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 0, 'zc + (s - 0.5) * (w + 0.04)']
+anchor = [0, 0, 0.5]
+size = ['hypot(h, run + 0.27)', 0.18, 0.04]
+rotate_z = 'slope'
+transform_origin = [0, 0, 0]
+collision = false
+# endfor
+
+[[box]] # hand rail
+material = "diffuse"
+albedo = 'iron'
+pos = [0, 0.9, 'zc - w / 2']
+anchor = [0, 0, 0.5]
+size = ['hypot(h, run + 0.27)', 0.05, 0.05]
+rotate_z = 'slope'
+transform_origin = [0, 0.9, 0]
+collision = false
+
+[[box]]
+material = "diffuse"
+albedo = 'iron'
+pos = ['run', 'h + 0.88', 'zc - w / 2']
+anchor = [0, 0, 0.5]
+size = [1, 0.05, 0.05]
+texture = "none"
+
+# for i in range(4)
+[[rounded_cone]] # post
+material = "diffuse"
+albedo = 'iron'
+from = ['(i + 0.3) * run / 3.6', '(i + 0.3) * run / 3.6 * h / (run + 0.27)', 'zc - w / 2']
+to = ['(i + 0.3) * run / 3.6', '(i + 0.3) * run / 3.6 * h / (run + 0.27) + 0.9', 'zc - w / 2']
+width = 0.04
+collision = false
+shadow = false
+# endfor
+
+[[rounded_cone]] # post to the ground
+material = "diffuse"
+albedo = 'iron'
+from = ['run + 0.97', 0, 'zc - w / 2']
+to = ['run + 0.97', 'h + 0.9', 'zc - w / 2']
+width = 0.07
+collision = false
+shadow = false

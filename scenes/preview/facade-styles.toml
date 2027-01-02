@@ -1,0 +1,46 @@
+[environment]
+sky = "cloudy"
+ambient_sky = [0.35, 0.38, 0.45]
+ambient_ground = [0.12, 0.11, 0.10]
+[[light]]
+pos = [-30, 34, -40]
+color = [1.0, 0.95, 0.86]
+brightness = 120
+range = 160
+[[box]]
+material = "diffuse"
+albedo = [0.34, 0.33, 0.31]
+texture = "stone_wall"
+texture_scale = 0.35
+pos = [-60, -1, -40]
+size = [120, 1, 80]
+[[include]]
+file = "../objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [30.0, 0, 0]
+props = { ground = "baroque", s1 = "baroque", s2 = "baroque", s3 = "baroque", crown = "baroque", seed = 3, wall = [0.66, 0.5, 0.26], wall_ground = [0.561, 0.425, 0.221], accent = [0.3, 0.2, 0.12], shop = 0, b1 = 2, b2 = 1, ledge2 = 0, stairs = 0, oriel = -1, lit = 0.05 }
+[[include]]
+file = "../objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [18.0, 0, 0]
+props = { ground = "biedermeier", s1 = "biedermeier", s2 = "biedermeier", s3 = "biedermeier", crown = "biedermeier", seed = 4, wall = [0.6, 0.6, 0.52], wall_ground = [0.51, 0.51, 0.442], accent = [0.2, 0.34, 0.24], shop = 0, b1 = 1, b2 = 0, ledge2 = 0.5, stairs = 0, oriel = -1, lit = 0.05 }
+[[include]]
+file = "../objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [6.0, 0, 0]
+props = { ground = "historicist", s1 = "historicist", s2 = "historicist", s3 = "historicist", crown = "historicist", seed = 5, wall = [0.58, 0.5, 0.4], wall_ground = [0.493, 0.425, 0.34], accent = [0.28, 0.12, 0.1], shop = 1, b1 = 4, b2 = 1, ledge2 = 0, stairs = 1, oriel = -1, lit = 0.05 }
+[[include]]
+file = "../objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [-6.0, 0, 0]
+props = { ground = "jugendstil", s1 = "jugendstil", s2 = "jugendstil", s3 = "jugendstil", crown = "jugendstil", seed = 6, wall = [0.72, 0.7, 0.62], wall_ground = [0.612, 0.595, 0.527], accent = [0.16, 0.34, 0.27], shop = 1, b1 = 3, b2 = 1, ledge2 = 0, stairs = 0, oriel = -1, lit = 0.05 }
+[[include]]
+file = "../objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [-18.0, 0, 0]
+props = { ground = "altwien", s1 = "altwien", s2 = "altwien", s3 = "altwien", crown = "altwien", seed = 7, wall = [0.66, 0.6, 0.5], wall_ground = [0.561, 0.51, 0.425], accent = [0.22, 0.3, 0.2], shop = 0, b1 = 4, b2 = 0, ledge2 = 0, stairs = 1, oriel = -1, lit = 0.05 }
+[[include]]
+file = "../objects/facades/house.toml"
+transform_origin = [0, 0, 0]
+at = [-30.0, 0, 0]
+props = { ground = "sachlich", s1 = "sachlich", s2 = "sachlich", s3 = "sachlich", crown = "sachlich", seed = 8, wall = [0.62, 0.62, 0.58], wall_ground = [0.527, 0.527, 0.493], accent = [0.34, 0.12, 0.09], shop = 1, b1 = 1, b2 = 1, ledge2 = 0, stairs = 0, oriel = -1, lit = 0.05 }

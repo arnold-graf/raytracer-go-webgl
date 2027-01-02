@@ -1,0 +1,119 @@
+# Jugendstil top: a thin slab that reaches far out over a row of gilt knobs, and a
+# curved gable in the middle.
+# Props: the settings every top takes, see house.toml.
+# Origin: middle of the front, at the height where the walls end; it faces -Z.
+[props]
+width = 12
+depth = 11
+bays = 4
+t = 0.35
+dormers = 2
+chimneys = 2
+pitch = 1
+gable = false
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+roof = [0.30, 0.17, 0.12]
+gilt = [0.80, 0.55, 0.16]
+attic = true
+
+[const]
+gw = 'width * 0.34'
+
+[[box]] # behind it
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0.02]
+anchor = [0.5, 0, 0]
+size = ['width', 0.7, 'depth - 0.02']
+texture = "cement"
+
+[[box]] # frieze
+material = "diffuse"
+albedo = 'accent'
+pos = ['0', 0, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.42, 0.06]
+collision = false
+texture = "marble"
+reflect = 0.1
+
+# for i in range(bays * 3)
+[[sphere]] # knob
+material = "diffuse"
+albedo = 'gilt'
+center = ['(i + 0.5) * width / (bays * 3) - width / 2', 0.24, -0.05]
+radius = 0.1
+collision = false
+reflect = 0.3
+# endfor
+
+[[box]] # cornice
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.42, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.1, 0.57]
+collision = false
+texture = "cement"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.52, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.16, 0.87]
+collision = false
+texture = "cement"
+
+# if attic
+[[box]] # gable
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0.68, -0.1]
+anchor = [0.5, 0, 0]
+size = ['gw', 1.9, 0.4]
+texture = "cement"
+arch = 1.2
+arch_axis = "z"
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = [0, 0.68, -0.18]
+anchor = [0.5, 0, 0]
+size = ['gw + 0.3', 2.05, 0.12]
+texture = "cement"
+arch = 1.33
+arch_axis = "z"
+[[box.hole]]
+pos = [0, 0.5, -1]
+anchor = [0.5, 0, 0]
+size = ['gw - 0.1', 1.95, 2]
+arch = 1.15
+arch_axis = "z"
+[[torus]] # wreath
+material = "diffuse"
+albedo = 'gilt'
+reflect = 0.3
+rough = 0.15
+center = [0, 1.6, -0.14]
+major = 0.42
+minor = 0.08
+rotate_x = 90
+collision = false
+[[sphere]]
+material = "diffuse"
+albedo = 'gilt'
+center = [0, 1.6, -0.1]
+radius = 0.2
+collision = false
+reflect = 0.3
+# endif
+
+[[include]]
+file = "roof.toml"
+transform_origin = [0, 0, 0]
+at = [0, 0.68, 0]
+props = { width = 'width', depth = 'depth', rise = 'depth * 0.28 * pitch', dormers = 0, chimneys = 'chimneys', seed = 'seed', roof = 'roof', trim = 'trim', frame = 'frame' }

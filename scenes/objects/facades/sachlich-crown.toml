@@ -1,0 +1,88 @@
+# New Objectivity top: a flat roof with a ship's railing and a set-back studio.
+# Props: the settings every top takes, see house.toml.
+# Origin: middle of the front, at the height where the walls end; it faces -Z.
+[props]
+width = 12
+depth = 11
+bays = 4
+t = 0.35
+dormers = 2
+chimneys = 2
+pitch = 1
+gable = false
+seed = 1
+wall = [0.62, 0.55, 0.42]
+trim = [0.74, 0.69, 0.58]
+frame = [0.70, 0.67, 0.58]
+accent = [0.25, 0.34, 0.28]
+roof = [0.30, 0.17, 0.12]
+iron = [0.05, 0.07, 0.065]
+
+[[box]] # behind it
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0, 0.02]
+anchor = [0.5, 0, 0]
+size = ['width', 0.5, 'depth - 0.02']
+texture = "cement"
+
+[[box]] # slab
+material = "diffuse"
+albedo = 'trim'
+pos = ['0', 0.38, 0.02]
+anchor = [0.5, 0, 1]
+size = ['width', 0.14, 0.37]
+collision = false
+texture = "cement"
+
+# for k in range(3)
+[[cylinder]] # rail
+material = "diffuse"
+albedo = 'iron'
+center = [0, '0.8 + k * 0.3', 0.1]
+width = 0.045
+height = 'width - 0.2'
+rotate_z = 90
+collision = false
+shadow = false
+# endfor
+
+# for i in range(bays + 1)
+[[cylinder]] # post
+material = "diffuse"
+albedo = 'iron'
+texture = "cement"
+pos = ['i * (width - 0.3) / bays - width / 2 + 0.15', 0.5, 0.1]
+anchor = [0.5, 0, 0.5]
+width_bottom = 0.05
+width_top = 0.05
+height = 0.92
+collision = false
+shadow = false
+# endfor
+
+[[box]] # studio
+material = "diffuse"
+albedo = 'wall'
+pos = [0, 0.5, 2.6]
+anchor = [0.5, 0, 0]
+size = ['width * 0.7', 2.7, 'depth - 4.5']
+texture = "cement"
+[[box.hole]]
+pos = [0, 1.3, 0]
+anchor = [0.5, 0, 0]
+size = ['width * 0.6', 1.3, 2.9]
+
+[[include]]
+file = "window.toml"
+transform_origin = [0, 0, 0]
+at = [0, 1.3, 2.6]
+props = { w = 'width * 0.6', h = 1.3, mullions = 6, transom = 0, frame = 'frame', lit = 'hash01(seed, 950) < 0.3' }
+
+[[box]]
+material = "diffuse"
+albedo = 'trim'
+pos = [0, 3.2, 2.2]
+anchor = [0.5, 0, 0]
+size = ['width * 0.7 + 0.6', 0.14, 'depth - 3.7']
+texture = "cement"
