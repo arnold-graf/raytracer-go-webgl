@@ -433,7 +433,7 @@ func pickupHit(s *Scene, db DynamicBody, ray vec.Ray) float64 {
 	best := Inf
 	m := vec.New(pickupPickMargin, pickupPickMargin, pickupPickMargin)
 	hitBox := func(b Box) {
-		b.Min, b.Max, b.Holes, b.Arch = b.Min.Sub(m), b.Max.Add(m), nil, Arch{}
+		b.Min, b.Max, b.Holes, b.Arch, b.Broken, b.Chip = b.Min.Sub(m), b.Max.Add(m), nil, Arch{}, nil, Chip{}
 		if t := b.Intersect(b.Xform.LocalRay(ray)); t > 0 && t < best {
 			best = t
 		}
@@ -480,6 +480,6 @@ func interactBoxHit(b *Box, ray vec.Ray) float64 {
 	expanded := *b
 	expanded.Min = vec.New(b.Min.X-m, b.Min.Y-m, b.Min.Z-m)
 	expanded.Max = vec.New(b.Max.X+m, b.Max.Y+m, b.Max.Z+m)
-	expanded.Holes, expanded.Arch = nil, Arch{}
+	expanded.Holes, expanded.Arch, expanded.Broken, expanded.Chip = nil, Arch{}, nil, Chip{}
 	return expanded.Intersect(ray)
 }

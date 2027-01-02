@@ -184,7 +184,7 @@ func boxHolePrefix(buf []uint32, s *scene.Scene) []uint32 {
 	var start uint32
 	for i := range s.Boxes {
 		buf = append(buf, start)
-		start += holeRecords(&s.Boxes[i])
+		start += boxHoleRecords(&s.Boxes[i])
 	}
 	return buf
 }
@@ -192,7 +192,7 @@ func boxHolePrefix(buf []uint32, s *scene.Scene) []uint32 {
 func boxHoleStart(s *scene.Scene, boxIndex int) uint32 {
 	var start uint32
 	for i := 0; i < boxIndex && i < len(s.Boxes); i++ {
-		start += holeRecords(&s.Boxes[i])
+		start += boxHoleRecords(&s.Boxes[i])
 	}
 	return start
 }

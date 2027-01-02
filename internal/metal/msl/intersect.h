@@ -160,6 +160,115 @@ NOINLINE float3 arch_span(Hole h, float3 s, float3 ro, float3 rd) {
     return float3(0.0f);
 }
 
+// One cut of a stone: it keeps what has dot(w, q) <= lim, q in half extents from
+// the box's middle. Returns (w, lim). Mirrors scene.Chip.plane.
+float4 chip_plane(uint seed, float depth, uint i) {
+    const auto h = bounce_hash(seed * 97u + i);
+    const auto r = float4(float(h & 255u), float((h >> 8u) & 255u), float((h >> 16u) & 255u), float(h >> 24u)) / 255.0f;
+    if (i < 8u) {
+        auto w = 0.35f + 0.65f * r.xyz;
+        w /= w.x + w.y + w.z;
+        w = select(-w, w, bool3((i & 1u) != 0u, (i & 2u) != 0u, (i & 4u) != 0u));
+        return float4(w, 1.0f - depth * (0.35f + 0.65f * r.w));
+    }
+    const auto s = (i & 1u) != 0u ? 1.0f : -1.0f;
+    const auto a = depth * (r.x - 0.5f) * 1.2f;
+    const auto b = depth * (r.y - 0.5f) * 1.2f;
+    const auto lim = 1.0f - depth * 0.5f * r.z;
+    const auto axis = (i - 8u) / 2u;
+    return axis == 0u ? float4(s, a, b, lim) : axis == 1u ? float4(b, s, a, lim) : float4(a, b, s, lim);
+}
+
+uint chip_seed(Hole h) { return to_u32(OUTLINE_CHIP - h.mx.w + 0.5f); }
+
+// slab_interval for a stone. Mirrors scene.AABB.chipSpan.
+NOINLINE float3 chip_span(Hole h, float3 s, float3 ro, float3 rd) {
+    const auto inv = 2.0f / (h.mx.xyz - h.mn.xyz);
+    const auto o = (ro - 0.5f * (h.mn.xyz + h.mx.xyz)) * inv;
+    const auto d = rd * inv;
+    const auto seed = chip_seed(h);
+    for (auto i = 0u; i < 14u; i++) {
+        const auto p = chip_plane(seed, h.mn.w, i);
+        const auto num = p.w - dot(p.xyz, o);
+        const auto den = dot(p.xyz, d);
+        if (den > 0.0f) {
+            s.y = min(s.y, num / den);
+        } else if (den < 0.0f) {
+            s.x = max(s.x, num / den);
+        } else if (num < 0.0f) {
+            return float3(0.0f);
+        }
+    }
+    return s.y > s.x ? float3(s.xy, 1.0f) : float3(0.0f);
+}
+
+float broken_height(uint base, uint cell) {
+    const auto rec = S.holes[base + 1u + cell / 8u];
+    const auto k = cell & 7u;
+    return k < 4u ? rec.mn[k] : rec.mx[k - 4u];
+}
+
+// broken_walk goes along the ray from t to where it is in the wall (solid) or
+// out of it, at the earliest t itself, and returns tmax if it never is. The wall
+// is a grid of columns, each with a height of its own.
+NOINLINE float broken_walk(Hole h, uint base, float3 ro, float3 rd, float t, float tmax, bool solid) {
+    const auto g = S.holes[base].mx;
+    const auto along_z = g.z > 0.5f;
+    const auto n = int2(int(g.x), int(g.y));
+    const auto lo = along_z ? h.mn.zx : h.mn.xz;
+    const auto cell = ((along_z ? h.mx.zx : h.mx.xz) - lo) / float2(n);
+    const auto o = ((along_z ? ro.zx : ro.xz) - lo) / cell;
+    const auto d = (along_z ? rd.zx : rd.xz) / cell;
+    auto c = clamp(int2(floor(o + d * (t + 1e-4f))), int2(0), n - 1);
+    const auto step = int2(d.x > 0.0f ? 1 : -1, d.y > 0.0f ? 1 : -1);
+    for (auto i = 0; i < n.x + n.y + 2; i++) {
+        const auto edge = select((float2(c + max(step, int2(0))) - o) / d, float2(T_MISS), abs(d) < 1e-7f);
+        const auto next = min(min(edge.x, edge.y), tmax);
+        const auto top = broken_height(base, uint(c.y * n.x + c.x));
+        const auto y = ro.y + rd.y * t;
+        if ((y < top) == solid) { return t; }
+        if (solid ? rd.y < 0.0f : rd.y > 0.0f) {
+            const auto tc = (top - ro.y) / rd.y;
+            if (tc <= next) { return max(tc, t); }
+        }
+        t = max(t, next);
+        if (t >= tmax) { break; }
+        if (edge.x < edge.y) { c.x += step.x; } else { c.y += step.y; }
+        if (c.x < 0 || c.y < 0 || c.x >= n.x || c.y >= n.y) { break; }
+    }
+    return tmax;
+}
+
+// The face of the torn top nearest to p: (normal, distance).
+NOINLINE float4 broken_face(Hole h, uint base, float3 p) {
+    auto best = float4(0.0f, 0.0f, 0.0f, T_MISS);
+    const auto sides = float4(face_axis(h.mn.xyz, float3(h.mx.x, T_MISS, h.mx.z), p));
+    best = sides;
+    const auto g = S.holes[base].mx;
+    const auto along_z = g.z > 0.5f;
+    const auto n = int2(int(g.x), int(g.y));
+    const auto lo = along_z ? h.mn.zx : h.mn.xz;
+    const auto cell = ((along_z ? h.mx.zx : h.mx.xz) - lo) / float2(n);
+    const auto q = ((along_z ? p.zx : p.xz) - lo) / cell;
+    const auto c = clamp(int2(floor(q)), int2(0), n - 1);
+    const auto dt = abs(p.y - broken_height(base, uint(c.y * n.x + c.x)));
+    if (dt < best.w) { best = float4(0.0f, 1.0f, 0.0f, dt); }
+    for (auto a = 0; a < 2; a++) { // the steps to the next columns
+        const auto r = int(round(q[a]));
+        if (r <= 0 || r >= n[a]) { continue; }
+        auto l = c; l[a] = r - 1;
+        auto m = c; m[a] = r;
+        const auto hl = broken_height(base, uint(l.y * n.x + l.x));
+        const auto hm = broken_height(base, uint(m.y * n.x + m.x));
+        const auto dist = abs(q[a] - float(r)) * cell[a];
+        if (dist < best.w && p.y > min(hl, hm) - 1e-4f && p.y < max(hl, hm) + 1e-4f) {
+            const auto s = hl > hm ? 1.0f : -1.0f;
+            best = float4((a == 0) != along_z ? float3(s, 0.0f, 0.0f) : float3(0.0f, 0.0f, s), dist);
+        }
+    }
+    return best;
+}
+
 // hole_span returns the ray's parametric span inside hole `i`, as
 // slab_interval does: (enter, exit, hit). z == 0 or exit <= enter means the ray
 // misses the hole.
@@ -190,7 +299,23 @@ float3 hole_span(uint i, float3 ro, float3 rd) {
 // itself solid material, so `count` passes always converge.
 float box_holed_nearest(Prim p, float3 ro, float3 rd, float tmin, float tmax, uint count) {
     auto start = to_u32(p.geo_a.w);
-    if (FEAT_ARCH && S.holes[start].mx.w < 0.0f) { // the box's own arched top
+    auto torn = false;
+    const auto own = start;
+    const auto base = start + count; // a broken top's material and heights
+    if (FEAT_BROKEN && S.holes[start].mx.w <= OUTLINE_CHIP) {
+        if (S.holes[start].mx.w <= OUTLINE_BROKEN) {
+            torn = true;
+        } else {
+            const auto cs = chip_span(S.holes[start], float3(tmin, tmax, 1.0f), ro, rd);
+            if (cs.z == 0.0f || cs.y < RAY_EPSILON) {
+                return T_MISS;
+            }
+            tmin = cs.x;
+            tmax = cs.y;
+        }
+        start = start + 1u;
+        count = count - 1u;
+    } else if (FEAT_ARCH && S.holes[start].mx.w < 0.0f) { // the box's own arched top
         const auto os = hole_span(start, ro, rd);
         if (os.z == 0.0f || os.y < RAY_EPSILON) {
             return T_MISS;
@@ -203,8 +328,17 @@ float box_holed_nearest(Prim p, float3 ro, float3 rd, float tmin, float tmax, ui
     auto t = max(tmin, RAY_EPSILON);
     auto stepped = false;
 
-    for (auto step_i = 0u; step_i < count; step_i = step_i + 1u) {
+    const auto passes = FEAT_BROKEN && torn ? 2u * count + 2u : count;
+    for (auto step_i = 0u; step_i < passes; step_i = step_i + 1u) {
         auto moved = false;
+        if (FEAT_BROKEN && torn) { // the air over the break, like one more hole
+            const auto tb = broken_walk(S.holes[own], base, ro, rd, t, tmax, true);
+            if (tb > t) {
+                t = tb;
+                stepped = true;
+                if (t >= tmax) { break; }
+            }
+        }
         for (auto hi = 0u; hi < count; hi = hi + 1u) {
             const auto hs = hole_span(start + hi, ro, rd);
             if (hs.z == 0.0 || hs.y <= hs.x) {
@@ -233,6 +367,9 @@ float box_holed_nearest(Prim p, float3 ro, float3 rd, float tmin, float tmax, ui
     // The ray origin is inside solid material, so the first surface ahead is
     // wherever this solid run ends: the nearest hole entry, else the far wall.
     auto exit_t = tmax;
+    if (FEAT_BROKEN && torn) {
+        exit_t = broken_walk(S.holes[own], base, ro, rd, t, tmax, false);
+    }
     for (auto hi = 0u; hi < count; hi = hi + 1u) {
         const auto hs = hole_span(start + hi, ro, rd);
         if (hs.z == 0.0 || hs.y <= hs.x) {

@@ -788,6 +788,34 @@
         {
           "type": "object",
           "properties": {
+            "broken": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Tears the top edge: how far the lowest gap lies below the box's top, in metres. Not together with arch or chip."
+            },
+            "broken_lean": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "-1 to 1: the break slopes down to one side."
+            },
+            "broken_seed": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Picks another break."
+            },
+            "broken_texture": {
+              "type": "string",
+              "description": "Texture at the break, in the patches of fallen plaster and in the holes."
+            },
+            "broken_albedo": {
+              "$ref": "#/definitions/vec3",
+              "description": "Colour that goes with broken_texture. Default: the box's own."
+            },
+            "chip": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "0 to 1: cuts corners and edges off at angles, which makes a stone. Not together with arch or broken."
+            },
+            "chip_seed": {
+              "$ref": "#/definitions/number_or_expr",
+              "description": "Picks other cuts."
+            },
             "arch": {
               "$ref": "#/definitions/number_or_expr",
               "description": "Curves the top: the rise of the arch, the part of the height above its springing line. Up to half the width gives a round arch, more a pointed one (see arch_shape)."

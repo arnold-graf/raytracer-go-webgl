@@ -230,7 +230,16 @@ func boxCompoundPart(b scene.Box, bodyInv *scene.Transform, static bool) (jolt.C
 			localCenter.Y = b.Min.Y + float64(collHy)
 		}
 	}
-	shape := jolt.CreateBox(jolt.Vec3{X: hx, Y: collHy, Z: hz})
+	var shape *jolt.Shape
+	if b.Chip.Depth > 0 { // rolls on its own corners
+		var pts []jolt.Vec3
+		for _, p := range b.ChipPoints() {
+			pts = append(pts, jolt.Vec3{X: float32(p.X), Y: float32(p.Y), Z: float32(p.Z)})
+		}
+		shape = jolt.CreateConvexHull(pts)
+	} else {
+		shape = jolt.CreateBox(jolt.Vec3{X: hx, Y: collHy, Z: hz})
+	}
 	if shape == nil {
 		return jolt.CompoundPart{}, nil
 	}

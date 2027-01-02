@@ -15,7 +15,7 @@ constexpr static constant float THIN_RATE = 0.1f;
 
 // Whether surface id (pack_hit) is a moving body's.
 bool thin_mover(uint id) {
-    return S.dyn_fade != nullptr && (id & 15u) == 0u && S.dyn_fade[(id >> 4u) & 0xffffu] > 0.0f;
+    return S.dyn_fade != nullptr && (id & 0x8000000fu) == 0u && S.dyn_fade[id >> 4u] > 0.0f;
 }
 
 void thin_find(uint3 gid) {

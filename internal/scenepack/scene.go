@@ -28,9 +28,9 @@ const (
 
 // maxPrims caps the GPU primitive storage buffer. Large scenes (tiled floors,
 // grid walls, levels joined by portals, which load together) run to tens of
-// thousands; anything beyond this is dropped (and logged) rather than silently
+// thousands, a city of detailed fronts to over a hundred thousand; anything beyond this is dropped (and logged) rather than silently
 // corrupting the buffer.
-const maxPrims = 65536
+const maxPrims = 3 << 16
 
 const maxLights = 1024
 
@@ -134,7 +134,7 @@ func surfaceFlags(s scene.Surface) uint32 {
 // maxHoles caps the shared box-hole CSG buffer. A hole beyond it is not cut: its
 // doorway renders as solid wall though the player can walk through, so PackHoles
 // logs it. Levels joined by portals share the buffer.
-const maxHoles = 16384
+const maxHoles = 32768
 
 // GPUHole is one axis-aligned subtracted region in a box's local space
 // (std430, 32-byte stride), mirrored by struct Hole in internal/metal/msl.
@@ -261,7 +261,7 @@ func PackPrimitives(s *scene.Scene) []GPUPrimitive {
 	for i := range s.Boxes {
 		bx := &s.Boxes[i]
 		out = append(out, boxPrim(bx, holeStart))
-		holeStart += holeRecords(bx)
+		holeStart += boxHoleRecords(bx)
 	}
 	for i := range s.Cylinders {
 		out = append(out, cylinderPrim(&s.Cylinders[i]))
@@ -445,10 +445,51 @@ func lensPrim(l *scene.Lens) GPUPrimitive {
 // of them for the box's own arched top.
 func holeRecords(b *scene.Box) uint32 {
 	n := uint32(len(b.Holes))
-	if b.Arch.Rise > 0 {
+	if b.Arch.Rise > 0 || b.Chip.Depth > 0 || b.Broken != nil {
 		n++
 	}
 	return n
+}
+
+// boxHoleRecords is how many records a box takes up: those in its range, and behind
+// them a broken top's material, grid and heights, eight to a record.
+func boxHoleRecords(b *scene.Box) uint32 {
+	n := holeRecords(b)
+	if b.Broken != nil {
+		n += 1 + uint32(len(b.Broken.Top)+7)/8
+	}
+	return n
+}
+
+// What a box's own outline is, by its record's Max.w; an arch has a small
+// negative one there.
+const (
+	outlineChip   = -1e5 // minus the seed; Min.w the depth
+	outlineBroken = -1e7
+	chipSeeds     = 1 << 16 // f32 holds the sum exactly
+)
+
+func packBroken(out []GPUHole, k *scene.Broken) []GPUHole {
+	alongZ := float32(0)
+	if k.AlongZ {
+		alongZ = 1
+	}
+	out = append(out, GPUHole{
+		Min: [4]float32{f(k.Albedo.X), f(k.Albedo.Y), f(k.Albedo.Z), float32(k.Tex)},
+		Max: [4]float32{float32(k.NU), float32(k.NV), alongZ, 0},
+	})
+	for i := 0; i < len(k.Top); i += 8 {
+		var rec GPUHole
+		for j, h := range k.Top[i:min(i+8, len(k.Top))] {
+			if j < 4 {
+				rec.Min[j] = f(h)
+			} else {
+				rec.Max[j-4] = f(h)
+			}
+		}
+		out = append(out, rec)
+	}
+	return out
 }
 
 // gpuHole packs one region. Its arch rides in the spare components: Min.w the
@@ -475,13 +516,21 @@ func PackHoles(s *scene.Scene) []GPUHole {
 	var out []GPUHole
 	for i := range s.Boxes {
 		b := &s.Boxes[i]
-		if b.Arch.Rise > 0 {
+		if holeRecords(b) > uint32(len(b.Holes)) {
 			rec := gpuHole(scene.AABB{Min: b.Min, Max: b.Max, Arch: b.Arch})
 			rec.Max[3] = -rec.Max[3]
+			if b.Chip.Depth > 0 {
+				rec.Min[3], rec.Max[3] = f(b.Chip.Depth), outlineChip-float32(b.Chip.Seed%chipSeeds)
+			} else if b.Broken != nil {
+				rec.Max[3] = outlineBroken
+			}
 			out = append(out, rec)
 		}
 		for _, h := range b.Holes {
 			out = append(out, gpuHole(h))
+		}
+		if b.Broken != nil {
+			out = packBroken(out, b.Broken)
 		}
 	}
 	if len(out) > maxHoles {
@@ -532,7 +581,7 @@ func PackBlockers(s *scene.Scene) []GPUPrimitive {
 		if bx.CastsShadow() {
 			out = append(out, boxPrim(bx, holeStart))
 		}
-		holeStart += holeRecords(bx)
+		holeStart += boxHoleRecords(bx)
 	}
 	for i := range s.Cylinders {
 		cy := &s.Cylinders[i]
@@ -1129,11 +1178,11 @@ func packFaceTextures(s *scene.Scene, omitDynamic bool, skipFrom *scene.Scene) [
 	holeStart := uint32(0)
 	for i := range s.Boxes {
 		if d.box.has(i) {
-			holeStart += holeRecords(&s.Boxes[i])
+			holeStart += boxHoleRecords(&s.Boxes[i])
 			continue
 		}
 		out = appendFaceSlots(out, &s.Boxes[i])
-		holeStart += holeRecords(&s.Boxes[i])
+		holeStart += boxHoleRecords(&s.Boxes[i])
 	}
 	for i := range s.Cylinders {
 		if d.cylinder.has(i) {

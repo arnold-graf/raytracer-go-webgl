@@ -330,7 +330,9 @@ static_assert(sizeof(Prim) == 160, "Prim must match the layout scenepack packs")
 // region subtracted from a box (CSG difference) in the box's local space.
 // An arched top (scene.Arch) rides in w: mn.w its rise, negative when it runs
 // along X; mx.w its K, 0 for none, negative on the record that is the box's own
-// outline. That one comes first in the box's range.
+// outline. That one comes first in the box's range. At OUTLINE_CHIP or below
+// the outline is a stone (mn.w its depth), at OUTLINE_BROKEN a broken top, whose
+// material, grid and heights follow the box's range (scenepack.packBroken).
 struct Hole {
     float4 mn;
     float4 mx;
@@ -1085,6 +1087,13 @@ constant bool FEAT_ARCH = !is_function_constant_defined(FEAT_ARCH_FC) || FEAT_AR
 // tracing passes 1-2 ms a frame.
 constant bool FEAT_PROFILE_FC [[function_constant(16)]];
 constant bool FEAT_PROFILE = !is_function_constant_defined(FEAT_PROFILE_FC) || FEAT_PROFILE_FC;
+
+// Broken and chipped boxes (scene.Broken, scene.Chip): on only for a scene that
+// has one.
+constant bool FEAT_BROKEN_FC [[function_constant(17)]];
+constant bool FEAT_BROKEN = !is_function_constant_defined(FEAT_BROKEN_FC) || FEAT_BROKEN_FC;
+constant float OUTLINE_CHIP = -1e5;   // a box's own outline by its record's mx.w:
+constant float OUTLINE_BROKEN = -1e7; // see scenepack's outlineChip, outlineBroken
 
 // Point-light attenuation: att = 1 / (LIGHT_ATTEN_BASE + LIGHT_ATTEN_QUADRATIC × d²)
 constant float LIGHT_ATTEN_BASE = 0.5;        // Floor — stops singularity at d = 0

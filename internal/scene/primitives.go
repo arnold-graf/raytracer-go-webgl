@@ -237,11 +237,12 @@ func (p *Plane) AlbedoAt(hit vec.V) vec.V {
 }
 
 // AABB is an axis-aligned box region, used to carve openings out of a Box (see
-// Box.Holes). Arch, if set, curves its top.
+// Box.Holes). Arch, if set, curves its top; Chip makes a broken stone of it.
 type AABB struct {
 	Min  vec.V
 	Max  vec.V
 	Arch Arch
+	Chip Chip
 }
 
 // Box is an axis-aligned bounding box. When Holes is non-empty each listed AABB
@@ -255,6 +256,10 @@ type Box struct {
 	Holes []AABB
 	// Arch curves the top of the box itself; zero for a plain box.
 	Arch Arch
+	// Broken tears its top off; Chip makes a stone of it. At most one of Arch,
+	// Broken and Chip is set.
+	Broken *Broken
+	Chip   Chip
 	Surface
 	// FaceTex holds optional per-face texture ids (+X, -X, +Y, -Y, +Z, -Z).
 	// Zero means no texture on that face.
@@ -311,6 +316,9 @@ func (b *Box) WorldBounds() (vec.V, vec.V) {
 // single fragment.
 func (b *Box) SolidFragments() []AABB {
 	solids := b.outline().slices()
+	if b.Broken != nil {
+		solids = b.cells(2, true)
+	}
 	for _, hole := range b.Holes {
 		for _, cut := range hole.slices() {
 			var next []AABB
@@ -605,6 +613,9 @@ func slabInterval(min, max vec.V, r vec.Ray) (tmin, tmax float64, ok bool) {
 
 // Intersect returns the nearest positive hit distance, or Inf on a miss.
 func (b *Box) Intersect(r vec.Ray) float64 {
+	if b.Broken != nil {
+		return b.intersectBroken(r)
+	}
 	tmin, tmax, ok := b.outline().span(r)
 	if !ok || tmax < eps {
 		return Inf
@@ -698,6 +709,9 @@ func faceAxis(min, max, p vec.V) (vec.V, float64) {
 // the opening (the negative of the hole's own face normal).
 func (b *Box) Normal(p vec.V) vec.V {
 	bestN, bestD := b.outline().face(p)
+	if b.Broken != nil {
+		bestN, bestD = b.brokenFace(p)
+	}
 	for i := range b.Holes {
 		if n, d := b.Holes[i].face(p); d < bestD {
 			bestN, bestD = n.Neg(), d

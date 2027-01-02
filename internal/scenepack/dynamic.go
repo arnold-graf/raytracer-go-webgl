@@ -316,11 +316,11 @@ func packPrimitivesOmitDynamic(s *scene.Scene, skipFrom *scene.Scene) []GPUPrimi
 	holeStart := uint32(0)
 	for i := range s.Boxes {
 		if d.box.has(i) {
-			holeStart += holeRecords(&s.Boxes[i])
+			holeStart += boxHoleRecords(&s.Boxes[i])
 			continue
 		}
 		out = append(out, boxPrim(&s.Boxes[i], holeStart))
-		holeStart += holeRecords(&s.Boxes[i])
+		holeStart += boxHoleRecords(&s.Boxes[i])
 	}
 	for i := range s.Cylinders {
 		if d.cylinder.has(i) {
@@ -386,14 +386,14 @@ func packBlockersOmitDynamic(s *scene.Scene, skipFrom *scene.Scene) []GPUPrimiti
 	holeStart := uint32(0)
 	for i := range s.Boxes {
 		if d.box.has(i) {
-			holeStart += holeRecords(&s.Boxes[i])
+			holeStart += boxHoleRecords(&s.Boxes[i])
 			continue
 		}
 		bx := &s.Boxes[i]
 		if bx.CastsShadow() {
 			out = append(out, boxPrim(bx, holeStart))
 		}
-		holeStart += holeRecords(bx)
+		holeStart += boxHoleRecords(bx)
 	}
 	for i := range s.Cylinders {
 		if d.cylinder.has(i) {

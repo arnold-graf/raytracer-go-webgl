@@ -49,6 +49,22 @@ NOINLINE float4 arch_face(Hole h, float3 hp) {
     return best;
 }
 
+// face_axis for a stone. Mirrors scene.AABB.chipFace.
+NOINLINE float4 chip_face(Hole h, float3 hp) {
+    auto best = face_axis(h.mn.xyz, h.mx.xyz, hp);
+    const auto inv = 2.0f / (h.mx.xyz - h.mn.xyz);
+    const auto o = hp - 0.5f * (h.mn.xyz + h.mx.xyz);
+    const auto seed = chip_seed(h);
+    for (auto i = 0u; i < 14u; i++) {
+        const auto p = chip_plane(seed, h.mn.w, i);
+        const auto n = p.xyz * inv;
+        const auto l = length(n);
+        const auto d = abs(p.w - dot(n, o)) / l;
+        if (d < best.w) { best = float4(n / l, d); }
+    }
+    return best;
+}
+
 float4 region_face(Hole h, float3 hp) {
     if (FEAT_ARCH && h.mx.w != 0.0f) {
         return arch_face(h, hp);
@@ -64,6 +80,10 @@ float3 box_normal(Prim p, float3 hp) {
     const auto start = to_u32(p.geo_a.w);
     for (auto i = 0u; i < count; i = i + 1u) {
         const auto hole = S.holes[start + i];
+        if (FEAT_BROKEN && hole.mx.w <= OUTLINE_CHIP) {
+            best = hole.mx.w <= OUTLINE_BROKEN ? broken_face(hole, start + count, hp) : chip_face(hole, hp);
+            continue;
+        }
         const auto fa = region_face(hole, hp);
         if (FEAT_ARCH && hole.mx.w < 0.0f) { // the box's own outline
             best = fa;
@@ -72,6 +92,36 @@ float3 box_normal(Prim p, float3 hp) {
         }
     }
     return best.xyz;
+}
+
+// What a broken wall is made of shows wherever p, in the box's space, is not on
+// one of its plastered sides, and where the plaster came off: below the break
+// and here and there. Swaps the material in p for it.
+NOINLINE void broken_material(thread Prim& p, float3 hp) {
+    const auto start = to_u32(p.geo_a.w);
+    const auto h = S.holes[start];
+    if (h.mx.w > OUTLINE_BROKEN) { return; }
+    const auto base = start + to_u32(p.geo_b.w);
+    const auto mat = S.holes[base].mn;
+    const auto g = S.holes[base].mx;
+    const auto along_z = g.z > 0.5f;
+    const auto e = min(abs(hp - h.mn.xyz), abs(hp - h.mx.xyz));
+    if (min(e.x, e.z) < 1e-3f) {
+        const auto n = int2(int(g.x), int(g.y));
+        const auto lo = along_z ? h.mn.zx : h.mn.xz;
+        const auto sz = (along_z ? h.mx.zx : h.mx.xz) - lo;
+        const auto c = clamp(int2(((along_z ? hp.zx : hp.xz) - lo) / sz * float2(n)), int2(0), n - 1);
+        const auto below = broken_height(base, uint(c.y * n.x + c.x)) - hp.y;
+        const auto big = perlin(hp.x * 0.9f + h.mn.x, hp.y * 0.9f, hp.z * 0.9f + h.mn.z);
+        const auto fine = perlin(hp.x * 4.0f, hp.y * 4.0f, hp.z * 4.0f);
+        if (below > 0.35f + 0.9f * big + 0.35f * fine && big + 0.3f * fine < 0.33f) { return; }
+    }
+    p.albedo.xyz = mat.xyz;
+    p.info.z = to_u32(mat.w);
+    if (p.info.z == TEX_BRICK) {
+        p.info.w |= PRIM_FLAG_TEXTURE_NORMAL_MAP;
+        p.albedo2.z = 0.0f; // the default relief
+    }
 }
 
 float3 round_cone_normal(Prim p, float3 hp) {

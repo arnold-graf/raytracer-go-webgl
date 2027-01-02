@@ -60,11 +60,16 @@ bool hits_edge_packed(uint a, uint b) {
     return true;
 }
 
+// A surface's number: kind and prims[] index. One placed as an instance has the
+// top bit set and a hash of both its numbers, which only tell it from others.
 uint pack_hit(Hit h) {
     if (h.idx == 0xffffffffu) {
         return 0xffffffffu;
     }
-    return h.kind | (h.idx << 4u) | (h.inst_idx << 20u);
+    if (h.inst_idx != HIT_NO_INSTANCE) {
+        return 0x80000000u | h.kind | (((h.idx * 0x9e3779b1u) ^ (h.inst_idx * 0x85ebca6bu)) >> 5u) << 4u;
+    }
+    return h.kind | (h.idx << 4u);
 }
 
 // analyze_edge finds which neighbors differ and picks a sub-pixel tap toward them

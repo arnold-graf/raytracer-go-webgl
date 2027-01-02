@@ -124,6 +124,9 @@ const featArchBit = 1 << 14
 // the cost heatmap, in only while SetProfiling or SetHeatmap is on.
 const featProfileBit = 1 << 15
 
+// featBrokenBit is FEAT_BROKEN's (constant 17): broken and chipped boxes.
+const featBrokenBit = 1 << 16
+
 // syncFeatures specializes the pipelines on the scene's features
 // (scenepack.Features): FEAT_* are function constants, so a feature the scene lacks is compiled out rather than skipped
 // at run time, which frees the registers it held in the megakernel.
@@ -190,6 +193,9 @@ func pureFeatureMask(f scenepack.Features) uint32 {
 	}
 	if f.Arch {
 		m |= featArchBit
+	}
+	if f.Broken {
+		m |= featBrokenBit
 	}
 	prims := os.Getenv("RT_SPECIALIZE_PRIMS") != ""
 	for i, on := range f.Prim {

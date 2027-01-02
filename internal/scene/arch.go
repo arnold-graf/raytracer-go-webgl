@@ -108,6 +108,9 @@ func (a AABB) topAt(u float64) float64 {
 // span returns the ray's parametric interval inside the region.
 func (a AABB) span(r vec.Ray) (t0, t1 float64, ok bool) {
 	b0, b1, ok := slabInterval(a.Min, a.Max, r)
+	if ok && a.Chip.Depth > 0 {
+		return a.chipSpan(b0, b1, r)
+	}
 	if !ok || a.Arch.Rise <= 0 {
 		return b0, b1, ok
 	}
@@ -161,6 +164,9 @@ func (a AABB) span(r vec.Ray) (t0, t1 float64, ok bool) {
 // face returns the outward normal of the region's surface nearest to p, plus
 // the distance to it.
 func (a AABB) face(p vec.V) (vec.V, float64) {
+	if a.Chip.Depth > 0 {
+		return a.chipFace(p)
+	}
 	if a.Arch.Rise <= 0 {
 		return faceAxis(a.Min, a.Max, p)
 	}
@@ -203,6 +209,11 @@ const archColliderStep = 0.2
 // slices approximates an arched region with upright boxes, for collision: what
 // lies below the springing line in one piece, the curve above it in slices.
 func (a AABB) slices() []AABB {
+	if a.Chip.Depth > 0 { // what is left of a stone, roughly
+		c, h := a.chipFrame()
+		h = h.Scale(1 - 0.4*a.Chip.Depth)
+		return []AABB{{Min: c.Sub(h), Max: c.Add(h)}}
+	}
 	if a.Arch.Rise <= 0 {
 		return []AABB{a}
 	}
@@ -233,8 +244,11 @@ func (a AABB) slices() []AABB {
 	return out
 }
 
-// Plain reports a box that fills its bounds: no holes and no arched top.
-func (b *Box) Plain() bool { return len(b.Holes) == 0 && b.Arch.Rise <= 0 }
+// Plain reports a box that fills its bounds: no holes, and nothing curved,
+// broken or chipped.
+func (b *Box) Plain() bool {
+	return len(b.Holes) == 0 && b.Arch.Rise <= 0 && b.Broken == nil && b.Chip.Depth <= 0
+}
 
 // outline is the box's own shape, before its holes are cut.
-func (b *Box) outline() AABB { return AABB{Min: b.Min, Max: b.Max, Arch: b.Arch} }
+func (b *Box) outline() AABB { return AABB{Min: b.Min, Max: b.Max, Arch: b.Arch, Chip: b.Chip} }

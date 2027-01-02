@@ -209,9 +209,58 @@ func (d archDTO) build(min, max vec.V, alongX bool) (scene.Arch, error) {
 	return scene.NewArch(hw, d.Arch, d.ArchShape, alongX)
 }
 
+// outlineDTO breaks a box (scene.Broken) or chips it to a stone (scene.Chip).
+type outlineDTO struct {
+	Broken        float64 `toml:"broken"`
+	BrokenLean    float64 `toml:"broken_lean"`
+	BrokenSeed    float64 `toml:"broken_seed"`
+	BrokenTexture string  `toml:"broken_texture"`
+	BrokenAlbedo  vec3    `toml:"broken_albedo"`
+	Chip          float64 `toml:"chip"`
+	ChipSeed      float64 `toml:"chip_seed"`
+}
+
+func (d outlineDTO) apply(b *scene.Box) error {
+	if (d.Broken != 0 && d.Chip != 0) || (b.Arch.Rise > 0 && (d.Broken != 0 || d.Chip != 0)) {
+		return fmt.Errorf("set only one of arch, broken and chip")
+	}
+	switch {
+	case d.Broken < 0 || d.Broken > b.Max.Y-b.Min.Y+1e-6:
+		return fmt.Errorf("broken is %.3g, must be between 0 and the height %.3g", d.Broken, b.Max.Y-b.Min.Y)
+	case d.Broken > 0:
+		if math.Abs(d.BrokenLean) > 1 {
+			return fmt.Errorf("broken_lean is %.3g, must be between -1 and 1", d.BrokenLean)
+		}
+		k := scene.NewBroken(b.Min, b.Max, d.Broken, d.BrokenLean, int(d.BrokenSeed))
+		k.Tex, k.Albedo = b.Tex, d.BrokenAlbedo.toV()
+		if d.BrokenTexture != "" {
+			tex, _, _, err := texture.Parse(d.BrokenTexture)
+			if err != nil {
+				return err
+			}
+			k.Tex = tex
+		}
+		if k.Albedo == (vec.V{}) {
+			k.Albedo = b.Albedo
+		}
+		b.Broken = k
+	case d.BrokenLean != 0 || d.BrokenSeed != 0 || d.BrokenTexture != "" || d.BrokenAlbedo.toV() != (vec.V{}):
+		return fmt.Errorf("broken_* settings need broken, the depth of the break")
+	}
+	if d.Chip < 0 || d.Chip > 1 {
+		return fmt.Errorf("chip is %.3g, must be between 0 and 1", d.Chip)
+	}
+	b.Chip = scene.Chip{Depth: d.Chip, Seed: uint32(int(math.Abs(d.ChipSeed))) % (1 << 16)}
+	if d.Chip == 0 {
+		b.Chip = scene.Chip{}
+	}
+	return nil
+}
+
 type boxDTO struct {
 	boxExtentDTO
 	archDTO
+	outlineDTO
 	Hole []holeDTO `toml:"hole"`
 	transformDTO
 	surfaceDTO
@@ -1423,7 +1472,11 @@ func (dto sceneDTO) build() (*scene.Scene, error) {
 		if err != nil {
 			return nil, fmt.Errorf("box[%d]: %w", i, err)
 		}
-		s.Boxes = append(s.Boxes, scene.Box{Min: min, Max: max, Holes: holes, Arch: arch, Surface: surf, FaceTex: faceTex})
+		box := scene.Box{Min: min, Max: max, Holes: holes, Arch: arch, Surface: surf, FaceTex: faceTex}
+		if err := d.outlineDTO.apply(&box); err != nil {
+			return nil, fmt.Errorf("box[%d]: %w", i, err)
+		}
+		s.Boxes = append(s.Boxes, box)
 		if d.OnUse != "" {
 			iaIdx := s.RegisterInteractable(d.interactPropsDTO.build())
 			s.SetBoxInteract(len(s.Boxes)-1, iaIdx)

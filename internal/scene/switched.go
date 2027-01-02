@@ -315,7 +315,7 @@ func sameSphere(o, n *Sphere) bool {
 
 // sameBoxTables compares what boxes keep in tables of their own.
 func sameBoxTables(o, n *Box) bool {
-	return o.Arch == n.Arch && slices.Equal(o.Holes, n.Holes) && o.FaceTex == n.FaceTex
+	return o.Arch == n.Arch && o.Chip == n.Chip && o.Broken.same(n.Broken) && slices.Equal(o.Holes, n.Holes) && o.FaceTex == n.FaceTex
 }
 
 func sameBox(o, n *Box) bool {

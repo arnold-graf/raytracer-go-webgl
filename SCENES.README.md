@@ -287,6 +287,31 @@ arch = 1.0
 
 `scenes/preview/arches.toml` shows them all.
 
+#### Broken walls and chipped stones
+
+`broken` tears the top edge of a wall, as deep as it says: the highest tooth
+keeps the box's full height, the lowest gap lies `broken` below it. Near the
+break and in patches further down the plaster has fallen off.
+
+```toml
+[[box]]
+pos = [-5, 0, 0]
+size = [10, 13, 0.5]
+texture = "cement"
+broken = 7.0               # metres, up to the box's height
+broken_lean = 0.5          # -1..1: the break slopes down to one side
+broken_seed = 3            # another wall
+broken_texture = "brick"   # what shows at the break, in the patches and in holes
+broken_albedo = [0.85, 0.56, 0.45]
+```
+
+`chip` (0..1) cuts the corners and edges off a box at angles, which makes a
+stone, a lump of masonry or a splintered beam out of it; `chip_seed` picks the
+cuts. A moving body made of such a box collides with the cut shape.
+
+A box takes one of `arch`, `broken` and `chip`. `broken` and `chip` use up hole
+records, of which a level has 32768: one for a chipped box, a few dozen for a wall.
+
 ### Cylinder (finite, axis = Y)
 Placed like a box footprint: `pos` is the minimum corner of the square
 bounding the circular cross-section (so `anchor = [0.5, 0, 0.5]` puts `pos` on

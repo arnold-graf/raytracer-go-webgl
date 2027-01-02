@@ -77,7 +77,7 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
     auto shininess = 32.0;
 
     if (hit.kind == 0u) {
-        const auto p = S.prims[hit.idx];
+        auto p = S.prims[hit.idx];
         mat = p.info.y;
         surf = p.surf;
         blur = p.surf2.xy;
@@ -102,6 +102,9 @@ Surface surface_at(Hit hit, float3 ro, float3 rd, float3 hp) {
         auto lhp = tpl_hp;
         if ((p.info.w & PRIM_FLAG_TRANSFORMED) != 0u) {
             lhp = xf_to_local_point(p, tpl_hp);
+        }
+        if (FEAT_BROKEN && p.info.x == PRIM_BOX && p.geo_b.w > 0.0f) {
+            broken_material(p, lhp);
         }
         const auto cone_cap = p.info.x == PRIM_CONE && p.geo_b.y > 0.5 && abs(lhp.y - p.geo_a.w) < 0.02;
         const auto to_cam = eye_pos() - hp;
