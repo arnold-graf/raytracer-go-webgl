@@ -13,6 +13,13 @@ w3 = 'width / 3'
 in = [0.27, 0.24, 0.21]
 sx = 'x0 + 0.5'
 
+[[terrain]] # only to carry the pad: the plot is level, whatever the street does
+  [[terrain.pad]]
+  center = [0, '0.5 * depth']
+  half = ['0.5 * width', '0.5 * depth']
+  level = 0
+  margin = 1.5
+
 # for i in range(3)
 # let h = i == 1 ? 5.5 + 2.5 * sin(seed * 40) : 10 + 2.4 * sin(seed * 73 + i * 90)
 [[box]] # the front, in three pieces of different heights

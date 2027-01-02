@@ -1,0 +1,49 @@
+# The quay and the blown bridge. The far bank is the next district, out of reach.
+# In world coordinates; y = 0 is the top of the quay.
+[const]
+stone = [0.48, 0.45, 0.38]
+
+[[box]] # the quay's wall, down into the water
+material = "diffuse"
+albedo = 'stone'
+texture = "stone_wall"
+texture_scale = 0.7
+pos = [-120, -6, 228.4]
+size = [300, 5.98, 0.6]
+[[box]]
+material = "diffuse"
+albedo = [0.02, 0.03, 0.035]
+reflect = 0.4
+pos = [-120, -6, 229]
+size = [300, 1, 36]
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-120, 0, 228.3]
+size = [165, 1.0, 0.7]
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [55, 0, 228.3]
+size = [125, 1.0, 0.7]
+# for i in range(4)
+[[box]] # its spans, dropped in the water
+material = "diffuse"
+albedo = [0.33, 0.32, 0.30]
+pos = [50, 'i == 0 ? -0.35 : (i == 3 ? -1.6 : -3.6)', '232 + i * 8']
+anchor = [0.5, 0.5, 0.5]
+size = [9.5, 0.7, 8.4]
+rotate_x = 'i == 0 ? 0 : (i == 1 ? 38 : (i == 2 ? -14 : -32))'
+# endfor
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [-120, -6, 264]
+size = [300, 6, 30]
+# for i in range(22)
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.31, 0.36]
+pos = ['-118 + i * 13.5', 0, '272 + 2 * sin(i * 77)']
+size = [13.5, '11 + 7 * hash01(5, i)', 10]
+# endfor

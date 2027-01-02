@@ -22,6 +22,7 @@
 #   storeys               above the ground floor, 1 to 6                (3)
 #   ground, s1..s6, crown style of the ground floor, each storey, the top
 #   ground_h, storey_h    heights                                       (4.2, 3.6)
+#   plinth                masonry below the pavement, for a sloping street     (0)
 #   shrink                each storey is this much lower than the last  (0.1)
 #   win_w, win_h, sill    windows, 0 for what suits the style
 #   door, door_w          bay of the door, from 0; -1 for none          (1)
@@ -58,6 +59,7 @@ s6 = "historicist"
 crown = "historicist"
 ground_h = 4.2
 storey_h = 3.6
+plinth = 0
 shrink = 0.1
 win_w = 0
 win_h = 0
@@ -112,6 +114,16 @@ pos = [0, 0, 't']
 anchor = [0.5, 0, 0]
 size = ['width', 'top', 'depth - t']
 texture = "cement"
+
+# if plinth > 0
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [0, '-plinth', -0.06]
+anchor = [0.5, 0, 0]
+size = ['width', 'plinth', 'depth']
+texture = "cement"
+# endif
 
 [[include]]
 file = 'ground + "-ground.toml"'

@@ -1,0 +1,154 @@
+# The city with twenty guards: eight posted at the checkpoints, twelve on their rounds.
+# You start in front of the checkpoint at the Ring. Everything else is index.toml's.
+#
+#   go run . -scene scenes/vienna-1950/guards.toml
+extends = "index.toml"
+
+[camera]
+pos = [47.0, 1.7, -40.0]
+yaw = 3.14
+pitch = 0.0
+
+# ==== posted: the Ring checkpoint
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [42.5, 0, -30.5]
+yaw = 0
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [51.5, 0, -30.5]
+yaw = 0
+
+# ==== posted: the British checkpoint
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [49, 0, 92]
+yaw = 0
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [55.5, 0, 92]
+yaw = 0
+
+# ==== posted: the American checkpoint, Graben
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [77.5, 0, 123]
+yaw = 90
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [77.5, 0, 134]
+yaw = 90
+
+# ==== posted: the French checkpoint
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [53, 0, 160]
+yaw = 0
+
+# ==== posted: Michaelerplatz
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [120, 0, 70]
+yaw = -60
+
+# ==== rounds: the Ring
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [30, 0, -19]
+speed = 1.0
+patrol = [[30, 0, -19], [64, 0, -19]]
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [66, 0, -15]
+speed = 1.1
+patrol = [[66, 0, -15], [28, 0, -15]]
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [20, 0, -18]
+speed = 1.2
+patrol = [[20, 0, -18], [-20, 0, -18]]
+
+# ==== rounds: Kaerntner Strasse
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [44, 0, 0]
+speed = 1.3
+patrol = [[44, 0, 0], [43, 0, 28]]
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [48.5, 0, 30]
+speed = 1.0
+patrol = [[48.5, 0, 30], [50.5, 0, 62]]
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [46.5, 0, 60]
+speed = 1.1
+patrol = [[46.5, 0, 60], [48.5, 0, 34]]
+
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [49, 0, 66]
+speed = 1.2
+patrol = [[49, 0, 66], [51, 0, 88]]
+
+# ==== rounds: Himmelpfortgasse, the lanes
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [27, 0, 23.5]
+speed = 1.3
+patrol = [[27, 0, 23.5], [9, 0, 29.5]]
+
+# ==== rounds: Franziskanerplatz
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [-22, 0, 53]
+speed = 1.0
+patrol = [[-22, 0, 53], [-8, 0, 53], [-8, 0, 67], [-22, 0, 67]]
+
+# ==== rounds: Michaelerplatz
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [118, 0, 64]
+speed = 1.1
+patrol = [[118, 0, 64], [133, 0, 66]]
+
+# ==== rounds: Graben
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [82, 0, 131]
+speed = 1.2
+patrol = [[82, 0, 131], [118, 0, 127]]
+
+# ==== rounds: Stephansplatz
+[[npc]]
+rig = "data/rigs/humanoid.yaml"
+look = "../people/guard.toml"
+at = [62, 0, 104]
+speed = 1.3
+patrol = [[62, 0, 104], [62, 0, 150]]

@@ -2,6 +2,7 @@
 # The streets of the compressed first district. Streets are centre lines with a
 # width, squares are convex outlines; both get lined with houses from the facade kit
 # (scenes/objects/facades/house.toml), in styles that differ by quarter(). Whatever
+# Everything is set on the ground of index.toml ([[terrain]]) by follow_terrain. What
 # stays open behind a front is filled, so there is no way out but the streets.
 # +x is west, +z is north, metres; the landmarks' own files stand on SOLID.
 import math, os, random
@@ -88,7 +89,7 @@ f3 = lambda v: f'{round(v,3):g}'
 # --- street lamps, stronger where the street is wide
 LAMPS = []; lampo = []
 def lamp(x, z, b, r): # the lantern's flame is twice as bright as its number says
-    LAMPS.append((x, z)); lampo.append(f'[[include]]\nfile = "../objects/gas-lantern.toml"\nat = [{f3(x)}, 0, {f3(z)}]\ntransform_origin = [0, 0, 0]\nprops = {{ brightness = {f3(b/2)}, range = {f3(r)} }}\n')
+    LAMPS.append((x, z)); lampo.append(f'[[include]]\nfile = "../objects/gas-lantern.toml"\nat = [{f3(x)}, 0, {f3(z)}]\ntransform_origin = [0, 0, 0]\nfollow_terrain = true\nprops = {{ brightness = {f3(b/2)}, range = {f3(r)} }}\n')
 for name, (w, ps, *_) in STREETS.items():
     gap = 26 if w > 9 else 19; t = gap/2; side = 1
     for a, b in zip(ps, ps[1:]):
@@ -119,7 +120,7 @@ def house(px, pz, n, w, d, hs, ruin, street=0):
     me = turned(cx, cz, w, d, deg); HOUSES.append(me)
     if ruin:
         RUINS.append((me, box(me)))
-        o.append(f'[[include]]\nfile = "objects/ruin.toml"\nat = [{f3(px)}, 0, {f3(pz)}]\ntransform_origin = [0, 0, 0]\nrotate_y = {f3(deg)}\nprops = {{ width = {f3(w)}, depth = {f3(d)}, seed = {R.randrange(1,90)}, plaster = [{", ".join(f3(c) for c in alb)}] }}\n')
+        o.append(f'[[include]]\nfile = "objects/ruin.toml"\nat = [{f3(px)}, 0, {f3(pz)}]\ntransform_origin = [0, 0, 0]\nfollow_terrain = true\nrotate_y = {f3(deg)}\nprops = {{ width = {f3(w)}, depth = {f3(d)}, seed = {R.randrange(1,90)}, plaster = [{", ".join(f3(c) for c in alb)}] }}\n')
         return 1
     h = R.choice([11.6, 12, 12.4, 12.8]) if hs[1] < 13.3 else round(R.uniform(*hs), 1)
     for _ in range(int((h-1.5)/3.5)*max(1, int(w/3.1))): R.random()   # keeps the plan as it was drawn first
@@ -157,7 +158,7 @@ def front(px, pz, n, u, deg, w, d, h, street, me):
     reach = 1.1 if street >= 4 else .8
     low = [s for s, t in near_ if t < reach+.4]            # a lamp that a balcony would run into
     p = dict(width=w, depth=d, bays=bays, storeys=st, ground=ground, **{f's{i+1}': s for i, s in enumerate(styles)}, crown=crown,
-             ground_h=4.2, storey_h=3.5, shrink=0, door=Q.randrange(bays), shop=int(Q.random() < (.65 if street >= 6 else .15)), balcony_d=reach)
+             ground_h=4.2, storey_h=3.5, plinth=1.5, shrink=0, door=Q.randrange(bays), shop=int(Q.random() < (.65 if street >= 6 else .15)), balcony_d=reach)
     if low: p['balcony_skip'] = max(0, min(bays-1, int((low[0]/w+.5)*bays)))
     yard = turned(px-n[0]*1.6, pz-n[1]*1.6, w+1.6, 3.1, deg); yb = box(yard)
     stair = -70 < px < 125 and pz < 205 and math.dist((px, pz), (126, 62)) > 32 and w >= 9 and street >= 6 and not low and not near_ and Q.random() < .6 \
@@ -183,7 +184,7 @@ def front(px, pz, n, u, deg, w, d, h, street, me):
     k = Q.uniform(.74, .95); wl = last = [c*k for c in Q.choice(WALLS[a])]
     p.update(lit=round(Q.uniform(.03, .14), 2), seed=Q.randrange(1, 900), wall=wl, wall_ground=[c*.8 for c in wl], accent=Q.choice(ACC))
     fmt = lambda v: str(v).lower() if isinstance(v, bool) else f'"{v}"' if isinstance(v, str) else '['+', '.join(f3(c) for c in v)+']' if isinstance(v, (list, tuple)) else f3(v)
-    o.append(f'[[include]]\nfile = "../objects/facades/house.toml"\ntransform_origin = [0, 0, 0]\nat = [{f3(px)}, 0, {f3(pz)}]\nrotate_y = {f3(deg)}\nprops = {{ '+', '.join(f'{k} = {fmt(v)}' for k, v in p.items())+' }\n')
+    o.append(f'[[include]]\nfile = "../objects/facades/house.toml"\ntransform_origin = [0, 0, 0]\nfollow_terrain = true\nat = [{f3(px)}, 0, {f3(pz)}]\nrotate_y = {f3(deg)}\nprops = {{ '+', '.join(f'{k} = {fmt(v)}' for k, v in p.items())+' }\n')
 def ruins(a, b, n, share):
     """the bombed houses along a..b; they go first, the standing ones fit in between"""
     l = math.dist(a, b); u = ((b[0]-a[0])/l, (b[1]-a[1])/l); t = R.uniform(0, 4)
@@ -244,7 +245,7 @@ for p in drawn:
     if isinstance(p, str): o.append(p)
     elif p[5] < 2 or p[6] < .4:
         px, pz, n, u, deg, w, d, h, *_ = p; plain += 1
-        put(px+n[0]*d/2, 0, pz+n[1]*d/2, w, h, d, deg, last, 'texture = "cement"\n')
+        put(px+n[0]*d/2, -2.5, pz+n[1]*d/2, w, h+4, d, deg, last, 'texture = "cement"\n')
     else: front(*p)
 # --- whatever still opens behind the fronts
 G = .5; X0, Z0, NX, NZ = -90, -25, 540, 520
@@ -280,10 +281,10 @@ for j in range(NZ):
         while b < NZ and b-j < 24 and all(todo[b][i:a]): b += 1
         for q in range(j, b): todo[q][i:a] = [False]*(a-i)
         x, z = X0+(i+a)/2*G, Z0+(j+b)/2*G; fills += 1
-        put(x, 0, z, (a-i)*G, 11.4, (b-j)*G, 0, (.36,.32,.26), 'texture = "cement"\n')
+        put(x, -2.5, z, (a-i)*G, 14.5, (b-j)*G, 0, (.36,.32,.26), 'texture = "cement"\n')
 o.append('# ==== lamps'); o += lampo
 here = os.path.dirname(os.path.abspath(__file__))
-open(here+'/../../scenes/vienna-1950/blocks.toml', 'w').write('# The houses along the streets. Written by tools/vienna1950/gen.py;\n# edit the streets there, not here.\n\n'+'\n'.join(o))
+open(here+'/../../scenes/vienna-1950/blocks.toml', 'w').write('# The houses along the streets. Written by tools/vienna1950/gen.py;\n# edit the streets there, not here.\n\n[[terrain]] # empty: it only passes the ruins\' pads on\n\n'+'\n'.join(o))
 ruins = sum('ruin.toml' in s for s in o)
 print(f'{len(HOUSES)} houses: {kit} with fronts, {plain} plain slivers, {ruins} ruins; {ways} storeys one can walk along, {climbs} outside stairs; {fills} gaps filled, {len(LAMPS)} lamps')
 if os.environ.get('PLAN'):   # a picture of the plan, 2 pixels a metre

@@ -1,0 +1,33 @@
+# The Plague Column on the Graben. Origin: middle of its foot at grade.
+[const]
+stone = [0.48, 0.45, 0.38]
+gold = [0.95, 0.68, 0.22]
+
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+size = [5.5, 1.1, 5.5]
+rotate_y = 45
+[[box]]
+material = "diffuse"
+albedo = 'stone'
+pos = [0, 1.1, 0]
+anchor = [0.5, 0, 0.5]
+size = [3, 4, 3]
+# for i in range(16)
+[[sphere]] # the cloud
+material = "diffuse"
+albedo = 'stone'
+center = ['(1.3 - i * 0.05) * cos(i * 137.5)', '5 + i * 0.62', '(1.3 - i * 0.05) * sin(i * 137.5)']
+radius = '1.25 - i * 0.045'
+# endfor
+[[cone]]
+material = "metal"
+albedo = 'gold'
+rough = 0.15
+pos = [0, 14.4, 0]
+anchor = [0.5, 0, 0.5]
+width = 1.8
+height = 2.4

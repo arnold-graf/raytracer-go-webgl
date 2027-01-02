@@ -1,0 +1,14 @@
+# A paving stone lying loose, one corner in the ground. Origin: middle, on the ground.
+[props]
+size = 0.5
+tilt = 20
+[[box]]
+material = "diffuse"
+albedo = [0.30, 0.29, 0.27]
+texture = "cement"
+pos = [0, 0.05, 0]
+anchor = [0.5, 0.5, 0.5]
+size = ['size', '0.14 + 0.1 * size', '0.75 * size']
+rotate_x = 'tilt'
+rotate_z = '0.5 * tilt'
+collision = false

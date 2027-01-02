@@ -1,0 +1,14 @@
+# A fire in an oil drum. Origin: middle of its foot.
+[[cylinder]]
+material = "diffuse"
+albedo = [0.14, 0.08, 0.05]
+pos = [0, 0, 0]
+anchor = [0.5, 0, 0.5]
+width = 0.6
+height = 0.9
+[[light]]
+pos = [0, 1.5, 0]
+color = [1.0, 0.50, 0.20]
+brightness = 2.0
+range = 24
+radius = 0.25

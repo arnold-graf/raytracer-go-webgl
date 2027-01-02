@@ -1,0 +1,46 @@
+# A bomb crater in the street: bowl, rim, rainwater at the bottom, paving stones
+# thrown about. It shapes the scene's [[terrain]]; where its sides are steep the
+# terrain shows its "rock" texture. Origin: middle of it; at.y does not matter.
+#
+# Props:
+#   r      about its radius at the rim
+#   water  how high the water stands in it; 0 for none
+#   seed   another number, other stones
+[props]
+r = 3.0
+water = 0.3
+seed = 1
+
+[[terrain]]
+  [[terrain.feature]] # rim
+  kind = "peak"
+  pos = [0, 0]
+  height = '0.13 * r'
+  width = '1.15 * r'
+  steepness = 4
+  [[terrain.feature]] # bowl
+  kind = "valley"
+  pos = [0, 0]
+  height = '0.5 * r'
+  width = '0.62 * r'
+  steepness = 2.5
+
+# if water > 0
+[[include]] # the slope around it makes the shore
+file = "crater-water.toml"
+at = [0, 'water', 0]
+transform_origin = [0, 0, 0]
+follow_terrain = true
+props = { width = '1.5 * r' }
+# endif
+# for i in range(9)
+# let a = i * 137.5 + seed * 47
+# let q = r * (0.62 + 0.75 * hash01(seed, i))
+[[include]]
+file = "loose-paver.toml"
+at = ['q * cos(a)', 0, 'q * sin(a)']
+rotate_y = 'a * 3'
+transform_origin = [0, 0, 0]
+follow_terrain = true
+props = { size = '0.3 + 0.35 * hash01(seed + 3, i)', tilt = '8 + 26 * hash01(seed + 5, i)' }
+# endfor

@@ -5,38 +5,15 @@ gold = [0.95, 0.68, 0.22]
 pink = [1.0, 0.25, 0.30]
 blue = [0.30, 0.55, 1.0]
 
-# ---- Graben: the Plague Column
-[[box]]
-material = "diffuse"
-albedo = 'stone'
-pos = [102, 0, 125.5]
-anchor = [0.5, 0, 0.5]
-size = [5.5, 1.1, 5.5]
-rotate_y = 45
-[[box]]
-material = "diffuse"
-albedo = 'stone'
-pos = [102, 1.1, 125.5]
-anchor = [0.5, 0, 0.5]
-size = [3, 4, 3]
-# for i in range(16)
-[[sphere]] # the cloud
-material = "diffuse"
-albedo = 'stone'
-center = ['102 + (1.3 - i * 0.05) * cos(i * 137.5)', '5 + i * 0.62', '125.5 + (1.3 - i * 0.05) * sin(i * 137.5)']
-radius = '1.25 - i * 0.045'
-# endfor
-[[cone]]
-material = "metal"
-albedo = 'gold'
-rough = 0.15
-pos = [102, 14.4, 125.5]
-anchor = [0.5, 0, 0.5]
-width = 1.8
-height = 2.4
+# ---- Graben
+[[include]]
+file = "objects/plague-column.toml"
+at = [102, -0.15, 125.5]
+transform_origin = [0, 0, 0]
+follow_terrain = true
 # for i in range(3)
 [[light]] # shop signs
-pos = ['80 + i * 20', 4.6, '(i - 2 * floor(i / 2)) == 0 ? 134 : 118']
+pos = ['80 + i * 20', 6.2, '(i - 2 * floor(i / 2)) == 0 ? 134 : 118']
 color = 'i == 1 ? blue : pink'
 brightness = 1.3
 range = 18
@@ -49,61 +26,28 @@ radius = 0.3
 file = "objects/rubble.toml"
 at = ['73 + ((i - 3 * floor(i / 3))) * 16 + 3 * sin(i * 80)', 0, '175 + floor(i / 3) * 9 + 2 * cos(i * 130)']
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { r = '3.4 + 1.4 * sin(i * 47)', h = '1.3 + 0.5 * cos(i * 61)', seed = 'i + 20' }
 # endfor
 [[box]]
 material = "diffuse"
 albedo = 'stone'
-pos = [63, 5.2, 178]
+pos = [63, 8.0, 178]
 size = [3, 6.5, 6]
 [[cylinder]]
 material = "metal"
 albedo = 'gold'
 rough = 0.2
-pos = [66.1, 8.4, 181]
+pos = [66.1, 11.2, 181]
 anchor = [0.5, 0.5, 0.5]
 width = 3.4
 height = 0.2
 rotate_z = 90
 
-# ---- The quay and the blown bridge. The far bank is the next district, out of reach.
-[[box]]
-material = "diffuse"
-albedo = [0.02, 0.03, 0.035]
-reflect = 0.4
-pos = [-120, -6, 229]
-size = [300, 1, 36]
-[[box]]
-material = "diffuse"
-albedo = 'stone'
-pos = [-120, 0, 228.3]
-size = [165, 1.0, 0.7]
-[[box]]
-material = "diffuse"
-albedo = 'stone'
-pos = [55, 0, 228.3]
-size = [125, 1.0, 0.7]
-# for i in range(4)
-[[box]] # its spans, dropped in the water
-material = "diffuse"
-albedo = [0.33, 0.32, 0.30]
-pos = [50, 'i == 0 ? -0.35 : (i == 3 ? -1.6 : -3.6)', '232 + i * 8']
-anchor = [0.5, 0.5, 0.5]
-size = [9.5, 0.7, 8.4]
-rotate_x = 'i == 0 ? 0 : (i == 1 ? 38 : (i == 2 ? -14 : -32))'
-# endfor
-[[box]]
-material = "diffuse"
-albedo = 'stone'
-pos = [-120, -6, 264]
-size = [300, 6, 30]
-# for i in range(22)
-[[box]]
-material = "diffuse"
-albedo = [0.30, 0.31, 0.36]
-pos = ['-118 + i * 13.5', 0, '272 + 2 * sin(i * 77)']
-size = [13.5, '11 + 7 * hash01(5, i)', 10]
-# endfor
+[[include]]
+file = "quay.toml"
+at = [0, -1, 0]
+transform_origin = [0, 0, 0]
 
 # ---- Albertinaplatz: the Philipphof came down on its own cellars
 # for i in range(3)
@@ -111,6 +55,7 @@ size = [13.5, '11 + 7 * hash01(5, i)', 10]
 file = "objects/rubble.toml"
 at = ['84 + i * 5', 0, '64 - ((i - 2 * floor(i / 2))) * 5']
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { r = '4 - i * 0.4', h = '1.9 - i * 0.3', seed = 'i + 40' }
 # endfor
 
@@ -119,43 +64,40 @@ props = { r = '4 - i * 0.4', h = '1.9 - i * 0.3', seed = 'i + 40' }
 file = "objects/checkpoint.toml"
 at = [47, 0, -28]
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { width = 16, a = [0.6, 0.05, 0.04], b = [0.6, 0.05, 0.04], c = [0.6, 0.05, 0.04] }
 [[include]] # Kaerntner Strasse at Stephansplatz: British
 file = "objects/checkpoint.toml"
 at = [52, 0, 94]
 rotate_y = 180
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { width = 9.6, a = [0.05, 0.08, 0.35], b = [0.75, 0.75, 0.75], c = [0.6, 0.05, 0.05] }
 [[include]] # Graben: American
 file = "objects/checkpoint.toml"
 at = [75, 0, 128.5]
 rotate_y = 90
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { width = 16.5, a = [0.6, 0.05, 0.05], b = [0.75, 0.75, 0.75], c = [0.05, 0.08, 0.35] }
 [[include]] # Rotenturmstrasse: French
 file = "objects/checkpoint.toml"
 at = [55.2, 0, 162]
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { width = 6.8, a = [0.05, 0.08, 0.4], b = [0.78, 0.78, 0.78], c = [0.6, 0.05, 0.05] }
 [[include]] # the lane behind the Franciscans: Russian
 file = "objects/checkpoint.toml"
 at = [-48, 0, 34.6]
 rotate_y = 90
 transform_origin = [0, 0, 0]
+follow_terrain = true
 props = { width = 3.9, a = [0.6, 0.05, 0.04], b = [0.6, 0.05, 0.04], c = [0.6, 0.05, 0.04] }
 
 # for i in range(3)
-[[cylinder]] # fires in oil drums among the rubble of the Hoher Markt
-material = "diffuse"
-albedo = [0.14, 0.08, 0.05]
-pos = ['75 + i * 15', 0, '181 + 7 * sin(i * 100)']
-anchor = [0.5, 0, 0.5]
-width = 0.6
-height = 0.9
-[[light]]
-pos = ['75 + i * 15', 1.5, '181 + 7 * sin(i * 100)']
-color = [1.0, 0.50, 0.20]
-brightness = 2.0
-range = 24
-radius = 0.25
+[[include]]
+file = "objects/fire-drum.toml"
+at = ['75 + i * 15', 0, '181 + 7 * sin(i * 100)']
+transform_origin = [0, 0, 0]
+follow_terrain = true
 # endfor
